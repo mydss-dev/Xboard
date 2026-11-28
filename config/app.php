@@ -56,6 +56,8 @@ return [
 
     'asset_url' => env('ASSET_URL', null),
 
+    'api_only' => is_file(base_path('bootstrap/api-only-version')),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

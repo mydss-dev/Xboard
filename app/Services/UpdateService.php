@@ -36,6 +36,13 @@ class UpdateService
      */
     public function updateVersionCache(): void
     {
+        if (config('app.api_only')) {
+            [$date, $hash] = explode(':', trim(File::get(base_path('bootstrap/api-only-version'))), 2);
+            Cache::forever(self::CACHE_VERSION_DATE, $date);
+            Cache::forever(self::CACHE_VERSION, $this->formatCommitHash($hash));
+            return;
+        }
+
         try {
             $result = Process::run('git log -1 --format=%cd:%H --date=format:%Y%m%d');
             if ($result->successful()) {
@@ -58,6 +65,10 @@ class UpdateService
 
     public function checkForUpdates(): array
     {
+        if (config('app.api_only')) {
+            return $this->getCachedUpdateInfo();
+        }
+
         try {
             // Get current version commit
             $currentCommit = $this->getCurrentCommit();
@@ -167,6 +178,13 @@ class UpdateService
 
     public function executeUpdate(): array
     {
+        if (config('app.api_only')) {
+            return [
+                'success' => false,
+                'message' => 'Update this deployment by replacing its Docker image.',
+            ];
+        }
+
         // Check for new version first
         $updateInfo = $this->checkForUpdates();
         if ($updateInfo['is_local_newer']) {
@@ -256,6 +274,11 @@ class UpdateService
 
     protected function getCurrentCommit(): string
     {
+        if (config('app.api_only')) {
+            [, $hash] = explode(':', trim(File::get(base_path('bootstrap/api-only-version'))), 2);
+            return $this->formatCommitHash($hash);
+        }
+
         try {
             // Ensure git configuration is correct
             Process::run(sprintf('git config --global --add safe.directory %s', base_path()));
@@ -413,15 +436,19 @@ class UpdateService
 
     public function getCachedUpdateInfo(): array
     {
-        return Cache::get(self::CACHE_UPDATE_INFO, [
+        $currentCommit = $this->getCurrentCommit();
+        $defaults = [
             'has_update' => false,
-            'latest_version' => $this->getCurrentCommit(),
-            'current_version' => $this->getCurrentCommit(),
+            'is_local_newer' => false,
+            'latest_version' => $currentCommit,
+            'current_version' => $currentCommit,
             'update_logs' => [],
             'download_url' => '',
             'published_at' => '',
             'author' => '',
-        ]);
+        ];
+
+        return config('app.api_only') ? $defaults : Cache::get(self::CACHE_UPDATE_INFO, $defaults);
     }
 
     protected function getLocalGitLogs(int $limit = 50): array
@@ -455,4 +482,4 @@ class UpdateService
             return [];
         }
     }
-} 
+}

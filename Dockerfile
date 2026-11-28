@@ -38,22 +38,34 @@ RUN apk --no-cache add \
         if (!extension_loaded($extension)) { fwrite(STDERR, "Missing PHP extension: {$extension}\n"); exit(1); } \
     }'
 
-FROM runtime AS app
+FROM runtime AS source
 
 WORKDIR /www
-
-COPY .docker /
 
 ARG CACHEBUST=1
 ARG REPO_URL=https://github.com/cedar2025/Xboard
 ARG BRANCH_NAME=master
+ARG XBOARD_API_ONLY=false
 
 RUN echo "Attempting to clone branch: ${BRANCH_NAME} from ${REPO_URL} with CACHEBUST: ${CACHEBUST}" && \
     rm -rf ./* && \
     rm -rf .git && \
     git config --global --add safe.directory /www && \
     git clone --depth 1 --branch ${BRANCH_NAME} ${REPO_URL} . && \
-    git submodule update --init --recursive --force
+    if [ "$XBOARD_API_ONLY" = true ]; then \
+        git log -1 --format=%cd:%H --date=format:%Y%m%d > bootstrap/api-only-version && \
+        rm -rf .git public/assets/admin public/theme theme resources/js resources/sass && \
+        rm -f resources/views/admin.blade.php; \
+    else \
+        git submodule update --init --recursive --force; \
+    fi
+
+FROM runtime AS app
+
+WORKDIR /www
+COPY .docker /
+COPY --from=source /www/ /www/
+RUN git config --global --add safe.directory /www
 
 COPY .docker/supervisor/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 COPY .docker/caddy/Caddyfile /etc/caddy/Caddyfile

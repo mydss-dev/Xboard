@@ -37,6 +37,18 @@ docker compose up -d
 > After installation, visit: http://SERVER_IP:7001  
 > ⚠️ Make sure to save the admin credentials shown during installation
 
+### API-only Docker image
+
+For a user site and admin panel hosted separately, build the backend with `XBOARD_API_ONLY=true`:
+
+```bash
+docker build --build-arg XBOARD_API_ONLY=true \
+  --build-arg REPO_URL=https://github.com/mydss-dev/Xboard.git \
+  -t xboard:api-only .
+```
+
+Use the image in place of the regular XBoard image in your Compose project. It omits the built-in web frontends and keeps the APIs, subscriptions, and mail templates. Update this deployment by building and replacing the image.
+
 ## 📖 Documentation
 
 ### 🔄 Upgrade Notice

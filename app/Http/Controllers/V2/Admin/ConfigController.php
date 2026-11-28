@@ -226,7 +226,7 @@ class ConfigController extends Controller
                 SubscribeTemplate::setContent($templateKeys[$k], $v);
                 continue;
             }
-            if ($k == 'frontend_theme') {
+            if ($k === 'frontend_theme' && !config('app.api_only')) {
                 $themeService = app(ThemeService::class);
                 $themeService->switch($v);
             }
