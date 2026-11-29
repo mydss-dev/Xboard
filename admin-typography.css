@@ -1,0 +1,16 @@
+html {
+  font-family: "Segoe UI", "Noto Sans SC", "Microsoft YaHei UI", "PingFang SC",
+    "Hiragino Sans GB", system-ui, sans-serif;
+}
+
+:root {
+  --muted-foreground: 215 25% 32%;
+}
+
+.dark {
+  --muted-foreground: 214 20% 76%;
+}
+
+#root aside nav :is(a, button).text-xs {
+  font-size: .8125rem;
+}
