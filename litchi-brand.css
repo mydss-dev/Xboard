@@ -19,6 +19,8 @@ html {
   --input: 180 11% 83%;
   --ring: 186 40% 36%;
   --radius: .4375rem;
+  --litchi-table-heading: 182 22% 92%;
+  --litchi-table-stripe: 180 12% 96%;
   --litchi-auth-overlay: linear-gradient(140deg, rgb(239 247 247 / 74%), rgb(229 239 239 / 82%));
   --litchi-auth-shadow: 0 14px 36px rgb(32 67 70 / 16%);
   --litchi-auth-input: hsl(var(--card));
@@ -42,6 +44,8 @@ html {
   --border: 180 6% 25%;
   --input: 180 6% 36%;
   --ring: 178 34% 63%;
+  --litchi-table-heading: 184 16% 21%;
+  --litchi-table-stripe: 184 9% 15%;
   --litchi-auth-overlay: linear-gradient(140deg, rgb(20 34 36 / 72%), rgb(24 24 28 / 84%));
   --litchi-auth-shadow: 0 14px 36px rgb(0 0 0 / 28%);
   --litchi-auth-input: rgb(255 255 255 / 10%);
@@ -50,6 +54,47 @@ html {
 :where(.dark) .text-primary,
 :where(.dark) .hover\:text-primary:hover {
   color: hsl(178 34% 68%);
+}
+
+#root aside:has(nav a[href^="#/"]),
+#root aside .bg-background:has(nav a[href^="#/"]) {
+  background-color: hsl(var(--card));
+}
+
+#root aside nav a[aria-current="page"] {
+  background-color: hsl(var(--accent));
+  border-color: hsl(var(--ring));
+  color: hsl(var(--accent-foreground));
+  box-shadow: inset 2px 0 hsl(var(--ring));
+}
+
+#root main thead th {
+  background-color: hsl(var(--litchi-table-heading));
+  color: hsl(var(--accent-foreground));
+  box-shadow: inset 0 -1px hsl(var(--border));
+}
+
+#root main tbody tr:nth-of-type(even):not([data-state="selected"]) {
+  background-color: hsl(var(--litchi-table-stripe));
+}
+
+#root main tbody tr:hover,
+#root main tbody tr[data-state="selected"],
+#root main [role="tab"][data-state="active"] {
+  background-color: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
+}
+
+#root main :is(input, textarea).border-input:not([type="checkbox"], [type="radio"]) {
+  background-color: hsl(var(--card));
+}
+
+#root main :is(input, textarea, [role="combobox"]).border-input:not([aria-invalid="true"]):focus-visible {
+  border-color: hsl(var(--ring));
+}
+
+[role="dialog"].bg-background {
+  background-color: hsl(var(--card));
 }
 
 #root > .min-h-svh:has(form input[type="password"]) {
