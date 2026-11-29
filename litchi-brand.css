@@ -1,0 +1,75 @@
+html {
+  font-family: "Encode Sans Condensed", system-ui, sans-serif;
+}
+
+:root {
+  --background: 0 0% 95%;
+  --foreground: 210 6% 21%;
+  --card-foreground: 210 6% 21%;
+  --popover-foreground: 210 6% 21%;
+  --primary: 186 40% 32%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 180 14% 94%;
+  --secondary-foreground: 186 37% 24%;
+  --muted: 180 11% 94%;
+  --muted-foreground: 192 11% 36%;
+  --accent: 182 26% 90%;
+  --accent-foreground: 186 40% 24%;
+  --border: 180 11% 88%;
+  --input: 180 11% 83%;
+  --ring: 186 40% 36%;
+  --radius: .4375rem;
+  --litchi-auth-overlay: linear-gradient(140deg, rgb(239 247 247 / 74%), rgb(229 239 239 / 82%));
+  --litchi-auth-shadow: 0 14px 36px rgb(32 67 70 / 16%);
+  --litchi-auth-input: hsl(var(--card));
+}
+
+.dark {
+  --background: 180 2% 16%;
+  --foreground: 180 8% 87%;
+  --card: 240 8% 10%;
+  --card-foreground: 180 8% 87%;
+  --popover: 240 8% 12%;
+  --popover-foreground: 180 8% 87%;
+  --primary: 186 40% 32%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 184 12% 19%;
+  --secondary-foreground: 179 16% 86%;
+  --muted: 184 9% 18%;
+  --muted-foreground: 180 8% 68%;
+  --accent: 184 16% 23%;
+  --accent-foreground: 179 20% 88%;
+  --border: 180 6% 25%;
+  --input: 180 6% 36%;
+  --ring: 178 34% 63%;
+  --litchi-auth-overlay: linear-gradient(140deg, rgb(20 34 36 / 72%), rgb(24 24 28 / 84%));
+  --litchi-auth-shadow: 0 14px 36px rgb(0 0 0 / 28%);
+  --litchi-auth-input: rgb(255 255 255 / 10%);
+}
+
+:where(.dark) .text-primary,
+:where(.dark) .hover\:text-primary:hover {
+  color: hsl(178 34% 68%);
+}
+
+#root > .min-h-svh:has(form input[type="password"]) {
+  background-color: hsl(var(--background));
+  background-image: var(--litchi-auth-overlay), var(--litchi-login-image, none);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+#root > .min-h-svh .bg-card:has(form input[type="password"]) {
+  border-radius: 5px;
+  box-shadow: var(--litchi-auth-shadow);
+}
+
+#root > .min-h-svh form:has(input[type="password"]) input {
+  border-radius: 3px;
+  background-color: var(--litchi-auth-input);
+}
+
+#root > .min-h-svh form:has(input[type="password"]) button.bg-primary {
+  border-radius: 5px;
+}
