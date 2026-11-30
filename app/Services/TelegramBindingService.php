@@ -35,7 +35,8 @@ class TelegramBindingService
         if (!$candidate) {
             throw new ApiException('绑定链接无效或已使用，请重新生成', 422);
         }
-        DB::transaction(function () use ($candidate, $hash, $telegramId) {
+        try {
+          DB::transaction(function () use ($candidate, $hash, $telegramId) {
             $user = User::lockForUpdate()->findOrFail($candidate->user_id);
             $challenge = DB::table('v2_telegram_binding_challenge')->where('user_id', $user->id)->lockForUpdate()->first();
             if (!$challenge || !hash_equals($challenge->token_hash, $hash) || $challenge->expires_at <= time()) {
@@ -48,7 +49,14 @@ class TelegramBindingService
             $user->telegram_id = $telegramId;
             $user->saveOrFail();
             DB::table('v2_telegram_binding_challenge')->where('user_id', $user->id)->delete();
-        });
+          });
+        } catch (\Illuminate\Database\QueryException $error) {
+            if (in_array((string) $error->getCode(), ['23000', '23505'], true)) {
+                throw new ApiException('账户或 Telegram 已有绑定，请刷新状态', 409);
+            }
+            throw $error;
+        }
+        \App\Services\Plugin\HookManager::call('user.telegram.bind.after', [User::findOrFail($candidate->user_id)]);
     }
 
     public function unbind(int $userId): void
