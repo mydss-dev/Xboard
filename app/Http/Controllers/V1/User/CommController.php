@@ -13,6 +13,9 @@ class CommController extends Controller
     public function config()
     {
         $data = [
+            'telegram_binding_version' => 1,
+            'recharge_version' => 1,
+            'recharge_enabled' => \App\Services\BalanceRechargeService::enabled(),
             'is_telegram' => (int)admin_setting('telegram_bot_enable', 0),
             'telegram_discuss_link' => admin_setting('telegram_discuss_link'),
             'stripe_pk' => admin_setting('stripe_pk_live'),

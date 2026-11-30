@@ -70,6 +70,13 @@ class UserRoute
             $router->get('/gift-card/types', [GiftCardController::class, 'types']);
             // Telegram
             $router->get('/telegram/getBotInfo', [TelegramController::class, 'getBotInfo']);
+            $router->post('/telegram/createBindToken', [TelegramController::class, 'createBindToken'])->middleware('throttle:5,1');
+            $router->post('/telegram/unbind', [TelegramController::class, 'unbind'])->middleware('throttle:5,1');
+            $router->get('/recharge/config', [\App\Http\Controllers\V1\User\BalanceRechargeController::class, 'config']);
+            $router->get('/recharge/fetch', [\App\Http\Controllers\V1\User\BalanceRechargeController::class, 'fetch']);
+            $router->get('/recharge/detail', [\App\Http\Controllers\V1\User\BalanceRechargeController::class, 'detail']);
+            $router->post('/recharge/create', [\App\Http\Controllers\V1\User\BalanceRechargeController::class, 'create'])->middleware('throttle:5,1');
+            $router->post('/recharge/checkout', [\App\Http\Controllers\V1\User\BalanceRechargeController::class, 'checkout'])->middleware('throttle:10,1');
             // Comm
             $router->get('/comm/config', [CommController::class, 'config']);
             $router->Post('/comm/getStripePublicKey', [CommController::class, 'getStripePublicKey']);
