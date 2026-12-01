@@ -6,6 +6,7 @@ use App\Models\Server;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Yaml\Yaml;
 use App\Support\AbstractProtocol;
+use App\Utils\Helper;
 
 class Clash extends AbstractProtocol
 {
@@ -103,7 +104,7 @@ class Clash extends AbstractProtocol
             ->header('subscription-userinfo', "upload={$user['u']}; download={$user['d']}; total={$user['transfer_enable']}; expire={$user['expired_at']}")
             ->header('profile-update-interval', '24')
             ->header('content-disposition', 'attachment;filename*=UTF-8\'\'' . rawurlencode($appName))
-            ->header('profile-web-page-url', admin_setting('app_url'));
+            ->header('profile-web-page-url', Helper::getPublicSubscribeBase());
     }
 
     /**
@@ -111,11 +112,7 @@ class Clash extends AbstractProtocol
      */
     public function buildRules($config)
     {
-        // Force the current subscription domain to be a direct rule
-        $subsDomain = request()->header('Host');
-        if ($subsDomain) {
-            array_unshift($config['rules'], "DOMAIN,{$subsDomain},DIRECT");
-        }
+        array_unshift($config['rules'], Helper::getPublicSubscribeDirectRule());
 
         return $config;
     }

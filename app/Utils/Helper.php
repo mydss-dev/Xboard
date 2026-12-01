@@ -172,6 +172,50 @@ class Helper
         return HookManager::filter('subscribe.url', $finalUrl);
     }
 
+    public static function getPublicSubscribeBase(): string
+    {
+        $request = request();
+        $key = 'xboard.public_subscription_base';
+        if (!$request->attributes->has($key)) {
+            try {
+                $base = \App\Support\SubscriptionUrl::resolve(
+                    (string) admin_setting('subscribe_url', ''),
+                    $request->headers->get('X-Xboard-Public-Origin'),
+                    $request->getSchemeAndHttpHost(),
+                    admin_setting('app_url'),
+                    (bool) config('app.api_only', false),
+                    static fn (string $value) => self::replaceByPattern($value),
+                );
+            } catch (\InvalidArgumentException $e) {
+                throw new \App\Exceptions\ApiException($e->getMessage(), 422);
+            }
+            $request->attributes->set($key, $base);
+        }
+        return $request->attributes->get($key);
+    }
+
+    public static function getPublicSubscribeUrl(string $token): string
+    {
+        return self::getSubscribeUrl($token, self::getPublicSubscribeBase());
+    }
+
+    public static function getPublicSubscribeDomain(): string
+    {
+        return trim(parse_url(self::getPublicSubscribeBase(), PHP_URL_HOST), '[]');
+    }
+
+    public static function getPublicSubscribeDirectRule(): string
+    {
+        $host = self::getPublicSubscribeDomain();
+        if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            return "IP-CIDR,{$host}/32,DIRECT,no-resolve";
+        }
+        if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+            return "IP-CIDR6,{$host}/128,DIRECT,no-resolve";
+        }
+        return "DOMAIN,{$host},DIRECT";
+    }
+
     public static function randomPort($range): int {
         $portRange = explode('-', (string) $range, 2);
         $min = (int) ($portRange[0] ?? 0);

@@ -81,8 +81,8 @@ class Surge extends AbstractProtocol
         $config = subscribe_template('surge');
 
         // Subscription link
-        $subsDomain = request()->header('Host');
-        $subsURL = Helper::getSubscribeUrl($user['token'], $subsDomain ? 'https://' . $subsDomain : null);
+        $subsDomain = Helper::getPublicSubscribeDomain();
+        $subsURL = Helper::getPublicSubscribeUrl($user['token']);
 
         $config = str_replace('$subs_link', $subsURL, $config);
         $config = str_replace('$subs_domain', $subsDomain, $config);
