@@ -97,3 +97,11 @@ reply 接收 `{id,message}`，会持久化消息、更新 reply_status/last_repl
 fetch 使用 current/pageSize/filter，字符串 filter 为 LIKE，数组为 whereIn，精确 ID/码查询必须发送数组。generate 单张创建/携带 id 编辑返回 true，不发送 generate_count；批量强制 show=1 并输出 CSV，尚未迁移。show 为翻转接口，update 没有明确成功响应，本版不用。type=1/value 为整数分；type=2/value 是减免百分比的整数，20 等于减免20%，不是二折。null 次数不限、0不可用；limit_use 在优惠创建订单时递减，每用户次数排除待支付和取消订单。
 
 周期 accessor 将旧键映射成新键、null 读成 []；套餐 null 与空数组按未修改原值保留。新券默认禁用、默认剩余0，单独启用确认；启用中的规则只读，禁用后才可保存或删除。写前核对全规则/次数/状态，写后完整回读；删除另查 coupon_id 关联订单。代码排重不替代数据库唯一/幂等约束。实际2张券已清理，未核销，详见 phase-eight.md。
+
+## 礼品卡（第九批）
+
+templates/codes/usages使用page/per_page。types确认仅1通用/2套餐/3盲盒；模板映射计数字段变量未返回，不能据缺少codes_count认定无引用。code列表实际返回原模型及template/user关系，适配层剔除完整码和嵌入凭据，仅在详情窗口显式读取。模板create显式status=false，update只发白名单或独立status；完整JSON保留，balance为分、transfer_enable为字节。
+
+generate-codes仅在模板启用时可用，返回batch_id/count，不直接返回码。按批次完整分页核对，TXT导出基于同批次真实codes列表，不调用会新增批次的CSV生成路径。toggle-code接收id/action=enable或disable，恢复会设置为未使用，因此前端禁止已消费或过期码恢复。码编辑仅未使用且禁用、只发expires_at/max_usage，保留metadata与实际奖励；删除还有后端usage保护。模板删除前单独查码/记录。统计日期只影响daily_usages，总计和type_stats为历史全量。
+
+临时通用模板每用户0次限制下生成2码，管理流程实写并清理，原有2模板2码与统计一致。没有兑换发奖；套餐/盲盒/节日/邀请组合和非空真实记录尚未端到端验证，详见phase-nine.md。

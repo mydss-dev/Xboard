@@ -1,6 +1,6 @@
 {
   "date": "2026-12-02",
-  "stage": "eighth independent preview: single-coupon rules and lifecycle; full migration incomplete",
+  "stage": "ninth independent preview: gift-card templates, codes, usage records and statistics; full migration incomplete",
   "apiOrigin": "https://api-xiao.top",
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "upstreamCommit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
@@ -11,8 +11,8 @@
     "admin": 132
   },
   "localChecks": {
-    "testsPassed": 163,
-    "testFiles": 19,
+    "testsPassed": 185,
+    "testFiles": 20,
     "failed": 0,
     "build": "TypeScript + Vite 8.4.0 passed",
     "audit": {
@@ -298,7 +298,12 @@
     "phaseEightTemporaryCouponsCreatedAndDeleted": 2,
     "existingCouponsEdited": false,
     "couponRedemptionExecuted": false,
-    "bulkCouponsGenerated": false
+    "bulkCouponsGenerated": false,
+    "phaseNineTemporaryGiftTemplatesCreatedAndDeleted": 1,
+    "phaseNineTemporaryGiftCodesCreatedAndDeleted": 2,
+    "existingGiftTemplatesOrCodesEdited": false,
+    "giftRedemptionExecuted": false,
+    "giftFinancialRewardIssued": false
   },
   "limitations": [
     "Full migration is incomplete; module-specific remaining operations are listed in migration-status.md and phase-two.md.",
@@ -323,7 +328,11 @@
     "Admin ticket reply backend does not check closed status; frontend checks it before sending, but conditional updates remain a backend requirement.",
     "Coupon percentage means amount discounted: 20 is 20 percent off; fixed value is integer cents. Real redemption/order discount was not exercised.",
     "Coupon single generate defaults disabled, while bulk generation forces enabled and returns CSV; only single-coupon operations were migrated in phase eight.",
-    "Coupon code uniqueness and remaining-use preflight do not replace backend unique/conditional constraints or idempotency."
+    "Coupon code uniqueness and remaining-use preflight do not replace backend unique/conditional constraints or idempotency.",
+    "Gift-card live writes cover one disabled general template and two temporary codes with max_use_per_user=0; no redemption or financial reward was executed.",
+    "Gift-card code lists strip full codes and embedded user data; explicit window reveal/export requires authenticated reads. TXT exports were verified only for a two-code temporary batch.",
+    "Gift template list does not actually include the source mapping counts; deletion separately checks code/usage references. Current types are general/plan/mystery, not the historical migration ten-type comment.",
+    "Gift usage list is empty in the live environment; nonempty usage display and complex reward issuance remain unverified end-to-end."
   ],
   "phaseTwo": {
     "users": {
@@ -2134,6 +2143,434 @@
       "per-user real usage counters",
       "bulk CSV generation/export",
       "concurrent coupon redemption or backend idempotency"
+    ]
+  },
+  "phaseNine": {
+    "giftCards": {
+      "templateId": 3,
+      "createdDisabled": true,
+      "balanceStoredAsCents": true,
+      "advancedPreserved": true,
+      "zeroUsageLimit": true,
+      "nullSpecialPreserved": true,
+      "reopenedAdvanced": true,
+      "invalidJsonBlockedBeforeWrite": true,
+      "fixedYuanConverted": true,
+      "ordinarySaveAdvancedPreserved": true,
+      "zeroLimitRetained": true,
+      "templateEnabledForGeneration": true,
+      "unredeemableTemplateLimit": true,
+      "generatedCount": 2,
+      "batchReadback": true,
+      "codeRules": true,
+      "listCodesMasked": true,
+      "exportCount": 2,
+      "exportUnique": true,
+      "exportMatchesLiveBatch": true,
+      "detailMaskedDefault": true,
+      "detailExplicitReveal": true,
+      "codeSaveClearsReveal": true,
+      "codeDisabled": true,
+      "codeExpiryNull": true,
+      "codeMaxUsageUpdated": true,
+      "codeAdvancedUnchanged": true,
+      "codeRestoreUnused": true,
+      "codeDisabledAgain": true,
+      "templateDisabledAfterGeneration": true,
+      "templateDeleteBlockedBeforeWrite": true,
+      "liveUsageEmpty": true,
+      "statisticsRead": true,
+      "allFixtureCodesDeleted": true,
+      "fixtureTemplateDeleted": true,
+      "noRedemptionExecuted": true,
+      "typeFilter": true,
+      "disabledTemplateFilterEmpty": true
+    },
+    "baseline": {
+      "counts": {
+        "templates": 2,
+        "codes": 2,
+        "usages": 0
+      },
+      "hashes": {
+        "templates": [
+          {
+            "id": 2,
+            "sha256": "2cb0ab4d941407375713825b2c1eb3ffe194277351e11ea1eccc171df9c71373"
+          },
+          {
+            "id": 1,
+            "sha256": "271c64b52321451c4d26ae1d1f2809cf8fa5053709c42545e976ae5432d0f97e"
+          }
+        ],
+        "codes": [
+          {
+            "id": 2,
+            "sha256": "11f4de6cd371c49459e423fcd0fc56ee34ef50118afc93b0b82381f8fd16e674"
+          },
+          {
+            "id": 1,
+            "sha256": "4a92483702ae8d4c5895021de6f497f6005d172eadbda7146bc3753152b71ca4"
+          }
+        ],
+        "usages": []
+      },
+      "statistics": {
+        "total_stats": {
+          "templates_count": 2,
+          "active_templates_count": 2,
+          "codes_count": 2,
+          "used_codes_count": 0,
+          "usages_count": 0
+        },
+        "daily_usages": [],
+        "type_stats": []
+      }
+    },
+    "cleanup": {
+      "counts": {
+        "templates": 2,
+        "codes": 2,
+        "usages": 0
+      },
+      "originalRecords": {
+        "templates": [
+          {
+            "id": 2,
+            "unchanged": true
+          },
+          {
+            "id": 1,
+            "unchanged": true
+          }
+        ],
+        "codes": [
+          {
+            "id": 2,
+            "unchanged": true
+          },
+          {
+            "id": 1,
+            "unchanged": true
+          }
+        ],
+        "usages": []
+      },
+      "statisticsUnchanged": true,
+      "allFixtureTemplatesAbsent": true,
+      "allFixtureCodesAbsent": true,
+      "checkedAt": "2026-12-02T07:13:00.168Z"
+    },
+    "otherBusinessReadback": {
+      "counts": {
+        "payments": 2,
+        "plugins": 7,
+        "machines": 2,
+        "nodes": 4,
+        "plans": 5,
+        "notices": 2,
+        "knowledge": 4,
+        "coupons": 0,
+        "users": 3,
+        "orders": 2,
+        "tickets": 6
+      },
+      "couponCountRestored": true,
+      "allCouponFixturesAbsent": true,
+      "originalRecords": {
+        "payments": [
+          {
+            "id": 2,
+            "unchanged": true
+          },
+          {
+            "id": 4,
+            "unchanged": true
+          }
+        ],
+        "plugins": [
+          {
+            "id": "alipay_f2f",
+            "unchanged": true
+          },
+          {
+            "id": "btcpay",
+            "unchanged": true
+          },
+          {
+            "id": "coin_payments",
+            "unchanged": true
+          },
+          {
+            "id": "coinbase",
+            "unchanged": true
+          },
+          {
+            "id": "epay",
+            "unchanged": true
+          },
+          {
+            "id": "mgate",
+            "unchanged": true
+          },
+          {
+            "id": "telegram",
+            "unchanged": true
+          }
+        ],
+        "machines": [
+          {
+            "id": 1,
+            "unchanged": true
+          },
+          {
+            "id": 2,
+            "unchanged": true
+          }
+        ],
+        "nodes": [
+          {
+            "id": 17,
+            "unchanged": true
+          },
+          {
+            "id": 18,
+            "unchanged": true
+          },
+          {
+            "id": 14,
+            "unchanged": true
+          },
+          {
+            "id": 15,
+            "unchanged": true
+          }
+        ],
+        "plans": [
+          {
+            "id": 1,
+            "unchanged": true
+          },
+          {
+            "id": 3,
+            "unchanged": true
+          },
+          {
+            "id": 4,
+            "unchanged": true
+          },
+          {
+            "id": 5,
+            "unchanged": true
+          },
+          {
+            "id": 6,
+            "unchanged": true
+          }
+        ],
+        "notices": [
+          {
+            "id": 4,
+            "unchanged": true
+          },
+          {
+            "id": 1,
+            "unchanged": true
+          }
+        ],
+        "knowledge": [
+          {
+            "id": 5,
+            "unchanged": true
+          },
+          {
+            "id": 1,
+            "unchanged": true
+          },
+          {
+            "id": 2,
+            "unchanged": true
+          },
+          {
+            "id": 3,
+            "unchanged": true
+          }
+        ],
+        "coupons": [],
+        "users": [
+          {
+            "id": 6,
+            "unchanged": true
+          },
+          {
+            "id": 2,
+            "unchanged": true
+          },
+          {
+            "id": 1,
+            "unchanged": true
+          }
+        ],
+        "orders": [
+          {
+            "id": 735,
+            "unchanged": true
+          },
+          {
+            "id": 734,
+            "unchanged": true
+          }
+        ],
+        "tickets": [
+          {
+            "id": 49,
+            "unchanged": true
+          },
+          {
+            "id": 48,
+            "unchanged": true
+          },
+          {
+            "id": 47,
+            "unchanged": true
+          },
+          {
+            "id": 46,
+            "unchanged": true
+          },
+          {
+            "id": 45,
+            "unchanged": true
+          },
+          {
+            "id": 44,
+            "unchanged": true
+          }
+        ]
+      },
+      "ordersUnchanged": true,
+      "checkedAt": "2026-12-02T07:13:58.008Z"
+    },
+    "productionUi": {
+      "mobile": {
+        "width": 390,
+        "dialogFits": true,
+        "footerVisible": true,
+        "overflow": false
+      },
+      "codeMobile": {
+        "width": 390,
+        "dialogFits": true,
+        "footerVisible": true,
+        "overflow": false
+      },
+      "pages": [
+        {
+          "path": "/gift-cards",
+          "title": "礼品卡",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/coupons",
+          "title": "优惠券",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/tickets",
+          "title": "工单",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/notices",
+          "title": "公告",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/knowledge",
+          "title": "知识库",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/payments",
+          "title": "支付渠道",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/plugins",
+          "title": "插件",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/machines",
+          "title": "服务器",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/nodes",
+          "title": "节点管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/plans",
+          "title": "套餐管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/groups",
+          "title": "权限组",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/users",
+          "title": "用户管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/orders",
+          "title": "订单管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/routes",
+          "title": "路由规则",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/settings",
+          "title": "系统设置",
+          "errors": [],
+          "overflow": false
+        }
+      ],
+      "runtimeExceptions": 0
+    },
+    "backendRefreshed": true,
+    "types": {
+      "1": "通用礼品卡",
+      "2": "套餐礼品卡",
+      "3": "盲盒礼品卡"
+    },
+    "untestedLiveWrites": [
+      "actual gift redemption and financial/user rewards",
+      "plan/mystery template save or reward issuance",
+      "festival/invitation combination rewards",
+      "nonempty live usages and repeated redemption",
+      "large generation batches and CSV format",
+      "concurrent redemption/idempotency"
     ]
   }
 }

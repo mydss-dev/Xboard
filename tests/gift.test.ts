@@ -1,0 +1,371 @@
+import { it, expect, vi } from 'vitest'
+import { XboardApi } from '../src/api/client'
+import {
+  giftQuery,
+  giftList,
+  giftAll,
+  giftTemplatePayload,
+  templateSummary,
+  codeSummary,
+  saveGiftTemplate,
+  setGiftTemplateStatus,
+  deleteGiftTemplate,
+  giftGeneratePayload,
+  generateGiftCodes,
+  setGiftCodeStatus,
+  saveGiftCode,
+  deleteGiftCode,
+  exportGiftBatch,
+  giftStatistics,
+} from '../src/domain/gift'
+import { requiresReview } from '../src/domain/mutation'
+const api = (f: typeof fetch) =>
+    new XboardApi({ apiOrigin: 'https://backend.invalid', securePath: 'test' }, '', f),
+  json = (data: unknown) => new Response(JSON.stringify({ data })),
+  page = (rows: unknown[], total = rows.length, current = 1, per = 1000) =>
+    new Response(
+      JSON.stringify({
+        data: rows,
+        total,
+        current_page: current,
+        per_page: per,
+        last_page: Math.max(1, Math.ceil(total / per)),
+      }),
+    )
+const template = {
+    id: 8,
+    name: 'fixture',
+    description: null,
+    type: 1,
+    status: false,
+    conditions: { new_user_only: false, extra: { zero: 0, unset: null } },
+    rewards: { balance: 123, extra: { off: false } },
+    limits: { max_use_per_user: 0 },
+    special_config: null,
+    icon: null,
+    background_image: null,
+    theme_color: '#6b7280',
+    sort: 0,
+    updated_at: 100,
+  },
+  code = {
+    id: 9,
+    template_id: 8,
+    code: 'GCABCDEF123456',
+    batch_id: 'batch_test',
+    status: 3,
+    user_id: null,
+    used_at: null,
+    expires_at: null,
+    usage_count: 0,
+    max_usage: 1,
+    actual_rewards: null,
+    metadata: { keep: [0, false, null] },
+    updated_at: 100,
+    template: { ...template },
+    user: { token: 'private', email: 'test@invalid' },
+  }
+it('uses the gift-card page/per_page and exact optional zero status filters', () => {
+  expect(
+    giftQuery('codes', 2, 20, { status: '0', template_id: '8', batch_id: 'batch_test', junk: 1 }),
+  ).toEqual({ page: 2, per_page: 20, status: 0, template_id: 8, batch_id: 'batch_test' })
+  expect(() => giftQuery('codes', 0, 20)).toThrow('分页')
+  expect(() => giftQuery('usages', 1, 1000)).toThrow('分页')
+})
+it('never caches full redeemable codes, embedded users or nested reward configurations in lists', async () => {
+  expect(codeSummary(code)).not.toHaveProperty('code')
+  expect(JSON.stringify(codeSummary(code))).not.toContain('private')
+  expect(codeSummary(code).masked_code).toBe('••••3456')
+  expect(templateSummary(template)).not.toHaveProperty('rewards')
+  const f = vi.fn().mockResolvedValue(page([code], 1, 1, 20))
+  expect((await giftList(api(f), 'codes')).data[0]).not.toHaveProperty('metadata')
+})
+it('loads every page for identity/readback scans and refuses duplicate or drifting pages', async () => {
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(page([template], 2, 1, 1))
+    .mockResolvedValueOnce(page([{ ...template, id: 10 }], 2, 2, 1))
+  expect((await giftAll(api(f), 'templates')).length).toBe(2)
+  const g = vi
+    .fn()
+    .mockResolvedValueOnce(page([template], 2, 1, 1))
+    .mockResolvedValueOnce(page([template], 2, 2, 1))
+  await expect(giftAll(api(g), 'templates')).rejects.toThrow('重复')
+})
+it('preserves full advanced nested configs, 0/false/null and whitelists writable fields', () => {
+  const p = giftTemplatePayload(template, { name: 'renamed', admin_id: 99, status: true })
+  expect(p.rewards).toEqual(template.rewards)
+  expect(p.conditions).toEqual(template.conditions)
+  expect(p.special_config).toBeNull()
+  expect(p).not.toHaveProperty('status')
+  expect(p).not.toHaveProperty('admin_id')
+  expect(p).not.toHaveProperty('id')
+})
+it('validates monetary cents, byte rewards, plan rewards, random weights and theme syntax', () => {
+  expect(() => giftTemplatePayload(template, { rewards: { balance: 1.23 } })).toThrow('整数')
+  expect(() =>
+    giftTemplatePayload({ ...template, id: undefined }, { type: 2, rewards: { balance: 0 } }),
+  ).toThrow('plan_id')
+  expect(() =>
+    giftTemplatePayload(
+      { ...template, id: undefined },
+      { type: 3, rewards: { random_rewards: [{ balance: 1, weight: 0 }] } },
+    ),
+  ).toThrow('权重')
+  expect(
+    giftTemplatePayload(
+      { ...template, id: undefined },
+      {
+        type: 3,
+        rewards: {
+          random_rewards: [
+            { balance: 0, weight: 1 },
+            { balance: 100, weight: 2 },
+          ],
+        },
+      },
+    ).type,
+  ).toBe(3)
+  expect(() => giftTemplatePayload(template, { theme_color: 'red' })).toThrow('#RRGGBB')
+  expect(() => giftTemplatePayload(template, { background_image: 'javascript:alert(1)' })).toThrow(
+    '地址',
+  )
+})
+it('locks existing template type and requires disabled mode for reward edits', async () => {
+  expect(() => giftTemplatePayload(template, { type: 2 })).toThrow('固定')
+  const active = { ...template, status: true },
+    f = vi.fn().mockResolvedValue(page([active]))
+  await expect(saveGiftTemplate(api(f), active, { name: 'renamed' })).rejects.toThrow('先禁用')
+  expect(f).toHaveBeenCalledOnce()
+})
+it('creates a disabled template and reads it back by returned ID rather than assuming a list position', async () => {
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(json(template))
+    .mockResolvedValueOnce(page([template]))
+  expect((await saveGiftTemplate(api(f), { ...template, id: undefined }, {})).id).toBe(8)
+  expect(JSON.parse(f.mock.calls[0][1].body).status).toBe(false)
+  expect(f.mock.calls[0][0]).toContain('/create-template')
+})
+it('stops stale advanced-template saves before writing', async () => {
+  const f = vi
+    .fn()
+    .mockResolvedValue(
+      page([{ ...template, rewards: { ...template.rewards, extra: { off: true } } }]),
+    )
+  await expect(saveGiftTemplate(api(f), template, { name: 'renamed' })).rejects.toThrow('已变化')
+  expect(f).toHaveBeenCalledOnce()
+})
+it('uses explicit template status without replacing reward payload and verifies other fields remain intact', async () => {
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(page([template]))
+    .mockResolvedValueOnce(json({ ...template, status: true }))
+    .mockResolvedValueOnce(page([{ ...template, status: true }]))
+  expect((await setGiftTemplateStatus(api(f), template)).status).toBe(true)
+  expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({ id: 8, status: true })
+})
+it('blocks template deletion with associated codes even when the API omitted codes_count', async () => {
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(page([template]))
+    .mockResolvedValueOnce(page([code], 1, 1, 10))
+  await expect(deleteGiftTemplate(api(f), template)).rejects.toThrow('兑换码或使用记录')
+  expect(f).toHaveBeenCalledTimes(2)
+})
+it('validates generation count, uppercase prefix, max usage and omitted infinite expiry', () => {
+  expect(
+    giftGeneratePayload(8, { count: 2, prefix: 'GC', expires_hours: null, max_usage: 1 }),
+  ).not.toHaveProperty('expires_hours')
+  for (const input of [
+    { count: 0, prefix: 'GC', expires_hours: 1, max_usage: 1 },
+    { count: 1, prefix: 'lower', expires_hours: 1, max_usage: 1 },
+    { count: 1, prefix: 'GC', expires_hours: 0, max_usage: 1 },
+    { count: 1, prefix: 'GC', expires_hours: 1, max_usage: 1001 },
+  ])
+    expect(() => giftGeneratePayload(8, input)).toThrow()
+})
+it('generates only on an enabled unchanged template and verifies exact returned batch/count/usage', async () => {
+  const active = { ...template, status: true },
+    newCode = { ...code, status: 0, max_usage: 2 },
+    f = vi
+      .fn()
+      .mockResolvedValueOnce(page([active]))
+      .mockResolvedValueOnce(json({ batch_id: 'batch_test', count: 1 }))
+      .mockResolvedValueOnce(page([newCode], 1, 1, 500))
+  expect(
+    (
+      await generateGiftCodes(api(f), active, {
+        count: 1,
+        prefix: 'GC',
+        expires_hours: null,
+        max_usage: 2,
+      })
+    ).length,
+  ).toBe(1)
+  expect(JSON.parse(f.mock.calls[1][1].body)).not.toHaveProperty('download_csv')
+  const inactive = vi.fn().mockResolvedValue(page([template]))
+  await expect(
+    generateGiftCodes(api(inactive), template, {
+      count: 1,
+      prefix: 'GC',
+      expires_hours: null,
+      max_usage: 1,
+    }),
+  ).rejects.toThrow('禁用中')
+})
+it('requires review if generation acknowledges but the batch returns fewer or wrong-template codes', async () => {
+  for (const rows of [[], [{ ...code, status: 0, template_id: 99 }]]) {
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce(page([{ ...template, status: true }]))
+      .mockResolvedValueOnce(json({ batch_id: 'batch_test', count: 1 }))
+      .mockResolvedValueOnce(page(rows, rows.length, 1, 500))
+    try {
+      await generateGiftCodes(
+        api(f),
+        { ...template, status: true },
+        { count: 1, prefix: 'GC', expires_hours: null, max_usage: 1 },
+      )
+      expect.fail()
+    } catch (e) {
+      expect(requiresReview(e)).toBe(true)
+    }
+  }
+})
+it('does not retry interrupted code generation or lose its uncertainty state', async () => {
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(page([{ ...template, status: true }]))
+    .mockRejectedValueOnce(Error('offline'))
+  try {
+    await generateGiftCodes(
+      api(f),
+      { ...template, status: true },
+      { count: 1, prefix: 'GC', expires_hours: null, max_usage: 1 },
+    )
+    expect.fail()
+  } catch (e) {
+    expect(requiresReview(e)).toBe(true)
+  }
+  expect(f).toHaveBeenCalledTimes(2)
+})
+it('never restores a consumed disabled code to unused, even if the backend toggle would allow it', async () => {
+  const used = { ...code, usage_count: 1, user_id: 12, used_at: 100 },
+    f = vi.fn().mockResolvedValue(page([used], 1, 1, 500))
+  await expect(setGiftCodeStatus(api(f), used)).rejects.toThrow('已使用或已过期')
+  expect(f).toHaveBeenCalledOnce()
+})
+it('uses action enable/disable and preserves usage counters, metadata and rewards on readback', async () => {
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(page([code], 1, 1, 500))
+    .mockResolvedValueOnce(json({ message: 'enabled' }))
+    .mockResolvedValueOnce(page([{ ...code, status: 0 }], 1, 1, 500))
+  expect((await setGiftCodeStatus(api(f), code)).status).toBe(0)
+  expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({ id: 9, action: 'enable' })
+})
+it('edits only unused disabled code expiry/limits and leaves advanced data untouched', async () => {
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(page([code], 1, 1, 500))
+    .mockResolvedValueOnce(json({ ...code, max_usage: 2 }))
+    .mockResolvedValueOnce(page([{ ...code, max_usage: 2 }], 1, 1, 500))
+  expect((await saveGiftCode(api(f), code, { max_usage: 2, status: 0 })).metadata).toEqual(
+    code.metadata,
+  )
+  expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({ id: 9, max_usage: 2 })
+  const active = vi.fn().mockResolvedValue(page([{ ...code, status: 0 }], 1, 1, 500))
+  await expect(saveGiftCode(api(active), { ...code, status: 0 }, { max_usage: 2 })).rejects.toThrow(
+    '禁用',
+  )
+})
+it('refuses deletion for consumed codes and verifies absence after removing an unused disabled code', async () => {
+  const used = { ...code, usage_count: 1 },
+    bad = vi.fn().mockResolvedValue(page([used], 1, 1, 500))
+  await expect(deleteGiftCode(api(bad), used)).rejects.toThrow('已使用记录')
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(page([code], 1, 1, 500))
+    .mockResolvedValueOnce(json({ message: 'deleted' }))
+    .mockResolvedValueOnce(page([], 0, 1, 500))
+  expect(await deleteGiftCode(api(f), code)).toEqual([])
+})
+it('exports fresh complete batch codes as plain text without using a mutating generate/download endpoint', async () => {
+  const f = vi
+      .fn()
+      .mockResolvedValue(page([code, { ...code, id: 10, code: 'GC123456ABCDEF' }], 2, 1, 500)),
+    result = await exportGiftBatch(api(f), 'batch_test')
+  expect(result.count).toBe(2)
+  expect(result.text).toBe('GCABCDEF123456\nGC123456ABCDEF')
+  expect(f.mock.calls[0][0]).toContain('/codes?')
+  expect(f.mock.calls[0][1].method).toBe('GET')
+  expect(f).toHaveBeenCalledOnce()
+})
+it('requires review when a successful create/generate response lacks an ID or batch receipt', async () => {
+  const f = vi.fn().mockResolvedValueOnce(json(true))
+  try {
+    await saveGiftTemplate(api(f), { ...template, id: undefined }, {})
+    expect.fail()
+  } catch (e) {
+    expect(requiresReview(e)).toBe(true)
+  }
+  expect(f).toHaveBeenCalledOnce()
+  const g = vi
+    .fn()
+    .mockResolvedValueOnce(page([{ ...template, status: true }]))
+    .mockResolvedValueOnce(json(true))
+  try {
+    await generateGiftCodes(
+      api(g),
+      { ...template, status: true },
+      { count: 1, prefix: 'GC', expires_hours: null, max_usage: 1 },
+    )
+    expect.fail()
+  } catch (e) {
+    expect(requiresReview(e)).toBe(true)
+  }
+  expect(g).toHaveBeenCalledTimes(2)
+})
+it('checks newly referenced plan rewards and keeps existing references without silently deleting them', async () => {
+  const f = vi.fn().mockResolvedValueOnce(json([]))
+  await expect(
+    saveGiftTemplate(
+      api(f),
+      { ...template, id: undefined },
+      { rewards: { balance: 0, plan_id: 123 } },
+    ),
+  ).rejects.toThrow('套餐不存在')
+  expect(f).toHaveBeenCalledOnce()
+  const source = { ...template, rewards: { plan_id: 123, plan_validity_days: 30 } },
+    g = vi
+      .fn()
+      .mockResolvedValueOnce(page([source]))
+      .mockResolvedValueOnce(json({ ...source, name: 'renamed' }))
+      .mockResolvedValueOnce(page([{ ...source, name: 'renamed' }]))
+  expect((await saveGiftTemplate(api(g), source, { name: 'renamed' })).rewards).toEqual(
+    source.rewards,
+  )
+})
+it('validates statistics shape and keeps date filters scoped to the actual statistics query', async () => {
+  const data = {
+      total_stats: {
+        templates_count: 2,
+        active_templates_count: 2,
+        codes_count: 2,
+        used_codes_count: 0,
+        usages_count: 0,
+      },
+      daily_usages: [],
+      type_stats: [],
+    },
+    f = vi.fn().mockResolvedValue(json(data))
+  expect(await giftStatistics(api(f), { start: '2026-12-01', end: '2026-12-02' })).toEqual(data)
+  expect(f.mock.calls[0][0]).toContain('start_date=2026-12-01')
+  await expect(
+    giftStatistics(api(vi.fn().mockResolvedValue(json({}))), { start: '', end: '' }),
+  ).rejects.toThrow('结构不匹配')
+  await expect(
+    giftStatistics(api(vi.fn()), { start: '2026-12-03', end: '2026-12-02' }),
+  ).rejects.toThrow('不能早于')
+})

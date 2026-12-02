@@ -16,18 +16,6 @@ const specs: Record<
   string,
   { title: string; description: string; path: string; columns: [string, string][]; paged?: boolean }
 > = {
-  'gift-cards': {
-    title: '礼品卡',
-    description: '查询礼品卡模板。',
-    path: 'gift-card/templates',
-    paged: true,
-    columns: [
-      ['id', 'ID'],
-      ['name', '名称'],
-      ['type', '类型'],
-      ['status', '启用状态'],
-    ],
-  },
   audit: {
     title: '审计日志',
     description: '查看后台操作记录。',
@@ -57,8 +45,8 @@ export function SecondaryPage({ name }: { name: string }) {
     queryKey: ['secondary', name, page, size],
     queryFn: ({ signal }) =>
       api.admin(
-        name === 'gift-cards' ? `${spec.path}?page=${page}&per_page=${size}` : spec.path,
-        spec.paged && name !== 'gift-cards'
+        spec.path,
+        spec.paged
           ? name === 'audit'
             ? { current: page, page_size: size }
             : { current: page, pageSize: size }
