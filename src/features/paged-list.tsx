@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '@/app/session'
 import { isRecord, type RecordData } from '@/api/client'
@@ -50,8 +50,14 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   const q = useQuery({
     queryKey: [resource, query],
     queryFn: ({ signal }) => api.paged(resource, query, signal),
+    // Re-entering a page after its total shrank must read it again, even when
+    // the previous page result is still within the shared cache freshness window.
+    staleTime: 0,
   })
   const rows = q.data?.data ?? []
+  useEffect(() => {
+    if (q.data && !q.error && page > q.data.last_page) setPage(q.data.last_page)
+  }, [q.data, q.error, page])
   function submit(e: FormEvent) {
     e.preventDefault()
     setPage(1)

@@ -141,3 +141,7 @@ POST plugin/upload采用multipart file，ZIP≤10MiB、唯一config.json位于�
 ## 失败任务（第十六批）
 
 GET system/getHorizonFailedJobs返回{data,total,current,page_size}。参考controller调用Horizon getFailed()，锁定v5.33.1默认只取前50个引用，再slice；total来自独立countFailed。前端只GET current=1&page_size=50并本地分页真实返回，不假装能取得其他记录；统计不一致/缺页明确提示。缓存前裁剪UUID/数字ID、代码式元数据、秒数、状态、异常类及SQLSTATE；payload/context/异常原文/堆栈参数与未知字段不保留，后端错误message/errors也改为固定读取错误。ID或格式异常停显旧数据；只读详情来自查询快照。真实0/0，非空/500/冲突/手机为隔离验证；无重试/清理/服务控制动作。版本依据和边界详见phase-sixteen.md。
+
+## 全站收拢（第十七批）
+
+用户/订单服务端列表在page超过last_page时回有效页，staleTime=0确保切回的缓存页重新查询，覆盖25条缩至3条的分页边界。空结果不等于所有数据不存在，失败隐藏旧表/分页。132条管理声明的实现映射与GET/POST分别核验见api-coverage.md；ANY的实际查询方法按客户端和controller核对，POST查询不作为业务保存。真实回归记录只保留方法/归一化路径/状态/查询键，未存认证头或原始响应。覆盖与验收不是完整业务/后端副作用/生产切换承诺，详见acceptance.md。

@@ -1,6 +1,6 @@
 # 管理端页面与迁移清单
 
-日期：2026-12-02。阶段：第十六批独立预览，补齐失败任务只读列表与脱敏详情。完整迁移目标不变，以下清单明确记录尚未完成的模块/操作，不能把“已有页面”当成“完整业务迁移完成”。详细行为与验证边界见 [phase-two.md](phase-two.md)、[phase-three.md](phase-three.md)、[phase-four.md](phase-four.md)、[phase-five.md](phase-five.md)、[phase-six.md](phase-six.md)、[phase-seven.md](phase-seven.md)、[phase-eight.md](phase-eight.md)、[phase-nine.md](phase-nine.md)、[phase-ten.md](phase-ten.md)、[phase-eleven.md](phase-eleven.md)、[phase-twelve.md](phase-twelve.md)、[phase-thirteen.md](phase-thirteen.md)、[phase-fourteen.md](phase-fourteen.md)、[phase-fifteen.md](phase-fifteen.md)、[phase-sixteen.md](phase-sixteen.md)。
+日期：2026-12-02。阶段：第十七批独立预览，完成全站基础回归、接口矩阵和验收收拢。完整迁移目标不变，以下清单明确记录尚未完成的模块/操作，不能把“已有页面”当成“完整业务迁移完成”。详细行为与验证边界见 [phase-two.md](phase-two.md)、[phase-three.md](phase-three.md)、[phase-four.md](phase-four.md)、[phase-five.md](phase-five.md)、[phase-six.md](phase-six.md)、[phase-seven.md](phase-seven.md)、[phase-eight.md](phase-eight.md)、[phase-nine.md](phase-nine.md)、[phase-ten.md](phase-ten.md)、[phase-eleven.md](phase-eleven.md)、[phase-twelve.md](phase-twelve.md)、[phase-thirteen.md](phase-thirteen.md)、[phase-fourteen.md](phase-fourteen.md)、[phase-fifteen.md](phase-fifteen.md)、[phase-sixteen.md](phase-sixteen.md)、[phase-seventeen.md](phase-seventeen.md)。
 
 ## 当前页面
 
@@ -10,7 +10,7 @@
 | 概览 `/`             | 收入、注册、在线节点/用户/设备、工单、流量与日收入趋势                                                     | 已读真实统计并检查页面                                                                                      | 日期筛选、更多统计与导出                                                     |
 | 统计 `/statistics` | 日收款/已发佣金筛选、摘要/趋势/本地分页，用户/节点流量前10排行、固定概况 | 31天/4汇总及首10日期对照、跨页、10节点/3用户遮蔽排行、概况/手机深浅色 | 真实非零财务活动、邀请/注册更多走势、导出；旧getRanking控制器缺失 |
 | 流量记录 `/traffic-records` | 用户流量服务端分页、重置日志筛选/统计、最近用户重置历史；剔除metadata | 用户1共12条/10+2分页/20条回首页、1条孤立日志、空筛选/404与正常空历史、手机 | 手动重置/钩子与非空真实用户历史，更多统计精度/大数据专项 |
-| 用户 `/users`        | 服务端分页筛选、详情分组编辑、单用户创建/删除、邀请关系、重置订阅凭据；金额单位及关系保护                  | 临时用户创建→邀请→备注/余额保存→关闭重开→重置凭据→删除；循环邀请被后端拒绝                                  | 密码修改、批量、导出、独立流量历史/重置及权限变更专项验证                    |
+| 用户 `/users`        | 服务端分页筛选、详情分组编辑、单用户创建/删除、邀请关系、重置订阅凭据；金额单位及关系保护                  | 临时用户创建→邀请→备注/余额保存→关闭重开→重置凭据→删除；循环邀请被后端拒绝                                  | 现有用户改密未接入；批量、导出、流量重置及权限变更专项                    |
 | 订单 `/orders`       | 分页筛选、详情、生成待支付订单、取消、人工确认收款与佣金状态操作                                           | 临时用户订单创建→金额回读→取消→重开；未执行人工收款/佣金发放                                                | 支付/开通任务与佣金结算隔离验证、更多筛选与财务统计                          |
 | 节点 `/nodes`        | 创建/编辑/禁用复制/删除、选中批量启停/显示/关联机器/重置流量、全列表排序、常用协议控件及完整 JSON          | VLESS 临时节点创建与 SNI 编辑/高级保留、禁用复制、父节点循环阻止、选中批量启停/删除；ECH 路径回读差异被拦截 | 其余协议逐一实写验证、ECH 生成、隔离排序及非零流量重置测试                   |
 | 路由 `/routes`       | 查询、新增、编辑、删除，沿用现有动作/标签                                                                  | 临时规则真实新增→编辑→立即重开→删除；原规则摘要一致                                                         | 结构化匹配编辑；不含节点出口增强                                             |
@@ -42,7 +42,7 @@
 - 插件声明菜单与version1标准CRUD已接入；真实第三方扩展、专用自定义页面及Laravel生命周期副作用仍待验证，不能推定兼容所有插件。
 - 上表列出的批量、导出、排序、创建/删除、财务操作和剩余协议辅助功能。
 
-132 个管理 API 声明见 [完整接口清单](api-inventory.md)。该数字是后端盘点结果，不是已实现数量。
+132 个管理 API 声明见 [完整接口清单](api-inventory.md)，逐条实现/验证状态见 [覆盖矩阵](api-coverage.md)：108直接接入、13另有实现、9未接入、2参考后端缺方法。不能把端点接入数量当成全业务验证完成。[验收清单](acceptance.md)明确本轮通过范围与剩余条件。
 
 ## 本次可回读的写入验证
 
@@ -71,3 +71,5 @@
 第十五批补齐插件生命周期入口：新传/未安装覆盖保持未安装，已安装覆盖与单独升级都会自动启用；删除文件前必须卸载。隔离2个临时标识已删除，真实7核心完整摘要不变；真实文件、迁移/钩子/资源发布仍待验证。
 
 第十六批失败任务查看只读接入；参考后端Horizon只取前50个引用，前端据实际返回窗口本地分页并提示不完整。真实返回0/0，未制造失败任务；非空和异常场景仅隔离验证，没有重试/清理/业务写入。
+
+第十七批全站回归：23固定入口×浅/深/手机69次，另补修复后2次手机；14类真实弹窗只读打开关闭。用户/订单分页总数缩小时自动回有效页并重读，隔离25→3复测通过。登录失效/草稿/500/动态插件采用隔离验证，真实业务写入0；完整迁移仍有清单中的缺口。

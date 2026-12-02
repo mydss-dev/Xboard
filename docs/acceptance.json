@@ -1,0 +1,95 @@
+{
+  "date": "2026-12-02",
+  "status": "independent-preview-regression-passed; full migration and production replacement not accepted",
+  "fixedEntrances": 23,
+  "baseChecks": 69,
+  "extraPostfixMobileChecks": 2,
+  "modes": {
+    "desktop-light": 23,
+    "mobile-light": 23,
+    "desktop-dark": 23
+  },
+  "issues": 0,
+  "realDialogTypes": 14,
+  "liveBusinessWrites": 0,
+  "liveReadDeclarations": 33,
+  "apiCoverage": {
+    "connected": 108,
+    "alternative": 13,
+    "not-connected": 9,
+    "backend-method-missing": 2
+  },
+  "apiDeclarations": 132,
+  "readPostSemantics": "Allowlisted query POSTs can create normal audit records; no business action performed.",
+  "pagination": {
+    "before": {
+      "rows": 0,
+      "pager": "3 / 1",
+      "total": true,
+      "alerts": 0
+    },
+    "after": [
+      {
+        "route": "users",
+        "rows": 3,
+        "pager": "1 / 1",
+        "total": true,
+        "alerts": 0
+      },
+      {
+        "route": "orders",
+        "rows": 3,
+        "pager": "1 / 1",
+        "total": true,
+        "alerts": 0
+      }
+    ]
+  },
+  "fixture": {
+    "emptySearch": true,
+    "cancelKeptDraft": true,
+    "reopenDiscardedDraft": true,
+    "failureNoStale": true,
+    "recovered": true,
+    "expired": {
+      "sessionCleared": true,
+      "noProtectedRows": true,
+      "noCachedEmail": true
+    },
+    "backProtected": true,
+    "loginRestored": true,
+    "dynamicTemplate": {
+      "title": "隔离只读扩展",
+      "rows": 2,
+      "noWriteActions": true
+    },
+    "menuOnly": true,
+    "notFound": true,
+    "logoutProtected": true,
+    "apiMutations": []
+  },
+  "navigation": {
+    "navigation": {
+      "destination": "/plans",
+      "drawerClosed": true,
+      "documentWidth": 390
+    },
+    "loginMobile": {
+      "width": 390,
+      "documentWidth": 390,
+      "passwordType": "password",
+      "hasConnectionSettings": true
+    }
+  },
+  "preview": {
+    "qaGuardRemoved": true,
+    "title": "概览",
+    "alerts": 0
+  },
+  "limitations": [
+    "Default page checks and representative interactions are not exhaustive branch/concurrency verification.",
+    "Real theme/coupon/ext pages empty; nonempty auth/error/shrink/dynamic-template cases are local fixtures.",
+    "Historical module reports do not prove every mapped endpoint write was executed.",
+    "Full Laravel/financial/notification/large-data and other protocol work remain in acceptance.md."
+  ]
+}

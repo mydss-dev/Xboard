@@ -13,6 +13,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
     "typecheck": "tsc -b",
+    "coverage:api": "node scripts/coverage.mjs",
     "format": "prettier --write src tests scripts docs"
   },
   "dependencies": {
