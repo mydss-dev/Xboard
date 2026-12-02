@@ -1,6 +1,6 @@
 import { isRecord, type RecordData, XboardApi } from '@/api/client'
 import { canonical, ReadbackError } from '@/domain/records'
-import { verifiedMutation } from '@/domain/mutation'
+import { verifiedMutation, ReviewRequiredError } from '@/domain/mutation'
 import { schemaSignature } from '@/domain/dynamic'
 import { pick } from '@/domain/records'
 export async function pluginSummaries(api: XboardApi) {
@@ -81,7 +81,16 @@ export async function changePluginState(
   if ((kind === 'enable' && fresh.is_enabled) || (kind === 'disable' && !fresh.is_enabled))
     throw Error('插件已处于目标状态')
   return verifiedMutation({
-    write: () => api.admin('plugin/' + kind, { code }, { envelope: true }),
+    write: async () => {
+      try {
+        const result = await api.admin('plugin/' + kind, { code }, { envelope: true })
+        if (isRecord(result) && result.data === false) throw Error('后端未确认成功')
+        return result
+      } catch (error) {
+        // PluginManager may have run hooks/migrations before a controller HTTP400.
+        throw new ReviewRequiredError(error)
+      }
+    },
     read: () => pluginSummaries(api),
     verify: (rows) => {
       const row = rows.find((p) => p.code === code)

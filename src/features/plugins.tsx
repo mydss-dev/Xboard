@@ -19,6 +19,8 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { PluginDialog } from '@/features/plugin-editor'
+import { PluginUpload } from '@/features/plugin-upload'
+import { upgradePlugin, removePlugin } from '@/domain/plugin-lifecycle'
 import { Link } from '@tanstack/react-router'
 export function Plugins() {
   const { api } = useSession(),
@@ -27,7 +29,8 @@ export function Plugins() {
     [search, setSearch] = useState(''),
     [type, setType] = useState('all'),
     [status, setStatus] = useState('all'),
-    [editing, setEditing] = useState<RecordData | null>(null)
+    [editing, setEditing] = useState<RecordData | null>(null),
+    [uploading, setUploading] = useState(false)
   useUnsaved(false, operation.busy)
   const q = useQuery({
       queryKey: ['plugins'],
@@ -46,6 +49,22 @@ export function Plugins() {
     const result = await q.refetch()
     if (!result.error) operation.reset()
   }
+  function accepted(rows: RecordData[]) {
+    cache.setQueryData(['plugins'], rows)
+    void cache.invalidateQueries({ queryKey: ['plugin-extension-catalog'] })
+    void cache.invalidateQueries({ queryKey: ['plugin-extension-records'] })
+  }
+  function lifecycle(plugin: RecordData, kind: 'upgrade' | 'delete') {
+    const message =
+      kind === 'upgrade'
+        ? `升级「${plugin.name}」到本地文件版本 ${plugin.version}？后端会运行迁移和升级钩子，结束后自动启用插件。`
+        : `永久删除「${plugin.name}」的插件文件？此入口只接受未安装插件，删除后无法从本后台恢复。`
+    if (window.confirm(message))
+      operation.run(
+        () => (kind === 'upgrade' ? upgradePlugin(api, plugin) : removePlugin(api, plugin)),
+        accepted,
+      )
+  }
   function action(plugin: RecordData, kind: 'enable' | 'disable' | 'install' | 'uninstall') {
     const label = { enable: '启用', disable: '禁用', install: '安装', uninstall: '卸载' }[kind]
     if (
@@ -56,7 +75,7 @@ export function Plugins() {
       operation.run(
         () => changePluginState(api, plugin, kind),
         (saved) => {
-          cache.setQueryData(['plugins'], saved)
+          accepted(saved)
           toast.success(label + '已核对')
         },
       )
@@ -72,12 +91,18 @@ export function Plugins() {
             <Button variant="outline" asChild>
               <Link to="/plugin-extensions">扩展页面</Link>
             </Button>
+            <Button
+              disabled={disabled || q.isPending || !!q.error}
+              onClick={() => setUploading(true)}
+            >
+              上传插件包
+            </Button>
             <Refresh onClick={refresh} busy={q.isFetching || operation.busy} />
           </>
         }
       />
       <OperationFeedback operation={operation} />
-      <div className="mb-5 flex flex-wrap gap-3">
+      <div className="mb-5 flex flex-wrap gap-3 max-sm:[&>div:first-child]:basis-full">
         <SearchBox value={search} onChange={setSearch} placeholder="搜索插件名称或标识" />
         <NativeSelect
           label="插件类型"
@@ -168,12 +193,36 @@ export function Plugins() {
                 {Boolean(plugin.is_protected) && (
                   <span className="self-center text-xs text-muted-foreground">核心插件</span>
                 )}
+                {plugin.is_installed === true && plugin.need_upgrade === true && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={disabled}
+                    onClick={() => lifecycle(plugin, 'upgrade')}
+                  >
+                    升级并启用
+                  </Button>
+                )}
+                {plugin.is_protected === false &&
+                  plugin.can_be_deleted === true &&
+                  !plugin.is_installed &&
+                  !plugin.is_enabled && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={disabled}
+                      onClick={() => lifecycle(plugin, 'delete')}
+                    >
+                      删除文件
+                    </Button>
+                  )}
               </div>
             </section>
           ))}
         </div>
       )}
       {editing && <PluginDialog plugin={editing} onClose={() => setEditing(null)} />}
+      {uploading && <PluginUpload onClose={() => setUploading(false)} onSaved={accepted} />}
     </>
   )
 }

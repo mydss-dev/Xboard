@@ -133,3 +133,7 @@ getStatUser GET user_id/page/pageSize返回{data,total}；traffic-reset/logs为p
 ## 插件扩展（第十四批）
 
 plugin/getPlugins提供admin_menus[]及admin_crud[path]，version1声明list/save/delete、columns、form和actions。目录仅缓存裁剪摘要；完整schema在组件短期持有。仅安装启用可访问，写前/回读重查状态、版本和定义。API限/plugin/{code}/...同插件命名空间；GET list使用current/pageSize/search/sort_field/sort_order，响应{data,total}或嵌套同形；POST save提交声明字段（编辑加ID），delete仅ID，message确认后仍回读。无标准详情API，核对全量最多1000条/10页，缺页/重复/总数变化停止。高级字段保留，结果未知禁止自动重试。无CRUD菜单仅说明。真实插件无声明，非空契约仅本地验证；权限/事务/幂等/副作用需插件后端保证。详见phase-fourteen.md。
+
+## 插件生命周期（第十五批）
+
+POST plugin/upload采用multipart file，ZIP≤10MiB、唯一config.json位于根或一层目录、Plugin.php及name/code/version/description/author；后端版本要求三段数字。新传不安装，已有未安装更高版本只替换文件，已安装上传自动update并启用。POST plugin/upgrade只发code，需is_installed和need_upgrade；实际先禁用、迁移/钩子、最后启用。version是文件版本，数据库版本未独立暴露。POST plugin/delete仅code，前端要求非核心且can_be_deleted/未安装/未启用，避免后端隐式卸载回滚。上传绑定文件哈希及完整列表摘要，提交前重查；回读核对目标版本/状态/旧暴露配置值与其他插件。config/readme不入列表缓存。Manager部分执行失败也返回400，所有已发出的生命周期失败均需重新查询，禁止盲重试。格式/标识/版本兼容范围、预检查并发窗口与仅API投影核对限制见phase-fifteen.md；真实环境只读。

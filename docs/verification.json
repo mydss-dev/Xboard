@@ -1,6 +1,6 @@
 {
   "date": "2026-12-02",
-  "stage": "fourteenth independent preview: declared plugin menus and version1 CRUD adapter; full migration incomplete",
+  "stage": "fifteenth independent preview: plugin package upload, update and file removal; full migration incomplete",
   "apiOrigin": "https://api-xiao.top",
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "upstreamCommit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
@@ -11,10 +11,10 @@
     "admin": 132
   },
   "localChecks": {
-    "testsPassed": 265,
-    "testFiles": 25,
+    "testsPassed": 278,
+    "testFiles": 26,
     "failed": 0,
-    "build": "TypeScript + Vite 8.4.0 passed",
+    "build": "TypeScript + Vite8.4.0 passed",
     "audit": {
       "info": 0,
       "low": 0,
@@ -318,7 +318,8 @@
     "phaseThirteenLiveBusinessWrites": 0,
     "phaseThirteenTrafficReset": false,
     "phaseThirteenFinancialActions": false,
-    "phaseFourteenLiveBusinessWrites": 0
+    "phaseFourteenLiveBusinessWrites": 0,
+    "phaseFifteenLiveBusinessWrites": 0
   },
   "limitations": [
     "Full migration is incomplete; module-specific remaining operations are listed in migration-status.md and phase-two.md.",
@@ -365,7 +366,11 @@
     "Phase14 supports declared version1 same-plugin namespace CRUD only; no generic backend CRUD engine exists. Menu-only pages display information.",
     "Real7 plugins declare no menus/CRUD. Nonempty CRUD verified only in local isolated fixture.",
     "Write verification requires complete stable lists up to1000 records; not an atomic server transaction or guarantee against external side effects.",
-    "Plugin config/readme/schema defaults excluded from query summaries; arbitrary scalar secrets cannot be universally classified."
+    "Plugin config/readme/schema defaults excluded from query summaries; arbitrary scalar secrets cannot be universally classified.",
+    "Phase15 lifecycle writes validated only with isolated fixture; real7 core plugins remained unchanged.",
+    "Installed plugin upload and standalone upgrade enable the plugin by backend design. Delete UI requires prior uninstall.",
+    "Lifecycle controller400 may follow partial effects; any failure after dispatch requires readback without automatic retry.",
+    "ZIP checks are format preflight only, not executable-code audit or filesystem proof. Readback uses exposed API projection, not server transaction or hook verification."
   ],
   "phaseTwo": {
     "users": {
@@ -3951,6 +3956,153 @@
       "over1000 records; no standard detail endpoint",
       "plugin lifecycle upload/upgrade/delete and real config writes",
       "backend effects, admin auth, transaction/idempotency/concurrency guarantees"
+    ]
+  },
+  "phaseFifteen": {
+    "realReadback": {
+      "pluginsHash": "ad655800adf8e2fb1f184c28bc4045739e9e15c14bab428057462dd0bbefd125",
+      "count": 7,
+      "core": 7,
+      "deleteButtons": 0,
+      "unchanged": true
+    },
+    "isolatedUi": {
+      "uploadNewUninstalled": true,
+      "replaceUninstalled": true,
+      "installDisabled": true,
+      "uploadAutoUpgradeEnabled": true,
+      "configurationValuesPreserved": true,
+      "blockedPackages": [
+        "same",
+        "core",
+        "unsafe"
+      ],
+      "stalePlanNoWrite": true,
+      "disableUninstallDelete": true,
+      "standaloneUpgradeEnabled": true,
+      "uncertain400": {
+        "created": 1,
+        "writes": 1,
+        "blocked": true
+      },
+      "failurePackageDeleted": true,
+      "coreControls": {
+        "noUninstall": true,
+        "noDelete": true
+      },
+      "mobile": {
+        "width": 390,
+        "documentWidth": 390,
+        "left": 12,
+        "right": 378,
+        "top": 84,
+        "bottom": 760,
+        "viewport": 844
+      },
+      "listMobile": {
+        "width": 390,
+        "documentWidth": 390,
+        "searchWidth": 358
+      },
+      "finalFixture": {
+        "codes": [
+          "core",
+          "loose",
+          "other",
+          "qa"
+        ],
+        "temporaryAbsent": true,
+        "events": [
+          {
+            "kind": "upload",
+            "code": "newqa",
+            "version": "1.0.0",
+            "multipart": true,
+            "fields": [
+              "file"
+            ]
+          },
+          {
+            "kind": "upload",
+            "code": "newqa",
+            "version": "2.0.0",
+            "multipart": true,
+            "fields": [
+              "file"
+            ]
+          },
+          {
+            "kind": "install",
+            "code": "newqa",
+            "keys": [
+              "code"
+            ]
+          },
+          {
+            "kind": "upload",
+            "code": "newqa",
+            "version": "3.0.0",
+            "multipart": true,
+            "fields": [
+              "file"
+            ]
+          },
+          {
+            "kind": "disable",
+            "code": "newqa",
+            "keys": [
+              "code"
+            ]
+          },
+          {
+            "kind": "uninstall",
+            "code": "newqa",
+            "keys": [
+              "code"
+            ]
+          },
+          {
+            "kind": "delete",
+            "code": "newqa",
+            "keys": [
+              "code"
+            ]
+          },
+          {
+            "kind": "upgrade",
+            "code": "qa",
+            "keys": [
+              "code"
+            ]
+          },
+          {
+            "kind": "upload",
+            "code": "failqa",
+            "version": "1.0.0",
+            "multipart": true,
+            "fields": [
+              "file"
+            ]
+          },
+          {
+            "kind": "delete",
+            "code": "failqa",
+            "keys": [
+              "code"
+            ]
+          }
+        ],
+        "qaEnabled": true,
+        "qaUpgradeComplete": true
+      }
+    },
+    "liveBusinessWrites": 0,
+    "protocolSource": "XBoard b85bea16 PluginController/PluginManager/PluginConfigService",
+    "untested": [
+      "real Laravel PHP files/migrations/hooks/assets/dependency effects",
+      "unexposed DB configuration and filesystem integrity",
+      "unusual plugin identifiers and release semantics",
+      "plugin business effects such as notification/payment and persistent process reload"
     ]
   }
 }

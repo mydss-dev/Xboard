@@ -1,6 +1,6 @@
 # 管理端页面与迁移清单
 
-日期：2026-12-02。阶段：第十四批独立预览，接入插件扩展目录、动态菜单与标准CRUD适配。完整迁移目标不变，以下清单明确记录尚未完成的模块/操作，不能把“已有页面”当成“完整业务迁移完成”。详细行为与验证边界见 [phase-two.md](phase-two.md)、[phase-three.md](phase-three.md)、[phase-four.md](phase-four.md)、[phase-five.md](phase-five.md)、[phase-six.md](phase-six.md)、[phase-seven.md](phase-seven.md)、[phase-eight.md](phase-eight.md)、[phase-nine.md](phase-nine.md)、[phase-ten.md](phase-ten.md)、[phase-eleven.md](phase-eleven.md)、[phase-twelve.md](phase-twelve.md)、[phase-thirteen.md](phase-thirteen.md)、[phase-fourteen.md](phase-fourteen.md)。
+日期：2026-12-02。阶段：第十五批独立预览，补齐插件上传、升级与文件删除。完整迁移目标不变，以下清单明确记录尚未完成的模块/操作，不能把“已有页面”当成“完整业务迁移完成”。详细行为与验证边界见 [phase-two.md](phase-two.md)、[phase-three.md](phase-three.md)、[phase-four.md](phase-four.md)、[phase-five.md](phase-five.md)、[phase-six.md](phase-six.md)、[phase-seven.md](phase-seven.md)、[phase-eight.md](phase-eight.md)、[phase-nine.md](phase-nine.md)、[phase-ten.md](phase-ten.md)、[phase-eleven.md](phase-eleven.md)、[phase-twelve.md](phase-twelve.md)、[phase-thirteen.md](phase-thirteen.md)、[phase-fourteen.md](phase-fourteen.md)、[phase-fifteen.md](phase-fifteen.md)。
 
 ## 当前页面
 
@@ -21,7 +21,7 @@
 | 内置主题 `/themes`（兼容） | 列表/搜索、配置、新ZIP上传、切换配置、保护删除；独立前端不适用 | 真实空目录/active提示；隔离保存重开/高级保留、切换往返、multipart上传/拒绝覆盖/删除清理、手机 | 真实安装/初始化/资源发布/删除、已有主题升级；非分离部署必要功能 |
 | 邮件模板 `/mail-templates` | 5类列表/源码/变量插入/隔离预览、保存/重置、并发/未知结果保护 | 真实5类逐项回显/手机；隔离保存重开原文、缺变量/并发拦截、写后500核对及重置 | 真实保存/重置与缓存失效、测试发送、SMTP投递/客户端兼容 |
 | 支付 `/payments`     | 动态网关表单、新增/编辑/启停/排序/删除、费用分元换算、密钥及完整 config 保留、并发和回读核对               | 临时禁用渠道创建/编辑/重开、密钥和高级配置保留、启停及删除清理；原渠道摘要一致                              | 现有渠道排序未实写；真实收款/回调隔离验证                                    |
-| 插件 `/plugins`      | 类型/状态筛选、布尔/多行等动态配置控件、配置完整保留、定义/状态预检查、核心卸载保护                        | 7 项真实读取、Telegram 草稿取消/还原、无全局配置提示；未改核心插件配置/状态                                 | 真实插件配置写入、上传/升级/删除；扩展边界见下一行              |
+| 插件 `/plugins`      | 类型/状态筛选、动态配置、安装/启停/卸载、ZIP新传/替换/自动升级、独立升级/文件删除与核对                        | 真实7核心只读/摘要一致；隔离上传三分支/安装升级/配置保留/禁用卸载删除、过期确认/400保护/手机                                 | 真实Laravel配置/文件/迁移/钩子/资源发布专项，扩展边界见下一行              |
 | 插件扩展 `/plugin-extensions` 与动态路径 | 实际声明目录/侧栏、version1列表/类型表单、写前检查及回读 | 真实7插件无声明/摘要一致；隔离创建编辑重开/保留/并发/500/删除/手机 | 真实第三方扩展、专用页面、其他版本/端点、超过1000条详情核对 |
 | 公告 `/notices`      | 专用新增/编辑/隐藏删除、封面/标签、HTML/基础可视编辑/隔离预览、发布/全列表排序保护                         | 隐藏临时公告创建/改名/封面/标签/原文保留/重开/删除；原有完整记录摘要一致                                    | 发布与全量排序未实写；当前 popup 字段不可用，标签行为按用户主题验证          |
 | 知识库 `/knowledge`  | 目录与完整详情、分类/语言/正文、新增/编辑/隐藏删除、基础可视/源码/隔离预览、发布/排序保护                  | 隐藏临时文章创建/标记与语言保留/重开/草稿还原/筛选/删除，临时分类消失；原有完整摘要一致                     | 发布与现有排序未实写；更多用户端权限/模板展示专项                            |
@@ -39,7 +39,7 @@
 - 邮件模板与系统设置真实写入/缓存失效、SMTP测试发送与投递；本地隔离管理流程已完成。
 - 流量日志/统计/用户历史只读已接入；手动重置、关联钩子及非空真实用户历史专项待验。
 - 每日收款/佣金、用户/节点流量排行和概况已接入；邀请排行/更多走势/导出与真实非零财务专项待验。
-- 插件声明菜单与version1标准CRUD已接入；真实第三方扩展、专用自定义页面及生命周期仍待验证，不能推定兼容所有插件。
+- 插件声明菜单与version1标准CRUD已接入；真实第三方扩展、专用自定义页面及Laravel生命周期副作用仍待验证，不能推定兼容所有插件。
 - 上表列出的批量、导出、排序、创建/删除、财务操作和剩余协议辅助功能。
 
 132 个管理 API 声明见 [完整接口清单](api-inventory.md)。该数字是后端盘点结果，不是已实现数量。
@@ -67,3 +67,5 @@
 详细脱敏证据见 [verification.json](verification.json)。后续每个模块继续按“接口盘点→实现→契约检查→真实环境合适范围的保存/重开→清理回读”推进。
 
 第十四批真实7插件均无扩展声明，完整数据摘要前后一致；全部CRUD写入仅本机隔离站验证，2条临时记录删除后恢复25条。没有更改真实插件状态/配置/记录。
+
+第十五批补齐插件生命周期入口：新传/未安装覆盖保持未安装，已安装覆盖与单独升级都会自动启用；删除文件前必须卸载。隔离2个临时标识已删除，真实7核心完整摘要不变；真实文件、迁移/钩子/资源发布仍待验证。

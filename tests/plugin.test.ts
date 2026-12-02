@@ -1,5 +1,6 @@
 import { it, expect, vi } from 'vitest'
 import { XboardApi } from '../src/api/client'
+import { requiresReview } from '../src/domain/mutation'
 import {
   pluginPayload,
   pluginValues,
@@ -72,6 +73,18 @@ it('confirms a message-only enable action with a fresh sanitized state readback'
   expect(rows[0].is_enabled).toBe(true)
   expect(rows[0]).not.toHaveProperty('config')
   expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({ code: 'fixture' })
+})
+it('treats plugin lifecycle controller400 as potentially partial and never repeats the write', async () => {
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(response([plugin]))
+    .mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: 'partial rollback' }), { status: 400 }),
+    )
+  expect(
+    requiresReview(await changePluginState(makeApi(f), plugin, 'uninstall').catch((e) => e)),
+  ).toBe(true)
+  expect(f).toHaveBeenCalledTimes(2)
 })
 it('verifies a message-only write receipt by loading the complete configuration again', async () => {
   const next = { ...source, key: { ...source.key, value: 'updated' } }
