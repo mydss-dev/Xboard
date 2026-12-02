@@ -1,77 +1,35 @@
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
 import { OperationFeedback } from '@/components/editor-dialog'
-import { type FieldSpec } from '@/domain/forms'
-import { useEffect, useState, type FormEvent } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import {
+  configGroups as names,
+  configField,
+  configValue,
+  configSensitive,
+  configDraftEqual,
+  configKnown,
+} from '@/domain/config-fields'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Save } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
 import { isRecord, type RecordData } from '@/api/client'
-import { canonical } from '@/domain/records'
 import { saveConfig } from '@/domain/config'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { PageTitle, ErrorBox, Loading, Refresh, Field } from '@/components/common'
-const names: Record<string, string> = {
-  site: '站点',
-  invite: '邀请与佣金',
-  subscribe: '订阅',
-  frontend: '用户端主题',
-  server: '节点通信',
-  email: '邮件',
-  telegram: 'Telegram',
-  app: '客户端',
-  safe: '安全',
-  subscribe_template: '订阅模板',
-}
-const labels: Record<string, string> = {
-  app_name: '站点名称',
-  app_description: '站点描述',
-  app_url: '站点地址',
-  subscribe_url: '订阅地址',
-  currency: '货币',
-  currency_symbol: '货币符号',
-  logo: 'Logo 地址',
-  tos_url: '服务条款地址',
-  stop_register: '停止注册',
-  force_https: '强制 HTTPS',
-  email_host: '邮件服务器',
-  email_port: '邮件端口',
-  email_username: '邮件账号',
-  email_password: '邮件密码',
-  email_from_address: '发信地址',
-  email_encryption: '加密方式',
-  server_token: '节点通信密钥',
-  server_pull_interval: '节点拉取间隔（秒）',
-  server_push_interval: '节点推送间隔（秒）',
-  telegram_bot_token: '机器人 Token',
-  telegram_webhook_url: 'Webhook 地址',
-  email_whitelist_enable: '启用邮箱白名单',
-  email_whitelist_suffix: '邮箱后缀白名单',
-  captcha_enable: '启用验证码',
-  captcha_type: '验证码类型',
-  secure_path: '管理安全路径',
-  frontend_admin_path: '后台入口路径',
-  invite_commission: '邀请佣金比例（%）',
-  invite_force: '强制邀请注册',
-  try_out_enable: '启用试用',
-  try_out_plan_id: '试用套餐 ID',
-  try_out_hour: '试用时长（小时）',
-}
 function SettingsForm({
   data,
-  onRefresh,
   onDirtyChange,
   onBusyChange,
 }: {
   data: RecordData
-  onRefresh: () => void
   onDirtyChange: (dirty: boolean) => void
   onBusyChange: (busy: boolean) => void
 }) {
   const { api } = useSession()
   const [source, setSource] = useState(data)
+  const [revealed, setRevealed] = useState<string[]>([])
   const [changes, setChanges] = useState<RecordData>({})
   const operation = useOperation(),
     busy = operation.busy
@@ -90,19 +48,25 @@ function SettingsForm({
   }, [busy, onBusyChange])
   async function save(e: FormEvent) {
     e.preventDefault()
+    if (
+      !window.confirm(
+        '保存这 ' + Object.keys(changes).length + ' 项配置？这些配置可能影响站点业务。',
+      )
+    )
+      return
     await operation.run(
       () => saveConfig(api, source, changes),
       (saved) => {
         setSource(saved)
         setChanges({})
-        onRefresh()
+        setRevealed([])
         toast.success('配置已保存，回读一致')
       },
     )
   }
   return (
     <form onSubmit={save}>
-      <Tabs defaultValue={groups[0]?.[0]}>
+      <Tabs defaultValue={source.site ? 'site' : groups[0]?.[0]}>
         <TabsList className="settings-tabs">
           {groups.map(([key]) => (
             <TabsTrigger key={key} value={key}>
@@ -121,40 +85,49 @@ function SettingsForm({
               </div>
               <div className="form-grid">
                 {Object.entries(values).map(([key, value]) => {
-                  const complex = Array.isArray(value) || isRecord(value)
-                  const kind: FieldSpec['kind'] = complex
-                    ? 'json'
-                    : group === 'subscribe_template'
-                      ? 'textarea'
-                      : typeof value === 'boolean'
-                        ? 'boolean'
-                        : typeof value === 'number'
-                          ? 'number'
-                          : /password|token|secret|key/.test(key)
-                            ? 'password'
-                            : 'text'
-                  const current = Object.hasOwn(changes, key)
-                    ? changes[key]
-                    : complex
-                      ? JSON.stringify(value, null, 2)
-                      : value
-                  if (['secure_path', 'frontend_admin_path'].includes(key))
+                  const spec = configField(key, value),
+                    current = Object.hasOwn(changes, key) ? changes[key] : configValue(key, value)
+                  if (!configKnown(key))
                     return (
                       <div className="field" key={key}>
-                        <label>{labels[key] ?? key}</label>
-                        <p className="rounded-md border p-3">{String(value)}</p>
-                        <p>安全路径需与连接设置同步，本预览仅显示。</p>
+                        <label>{key}</label>
+                        <p className="text-sm text-muted-foreground">
+                          未识别的扩展配置，只读保留；值未展示。
+                        </p>
+                      </div>
+                    )
+                  if (configSensitive(key) && !revealed.includes(key))
+                    return (
+                      <div className="field" key={key}>
+                        <label>{spec.label}</label>
+                        <p className="text-sm text-muted-foreground">
+                          值未展示；不编辑会保留原值。
+                        </p>
+                        {spec.disabled ? (
+                          <p>{spec.hint}</p>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={busy || operation.reviewRequired}
+                            onClick={() => setRevealed((v) => [...v, key])}
+                          >
+                            编辑{spec.label}
+                          </Button>
+                        )}
                       </div>
                     )
                   return (
                     <Field
                       key={key}
-                      spec={{ key, label: labels[key] ?? key, kind }}
+                      spec={{
+                        ...spec,
+                        disabled: spec.disabled || busy || operation.reviewRequired,
+                      }}
                       value={current}
                       onChange={(v) => {
                         const next = { ...changes }
-                        const baseline = complex ? JSON.stringify(value, null, 2) : value
-                        if (canonical(v) === canonical(baseline)) delete next[key]
+                        if (configDraftEqual(key, v, value)) delete next[key]
                         else next[key] = v
                         setChanges(next)
                       }}
@@ -184,11 +157,32 @@ export function Settings() {
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [revision, setRevision] = useState(0)
-  const q = useQuery({
-    queryKey: ['settings'],
-    queryFn: ({ signal }) => api.admin('config/fetch', undefined, { signal }),
-    staleTime: 0,
-  })
+  const [data, setData] = useState<RecordData | null>(null),
+    [loading, setLoading] = useState(true),
+    [error, setError] = useState<unknown>(null)
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setLoading(true)
+      setError(null)
+      try {
+        const result = await api.admin('config/fetch', undefined, { signal })
+        if (!isRecord(result)) throw Error('配置格式不匹配')
+        if (signal?.aborted) return
+        setData(result)
+        setRevision((v) => v + 1)
+      } catch (e) {
+        if (!signal?.aborted) setError(e)
+      } finally {
+        if (!signal?.aborted) setLoading(false)
+      }
+    },
+    [api],
+  )
+  useEffect(() => {
+    const controller = new AbortController()
+    void load(controller.signal)
+    return () => controller.abort()
+  }, [load])
   return (
     <>
       <PageTitle
@@ -198,22 +192,23 @@ export function Settings() {
           <Refresh
             onClick={async () => {
               if (dirty && !window.confirm('重新加载将丢弃未保存的修改，继续？')) return
-              const result = await q.refetch()
-              if (!result.error) setRevision((v) => v + 1)
+              await load()
             }}
-            busy={q.isFetching || saving}
+            busy={loading || saving}
           />
         }
       />
-      {q.isPending ? (
+      <p className="mb-4 text-sm text-muted-foreground">
+        仅提交修改项；敏感值需显式编辑。未知扩展项只读，订阅域名不会自动改写。邮件正文请在邮件模板页面管理。
+      </p>
+      {loading ? (
         <Loading />
-      ) : q.error ? (
-        <ErrorBox error={q.error} retry={() => q.refetch()} />
-      ) : isRecord(q.data) ? (
+      ) : error ? (
+        <ErrorBox error={error} retry={() => void load()} />
+      ) : data !== null ? (
         <SettingsForm
           key={revision}
-          data={q.data}
-          onRefresh={() => q.refetch()}
+          data={data}
           onDirtyChange={setDirty}
           onBusyChange={setSaving}
         />

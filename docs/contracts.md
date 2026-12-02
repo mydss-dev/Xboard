@@ -111,3 +111,9 @@ generate-codes仅在模板启用时可用，返回batch_id/count，不直接返�
 getAuditLog支持GET/POST，返回{data,total}，current/page_size，action/admin_id精确匹配，keyword搜索uri/request_data。改用GET避免RequestLog为查询新增记录；POST日志不含业务成功结果。缓存前转换白名单摘要、规范化action路径，剔除原URI/邮箱/IP和未知顶层字段；请求文本与未知标量默认隐藏，敏感容器整体隐藏，详情不支持显露原文。后端仅顶层过滤敏感键，递归最小化/历史治理是独立缺口。
 
 getSystemStatus/getQueueStats/getQueueWorkload均GET，分别独立查询/显示错误。schedule_last_runtime允许数字字符串，状态严格布尔，未知数值显示破折号；periods是分钟，workload.wait为秒。仅映射已知指标，不显示异常/任务载荷原文；未实现失败任务详情与控制操作。真实9队列只读与编译版验证完成，详见phase-ten.md。
+
+## 系统设置与邮件模板（第十一批）
+
+config/fetch按组返回，save接收扁平已验证键。只提交修改项；force_https/stop_register为整数0/1，提现限额直接是元；安全/邀请等bool与null数字需用定义而非当前值猜类型。未知扩展只读且值不展示；secure_path、frontend_theme及recaptcha_enable兼容别名只读。保存前查修改键，保存后还核对全部未改字段，仅允许captcha_enable影响recaptcha_enable。完整源配置不进入Query缓存。
+
+mail/template/list/get为GET，save/reset为POST。get不返回updated_at或自定义覆盖之外的默认原文；并发用完整内容/主题/变量快照核对。save仅name/subject/content，required_vars要求精确{{var}}子串，保存后customized=true并逐字回读。reset删除覆盖并读取默认；不预知真实默认源码。test会发真实邮件、用已保存配置，本批不调用。预览DOMPurify+空sandbox+CSP，使用虚构示例，源码不被净化结果覆盖。真实只读，保存重置仅本地HTTP隔离验证，见phase-eleven.md。

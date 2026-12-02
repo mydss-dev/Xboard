@@ -76,6 +76,7 @@ export const navigation: { label: string; items: [string, string, LucideIcon][] 
     label: '系统',
     items: [
       ['/settings', '系统设置', Settings2],
+      ['/mail-templates', '邮件模板', FileText],
       ['/payments', '支付渠道', CreditCard],
       ['/plugins', '插件', Blocks],
       ['/system', '运行状态', Activity],

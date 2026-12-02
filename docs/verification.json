@@ -1,6 +1,6 @@
 {
   "date": "2026-12-02",
-  "stage": "tenth independent preview: filtered and redacted audit logs; scheduler, Horizon statistics and queue workload; full migration incomplete",
+  "stage": "eleventh independent preview: typed system settings and mail template source editing, isolated preview, save/reset; full migration incomplete",
   "apiOrigin": "https://api-xiao.top",
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "upstreamCommit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
@@ -11,8 +11,8 @@
     "admin": 132
   },
   "localChecks": {
-    "testsPassed": 198,
-    "testFiles": 21,
+    "testsPassed": 216,
+    "testFiles": 22,
     "failed": 0,
     "build": "TypeScript + Vite 8.4.0 passed",
     "audit": {
@@ -309,7 +309,10 @@
     "giftFinancialRewardIssued": false,
     "phaseTenBusinessWrites": 0,
     "phaseTenAuditDataModified": false,
-    "phaseTenBackendModified": false
+    "phaseTenBackendModified": false,
+    "phaseElevenLiveBusinessWrites": 0,
+    "phaseElevenRealMailSent": false,
+    "phaseElevenExistingSettingsOrMailTemplatesChanged": false
   },
   "limitations": [
     "Full migration is incomplete; module-specific remaining operations are listed in migration-status.md and phase-two.md.",
@@ -341,7 +344,11 @@
     "Gift usage list is empty in the live environment; nonempty usage display and complex reward issuance remain unverified end-to-end.",
     "Audit log middleware removes a few sensitive keys only at the top level. Frontend hides request text and unknown scalar values before caching, but does not remove original server logs or change raw API responses.",
     "Audit entries cover admin POST requests, including queries, without recording business success. Audit filters use GET to avoid logging themselves.",
-    "Runtime panels are independent manually refreshed snapshots; failed job detail/retry/cleanup, split queue breakdowns and supervisor detail are not implemented."
+    "Runtime panels are independent manually refreshed snapshots; failed job detail/retry/cleanup, split queue breakdowns and supervisor detail are not implemented.",
+    "Phase11 config and mail save/reset are verified using a local HTTP fixture, not actual Laravel writes or SMTP. All live config groups and five template hashes remained identical.",
+    "Config changes validate known typed fields only; unknown extension keys and connection/theme-switch/compatibility fields are read-only. Complete config exists only in mounted component state, not Query cache.",
+    "Mail preview uses synthetic variables with sandbox/CSP and no remote resources. It cannot establish SMTP delivery, actual email-client rendering or backend template cache invalidation.",
+    "Shared audit totals increased during phase11; added records observed were POST list queries, not config or mail mutations. Their individual triggering source is not attributed."
   ],
   "phaseTwo": {
     "users": {
@@ -2919,6 +2926,457 @@
       "master supervisor details and split queues",
       "nonempty live failed jobs and actual stopped services",
       "server-side recursive audit minimization and historical log cleanup"
+    ]
+  },
+  "phaseEleven": {
+    "backendRefreshed": true,
+    "baseline": {
+      "configHash": "e93730e1732762a3cd73e7f3f23aaf5cfe4b984c9cd683453b2e0494b839b7a6",
+      "configGroupHashes": {
+        "invite": "acc1eb8f86a97111aa1cf896ab812ff7fec64756e571a06777a8612bf1dc5a29",
+        "site": "cfeb96313f1a85cd8f447394c0dc263d30aea3d0c15f60ffc7ec4f2ae577e4ba",
+        "subscribe": "4b1e3c05a9ded8a99323fbed8d2029da615aae7e059a1b9cd7a82f9f57ad6186",
+        "frontend": "6bb7abb835c854e614e3ce4df5a44e42315d7457ed87fcacd97211f7edd4a91e",
+        "server": "5b1a75c7a394d5e997ecc2659fd0b5724994ade1e0c9028b1529c4e01a6f536b",
+        "email": "7d001fe045c001471b1894959d334137ee1566b531f52cc20d4dac1e5781ce90",
+        "telegram": "10a8cee3dd995203aece0f933f1c25153d1e000398479dc88f1b3794dc874ea1",
+        "app": "7350cad0a0d50e1b86b42d1cbefdadcf377bd9c35cd300c17245239a671452db",
+        "safe": "0661886013827c0007e6789b427d494957a62ad5cfe2670473085a0c430e9f30",
+        "subscribe_template": "a058948ef56f4c6b5a4bcb850e6ac6cb649ca12e96e009d8e664536bd61145f8"
+      },
+      "configTypes": {
+        "invite": {
+          "invite_force": "boolean",
+          "invite_commission": "number",
+          "invite_gen_limit": "number",
+          "invite_never_expire": "boolean",
+          "commission_first_time_enable": "boolean",
+          "commission_auto_check_enable": "boolean",
+          "commission_withdraw_limit": "number",
+          "commission_withdraw_method": "array",
+          "withdraw_close_enable": "boolean",
+          "commission_distribution_enable": "boolean",
+          "commission_distribution_l1": "null",
+          "commission_distribution_l2": "null",
+          "commission_distribution_l3": "null"
+        },
+        "site": {
+          "logo": "null",
+          "force_https": "number",
+          "stop_register": "number",
+          "app_name": "string",
+          "app_description": "string",
+          "app_url": "string",
+          "subscribe_url": "string",
+          "try_out_plan_id": "number",
+          "try_out_hour": "number",
+          "tos_url": "null",
+          "currency": "string",
+          "currency_symbol": "string",
+          "ticket_must_wait_reply": "boolean"
+        },
+        "subscribe": {
+          "plan_change_enable": "boolean",
+          "reset_traffic_method": "number",
+          "surplus_enable": "boolean",
+          "new_order_event_id": "number",
+          "renew_order_event_id": "number",
+          "change_order_event_id": "number",
+          "show_info_to_server_enable": "boolean",
+          "show_protocol_to_server_enable": "boolean",
+          "default_remind_expire": "boolean",
+          "default_remind_traffic": "boolean",
+          "subscribe_path": "string"
+        },
+        "frontend": {
+          "frontend_theme": "string",
+          "frontend_theme_sidebar": "string",
+          "frontend_theme_header": "string",
+          "frontend_theme_color": "string",
+          "frontend_background_url": "null"
+        },
+        "server": {
+          "server_token": "string",
+          "server_pull_interval": "number",
+          "server_push_interval": "number",
+          "device_limit_mode": "number",
+          "server_ws_enable": "boolean",
+          "server_ws_url": "string"
+        },
+        "email": {
+          "email_host": "null",
+          "email_port": "null",
+          "email_username": "null",
+          "email_password": "null",
+          "email_encryption": "null",
+          "email_from_address": "null",
+          "remind_mail_enable": "boolean"
+        },
+        "telegram": {
+          "telegram_bot_enable": "boolean",
+          "telegram_bot_token": "null",
+          "telegram_webhook_url": "null",
+          "telegram_discuss_link": "null"
+        },
+        "app": {
+          "windows_version": "string",
+          "windows_download_url": "string",
+          "macos_version": "string",
+          "macos_download_url": "string",
+          "android_version": "string",
+          "android_download_url": "string"
+        },
+        "safe": {
+          "email_verify": "boolean",
+          "safe_mode_enable": "boolean",
+          "secure_path": "string",
+          "email_whitelist_enable": "boolean",
+          "email_whitelist_suffix": "array",
+          "email_gmail_limit_enable": "boolean",
+          "captcha_enable": "boolean",
+          "captcha_type": "string",
+          "recaptcha_key": "string",
+          "recaptcha_site_key": "string",
+          "recaptcha_v3_secret_key": "string",
+          "recaptcha_v3_site_key": "string",
+          "recaptcha_v3_score_threshold": "number",
+          "turnstile_secret_key": "string",
+          "turnstile_site_key": "string",
+          "register_limit_by_ip_enable": "boolean",
+          "register_limit_count": "number",
+          "register_limit_expire": "number",
+          "password_limit_enable": "boolean",
+          "password_limit_count": "number",
+          "password_limit_expire": "number",
+          "recaptcha_enable": "boolean"
+        },
+        "subscribe_template": {
+          "subscribe_template_singbox": "string",
+          "subscribe_template_clash": "string",
+          "subscribe_template_clashmeta": "string",
+          "subscribe_template_stash": "string",
+          "subscribe_template_surge": "string",
+          "subscribe_template_surfboard": "string"
+        }
+      },
+      "templates": [
+        {
+          "name": "verify",
+          "customized": false,
+          "required": [
+            "code"
+          ],
+          "optional": [
+            "name",
+            "url"
+          ],
+          "contentLength": 1945,
+          "sha256": "8bf6a1a6bd0a19c0e3e3f2de66c272d9013b03af24413ae3999f0f12f1d7c3b0"
+        },
+        {
+          "name": "notify",
+          "customized": false,
+          "required": [
+            "content"
+          ],
+          "optional": [
+            "name",
+            "url"
+          ],
+          "contentLength": 1723,
+          "sha256": "f7dcaa8ce618dc0c9aa8fc76cb59637abcccbc6ee9c96b7fa3fdb4ac9a38f0af"
+        },
+        {
+          "name": "remindExpire",
+          "customized": false,
+          "required": [],
+          "optional": [
+            "name",
+            "url"
+          ],
+          "contentLength": 1906,
+          "sha256": "a804f11f9a5e42a8bd440119c61547889ccff4bd96884e8b85bc4a5874a059ca"
+        },
+        {
+          "name": "remindTraffic",
+          "customized": false,
+          "required": [],
+          "optional": [
+            "name",
+            "url"
+          ],
+          "contentLength": 1907,
+          "sha256": "0477a7e8ebd43a35c0f0b8645546f935c73cf4f169919e61e2180e9ece39fd1c"
+        },
+        {
+          "name": "mailLogin",
+          "customized": false,
+          "required": [
+            "link"
+          ],
+          "optional": [
+            "name",
+            "url"
+          ],
+          "contentLength": 2025,
+          "sha256": "57f65c7c1d98717b51f4523e891f23c999592e8989f271ca73a3372840c3100c"
+        }
+      ],
+      "audit": 535
+    },
+    "liveUi": {
+      "revertedIntegerSwitchNotDirty": true,
+      "cancelReloadKeepsDraft": true,
+      "reloadRestores": true,
+      "nodeSecretNotMounted": true,
+      "emailTypes": {
+        "portType": "number",
+        "encryptionOptions": [
+          "",
+          "ssl",
+          "tls"
+        ],
+        "passwordNotMounted": true,
+        "usernameNotMounted": true
+      },
+      "mailRows": 5,
+      "requiredVariableHint": true,
+      "preview": {
+        "sandbox": "",
+        "blocksRemote": true,
+        "sampleCode": true,
+        "sourceCodeAbsentInDOM": true
+      }
+    },
+    "isolatedFixture": {
+      "sanitizer": {
+        "noActiveElements": true,
+        "cspPresent": true,
+        "inlineColorKept": true,
+        "sampleOnly": true,
+        "parentUnaffected": true
+      },
+      "settings": {
+        "nameSaved": true,
+        "switchInteger": true,
+        "onlyTouchedKeys": true,
+        "subscriptionPreserved": true,
+        "unknownAdvancedPreserved": true,
+        "secretPreserved": true
+      },
+      "reopenSettings": true,
+      "emailSave": {
+        "portNumeric": true,
+        "encryption": true,
+        "secretPreserved": true,
+        "secretNotMounted": true
+      },
+      "unknownNotMounted": true,
+      "sandbox": {
+        "noScript": true,
+        "noImage": true,
+        "sample": true,
+        "sandboxEmpty": true,
+        "parentUnaffected": true
+      },
+      "previewDidNotRewriteSource": true,
+      "mailSave": {
+        "subjectExact": true,
+        "bodyExact": true,
+        "customized": true,
+        "payloadWhitelist": true
+      },
+      "mailReopenExact": true,
+      "requiredBlocked": {
+        "message": true,
+        "noWrite": true
+      },
+      "concurrentBlocked": {
+        "message": true,
+        "noWrite": true
+      },
+      "uncertain": {
+        "committed": true,
+        "singleAttempt": true,
+        "saveBlocked": true,
+        "noSuccess": true,
+        "reviewMessage": true
+      },
+      "reset": {
+        "defaultRestored": true,
+        "oneReset": true,
+        "noSendRequest": true,
+        "bodyExact": true
+      }
+    },
+    "productionUi": {
+      "rows": 5,
+      "templates": [
+        {
+          "name": "verify",
+          "bodyMatches": true,
+          "subjectMatches": true,
+          "requiredHints": true,
+          "errors": 0
+        },
+        {
+          "name": "notify",
+          "bodyMatches": true,
+          "subjectMatches": true,
+          "requiredHints": true,
+          "errors": 0
+        },
+        {
+          "name": "remindExpire",
+          "bodyMatches": true,
+          "subjectMatches": true,
+          "requiredHints": true,
+          "errors": 0
+        },
+        {
+          "name": "remindTraffic",
+          "bodyMatches": true,
+          "subjectMatches": true,
+          "requiredHints": true,
+          "errors": 0
+        },
+        {
+          "name": "mailLogin",
+          "bodyMatches": true,
+          "subjectMatches": true,
+          "requiredHints": true,
+          "errors": 0
+        }
+      ],
+      "mailMobile": {
+        "width": 390,
+        "documentWidth": 390
+      },
+      "editorMobile": {
+        "width": 366,
+        "fits": true,
+        "bodyScrolls": true,
+        "sandboxEmpty": true,
+        "opaqueOrigin": true
+      },
+      "settingsMobile": {
+        "width": 390,
+        "documentWidth": 390,
+        "passwordNotMounted": true,
+        "tabs": 10
+      }
+    },
+    "liveReadback": {
+      "configHash": "e93730e1732762a3cd73e7f3f23aaf5cfe4b984c9cd683453b2e0494b839b7a6",
+      "configGroupHashes": {
+        "invite": "acc1eb8f86a97111aa1cf896ab812ff7fec64756e571a06777a8612bf1dc5a29",
+        "site": "cfeb96313f1a85cd8f447394c0dc263d30aea3d0c15f60ffc7ec4f2ae577e4ba",
+        "subscribe": "4b1e3c05a9ded8a99323fbed8d2029da615aae7e059a1b9cd7a82f9f57ad6186",
+        "frontend": "6bb7abb835c854e614e3ce4df5a44e42315d7457ed87fcacd97211f7edd4a91e",
+        "server": "5b1a75c7a394d5e997ecc2659fd0b5724994ade1e0c9028b1529c4e01a6f536b",
+        "email": "7d001fe045c001471b1894959d334137ee1566b531f52cc20d4dac1e5781ce90",
+        "telegram": "10a8cee3dd995203aece0f933f1c25153d1e000398479dc88f1b3794dc874ea1",
+        "app": "7350cad0a0d50e1b86b42d1cbefdadcf377bd9c35cd300c17245239a671452db",
+        "safe": "0661886013827c0007e6789b427d494957a62ad5cfe2670473085a0c430e9f30",
+        "subscribe_template": "a058948ef56f4c6b5a4bcb850e6ac6cb649ca12e96e009d8e664536bd61145f8"
+      },
+      "templates": [
+        {
+          "name": "verify",
+          "sha256": "8bf6a1a6bd0a19c0e3e3f2de66c272d9013b03af24413ae3999f0f12f1d7c3b0",
+          "customized": false
+        },
+        {
+          "name": "notify",
+          "sha256": "f7dcaa8ce618dc0c9aa8fc76cb59637abcccbc6ee9c96b7fa3fdb4ac9a38f0af",
+          "customized": false
+        },
+        {
+          "name": "remindExpire",
+          "sha256": "a804f11f9a5e42a8bd440119c61547889ccff4bd96884e8b85bc4a5874a059ca",
+          "customized": false
+        },
+        {
+          "name": "remindTraffic",
+          "sha256": "0477a7e8ebd43a35c0f0b8645546f935c73cf4f169919e61e2180e9ece39fd1c",
+          "customized": false
+        },
+        {
+          "name": "mailLogin",
+          "sha256": "57f65c7c1d98717b51f4523e891f23c999592e8989f271ca73a3372840c3100c",
+          "customized": false
+        }
+      ],
+      "audit": 542,
+      "configUnchanged": true,
+      "allGroupsUnchanged": true,
+      "allTemplatesUnchanged": true,
+      "auditCountUnchanged": false,
+      "auditObservedChanges": {
+        "total": 543,
+        "newEntries": [
+          {
+            "id": 543,
+            "action": "coupon.fetch",
+            "method": "POST",
+            "createdAt": 1796198609
+          },
+          {
+            "id": 542,
+            "action": "ticket.fetch",
+            "method": "POST",
+            "createdAt": 1796198565
+          },
+          {
+            "id": 541,
+            "action": "order.fetch",
+            "method": "POST",
+            "createdAt": 1796198539
+          },
+          {
+            "id": 540,
+            "action": "user.fetch",
+            "method": "POST",
+            "createdAt": 1796198537
+          },
+          {
+            "id": 539,
+            "action": "order.fetch",
+            "method": "POST",
+            "createdAt": 1796198508
+          },
+          {
+            "id": 538,
+            "action": "ticket.fetch",
+            "method": "POST",
+            "createdAt": 1796198456
+          },
+          {
+            "id": 537,
+            "action": "coupon.fetch",
+            "method": "POST",
+            "createdAt": 1796198446
+          },
+          {
+            "id": 536,
+            "action": "user.fetch",
+            "method": "POST",
+            "createdAt": 1796198387
+          }
+        ]
+      },
+      "onlyQueryActionsObserved": true
+    },
+    "liveBusinessWrites": 0,
+    "realMailSent": 0,
+    "realWebhookRegistered": 0,
+    "fixtureOrigin": "http://127.0.0.1:5182",
+    "untested": [
+      "real config save/default fallback and mail template save/reset/cache invalidation",
+      "SMTP delivery and client rendering",
+      "Telegram webhook registration",
+      "frontend theme switch/install",
+      "server-side optimistic locking/idempotency"
     ]
   }
 }

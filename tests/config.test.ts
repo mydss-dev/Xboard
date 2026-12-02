@@ -20,7 +20,7 @@ it('preserves false and parses full array configurations without flattening thei
       stop_register: false,
       email_whitelist_suffix: '["example.test","other.test"]',
     }),
-  ).toEqual({ stop_register: false, email_whitelist_suffix: ['example.test', 'other.test'] }))
+  ).toEqual({ stop_register: 0, email_whitelist_suffix: ['example.test', 'other.test'] }))
 it('rejects malformed JSON and unknown config keys before writes', () => {
   expect(() => configPayload(source, { email_whitelist_suffix: '{bad' })).toThrow('JSON')
   expect(() => configPayload(source, { unknown: 'value' })).toThrow('未知配置项')

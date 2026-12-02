@@ -188,6 +188,7 @@ export function Field({
       {spec.kind === 'boolean' ? (
         <select
           id={id}
+          aria-label={spec.label}
           className="native-select"
           value={value === true || value === 1 || value === '1' ? '1' : '0'}
           onChange={(e) => onChange(e.target.value === '1')}
@@ -199,6 +200,7 @@ export function Field({
       ) : spec.options ? (
         <select
           id={id}
+          aria-label={spec.label}
           className="native-select"
           value={value == null ? '' : String(value)}
           onChange={(e) => onChange(e.target.value)}
@@ -218,6 +220,7 @@ export function Field({
       ) : spec.kind === 'json' || spec.kind === 'textarea' ? (
         <textarea
           id={id}
+          aria-label={spec.label}
           className={`text-area ${spec.kind === 'json' ? 'font-mono' : ''}`}
           spellCheck={false}
           rows={spec.kind === 'json' ? 8 : 3}
@@ -229,6 +232,7 @@ export function Field({
       ) : (
         <Input
           id={id}
+          aria-label={spec.label}
           type={
             spec.kind === 'datetime'
               ? 'datetime-local'

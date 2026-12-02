@@ -1,6 +1,7 @@
 import { isRecord, type RecordData, XboardApi } from '@/api/client'
 import { verifiedMutation } from '@/domain/mutation'
 import { canonical, ReadbackError } from '@/domain/records'
+import { configKnown, validateConfigValue, configField } from '@/domain/config-fields'
 export function flattenConfig(data: RecordData): RecordData {
   return Object.fromEntries(
     Object.values(data)
@@ -20,7 +21,10 @@ export async function saveConfig(api: XboardApi, source: RecordData, changes: Re
       if (!isRecord(saved)) throw new ReadbackError(['配置格式'])
       return saved
     },
-    verify: (saved) => verifyConfig(payload, saved),
+    verify: (saved) => {
+      verifyConfig(payload, saved)
+      verifyConfigPreserved(fresh, saved, Object.keys(payload))
+    },
   })
 }
 export function configPayload(original: RecordData, changes: RecordData): RecordData {
@@ -28,14 +32,23 @@ export function configPayload(original: RecordData, changes: RecordData): Record
     payload: RecordData = {}
   for (const [key, value] of Object.entries(changes)) {
     if (!Object.hasOwn(flat, key)) throw Error(`未知配置项：${key}`)
-    try {
-      payload[key] =
-        Array.isArray(flat[key]) || isRecord(flat[key]) ? JSON.parse(String(value)) : value
-    } catch {
-      throw Error(`${key}：JSON 格式错误`)
+    if (configKnown(key)) {
+      payload[key] = validateConfigValue(key, value, flat[key])
+      continue
     }
+    throw Error(`未知配置项：${key}，只能读取`)
   }
   return payload
+}
+export function verifyConfigPreserved(before: RecordData, saved: RecordData, changed: string[]) {
+  const a = flattenConfig(before),
+    b = flattenConfig(saved),
+    allowed = new Set([
+      ...changed,
+      ...(changed.includes('captcha_enable') ? ['recaptcha_enable'] : []),
+    ])
+  const lost = Object.keys(a).filter((k) => !allowed.has(k) && canonical(a[k]) !== canonical(b[k]))
+  if (lost.length) throw new ReadbackError(lost)
 }
 export function assertConfigFresh(original: RecordData, latest: RecordData, keys: string[]) {
   const a = flattenConfig(original),
@@ -48,6 +61,9 @@ export function verifyConfig(expected: RecordData, saved: RecordData) {
   const mismatch = Object.keys(expected).filter((k) => {
     const a = expected[k],
       b = after[k]
+    if (a === '' && b === null) return false
+    if (configField(k, b).kind === 'boolean')
+      return (a === true || a === 1 || a === '1') !== (b === true || b === 1 || b === '1')
     return a == null || b == null || typeof a === 'object' || typeof b === 'object'
       ? canonical(a) !== canonical(b)
       : String(a) !== String(b)
