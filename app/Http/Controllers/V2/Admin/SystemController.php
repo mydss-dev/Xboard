@@ -13,10 +13,55 @@ use Laravel\Horizon\Contracts\MetricsRepository;
 use Laravel\Horizon\Contracts\SupervisorRepository;
 use Laravel\Horizon\Contracts\WorkloadRepository;
 use Laravel\Horizon\WaitTimeCalculator;
+use Laravel\Horizon\ProvisioningPlan;
 use App\Helpers\ResponseEnum;
 
 class SystemController extends Controller
 {
+    /**
+     * Read-only monitoring under the XBoard admin middleware, not the separate
+     * Horizon dashboard session/gate. Never expose supervisor command/options.
+     */
+    public function getQueueMasters(MasterSupervisorRepository $masters, SupervisorRepository $supervisors)
+    {
+        $grouped = collect($supervisors->all())->sortBy('name')->groupBy('master');
+
+        return collect($masters->all())->keyBy('name')->sortBy('name')->map(function ($master, $name) use ($grouped) {
+            $environment = $master->environment ?? config('horizon.env') ?? config('app.env');
+            $presets = collect(ProvisioningPlan::get($name)->plan[$environment] ?? [])
+                ->map(function ($options, $key) use ($name) {
+                    return (object) [
+                        'name' => $name . ':' . $key,
+                        'master' => $name,
+                        'pid' => null,
+                        'status' => 'inactive',
+                        'processes' => [],
+                        'options' => $options,
+                    ];
+                });
+
+            $children = ($grouped->get($name) ?? collect())->merge($presets)->unique('name')->values();
+
+            return [
+                'name' => $master->name,
+                'environment' => $master->environment ?? null,
+                'pid' => $master->pid ?? null,
+                'status' => $master->status,
+                'supervisors' => $children->map(function ($supervisor) {
+                    $queue = $supervisor->options['queue'] ?? '';
+                    return [
+                        'name' => $supervisor->name,
+                        'master' => $supervisor->master,
+                        'pid' => $supervisor->pid ?? null,
+                        'status' => $supervisor->status,
+                        'processes' => $supervisor->processes,
+                        'options' => ['queue' => is_array($queue) ? implode(',', $queue) : $queue],
+                    ];
+                })->all(),
+            ];
+        });
+    }
+
     public function getSystemStatus()
     {
         $data = [
