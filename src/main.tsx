@@ -35,6 +35,14 @@ const TrafficRecords = lazyRouteComponent(
 const Audit = lazyRouteComponent(() => import('@/features/audit'), 'Audit')
 const System = lazyRouteComponent(() => import('@/features/system'), 'System')
 const Plugins = lazyRouteComponent(() => import('@/features/plugins'), 'Plugins')
+const PluginExtensions = lazyRouteComponent(
+  () => import('@/features/plugin-extensions'),
+  'PluginExtensions',
+)
+const PluginExtensionPage = lazyRouteComponent(
+  () => import('@/features/plugin-extensions'),
+  'PluginExtensionPage',
+)
 const Tickets = lazyRouteComponent(() => import('@/features/tickets'), 'Tickets')
 const Coupons = lazyRouteComponent(() => import('@/features/coupons'), 'Coupons')
 const GiftCards = lazyRouteComponent(() => import('@/features/gift-cards'), 'GiftCards')
@@ -99,6 +107,16 @@ const routes = [
   createRoute({ getParentRoute: () => root, path: '/statistics', component: Statistics }),
   createRoute({ getParentRoute: () => root, path: '/traffic-records', component: TrafficRecords }),
   createRoute({ getParentRoute: () => root, path: '/plugins', component: Plugins }),
+  createRoute({
+    getParentRoute: () => root,
+    path: '/plugin-extensions',
+    component: PluginExtensions,
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: '/plugin-extensions/$pluginCode/$',
+    component: PluginExtensionPage,
+  }),
   createRoute({ getParentRoute: () => root, path: '/tickets', component: Tickets }),
   createRoute({ getParentRoute: () => root, path: '/coupons', component: Coupons }),
   createRoute({ getParentRoute: () => root, path: '/gift-cards', component: GiftCards }),

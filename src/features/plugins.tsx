@@ -19,6 +19,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { PluginDialog } from '@/features/plugin-editor'
+import { Link } from '@tanstack/react-router'
 export function Plugins() {
   const { api } = useSession(),
     cache = useQueryClient(),
@@ -66,7 +67,14 @@ export function Plugins() {
       <PageTitle
         title="插件"
         description="管理已安装扩展及其配置。"
-        actions={<Refresh onClick={refresh} busy={q.isFetching || operation.busy} />}
+        actions={
+          <>
+            <Button variant="outline" asChild>
+              <Link to="/plugin-extensions">扩展页面</Link>
+            </Button>
+            <Refresh onClick={refresh} busy={q.isFetching || operation.busy} />
+          </>
+        }
       />
       <OperationFeedback operation={operation} />
       <div className="mb-5 flex flex-wrap gap-3">

@@ -1,6 +1,6 @@
 {
   "date": "2026-12-02",
-  "stage": "thirteenth independent preview: detailed daily financial statistics, traffic rankings and read-only usage/reset history; full migration incomplete",
+  "stage": "fourteenth independent preview: declared plugin menus and version1 CRUD adapter; full migration incomplete",
   "apiOrigin": "https://api-xiao.top",
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "upstreamCommit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
@@ -11,8 +11,8 @@
     "admin": 132
   },
   "localChecks": {
-    "testsPassed": 248,
-    "testFiles": 24,
+    "testsPassed": 265,
+    "testFiles": 25,
     "failed": 0,
     "build": "TypeScript + Vite 8.4.0 passed",
     "audit": {
@@ -317,7 +317,8 @@
     "phaseTwelveRealThemeConfigRead": false,
     "phaseThirteenLiveBusinessWrites": 0,
     "phaseThirteenTrafficReset": false,
-    "phaseThirteenFinancialActions": false
+    "phaseThirteenFinancialActions": false,
+    "phaseFourteenLiveBusinessWrites": 0
   },
   "limitations": [
     "Full migration is incomplete; module-specific remaining operations are listed in migration-status.md and phase-two.md.",
@@ -360,7 +361,11 @@
     "Phase13 is read-only. Live financial daily rows have zero amounts; nonzero unit conversion is tested with fixtures, no real transaction created.",
     "User reset history can fail for deleted users even when their reset event is retained. Orphan events remain visible; metadata and full emails are stripped before caching.",
     "Daily financial statistics, real-time overview and traffic rankings have separate backend aggregation/time semantics; no guarantee of a single atomic financial snapshot.",
-    "Legacy getRanking is declared but absent in the referenced controller. Invitation rankings, exports and manual traffic reset remain outside phase13."
+    "Legacy getRanking is declared but absent in the referenced controller. Invitation rankings, exports and manual traffic reset remain outside phase13.",
+    "Phase14 supports declared version1 same-plugin namespace CRUD only; no generic backend CRUD engine exists. Menu-only pages display information.",
+    "Real7 plugins declare no menus/CRUD. Nonempty CRUD verified only in local isolated fixture.",
+    "Write verification requires complete stable lists up to1000 records; not an atomic server transaction or guarantee against external side effects.",
+    "Plugin config/readme/schema defaults excluded from query summaries; arbitrary scalar secrets cannot be universally classified."
   ],
   "phaseTwo": {
     "users": {
@@ -3771,5 +3776,181 @@
       "overflow": false,
       "configMatchesPrior": true
     }
+  },
+  "phaseFourteen": {
+    "realReadback": {
+      "pluginsHash": "ad655800adf8e2fb1f184c28bc4045739e9e15c14bab428057462dd0bbefd125",
+      "plugins": [
+        {
+          "code": "alipay_f2f",
+          "installed": true,
+          "enabled": true,
+          "menuCount": 0,
+          "crudKeys": []
+        },
+        {
+          "code": "btcpay",
+          "installed": true,
+          "enabled": true,
+          "menuCount": 0,
+          "crudKeys": []
+        },
+        {
+          "code": "coin_payments",
+          "installed": true,
+          "enabled": true,
+          "menuCount": 0,
+          "crudKeys": []
+        },
+        {
+          "code": "coinbase",
+          "installed": true,
+          "enabled": true,
+          "menuCount": 0,
+          "crudKeys": []
+        },
+        {
+          "code": "epay",
+          "installed": true,
+          "enabled": true,
+          "menuCount": 0,
+          "crudKeys": []
+        },
+        {
+          "code": "mgate",
+          "installed": true,
+          "enabled": true,
+          "menuCount": 0,
+          "crudKeys": []
+        },
+        {
+          "code": "telegram",
+          "installed": true,
+          "enabled": true,
+          "menuCount": 0,
+          "crudKeys": []
+        }
+      ],
+      "unchanged": true
+    },
+    "isolatedUi": {
+      "invalidJsonBlocked": true,
+      "createReopenEditPreservation": true,
+      "staleEditBlocked": true,
+      "versionChangeBlocked": true,
+      "disabledPluginStaleRowsHidden": true,
+      "uncertainSingleWriteAndBlocked": true,
+      "temporaryRecordsDeleted": true,
+      "menuAndUnsupportedBusinessRequests": 0,
+      "pagingSecond": [
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "sortedFirst10": [
+        25,
+        24,
+        23,
+        22,
+        21,
+        20,
+        19,
+        18,
+        17,
+        16
+      ],
+      "mobile": {
+        "width": 390,
+        "documentWidth": 390,
+        "tableWidth": 720,
+        "tableInternalScroll": true
+      },
+      "editor": {
+        "left": 12,
+        "right": 378,
+        "top": 20,
+        "bottom": 824,
+        "viewport": 844
+      },
+      "sidebarLinks": [
+        "/plugin-extensions/qa/records",
+        "/plugin-extensions/qa/info",
+        "/plugin-extensions/qa/future"
+      ],
+      "finalState": {
+        "count": 25,
+        "saves": [
+          {
+            "kind": "save",
+            "id": 26,
+            "keys": [
+              "name",
+              "count",
+              "status",
+              "enabled",
+              "notes",
+              "advanced_json",
+              "api_key"
+            ]
+          },
+          {
+            "kind": "save",
+            "id": 26,
+            "keys": [
+              "id",
+              "name",
+              "count",
+              "status",
+              "enabled",
+              "notes",
+              "advanced_json",
+              "api_key"
+            ]
+          },
+          {
+            "kind": "save",
+            "id": 27,
+            "keys": [
+              "name",
+              "count",
+              "status",
+              "enabled",
+              "notes",
+              "advanced_json",
+              "api_key"
+            ]
+          }
+        ],
+        "deletes": [
+          {
+            "kind": "delete",
+            "id": 27,
+            "keys": [
+              "id"
+            ]
+          },
+          {
+            "kind": "delete",
+            "id": 26,
+            "keys": [
+              "id"
+            ]
+          }
+        ],
+        "noTemporaryRows": true
+      }
+    },
+    "liveBusinessWrites": 0,
+    "rawPluginDataExported": false,
+    "protocolSource": "legacy compiled index-CEIYH7i8.js + XBoard PluginController/PluginManager at b85bea16",
+    "untested": [
+      "real extension CRUD: none declared by current 7 plugins",
+      "custom pages, alternate endpoint conventions and schema versions",
+      "over1000 records; no standard detail endpoint",
+      "plugin lifecycle upload/upgrade/delete and real config writes",
+      "backend effects, admin auth, transaction/idempotency/concurrency guarantees"
+    ]
   }
 }

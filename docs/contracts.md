@@ -129,3 +129,7 @@ getThemes返回{themes,active}，空themes可能为[]。configs为数组，field
 getOrder GET start_date/end_date返回list/summary，金额为分、平均值可为小数分；默认不发送type以保留所有列，日明细本地分页。getStats为独立今日/本月概况，收入基于创建时间排除待支付/取消，activeUsers只查期限。getTrafficRank GET type=user/node及秒start_time/end_time，最多10行、value/previousValue可能字符串；上期0显示无基数，缓存前遮蔽用户邮箱。当前源码getRanking有路由无控制器方法，未接入不可用邀请排行。
 
 getStatUser GET user_id/page/pageSize返回{data,total}；traffic-reset/logs为page/per_page及嵌套pagination；stats?days独立窗口；user/{id}/history?limit为最近最多50条。日志来源筛选仅用模型getSourceNames白名单，常量order/gift_card不代表可筛选。metadata剔除、邮箱遮蔽、N/A标注关联已删除；history 404友好处理，不抹掉原日志。只读，不调用reset-user；更多边界见phase-thirteen.md。
+
+## 插件扩展（第十四批）
+
+plugin/getPlugins提供admin_menus[]及admin_crud[path]，version1声明list/save/delete、columns、form和actions。目录仅缓存裁剪摘要；完整schema在组件短期持有。仅安装启用可访问，写前/回读重查状态、版本和定义。API限/plugin/{code}/...同插件命名空间；GET list使用current/pageSize/search/sort_field/sort_order，响应{data,total}或嵌套同形；POST save提交声明字段（编辑加ID），delete仅ID，message确认后仍回读。无标准详情API，核对全量最多1000条/10页，缺页/重复/总数变化停止。高级字段保留，结果未知禁止自动重试。无CRUD菜单仅说明。真实插件无声明，非空契约仅本地验证；权限/事务/幂等/副作用需插件后端保证。详见phase-fourteen.md。

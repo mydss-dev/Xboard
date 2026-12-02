@@ -17,8 +17,6 @@ export async function pluginSummaries(api: XboardApi) {
       'is_protected',
       'can_be_deleted',
       'need_upgrade',
-      'admin_menus',
-      'admin_crud',
     ]),
   )
 }

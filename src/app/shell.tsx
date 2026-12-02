@@ -26,6 +26,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useSession } from '@/app/session'
+import { useQuery } from '@tanstack/react-query'
+import { extensionCatalog } from '@/domain/plugin-extensions'
 import { Button } from '@/components/ui/button'
 import {
   Sidebar,
@@ -82,12 +84,18 @@ export const navigation: { label: string; items: [string, string, LucideIcon][] 
       ['/themes', '内置主题（兼容）', Layers],
       ['/payments', '支付渠道', CreditCard],
       ['/plugins', '插件', Blocks],
+      ['/plugin-extensions', '插件扩展', Blocks],
       ['/system', '运行状态', Activity],
       ['/audit', '审计日志', FileText],
     ],
   },
 ]
 function Menu() {
+  const { api } = useSession(),
+    extensions = useQuery({
+      queryKey: ['plugin-extension-catalog'],
+      queryFn: () => extensionCatalog(api),
+    })
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const sidebar = useSidebar()
   return (
@@ -109,13 +117,39 @@ function Menu() {
           </SidebarMenu>
         </SidebarGroup>
       ))}
+      {!!extensions.data?.filter((e) => e.installed && e.enabled).length && (
+        <SidebarGroup>
+          <SidebarGroupLabel>插件扩展菜单</SidebarGroupLabel>
+          <SidebarMenu>
+            {extensions.data
+              .filter((e) => e.installed && e.enabled)
+              .map((e) => {
+                const to = '/plugin-extensions/' + e.code + '/' + e.path
+                return (
+                  <SidebarMenuItem key={to}>
+                    <SidebarMenuButton asChild isActive={pathname === to} tooltip={e.title}>
+                      <Link to={to} onClick={() => sidebar.setOpenMobile(false)}>
+                        <Blocks />
+                        <span>
+                          {e.pluginName} · {e.title}
+                        </span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )
+              })}
+          </SidebarMenu>
+        </SidebarGroup>
+      )}
     </>
   )
 }
 export function Shell({ children }: { children: ReactNode }) {
   const session = useSession()
   const path = useRouterState({ select: (s) => s.location.pathname })
-  const label = navigation.flatMap((g) => g.items).find((i) => i[0] === path)?.[1] ?? '控制台'
+  const label =
+    navigation.flatMap((g) => g.items).find((i) => i[0] === path)?.[1] ??
+    (path.startsWith('/plugin-extensions/') ? '插件扩展' : '控制台')
   const [dark, setDark] = useState(() => localStorage.getItem('xboard-admin:theme') === 'dark')
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
