@@ -105,3 +105,9 @@ templates/codes/usages使用page/per_page。types确认仅1通用/2套餐/3盲�
 generate-codes仅在模板启用时可用，返回batch_id/count，不直接返回码。按批次完整分页核对，TXT导出基于同批次真实codes列表，不调用会新增批次的CSV生成路径。toggle-code接收id/action=enable或disable，恢复会设置为未使用，因此前端禁止已消费或过期码恢复。码编辑仅未使用且禁用、只发expires_at/max_usage，保留metadata与实际奖励；删除还有后端usage保护。模板删除前单独查码/记录。统计日期只影响daily_usages，总计和type_stats为历史全量。
 
 临时通用模板每用户0次限制下生成2码，管理流程实写并清理，原有2模板2码与统计一致。没有兑换发奖；套餐/盲盒/节日/邀请组合和非空真实记录尚未端到端验证，详见phase-nine.md。
+
+## 审计与运行状态（第十批）
+
+getAuditLog支持GET/POST，返回{data,total}，current/page_size，action/admin_id精确匹配，keyword搜索uri/request_data。改用GET避免RequestLog为查询新增记录；POST日志不含业务成功结果。缓存前转换白名单摘要、规范化action路径，剔除原URI/邮箱/IP和未知顶层字段；请求文本与未知标量默认隐藏，敏感容器整体隐藏，详情不支持显露原文。后端仅顶层过滤敏感键，递归最小化/历史治理是独立缺口。
+
+getSystemStatus/getQueueStats/getQueueWorkload均GET，分别独立查询/显示错误。schedule_last_runtime允许数字字符串，状态严格布尔，未知数值显示破折号；periods是分钟，workload.wait为秒。仅映射已知指标，不显示异常/任务载荷原文；未实现失败任务详情与控制操作。真实9队列只读与编译版验证完成，详见phase-ten.md。

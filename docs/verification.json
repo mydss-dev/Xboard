@@ -1,6 +1,6 @@
 {
   "date": "2026-12-02",
-  "stage": "ninth independent preview: gift-card templates, codes, usage records and statistics; full migration incomplete",
+  "stage": "tenth independent preview: filtered and redacted audit logs; scheduler, Horizon statistics and queue workload; full migration incomplete",
   "apiOrigin": "https://api-xiao.top",
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "upstreamCommit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
@@ -11,8 +11,8 @@
     "admin": 132
   },
   "localChecks": {
-    "testsPassed": 185,
-    "testFiles": 20,
+    "testsPassed": 198,
+    "testFiles": 21,
     "failed": 0,
     "build": "TypeScript + Vite 8.4.0 passed",
     "audit": {
@@ -80,7 +80,10 @@
     "created": true,
     "saved": true,
     "reopened": {
-      "match": ["domain:example.invalid", "ip:192.0.2.0/24"],
+      "match": [
+        "domain:example.invalid",
+        "ip:192.0.2.0/24"
+      ],
       "action": "proxy",
       "tag": "preview-unbound-tag"
     },
@@ -303,7 +306,10 @@
     "phaseNineTemporaryGiftCodesCreatedAndDeleted": 2,
     "existingGiftTemplatesOrCodesEdited": false,
     "giftRedemptionExecuted": false,
-    "giftFinancialRewardIssued": false
+    "giftFinancialRewardIssued": false,
+    "phaseTenBusinessWrites": 0,
+    "phaseTenAuditDataModified": false,
+    "phaseTenBackendModified": false
   },
   "limitations": [
     "Full migration is incomplete; module-specific remaining operations are listed in migration-status.md and phase-two.md.",
@@ -332,11 +338,17 @@
     "Gift-card live writes cover one disabled general template and two temporary codes with max_use_per_user=0; no redemption or financial reward was executed.",
     "Gift-card code lists strip full codes and embedded user data; explicit window reveal/export requires authenticated reads. TXT exports were verified only for a two-code temporary batch.",
     "Gift template list does not actually include the source mapping counts; deletion separately checks code/usage references. Current types are general/plan/mystery, not the historical migration ten-type comment.",
-    "Gift usage list is empty in the live environment; nonempty usage display and complex reward issuance remain unverified end-to-end."
+    "Gift usage list is empty in the live environment; nonempty usage display and complex reward issuance remain unverified end-to-end.",
+    "Audit log middleware removes a few sensitive keys only at the top level. Frontend hides request text and unknown scalar values before caching, but does not remove original server logs or change raw API responses.",
+    "Audit entries cover admin POST requests, including queries, without recording business success. Audit filters use GET to avoid logging themselves.",
+    "Runtime panels are independent manually refreshed snapshots; failed job detail/retry/cleanup, split queue breakdowns and supervisor detail are not implemented."
   ],
   "phaseTwo": {
     "users": {
-      "createdUserIds": [21077, 21078],
+      "createdUserIds": [
+        21077,
+        21078
+      ],
       "walletStoredInCents": true,
       "inviterRetained": true,
       "remarksSaved": true,
@@ -364,7 +376,14 @@
         "hidden": true,
         "detached": true,
         "noGroups": true,
-        "echKeys": ["enabled", "config", "query_server_name", "key", "key_path", "config_path"]
+        "echKeys": [
+          "enabled",
+          "config",
+          "query_server_name",
+          "key",
+          "key_path",
+          "config_path"
+        ]
       },
       "creationMismatchDetectedAndLocked": true,
       "echFilePathsNormalizedToNull": true,
@@ -399,7 +418,10 @@
         "writeCalls": 0
       },
       "mobileDialog": {
-        "viewport": [390, 844],
+        "viewport": [
+          390,
+          844
+        ],
         "dialogFits": true,
         "footerVisible": true,
         "scrollCanScroll": true,
@@ -1183,7 +1205,14 @@
       ],
       "runtimeExceptions": 0
     },
-    "gatewayMethods": ["AlipayF2F", "BTCPay", "CoinPayments", "Coinbase", "EPay", "MGate"],
+    "gatewayMethods": [
+      "AlipayF2F",
+      "BTCPay",
+      "CoinPayments",
+      "Coinbase",
+      "EPay",
+      "MGate"
+    ],
     "untestedLiveWrites": [
       "existing channel sort",
       "plugin global config save",
@@ -2571,6 +2600,325 @@
       "nonempty live usages and repeated redemption",
       "large generation batches and CSV format",
       "concurrent redemption/idempotency"
+    ]
+  },
+  "phaseTen": {
+    "backendRefreshed": true,
+    "apiMetadata": {
+      "system/getAuditLog?current=1&page_size=10": {
+        "shape": {
+          "data": {
+            "type": "array",
+            "count": 10,
+            "item": {
+              "id": "number",
+              "admin_id": "number",
+              "action": "string",
+              "method": "string",
+              "uri": "string",
+              "request_data": "string",
+              "ip": "string",
+              "created_at": "number",
+              "updated_at": "number",
+              "admin": {
+                "id": "number",
+                "email": "string"
+              }
+            }
+          },
+          "total": "number"
+        },
+        "total": 535,
+        "ids": [
+          535,
+          534,
+          533,
+          532,
+          531,
+          530,
+          529,
+          528,
+          527,
+          526
+        ],
+        "actions": [
+          "coupon.fetch",
+          "ticket.fetch",
+          "user.fetch",
+          "order.fetch"
+        ],
+        "requestJsonTypes": [
+          "object"
+        ]
+      },
+      "system/getSystemStatus": {
+        "shape": {
+          "status": "string",
+          "message": "string",
+          "data": {
+            "schedule": "boolean",
+            "horizon": "boolean",
+            "schedule_last_runtime": "string"
+          },
+          "error": "object"
+        },
+        "data": {
+          "status": "success",
+          "message": "操作成功",
+          "data": {
+            "schedule": true,
+            "horizon": true,
+            "schedule_last_runtime": "1796196423"
+          },
+          "error": null
+        }
+      },
+      "system/getQueueStats": {
+        "shape": {
+          "status": "string",
+          "message": "string",
+          "data": {
+            "failedJobs": "number",
+            "jobsPerMinute": "number",
+            "pausedMasters": "number",
+            "periods": {
+              "failedJobs": "number",
+              "recentJobs": "number"
+            },
+            "processes": "number",
+            "queueWithMaxRuntime": "string",
+            "queueWithMaxThroughput": "string",
+            "recentJobs": "number",
+            "status": "boolean",
+            "wait": {
+              "redis:order_handle": "number"
+            }
+          },
+          "error": "object"
+        },
+        "data": {
+          "status": "success",
+          "message": "操作成功",
+          "data": {
+            "failedJobs": 0,
+            "jobsPerMinute": 3,
+            "pausedMasters": 0,
+            "periods": {
+              "failedJobs": 10080,
+              "recentJobs": 60
+            },
+            "processes": 10,
+            "queueWithMaxRuntime": "traffic_fetch",
+            "queueWithMaxThroughput": "traffic_fetch",
+            "recentJobs": 186,
+            "status": true,
+            "wait": {
+              "redis:order_handle": 0
+            }
+          },
+          "error": null
+        }
+      },
+      "system/getQueueWorkload": {
+        "shape": {
+          "status": "string",
+          "message": "string",
+          "data": {
+            "type": "array",
+            "count": 9,
+            "item": {
+              "name": "string",
+              "length": "number",
+              "wait": "number",
+              "processes": "number",
+              "split_queues": "object"
+            }
+          },
+          "error": "object"
+        },
+        "data": {
+          "status": "success",
+          "message": "操作成功",
+          "data": [
+            {
+              "name": "default",
+              "length": 0,
+              "wait": 0,
+              "processes": 2,
+              "split_queues": null
+            },
+            {
+              "name": "node_sync",
+              "length": 0,
+              "wait": 0,
+              "processes": 1,
+              "split_queues": null
+            },
+            {
+              "name": "order_handle",
+              "length": 0,
+              "wait": 0,
+              "processes": 1,
+              "split_queues": null
+            },
+            {
+              "name": "send_email",
+              "length": 0,
+              "wait": 0,
+              "processes": 1,
+              "split_queues": null
+            },
+            {
+              "name": "send_email_mass",
+              "length": 0,
+              "wait": 0,
+              "processes": 1,
+              "split_queues": null
+            },
+            {
+              "name": "send_telegram",
+              "length": 0,
+              "wait": 0,
+              "processes": 1,
+              "split_queues": null
+            },
+            {
+              "name": "stat",
+              "length": 0,
+              "wait": 0,
+              "processes": 1,
+              "split_queues": null
+            },
+            {
+              "name": "traffic_fetch",
+              "length": 0,
+              "wait": 0,
+              "processes": 1,
+              "split_queues": null
+            },
+            {
+              "name": "user_alive_sync",
+              "length": 0,
+              "wait": 0,
+              "processes": 1,
+              "split_queues": null
+            }
+          ],
+          "error": null
+        }
+      }
+    },
+    "audit": {
+      "actionAndAdmin": {
+        "total": 63,
+        "idsMatch": true,
+        "pagerMatches": true,
+        "rows": 20,
+        "allFiltersMatch": true
+      },
+      "page2": {
+        "rows": 10,
+        "disjoint": true,
+        "pageSize": 10
+      },
+      "pageSizeReset": true,
+      "keywordEmpty": true,
+      "invalidAdminBlocked": true,
+      "redaction": {
+        "checkedStringLeaves": 5,
+        "rawStringsAbsentFromUi": true,
+        "rawStringsAbsentFromSafeResult": true,
+        "rawUriAbsent": true,
+        "detailMatchesSanitized": true,
+        "noRevealControl": true
+      },
+      "keywordPositive": true
+    },
+    "system": {
+      "live": {
+        "queues": 9,
+        "serviceVisible": true,
+        "metricCards": 4,
+        "errors": 0,
+        "overflow": false
+      },
+      "partialError": {
+        "onlyStatsError": true,
+        "serviceKept": true,
+        "workloadKept": true,
+        "staleCardsHidden": true
+      },
+      "recovered": true,
+      "filtered": {
+        "total": 63,
+        "idsMatch": true,
+        "pagerMatches": true,
+        "rows": 20,
+        "allFiltersMatch": true
+      }
+    },
+    "mobile": {
+      "audit": {
+        "width": 390,
+        "documentWidth": 390,
+        "tableScroll": true,
+        "filtersVisible": true
+      },
+      "detail": {
+        "width": 366,
+        "fits": true,
+        "bodyScrolls": true,
+        "requestValuesHidden": true,
+        "noRawAdminPath": true,
+        "animationSettled": true
+      },
+      "system": {
+        "width": 390,
+        "documentWidth": 390,
+        "queues": 9,
+        "errors": 0
+      }
+    },
+    "productionUi": {
+      "audit": {
+        "title": "审计日志",
+        "rows": 20,
+        "filters": 3,
+        "errors": 0,
+        "overflow": false
+      },
+      "mobileDetail": {
+        "width": 366,
+        "fits": true,
+        "bodyScrolls": true,
+        "requestValuesHidden": true,
+        "noRawAdminPath": true,
+        "animationSettled": true
+      },
+      "system": {
+        "title": "运行状态",
+        "queues": 9,
+        "metricCards": 4,
+        "errors": 0,
+        "overflow": false,
+        "devClientAbsent": true
+      },
+      "finalAuditReadback": {
+        "total": 535,
+        "newestId": 535
+      }
+    },
+    "readOnly": true,
+    "businessWrites": 0,
+    "temporaryBusinessRecords": 0,
+    "notifications": 0,
+    "auditReadsDoNotCreateLogs": true,
+    "partialErrorTest": "development-only client method injection, restored before production verification",
+    "unverified": [
+      "failed job detail and retries/cleanup",
+      "master supervisor details and split queues",
+      "nonempty live failed jobs and actual stopped services",
+      "server-side recursive audit minimization and historical log cleanup"
     ]
   }
 }

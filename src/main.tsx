@@ -25,7 +25,8 @@ const ContentPage = lazyRouteComponent(() => import('@/features/content'), 'Cont
 const PagedList = lazyRouteComponent(() => import('@/features/paged-list'), 'PagedList')
 const ResourcePage = lazyRouteComponent(() => import('@/features/resource'), 'ResourcePage')
 const Settings = lazyRouteComponent(() => import('@/features/settings'), 'Settings')
-const SecondaryPage = lazyRouteComponent(() => import('@/features/secondary'), 'SecondaryPage')
+const Audit = lazyRouteComponent(() => import('@/features/audit'), 'Audit')
+const System = lazyRouteComponent(() => import('@/features/system'), 'System')
 const Plugins = lazyRouteComponent(() => import('@/features/plugins'), 'Plugins')
 const Tickets = lazyRouteComponent(() => import('@/features/tickets'), 'Tickets')
 const Coupons = lazyRouteComponent(() => import('@/features/coupons'), 'Coupons')
@@ -97,13 +98,8 @@ const routes = [
       component: () => <ResourcePage name={name} />,
     }),
   ),
-  ...['audit', 'system'].map((name) =>
-    createRoute({
-      getParentRoute: () => root,
-      path: `/${name}`,
-      component: () => <SecondaryPage name={name} />,
-    }),
-  ),
+  createRoute({ getParentRoute: () => root, path: '/audit', component: Audit }),
+  createRoute({ getParentRoute: () => root, path: '/system', component: System }),
 ]
 const router = createRouter({ routeTree: root.addChildren(routes), defaultPreload: 'intent' })
 const queryClient = new QueryClient({
