@@ -12,7 +12,9 @@ use App\Models\StatUser;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\StatisticalService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class StatController extends Controller
 {
@@ -247,8 +249,39 @@ class StatController extends Controller
 
     public function getStatRecord(Request $request)
     {
+        $input = $request->validate([
+            'type' => 'required|in:paid_total,commission_total,register_count',
+            'start_date' => 'nullable|date_format:Y-m-d',
+            'end_date' => 'nullable|date_format:Y-m-d',
+        ]);
+
+        $timezone = config('app.timezone', 'UTC');
+        $end = isset($input['end_date'])
+            ? CarbonImmutable::createFromFormat('!Y-m-d', $input['end_date'], $timezone)
+            : CarbonImmutable::now($timezone)->startOfDay();
+        $start = isset($input['start_date'])
+            ? CarbonImmutable::createFromFormat('!Y-m-d', $input['start_date'], $timezone)
+            : $end->subDays(29);
+
+        if ($start->greaterThan($end)) {
+            throw ValidationException::withMessages(['start_date' => '开始日期不能晚于结束日期']);
+        }
+        if ($start->diffInDays($end) > 365) {
+            throw ValidationException::withMessages(['end_date' => '每次最多查询366个自然日']);
+        }
+
+        // Always reset both bounds: Octane may reuse this service between requests.
+        // End dates are inclusive calendar days in the backend timezone, DST-safe.
+        $this->service->setStartAt($start->getTimestamp());
+        $this->service->setEndAt($end->addDay()->getTimestamp());
+
         return [
-            'data' => $this->service->getStatRecord($request->input('type'))
+            'data' => $this->service->getStatRecord($input['type']),
+            'range' => [
+                'start_date' => $start->toDateString(),
+                'end_date' => $end->toDateString(),
+                'timezone' => $timezone,
+            ],
         ];
     }
 

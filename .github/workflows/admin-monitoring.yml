@@ -1,0 +1,40 @@
+name: Admin monitoring regression
+
+on:
+  pull_request:
+    paths:
+      - app/Http/Controllers/V2/Admin/StatController.php
+      - app/Http/Controllers/V2/Admin/SystemController.php
+      - app/Http/Routes/V2/AdminRoute.php
+      - app/Services/StatisticalService.php
+      - tests/admin-monitoring.php
+      - .github/workflows/admin-monitoring.yml
+  push:
+    branches: [codex/admin-monitoring-contracts]
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, intl, bcmath, pdo_sqlite, sqlite3, redis, gd, zip
+          coverage: none
+          tools: composer:v2
+      - run: composer install --no-dev --no-scripts --prefer-dist --no-interaction --no-progress
+      - name: Lint changed PHP
+        run: |
+          php -l app/Http/Controllers/V2/Admin/StatController.php
+          php -l app/Http/Controllers/V2/Admin/SystemController.php
+          php -l app/Http/Routes/V2/AdminRoute.php
+          php -l app/Services/StatisticalService.php
+          php -l tests/admin-monitoring.php
+      - name: Isolated Laravel and SQLite regression
+        env:
+          MONITORING_VENDOR: ${{ github.workspace }}/vendor/autoload.php
+        run: php tests/admin-monitoring.php
