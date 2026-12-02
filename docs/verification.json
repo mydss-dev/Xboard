@@ -1,6 +1,6 @@
 {
   "date": "2026-12-02",
-  "stage": "seventh independent preview: ticket conversations and processing; full migration incomplete",
+  "stage": "eighth independent preview: single-coupon rules and lifecycle; full migration incomplete",
   "apiOrigin": "https://api-xiao.top",
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "upstreamCommit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
@@ -11,8 +11,8 @@
     "admin": 132
   },
   "localChecks": {
-    "testsPassed": 147,
-    "testFiles": 18,
+    "testsPassed": 163,
+    "testFiles": 19,
     "failed": 0,
     "build": "TypeScript + Vite 8.4.0 passed",
     "audit": {
@@ -294,7 +294,11 @@
     "phaseSevenLiveTicketWrites": 0,
     "phaseSevenLiveNotificationsSent": 0,
     "phaseSevenLocalFixtureOnly": true,
-    "existingTicketsOrMessagesChanged": false
+    "existingTicketsOrMessagesChanged": false,
+    "phaseEightTemporaryCouponsCreatedAndDeleted": 2,
+    "existingCouponsEdited": false,
+    "couponRedemptionExecuted": false,
+    "bulkCouponsGenerated": false
   },
   "limitations": [
     "Full migration is incomplete; module-specific remaining operations are listed in migration-status.md and phase-two.md.",
@@ -316,7 +320,10 @@
     "Phase six publication and full-list content sorting were not executed against live original content; contract tests cover those endpoints.",
     "Ticket reply/close were exercised on an isolated local contract service only; live tickets were read without mutation because of notification side effects and missing message cleanup endpoints.",
     "Browser transport may replay POST after connection reset despite no application retry. Frontend readback detects duplicates but cannot guarantee exactly-once without backend idempotency.",
-    "Admin ticket reply backend does not check closed status; frontend checks it before sending, but conditional updates remain a backend requirement."
+    "Admin ticket reply backend does not check closed status; frontend checks it before sending, but conditional updates remain a backend requirement.",
+    "Coupon percentage means amount discounted: 20 is 20 percent off; fixed value is integer cents. Real redemption/order discount was not exercised.",
+    "Coupon single generate defaults disabled, while bulk generation forces enabled and returns CSV; only single-coupon operations were migrated in phase eight.",
+    "Coupon code uniqueness and remaining-use preflight do not replace backend unique/conditional constraints or idempotency."
   ],
   "phaseTwo": {
     "users": {
@@ -1801,5 +1808,332 @@
       "ticket reopening/deletion: API unavailable"
     ],
     "transportLimitation": "Observed browser-level replay of POST after connection reset produced two local fixture messages; strict readback rejected success. Backend idempotency is required for exactly-once."
+  },
+  "phaseEight": {
+    "coupons": {
+      "fixedId": 483,
+      "createdDisabled": true,
+      "fixedYuanStoredAsCents": true,
+      "zeroCountersPreserved": true,
+      "futureDatesExact": true,
+      "planRestriction": true,
+      "periodRestriction": true,
+      "reopenedFixedYuan": true,
+      "reopenedCodeLocked": true,
+      "nullUserLimit": true,
+      "ordinaryEditPreservesRestrictions": true,
+      "ordinaryEditPreservesDates": true,
+      "fractionalPercentBlockedBeforeWrite": true,
+      "percentExampleIsDiscountAmount": true,
+      "percentId": 484,
+      "percentStoredAs20": true,
+      "percentDisabled": true,
+      "percentCounters": true,
+      "unrestrictedPlanNull": true,
+      "unrestrictedPeriodsEmpty": true,
+      "percentFutureDatesExact": true,
+      "datetimeKeyboardChangeVerified": true,
+      "enableReadback": true,
+      "enabledFixtureStillUnavailable": true,
+      "enabledRulesReadOnly": true,
+      "enabledFilter": true,
+      "disableReadback": true,
+      "codeFilter": true,
+      "noRedemptionOrderCreated": true,
+      "bothFixturesDeleted": true,
+      "fractionalAmountExact": true
+    },
+    "cleanup": {
+      "counts": {
+        "payments": 2,
+        "plugins": 7,
+        "machines": 2,
+        "nodes": 4,
+        "plans": 5,
+        "notices": 2,
+        "knowledge": 4,
+        "coupons": 0,
+        "users": 3,
+        "orders": 2,
+        "tickets": 6
+      },
+      "couponCountRestored": true,
+      "allCouponFixturesAbsent": true,
+      "originalRecords": {
+        "payments": [
+          {
+            "id": 2,
+            "unchanged": true
+          },
+          {
+            "id": 4,
+            "unchanged": true
+          }
+        ],
+        "plugins": [
+          {
+            "id": "alipay_f2f",
+            "unchanged": true
+          },
+          {
+            "id": "btcpay",
+            "unchanged": true
+          },
+          {
+            "id": "coin_payments",
+            "unchanged": true
+          },
+          {
+            "id": "coinbase",
+            "unchanged": true
+          },
+          {
+            "id": "epay",
+            "unchanged": true
+          },
+          {
+            "id": "mgate",
+            "unchanged": true
+          },
+          {
+            "id": "telegram",
+            "unchanged": true
+          }
+        ],
+        "machines": [
+          {
+            "id": 1,
+            "unchanged": true
+          },
+          {
+            "id": 2,
+            "unchanged": true
+          }
+        ],
+        "nodes": [
+          {
+            "id": 17,
+            "unchanged": true
+          },
+          {
+            "id": 18,
+            "unchanged": true
+          },
+          {
+            "id": 14,
+            "unchanged": true
+          },
+          {
+            "id": 15,
+            "unchanged": true
+          }
+        ],
+        "plans": [
+          {
+            "id": 1,
+            "unchanged": true
+          },
+          {
+            "id": 3,
+            "unchanged": true
+          },
+          {
+            "id": 4,
+            "unchanged": true
+          },
+          {
+            "id": 5,
+            "unchanged": true
+          },
+          {
+            "id": 6,
+            "unchanged": true
+          }
+        ],
+        "notices": [
+          {
+            "id": 4,
+            "unchanged": true
+          },
+          {
+            "id": 1,
+            "unchanged": true
+          }
+        ],
+        "knowledge": [
+          {
+            "id": 5,
+            "unchanged": true
+          },
+          {
+            "id": 1,
+            "unchanged": true
+          },
+          {
+            "id": 2,
+            "unchanged": true
+          },
+          {
+            "id": 3,
+            "unchanged": true
+          }
+        ],
+        "coupons": [],
+        "users": [
+          {
+            "id": 6,
+            "unchanged": true
+          },
+          {
+            "id": 2,
+            "unchanged": true
+          },
+          {
+            "id": 1,
+            "unchanged": true
+          }
+        ],
+        "orders": [
+          {
+            "id": 735,
+            "unchanged": true
+          },
+          {
+            "id": 734,
+            "unchanged": true
+          }
+        ],
+        "tickets": [
+          {
+            "id": 49,
+            "unchanged": true
+          },
+          {
+            "id": 48,
+            "unchanged": true
+          },
+          {
+            "id": 47,
+            "unchanged": true
+          },
+          {
+            "id": 46,
+            "unchanged": true
+          },
+          {
+            "id": 45,
+            "unchanged": true
+          },
+          {
+            "id": 44,
+            "unchanged": true
+          }
+        ]
+      },
+      "ordersUnchanged": true,
+      "checkedAt": "2026-12-02T06:43:36.841Z"
+    },
+    "productionUi": {
+      "mobile": {
+        "width": 390,
+        "dialogFits": true,
+        "footerVisible": true,
+        "overflow": false
+      },
+      "pages": [
+        {
+          "path": "/coupons",
+          "title": "优惠券",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/tickets",
+          "title": "工单",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/notices",
+          "title": "公告",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/knowledge",
+          "title": "知识库",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/payments",
+          "title": "支付渠道",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/plugins",
+          "title": "插件",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/machines",
+          "title": "服务器",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/nodes",
+          "title": "节点管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/plans",
+          "title": "套餐管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/groups",
+          "title": "权限组",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/users",
+          "title": "用户管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/orders",
+          "title": "订单管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/routes",
+          "title": "路由规则",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/settings",
+          "title": "系统设置",
+          "errors": [],
+          "overflow": false
+        }
+      ],
+      "runtimeExceptions": 0
+    },
+    "baselineCouponCount": 0,
+    "untestedLiveWrites": [
+      "actual coupon redemption or discounted order creation",
+      "per-user real usage counters",
+      "bulk CSV generation/export",
+      "concurrent coupon redemption or backend idempotency"
+    ]
   }
 }

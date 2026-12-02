@@ -16,20 +16,6 @@ const specs: Record<
   string,
   { title: string; description: string; path: string; columns: [string, string][]; paged?: boolean }
 > = {
-  coupons: {
-    title: '优惠券',
-    description: '查询优惠券及使用限制。',
-    path: 'coupon/fetch',
-    paged: true,
-    columns: [
-      ['id', 'ID'],
-      ['name', '名称'],
-      ['code', '优惠码'],
-      ['type', '类型'],
-      ['value', '面值'],
-      ['limit_use', '使用限制'],
-    ],
-  },
   'gift-cards': {
     title: '礼品卡',
     description: '查询礼品卡模板。',

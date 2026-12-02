@@ -28,6 +28,7 @@ const Settings = lazyRouteComponent(() => import('@/features/settings'), 'Settin
 const SecondaryPage = lazyRouteComponent(() => import('@/features/secondary'), 'SecondaryPage')
 const Plugins = lazyRouteComponent(() => import('@/features/plugins'), 'Plugins')
 const Tickets = lazyRouteComponent(() => import('@/features/tickets'), 'Tickets')
+const Coupons = lazyRouteComponent(() => import('@/features/coupons'), 'Coupons')
 function Root() {
   const s = useSession()
   if (s.state === 'signed-out') return <Login />
@@ -86,6 +87,7 @@ const routes = [
   createRoute({ getParentRoute: () => root, path: '/settings', component: Settings }),
   createRoute({ getParentRoute: () => root, path: '/plugins', component: Plugins }),
   createRoute({ getParentRoute: () => root, path: '/tickets', component: Tickets }),
+  createRoute({ getParentRoute: () => root, path: '/coupons', component: Coupons }),
   ...['routes', 'groups'].map((name) =>
     createRoute({
       getParentRoute: () => root,
@@ -93,7 +95,7 @@ const routes = [
       component: () => <ResourcePage name={name} />,
     }),
   ),
-  ...['coupons', 'gift-cards', 'audit', 'system'].map((name) =>
+  ...['gift-cards', 'audit', 'system'].map((name) =>
     createRoute({
       getParentRoute: () => root,
       path: `/${name}`,
