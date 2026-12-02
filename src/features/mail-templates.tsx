@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { MailTestDialog } from '@/features/mail-test'
 import {
   Table,
   TableHeader,
@@ -42,6 +43,7 @@ function MailEditor({
     [loading, setLoading] = useState(true),
     [error, setError] = useState<unknown>(null),
     [tab, setTab] = useState('source'),
+    [testing, setTesting] = useState(false),
     bodyRef = useRef<HTMLTextAreaElement>(null)
   const accept = (d: MailDetail) => {
     setSource(d)
@@ -70,6 +72,16 @@ function MailEditor({
   const dirty =
       source !== null && (source.subject !== draft.subject || source.content !== draft.content),
     busy = loading || operation.busy
+  if (testing && source)
+    return (
+      <MailTestDialog
+        kind="template"
+        name={source.name}
+        label={source.label}
+        pendingDraft={dirty}
+        onClose={() => setTesting(false)}
+      />
+    )
   return (
     <EditorDialog
       title={source?.label ?? '邮件模板'}
@@ -99,6 +111,14 @@ function MailEditor({
           <>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <Badge variant="outline">{source.customized ? '自定义模板' : '默认模板'}</Badge>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={operation.busy || operation.reviewRequired}
+                onClick={() => setTesting(true)}
+              >
+                测试发送
+              </Button>
               <Button
                 type="button"
                 variant="outline"
@@ -208,6 +228,7 @@ export function MailTemplates() {
   const { api } = useSession(),
     cache = useQueryClient(),
     [editing, setEditing] = useState<string | null>(null),
+    [testing, setTesting] = useState<{ name: string; label: string } | null>(null),
     q = useQuery({ queryKey: ['mail-templates'], queryFn: ({ signal }) => mailList(api, signal) })
   return (
     <>
@@ -252,6 +273,15 @@ export function MailTemplates() {
                     >
                       编辑
                     </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setTesting({ name: row.name, label: row.label })}
+                      aria-label={'测试模板 ' + row.name}
+                    >
+                      测试发送
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
@@ -260,7 +290,7 @@ export function MailTemplates() {
         )}
       </section>
       <p className="mt-4 text-sm text-muted-foreground">
-        重置会删除自定义覆盖并回退默认模板。此页面不提供真实测试邮件发送。
+        重置会删除自定义覆盖并回退默认模板。测试发送使用已保存的模板及后端示例变量。
       </p>
       {editing && (
         <MailEditor
@@ -268,6 +298,14 @@ export function MailTemplates() {
           name={editing}
           onClose={() => setEditing(null)}
           onSaved={() => void cache.invalidateQueries({ queryKey: ['mail-templates'] })}
+        />
+      )}
+      {testing && (
+        <MailTestDialog
+          kind="template"
+          name={testing.name}
+          label={testing.label}
+          onClose={() => setTesting(null)}
         />
       )}
     </>

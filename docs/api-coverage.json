@@ -2,9 +2,9 @@
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "note": "Explicit source/UI mapping, not inferred test coverage. Alternative means endpoint unused with related behavior elsewhere, not exact semantic parity. Historical reports are module evidence, not proof every write or branch was executed. Phase17 is read-only. Dynamic plugin schemas are outside core132 declarations.",
   "counts": {
-    "connected": 110,
+    "connected": 112,
     "alternative": 13,
-    "not-connected": 6,
+    "not-connected": 4,
     "backend-method-missing": 2,
     "backend-range-uninitialized": 1
   },
@@ -122,17 +122,21 @@
       "source": "app/Http/Routes/V2/AdminRoute.php:42",
       "protected": "admin + log",
       "endpoint": "config/testSendMail",
-      "implementation": "not-connected",
-      "page": "—",
-      "sources": [],
-      "report": null,
-      "note": "未接入：SMTP测试发送。",
+      "implementation": "connected",
+      "page": "/settings",
+      "sources": [
+        "src/domain/mail-test.ts",
+        "src/features/mail-test.tsx",
+        "src/features/settings.tsx"
+      ],
+      "report": "phase-twenty.md",
+      "note": "固定当前管理员，空POST；仅隔离模拟发送，真实SMTP与投递待验。",
       "controller": "app/Http/Controllers/V2/Admin/ConfigController.php",
       "handlerMethod": "testSendMail",
       "methodDeclaredDirectly": true,
       "currentReadRequests": 0,
       "validation": "not-executed-in-phase17",
-      "historicalEvidence": null
+      "historicalEvidence": "docs/phase-twenty.md"
     },
     {
       "method": "GET",
@@ -229,17 +233,21 @@
       "source": "app/Http/Routes/V2/AdminRoute.php:53",
       "protected": "admin + log",
       "endpoint": "mail/template/test",
-      "implementation": "not-connected",
-      "page": "—",
-      "sources": [],
-      "report": null,
-      "note": "未接入：真实模板邮件发送。",
+      "implementation": "connected",
+      "page": "/mail-templates",
+      "sources": [
+        "src/domain/mail-test.ts",
+        "src/features/mail-test.tsx",
+        "src/features/mail-templates.tsx"
+      ],
+      "report": "phase-twenty.md",
+      "note": "指定单邮箱、已保存模板与后端示例变量；仅隔离模拟，真实投递待验。",
       "controller": "app/Http/Controllers/V2/Admin/MailTemplateController.php",
       "handlerMethod": "test",
       "methodDeclaredDirectly": true,
       "currentReadRequests": 0,
       "validation": "not-executed-in-phase17",
-      "historicalEvidence": null
+      "historicalEvidence": "docs/phase-twenty.md"
     },
     {
       "method": "GET",

@@ -1,8 +1,8 @@
 # 管理API覆盖与验证矩阵
 
-后端参考 `b85bea16d0892decb4796352e92a431c173b6134`，132个声明逐条列出。已接入 110；原端点未用/另有实现 13；未接入 6；参考后端缺方法 2；仅适配器/后端范围未初始化 1。
+后端参考 `b85bea16d0892decb4796352e92a431c173b6134`，132个声明逐条列出。已接入 112；原端点未用/另有实现 13；未接入 4；参考后端缺方法 2；仅适配器/后端范围未初始化 1。
 
-“已接入”只表示当前页面存在调用实现；不能据此认为已完成真实写入或全部业务分支。原端点未用并不等于相关功能缺失，也不代表替代实现语义完全相同。只读HTTP200次数保留第17轮页面回归证据；第18轮改密/CSV仅隔离模拟。第19轮队列真实返回403、普通管理200，非空列表仅隔离；统计记录只准备适配器，因后端范围问题未启用，不计为已接入。历史验证按模块报告引用，不自动推导单接口全验证。动态插件自定义路由与登录/用户会话接口不计入132声明。后端缺方法和范围限制仅作静态核对，没有为确认故障而调用。
+“已接入”只表示当前页面存在调用实现；不能据此认为已完成真实写入或全部业务分支。原端点未用并不等于相关功能缺失，也不代表替代实现语义完全相同。只读HTTP200次数保留第17轮页面回归证据；第18轮改密/CSV仅隔离模拟。第19轮队列真实返回403、普通管理200，非空列表仅隔离；统计记录只准备适配器，因后端范围问题未启用，不计为已接入。第20轮SMTP与模板测试仅隔离模拟发送，真实页面只打开关闭，实际SMTP与投递待验。历史验证按模块报告引用，不自动推导单接口全验证。动态插件自定义路由与登录/用户会话接口不计入132声明。后端缺方法和范围限制仅作静态核对，没有为确认故障而调用。
 
 | 方法/端点 | 实现 | 页面 | 第17轮只读200次数 | 源码/历史证据 | 范围与待验 |
 | --- | --- | --- | --- | --- | --- |
@@ -11,12 +11,12 @@
 | GET `config/getEmailTemplate` | 原端点未用/另有实现 | /mail-templates | 0 | [src/domain/mail.ts](../src/domain/mail.ts) | 旧模板选择接口未调用；现有模板管理使用mail/template/list/get。 |
 | GET `config/getThemeTemplate` | 原端点未用/另有实现 | /themes | 0 | [src/domain/theme.ts](../src/domain/theme.ts) | 旧主题选择接口未调用；可选主题管理使用theme/getThemes。 |
 | POST `config/setTelegramWebhook` | 未接入 | — | 0 |  | 未接入：设置Webhook会产生外部副作用。 |
-| POST `config/testSendMail` | 未接入 | — | 0 |  | 未接入：SMTP测试发送。 |
+| POST `config/testSendMail` | 已接入 | /settings | 0 | [src/domain/mail-test.ts](../src/domain/mail-test.ts)、[src/features/mail-test.tsx](../src/features/mail-test.tsx)、[src/features/settings.tsx](../src/features/settings.tsx) / [phase-twenty.md](phase-twenty.md) | 固定当前管理员，空POST；仅隔离模拟发送，真实SMTP与投递待验。 |
 | GET `mail/template/list` | 已接入 | /mail-templates | 4 | [src/domain/mail.ts](../src/domain/mail.ts)、[src/features/mail-templates.tsx](../src/features/mail-templates.tsx) / [phase-eleven.md](phase-eleven.md) | 保存/重置仅隔离写入；真实邮件发送不在此处。 |
 | GET `mail/template/get` | 已接入 | /mail-templates | 1 | [src/domain/mail.ts](../src/domain/mail.ts)、[src/features/mail-templates.tsx](../src/features/mail-templates.tsx) / [phase-eleven.md](phase-eleven.md) | 保存/重置仅隔离写入；真实邮件发送不在此处。 |
 | POST `mail/template/save` | 已接入 | /mail-templates | 0 | [src/domain/mail.ts](../src/domain/mail.ts)、[src/features/mail-templates.tsx](../src/features/mail-templates.tsx) / [phase-eleven.md](phase-eleven.md) | 保存/重置仅隔离写入；真实邮件发送不在此处。 |
 | POST `mail/template/reset` | 已接入 | /mail-templates | 0 | [src/domain/mail.ts](../src/domain/mail.ts)、[src/features/mail-templates.tsx](../src/features/mail-templates.tsx) / [phase-eleven.md](phase-eleven.md) | 保存/重置仅隔离写入；真实邮件发送不在此处。 |
-| POST `mail/template/test` | 未接入 | — | 0 |  | 未接入：真实模板邮件发送。 |
+| POST `mail/template/test` | 已接入 | /mail-templates | 0 | [src/domain/mail-test.ts](../src/domain/mail-test.ts)、[src/features/mail-test.tsx](../src/features/mail-test.tsx)、[src/features/mail-templates.tsx](../src/features/mail-templates.tsx) / [phase-twenty.md](phase-twenty.md) | 指定单邮箱、已保存模板与后端示例变量；仅隔离模拟，真实投递待验。 |
 | GET `plan/fetch` | 已接入 | /plans | 6 | [src/domain/plan.ts](../src/domain/plan.ts)、[src/features/plans.tsx](../src/features/plans.tsx) / [phase-three.md](phase-three.md) | 临时套餐与独立同步有历史验证；现有全量排序与大批量同步未实写。 |
 | POST `plan/save` | 已接入 | /plans | 0 | [src/domain/plan.ts](../src/domain/plan.ts)、[src/features/plans.tsx](../src/features/plans.tsx) / [phase-three.md](phase-three.md) | 临时套餐与独立同步有历史验证；现有全量排序与大批量同步未实写。 |
 | POST `plan/drop` | 已接入 | /plans | 0 | [src/domain/plan.ts](../src/domain/plan.ts)、[src/features/plans.tsx](../src/features/plans.tsx) / [phase-three.md](phase-three.md) | 临时套餐与独立同步有历史验证；现有全量排序与大批量同步未实写。 |

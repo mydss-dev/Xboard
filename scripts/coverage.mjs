@@ -37,6 +37,22 @@ add(
   '保存/重置仅隔离写入；真实邮件发送不在此处。',
 )
 add(
+  'config',
+  'testSendMail',
+  '/settings',
+  ['src/domain/mail-test.ts', 'src/features/mail-test.tsx', 'src/features/settings.tsx'],
+  'phase-twenty.md',
+  '固定当前管理员，空POST；仅隔离模拟发送，真实SMTP与投递待验。',
+)
+add(
+  'mail/template',
+  'test',
+  '/mail-templates',
+  ['src/domain/mail-test.ts', 'src/features/mail-test.tsx', 'src/features/mail-templates.tsx'],
+  'phase-twenty.md',
+  '指定单邮箱、已保存模板与后端示例变量；仅隔离模拟，真实投递待验。',
+)
+add(
   'plan',
   'fetch save drop update sort',
   '/plans',
@@ -336,8 +352,6 @@ for (const [p, n, s, page] of [
   other(p, 'alternative', n, s, page)
 for (const [p, n] of [
   ['config/setTelegramWebhook', '未接入：设置Webhook会产生外部副作用。'],
-  ['config/testSendMail', '未接入：SMTP测试发送。'],
-  ['mail/template/test', '未接入：真实模板邮件发送。'],
   ['server/manage/generateEchKey', '未接入：ECH密钥生成辅助；路径回读差异另有已知限制。'],
   ['user/sendMail', '未接入：用户批量邮件。'],
   ['traffic-reset/reset-user', '未接入：用户手动流量重置及钩子。'],
@@ -442,7 +456,7 @@ await fs.writeFile(
     Object.entries(counts)
       .map(([k, v]) => labels[k] + ' ' + v)
       .join('；') +
-    '。\n\n“已接入”只表示当前页面存在调用实现；不能据此认为已完成真实写入或全部业务分支。原端点未用并不等于相关功能缺失，也不代表替代实现语义完全相同。只读HTTP200次数保留第17轮页面回归证据；第18轮改密/CSV仅隔离模拟。第19轮队列真实返回403、普通管理200，非空列表仅隔离；统计记录只准备适配器，因后端范围问题未启用，不计为已接入。历史验证按模块报告引用，不自动推导单接口全验证。动态插件自定义路由与登录/用户会话接口不计入132声明。后端缺方法和范围限制仅作静态核对，没有为确认故障而调用。\n\n| 方法/端点 | 实现 | 页面 | 第17轮只读200次数 | 源码/历史证据 | 范围与待验 |\n| --- | --- | --- | --- | --- | --- |\n' +
+    '。\n\n“已接入”只表示当前页面存在调用实现；不能据此认为已完成真实写入或全部业务分支。原端点未用并不等于相关功能缺失，也不代表替代实现语义完全相同。只读HTTP200次数保留第17轮页面回归证据；第18轮改密/CSV仅隔离模拟。第19轮队列真实返回403、普通管理200，非空列表仅隔离；统计记录只准备适配器，因后端范围问题未启用，不计为已接入。第20轮SMTP与模板测试仅隔离模拟发送，真实页面只打开关闭，实际SMTP与投递待验。历史验证按模块报告引用，不自动推导单接口全验证。动态插件自定义路由与登录/用户会话接口不计入132声明。后端缺方法和范围限制仅作静态核对，没有为确认故障而调用。\n\n| 方法/端点 | 实现 | 页面 | 第17轮只读200次数 | 源码/历史证据 | 范围与待验 |\n| --- | --- | --- | --- | --- | --- |\n' +
     entries
       .map(
         (e) =>

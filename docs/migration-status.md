@@ -1,6 +1,6 @@
 # 管理端页面与迁移清单
 
-日期：2026-12-02。阶段：第十九批独立预览，接入队列主进程；历史统计范围仍受后端限制。完整迁移目标不变，以下清单明确记录尚未完成的模块/操作，不能把“已有页面”当成“完整业务迁移完成”。详细行为与验证边界见 [phase-two.md](phase-two.md)、[phase-three.md](phase-three.md)、[phase-four.md](phase-four.md)、[phase-five.md](phase-five.md)、[phase-six.md](phase-six.md)、[phase-seven.md](phase-seven.md)、[phase-eight.md](phase-eight.md)、[phase-nine.md](phase-nine.md)、[phase-ten.md](phase-ten.md)、[phase-eleven.md](phase-eleven.md)、[phase-twelve.md](phase-twelve.md)、[phase-thirteen.md](phase-thirteen.md)、[phase-fourteen.md](phase-fourteen.md)、[phase-fifteen.md](phase-fifteen.md)、[phase-sixteen.md](phase-sixteen.md)、[phase-seventeen.md](phase-seventeen.md)、[phase-eighteen.md](phase-eighteen.md)、[phase-nineteen.md](phase-nineteen.md)。
+日期：2026-12-03。阶段：第二十批独立预览，接入SMTP与模板测试发送；真实投递及既有后端条件仍待验证。完整迁移目标不变，以下清单明确记录尚未完成的模块/操作，不能把“已有页面”当成“完整业务迁移完成”。详细行为与验证边界见 [phase-two.md](phase-two.md)、[phase-three.md](phase-three.md)、[phase-four.md](phase-four.md)、[phase-five.md](phase-five.md)、[phase-six.md](phase-six.md)、[phase-seven.md](phase-seven.md)、[phase-eight.md](phase-eight.md)、[phase-nine.md](phase-nine.md)、[phase-ten.md](phase-ten.md)、[phase-eleven.md](phase-eleven.md)、[phase-twelve.md](phase-twelve.md)、[phase-thirteen.md](phase-thirteen.md)、[phase-fourteen.md](phase-fourteen.md)、[phase-fifteen.md](phase-fifteen.md)、[phase-sixteen.md](phase-sixteen.md)、[phase-seventeen.md](phase-seventeen.md)、[phase-eighteen.md](phase-eighteen.md)、[phase-nineteen.md](phase-nineteen.md)、[phase-twenty.md](phase-twenty.md)。
 
 ## 当前页面
 
@@ -17,9 +17,9 @@
 | 权限组 `/groups`     | 查询、新增、编辑、删除与回读；删除前检查节点/套餐/用户引用                                                 | 临时组创建→改名→关闭重开→被套餐引用时拒绝删除→解除引用后删除回读                                            | 后端统一引用类型与并发约束；更多组合引用专项                                 |
 | 服务器 `/machines`   | 创建/编辑/认证开关、令牌/安装信息、重置令牌、节点关联/解绑、删除关联核对、CPU及负载历史                    | 临时机器创建/改名/开关/重开、遮蔽凭据/重置回读、临时节点关联/解绑/机器删除保留节点、清理；现有历史只读      | 真实安装/重连、现有启用节点跨机器迁移、更多并发和大批量隔离验证              |
 | 套餐 `/plans`        | 专用价格/额度表单、显示/购买/续费开关、排序、删除与独立全部用户同步预览/回读                               | 临时套餐创建/编辑/重开，价格分元、重置0/null、6次开关、独立同步封禁临时用户、引用删除拒绝与清理             | 全量排序未实写；跨页大批量同步和更多并发场景隔离验证                         |
-| 系统设置 `/settings` | 10组类型化控件、0/1/空值/单位、枚举/数组/订阅模板、敏感项显式编辑、改项保存及完整未改字段核对 | 真实草稿/取消还原/敏感DOM；隔离站点与SMTP字段保存重开、域名/密钥/高级字段保留；真实10组摘要一致 | 真实Laravel保存及默认回退、SMTP/Webhook、主题切换；未知扩展只读 |
+| 系统设置 `/settings` | 10组类型化控件、敏感项显式编辑、改项保存核对、SMTP单封测试确认/结果保护 | 真实草稿/取消还原/敏感DOM；隔离站点与SMTP字段保存重开、域名/密钥/高级字段保留；真实10组摘要一致 | SMTP仅隔离模拟，真实投递、Laravel保存/默认回退、Webhook/主题切换；未知扩展只读 |
 | 内置主题 `/themes`（兼容） | 列表/搜索、配置、新ZIP上传、切换配置、保护删除；独立前端不适用 | 真实空目录/active提示；隔离保存重开/高级保留、切换往返、multipart上传/拒绝覆盖/删除清理、手机 | 真实安装/初始化/资源发布/删除、已有主题升级；非分离部署必要功能 |
-| 邮件模板 `/mail-templates` | 5类列表/源码/变量插入/隔离预览、保存/重置、并发/未知结果保护 | 真实5类逐项回显/手机；隔离保存重开原文、缺变量/并发拦截、写后500核对及重置 | 真实保存/重置与缓存失效、测试发送、SMTP投递/客户端兼容 |
+| 邮件模板 `/mail-templates` | 5类列表/源码/变量插入/隔离预览、保存/重置、单封测试/草稿保留、并发/未知结果保护 | 真实5类逐项回显/手机；隔离保存重开原文、缺变量/并发拦截、写后500核对及重置 | 测试仅隔离模拟；真实保存/重置/缓存、SMTP投递/客户端兼容 |
 | 支付 `/payments`     | 动态网关表单、新增/编辑/启停/排序/删除、费用分元换算、密钥及完整 config 保留、并发和回读核对               | 临时禁用渠道创建/编辑/重开、密钥和高级配置保留、启停及删除清理；原渠道摘要一致                              | 现有渠道排序未实写；真实收款/回调隔离验证                                    |
 | 插件 `/plugins`      | 类型/状态筛选、动态配置、安装/启停/卸载、ZIP新传/替换/自动升级、独立升级/文件删除与核对                        | 真实7核心只读/摘要一致；隔离上传三分支/安装升级/配置保留/禁用卸载删除、过期确认/400保护/手机                                 | 真实Laravel配置/文件/迁移/钩子/资源发布专项，扩展边界见下一行              |
 | 插件扩展 `/plugin-extensions` 与动态路径 | 实际声明目录/侧栏、version1列表/类型表单、写前检查及回读 | 真实7插件无声明/摘要一致；隔离创建编辑重开/保留/并发/500/删除/手机 | 真实第三方扩展、专用页面、其他版本/端点、超过1000条详情核对 |
@@ -36,13 +36,13 @@
 ## 尚未单独迁移的后端模块
 
 - 后端内置主题已作为可选兼容模块接入；前后端分离不依赖它。已有主题升级与真实文件生命周期尚未验证。
-- 邮件模板与系统设置真实写入/缓存失效、SMTP测试发送与投递；本地隔离管理流程已完成。
+- 邮件模板与系统设置真实写入/缓存失效、SMTP与模板实际投递仍待验；测试发送前端及隔离HTTP契约已完成。
 - 流量日志/统计/用户历史只读已接入；手动重置、关联钩子及非空真实用户历史专项待验。
 - 每日收款/佣金、用户/节点流量排行和概况已接入；邀请排行/更多走势/导出与真实非零财务专项待验。
 - 插件声明菜单与version1标准CRUD已接入；真实第三方扩展、专用自定义页面及Laravel生命周期副作用仍待验证，不能推定兼容所有插件。
 - 上表列出的批量、导出、排序、创建/删除、财务操作和剩余协议辅助功能。
 
-132 个管理 API 声明见 [完整接口清单](api-inventory.md)，逐条实现/验证状态见 [覆盖矩阵](api-coverage.md)：110直接接入、13另有实现、6未接入、2参考后端缺方法、1仅适配器/后端范围未初始化。不能把端点接入数量当成全业务验证完成。[验收清单](acceptance.md)明确本轮通过范围与剩余条件。
+132 个管理 API 声明见 [完整接口清单](api-inventory.md)，逐条实现/验证状态见 [覆盖矩阵](api-coverage.md)：112直接接入、13另有实现、4未接入、2参考后端缺方法、1仅适配器/后端范围未初始化。不能把端点接入数量当成全业务验证完成。[验收清单](acceptance.md)明确本轮通过范围与剩余条件。
 
 ## 本次可回读的写入验证
 
@@ -77,3 +77,5 @@
 第十八批用户管理补齐独立改密和CSV筛选/全部导出。改密成功只表示接口确认，不伪装密码回读；未知结果禁重试。CSV含订阅地址、行数/格式核对、公式文本化；隔离5/30/手机30条读回，真实仅打开关闭新窗口，无真实改密/导出。
 
 第十九批队列主进程/监督详情接入，隔离23条分页、异常/权限与手机宽表修复通过。真实Horizon403而普通管理200，需额外授权；统计记录只有适配器，参考范围未初始化，UI未启用，真实请求0。110已接入之外仍保留6未接入和1后端范围限制，不宣称所有目标完成。
+
+第二十批增加SMTP与模板测试发送，显式单封确认、保存版本提示、敏感错误固定化及结果未知禁重发。403项测试通过，隔离9次合成发送、草稿往返和手机深色核验；真实只读打开关闭，发送0。112已接入、4未接入之外仍保留后端范围和业务专项，真实SMTP/收件箱待验。

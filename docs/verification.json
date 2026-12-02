@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-02",
-  "stage": "nineteenth independent preview: queue process frontend, permission handling and stat-record backend limitation; full migration incomplete",
+  "date": "2026-12-03",
+  "stage": "twentieth independent preview: SMTP and template test send UI; actual delivery unverified; full migration incomplete",
   "apiOrigin": "https://api-xiao.top",
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "upstreamCommit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
@@ -11,8 +11,8 @@
     "admin": 132
   },
   "localChecks": {
-    "testsPassed": 363,
-    "testFiles": 30,
+    "testsPassed": 403,
+    "testFiles": 31,
     "failed": 0,
     "build": "TypeScript + Vite8.4.0 passed",
     "audit": {
@@ -7851,6 +7851,332 @@
       "Nonempty process list/detail and failed/expired cases use a synthetic HTTP server, not a real Laravel process controller.",
       "Historical statistics adapter is not an enabled UI integration and not counted as connected.",
       "UI completion does not prove real Horizon authorization, range correctness, lifecycle behavior, or production readiness."
+    ]
+  },
+  "phaseTwenty": {
+    "date": "2026-12-03",
+    "stage": 20,
+    "status": "mail test UI and isolated HTTP contract passed; real SMTP send and delivery unverified; full migration incomplete",
+    "tests": 403,
+    "testFiles": 31,
+    "build": "passed",
+    "audit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "smtp": {
+      "initialDisabled": true,
+      "success": {
+        "message": "后端报告发送成功，请检查收件箱（含垃圾邮件）。此响应不代表邮件已送达。",
+        "readonly": true,
+        "disabled": true,
+        "unchecked": true,
+        "noCanary": true,
+        "pending": true
+      },
+      "restored": {
+        "active": "邮件",
+        "host": "draft.smtp.fixture.invalid"
+      },
+      "unknown": {
+        "locked": true,
+        "checkboxLocked": true,
+        "noSuccess": true,
+        "noCanary": true,
+        "review": true
+      },
+      "sends": [
+        {
+          "method": "POST",
+          "endpoint": "config/testSendMail",
+          "body": {},
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "config/testSendMail",
+          "body": {},
+          "status": 200
+        }
+      ],
+      "noSave": true,
+      "doubleClickOneSend": true,
+      "emptyBodies": true
+    },
+    "template": {
+      "initial": {
+        "empty": true,
+        "editable": true,
+        "disabled": true,
+        "pending": true
+      },
+      "invalid": {
+        "invalid": true,
+        "noSuccess": true
+      },
+      "invalidSends": 0,
+      "success": {
+        "locked": true,
+        "unchecked": true,
+        "message": "后端报告发送成功，请检查收件箱（含垃圾邮件）。此响应不代表邮件已送达。"
+      },
+      "restored": {
+        "subject": "Unsaved draft subject",
+        "content": "<p>Unsaved draft body {{code}}</p>"
+      },
+      "latest": {
+        "method": "POST",
+        "endpoint": "mail/template/test",
+        "body": {
+          "name": "verify",
+          "email": "recipient@fixture.invalid"
+        },
+        "usedSavedSubject": "Saved subject {{name}}",
+        "usedSavedBody": "<p>Saved body {{code}} {{content}} {{link}}</p>",
+        "status": 200
+      },
+      "noSave": true
+    },
+    "errors": {
+      "rejected": {
+        "canReconsent": true,
+        "unchecked": true,
+        "noSuccess": true,
+        "noCanary": true
+      },
+      "retrySucceeded": true,
+      "failures": [
+        {
+          "mode": "500",
+          "locked": true,
+          "checkboxLocked": true,
+          "noSuccess": true,
+          "noCanary": true
+        },
+        {
+          "mode": "false",
+          "locked": true,
+          "checkboxLocked": true,
+          "noSuccess": true,
+          "noCanary": true
+        },
+        {
+          "mode": "malformed",
+          "locked": true,
+          "checkboxLocked": true,
+          "noSuccess": true,
+          "noCanary": true
+        }
+      ]
+    },
+    "responsive": {
+      "mobile": {
+        "width": 390,
+        "doc": 390,
+        "dialogWidth": 364,
+        "formWidth": 364,
+        "formScroll": 364,
+        "buttonsVisible": true,
+        "sendDisabled": true
+      },
+      "dark": {
+        "dark": true,
+        "blankRecipient": true
+      },
+      "smtpMobile": {
+        "width": 390,
+        "dialogWidth": 364,
+        "formWidth": 364,
+        "readOnly": true
+      },
+      "expired": {
+        "sessionCleared": true,
+        "noProtectedDialog": true,
+        "noRecipient": true
+      },
+      "syntheticSends": [
+        {
+          "method": "POST",
+          "endpoint": "config/testSendMail",
+          "body": {},
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "config/testSendMail",
+          "body": {},
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "mail/template/test",
+          "body": {
+            "name": "verify",
+            "email": "recipient@fixture.invalid"
+          },
+          "usedSavedSubject": "Saved subject {{name}}",
+          "usedSavedBody": "<p>Saved body {{code}} {{content}} {{link}}</p>",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "mail/template/test",
+          "body": {
+            "name": "notify",
+            "email": "recipient@fixture.invalid"
+          },
+          "status": 422
+        },
+        {
+          "method": "POST",
+          "endpoint": "mail/template/test",
+          "body": {
+            "name": "notify",
+            "email": "recipient@fixture.invalid"
+          },
+          "usedSavedSubject": "Saved subject {{name}}",
+          "usedSavedBody": "<p>Saved body {{code}} {{content}} {{link}}</p>",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "mail/template/test",
+          "body": {
+            "name": "notify",
+            "email": "recipient@fixture.invalid"
+          },
+          "status": 500
+        },
+        {
+          "method": "POST",
+          "endpoint": "mail/template/test",
+          "body": {
+            "name": "notify",
+            "email": "recipient@fixture.invalid"
+          },
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "mail/template/test",
+          "body": {
+            "name": "notify",
+            "email": "recipient@fixture.invalid"
+          },
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "mail/template/test",
+          "body": {
+            "name": "notify",
+            "email": "recipient@fixture.invalid"
+          },
+          "status": 401
+        }
+      ],
+      "noSave": true,
+      "allSynthetic": true,
+      "realMailSent": 0
+    },
+    "live": {
+      "smtp": {
+        "readonly": true,
+        "hasRecipient": true,
+        "sendDisabled": true,
+        "unchecked": true,
+        "alerts": 0
+      },
+      "list": {
+        "blank": true,
+        "sendDisabled": true,
+        "unchecked": true
+      },
+      "editor": {
+        "blank": true,
+        "sendDisabled": true,
+        "alerts": 0
+      },
+      "editorPreserved": true,
+      "settingsTrace": {
+        "calls": [
+          {
+            "method": "GET",
+            "endpoint": "user/info",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "group/fetch",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "plugin/getPlugins",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "config/fetch",
+            "status": 200
+          }
+        ],
+        "blocked": 0,
+        "errors": []
+      },
+      "templatesTrace": {
+        "calls": [
+          {
+            "method": "GET",
+            "endpoint": "user/info",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "group/fetch",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "template/list",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "plugin/getPlugins",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "template/get",
+            "status": 200
+          }
+        ],
+        "blocked": 0,
+        "errors": []
+      },
+      "guardRemoved": true,
+      "businessWrites": 0,
+      "sendRequests": 0,
+      "realMailSent": 0
+    },
+    "apiCoverage": {
+      "connected": 112,
+      "alternative": 13,
+      "not-connected": 4,
+      "backend-method-missing": 2,
+      "backend-range-uninitialized": 1
+    },
+    "fixtureStopped": true,
+    "limitations": [
+      "All nine sends are synthetic HTTP requests; the fixture has no real SMTP or backend proxy.",
+      "Real API checks only opened and closed dialogs; no live send, config save or template save.",
+      "Backend acknowledgement does not establish inbox receipt. Real SMTP, template rendering and delivery remain pending a user-designated recipient.",
+      "Separate optional backend monitoring patch remains a draft P2 maintenance task; not merged or deployed."
     ]
   }
 }

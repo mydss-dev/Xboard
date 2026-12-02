@@ -153,3 +153,7 @@ user/update的password最少8字符且不回读；独立改密只提交id/passwo
 ## 主进程与历史统计（第十九批）
 
 system/getQueueMasters由Horizon控制器返回原生名称索引对象或空[]/{}，使用局部json-value传输后裁剪验证，不能套data信封。Horizon403先复核普通管理权限，普通管理200仅显示区域错误；普通管理403及任意401仍退出会话。完整options/命令/未知字段不缓存。详情宽表的通用Dialog form需min-w-0约束，表格内部横向滚动。stat/getStatRecord只有适配器；参考控制器不设置startAt/endAt且不读日期参数，产品UI不请求。所选paid_total/commission_total已经由后端除以100，不再按分换算。真实Horizon403、统计接口未探测，不能视为两接口真实功能验收通过；详见phase-nineteen.md。
+
+## 邮件测试发送（第二十批）
+
+POST config/testSendMail空对象，固定当前管理员；仅接受日志error:null且email一致，不保留SMTP config或原始错误。POST mail/template/test只传name/email，只接受data:true；使用已保存模板及后端示例变量，不提交主题/正文草稿。显式单封确认，无自动重试。4xx固定反馈，401/403沿用会话规则；网络/5xx/非JSON/格式异常/SMTP日志错误锁定当前窗口先核对，不把HTTP200当投递完成。成功仅表示后端报告成功，不能宣称回读或收件箱送达。隔离9次合成发送，真实发送0；实际SMTP/模板渲染/客户端待验。详见phase-twenty.md。

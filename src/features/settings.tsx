@@ -18,6 +18,7 @@ import { saveConfig } from '@/domain/config'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { PageTitle, ErrorBox, Loading, Refresh, Field } from '@/components/common'
+import { MailTestDialog } from '@/features/mail-test'
 function SettingsForm({
   data,
   onDirtyChange,
@@ -29,10 +30,15 @@ function SettingsForm({
 }) {
   const { api } = useSession()
   const [source, setSource] = useState(data)
+  const [activeGroup, setActiveGroup] = useState(
+    data.site ? 'site' : Object.entries(data).find(([, value]) => isRecord(value))?.[0],
+  )
   const [revealed, setRevealed] = useState<string[]>([])
   const [changes, setChanges] = useState<RecordData>({})
+  const [testing, setTesting] = useState(false),
+    [testBusy, setTestBusy] = useState(false)
   const operation = useOperation(),
-    busy = operation.busy
+    busy = operation.busy || testBusy
   const groups = Object.entries(source).filter((entry): entry is [string, RecordData] =>
     isRecord(entry[1]),
   )
@@ -41,7 +47,7 @@ function SettingsForm({
     onDirtyChange(dirty)
     return () => onDirtyChange(false)
   }, [dirty, onDirtyChange])
-  useUnsaved(dirty, busy)
+  useUnsaved(dirty && !testing, operation.busy)
   useEffect(() => {
     onBusyChange(busy)
     return () => onBusyChange(false)
@@ -64,9 +70,18 @@ function SettingsForm({
       },
     )
   }
+  if (testing)
+    return (
+      <MailTestDialog
+        kind="smtp"
+        pendingDraft={dirty}
+        onClose={() => setTesting(false)}
+        onBusyChange={setTestBusy}
+      />
+    )
   return (
     <form onSubmit={save}>
-      <Tabs defaultValue={source.site ? 'site' : groups[0]?.[0]}>
+      <Tabs value={activeGroup} onValueChange={setActiveGroup}>
         <TabsList className="settings-tabs">
           {groups.map(([key]) => (
             <TabsTrigger key={key} value={key}>
@@ -135,6 +150,21 @@ function SettingsForm({
                   )
                 })}
               </div>
+              {group === 'email' && (
+                <div className="mt-6 border-t pt-5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={busy || operation.reviewRequired}
+                    onClick={() => setTesting(true)}
+                  >
+                    发送 SMTP 测试邮件
+                  </Button>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    使用已保存配置，发送给当前管理员；不会保存当前修改。
+                  </p>
+                </div>
+              )}
             </section>
           </TabsContent>
         ))}
