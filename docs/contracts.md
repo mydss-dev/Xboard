@@ -60,6 +60,10 @@
 
 节点排序必须发送根数组 `[{id,order},...]`；batchUpdate 的显示状态发送 0/1，其他修改显式指定所选 IDs。当前复制不使用后端 copy，改用隐藏禁用且不关联机器的创建草稿；避免复制时继承运行状态。高级字段严格回读不放宽：实际部署把 ECH key_path/config_path 清空为 null 时会提示差异并要求刷新，而不伪装保存成功。
 
+## 机器接口
+
+机器 save 创建返回 `{id,token,install_command}`，编辑返回 true；列表隐藏 token。getToken/installCommand/nodes/history 为 GET，resetToken/drop 为 POST。nodes/history 使用 machine_id，其他机器接口使用 id。创建响应不缓存敏感字段，令牌读取单独显式触发。重置以新旧令牌及回读一致确认，删除以机器不存在和原节点解除关联确认。installCommand 的面板来自 app_url，未必等于当前管理 API；页面展示两者，不能自动改写命令。历史 limit 10–1440，range_hours 1–24；节点源码确认容量为字节、网络速率为字节/秒，CPU 0–100%。
+
 ## 已确认的后端缺口
 
 空对象提交节点 save 在线返回 HTTP 500。源码中 `rules()` 在校验前将空 type 传入 `getProtocolRules(string $type)`，与该现象相符；本次未查看服务端异常日志，因此原因属于源码推断。建议后续后端任务将缺失/非法类型在生成协议规则前处理为 422。正常界面编辑保留已有 type，并在前端校验完整必填字段。此问题不需要为首批管理端接入更改数据库或 Node。

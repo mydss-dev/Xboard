@@ -74,25 +74,6 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
       simple('action_value', '动作值'),
     ],
   },
-  machines: {
-    title: '服务器',
-    description: '查看机器状态及关联节点。',
-    path: 'server/machine/fetch',
-    save: 'server/machine/save',
-    drop: 'server/machine/drop',
-    fields: [
-      { key: 'name', label: '名称', required: true },
-      { key: 'notes', label: '备注', kind: 'textarea' },
-      { key: 'is_active', label: '启用', kind: 'boolean' },
-    ],
-    columns: [
-      simple('id', 'ID'),
-      name,
-      { label: '状态', render: (r) => (r.is_active ? '启用' : '禁用') },
-      simple('servers_count', '关联节点'),
-      { label: '最近连接', render: (r) => date(r.last_seen_at) },
-    ],
-  },
   payments: {
     title: '支付渠道',
     description: '查看网关、通知地址与手续费配置。',

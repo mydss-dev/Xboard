@@ -1,6 +1,6 @@
 {
   "date": "2026-12-02",
-  "stage": "third independent preview: plan management and group validation; full migration incomplete",
+  "stage": "fourth independent preview: machine workflows; full migration incomplete",
   "apiOrigin": "https://api-xiao.top",
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "upstreamCommit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
@@ -11,8 +11,8 @@
     "admin": 132
   },
   "localChecks": {
-    "testsPassed": 78,
-    "testFiles": 12,
+    "testsPassed": 93,
+    "testFiles": 13,
     "failed": 0,
     "build": "TypeScript + Vite 8.4.0 passed",
     "audit": {
@@ -275,7 +275,12 @@
     "phaseThreeTemporaryPlansCreatedAndDeleted": 2,
     "phaseThreeTemporaryUsersCreatedAndDeleted": 1,
     "existingPlansOrGroupsEdited": false,
-    "existingUserAccountsSynced": false
+    "existingUserAccountsSynced": false,
+    "phaseFourTemporaryMachinesCreatedAndDeleted": 1,
+    "phaseFourTemporaryNodesCreatedAndDeleted": 1,
+    "existingMachineConfigsOrTokensChanged": false,
+    "machineInstallerExecuted": false,
+    "existingNodeMachineAssignmentChanged": false
   },
   "limitations": [
     "Full migration is incomplete; module-specific remaining operations are listed in migration-status.md and phase-two.md.",
@@ -285,7 +290,9 @@
     "Optimistic preflight cannot eliminate concurrent writes without backend version checks.",
     "Existing settings, payment and plugin configurations were read only; financial side effects were not exercised.",
     "Third-stage plan sync live test covers one isolated banned user only; multi-page scope and specific expiration/nonzero used-traffic preservation are covered by contract tests, not live writes.",
-    "Plan full-list sorting is implemented with contract verification but was not executed against the original five plans."
+    "Plan full-list sorting is implemented with contract verification but was not executed against the original five plans.",
+    "Machine install commands are displayed only, not executed. Empty unauthenticated machine-route probes do not prove successful installation or daemon connectivity.",
+    "Machine token resets and associations were validated only on an isolated disabled machine and a hidden disabled fixture node. Existing machine tokens were not read or changed."
   ],
   "phaseTwo": {
     "users": {
@@ -674,5 +681,230 @@
       "app/Services/OrderService.php: modern prices multiplied by 100 on order creation"
     ],
     "previousPriceDisplayAndOrderDefaultCorrected": true
+  },
+  "phaseFour": {
+    "machines": {
+      "createdId": 6,
+      "createdDisabled": true,
+      "noNodesOnCreate": true,
+      "activeToggleReadback": true,
+      "reopenedNotes": true,
+      "credentials": {
+        "explicitReadRequired": true,
+        "maskedByDefault": true,
+        "commandHiddenByDefault": true,
+        "commandMatchesToken": true,
+        "machineIdPresent": true,
+        "panelUrl": "https://litchia.cfd",
+        "oldSecretClearedOnReset": true,
+        "tokenChanged": true,
+        "maskedAfterResetRead": true,
+        "clearedFromDom": true
+      },
+      "emptyHistoryHonest": true,
+      "nodes": {
+        "fixtureId": 22,
+        "attached": true,
+        "stillDisabled": true,
+        "stillHidden": true,
+        "detached": true,
+        "reattached": true,
+        "machineDeleteDetachedNode": true,
+        "nodeRecordRetained": true,
+        "allOtherNodeFieldsPreserved": true
+      }
+    },
+    "cleanup": {
+      "counts": {
+        "machines": 2,
+        "nodes": 4,
+        "plans": 5,
+        "groups": 1,
+        "users": 3,
+        "orders": 2
+      },
+      "originalRecords": {
+        "machines": [
+          {
+            "id": 1,
+            "unchanged": true
+          },
+          {
+            "id": 2,
+            "unchanged": true
+          }
+        ],
+        "nodes": [
+          {
+            "id": 17,
+            "unchanged": true
+          },
+          {
+            "id": 18,
+            "unchanged": true
+          },
+          {
+            "id": 14,
+            "unchanged": true
+          },
+          {
+            "id": 15,
+            "unchanged": true
+          }
+        ],
+        "plans": [
+          {
+            "id": 1,
+            "unchanged": true
+          },
+          {
+            "id": 3,
+            "unchanged": true
+          },
+          {
+            "id": 4,
+            "unchanged": true
+          },
+          {
+            "id": 5,
+            "unchanged": true
+          },
+          {
+            "id": 6,
+            "unchanged": true
+          }
+        ],
+        "groups": [
+          {
+            "id": 1,
+            "unchanged": true
+          }
+        ],
+        "users": [
+          {
+            "id": 6,
+            "unchanged": true
+          },
+          {
+            "id": 2,
+            "unchanged": true
+          },
+          {
+            "id": 1,
+            "unchanged": true
+          }
+        ],
+        "orders": [
+          {
+            "id": 735,
+            "unchanged": true
+          },
+          {
+            "id": 734,
+            "unchanged": true
+          }
+        ]
+      },
+      "fixturesAbsent": {
+        "machines": true,
+        "nodes": true
+      },
+      "checkedAt": "2026-12-02T04:42:15.854Z"
+    },
+    "productionUi": {
+      "history": {
+        "chart": true,
+        "empty": false,
+        "tableRows": 60,
+        "errors": []
+      },
+      "mobile": {
+        "width": 390,
+        "dialogFits": true,
+        "footerVisible": true
+      },
+      "pages": [
+        {
+          "path": "/machines",
+          "title": "服务器",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/nodes",
+          "title": "节点管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/plans",
+          "title": "套餐管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/groups",
+          "title": "权限组",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/users",
+          "title": "用户管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/orders",
+          "title": "订单管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/routes",
+          "title": "路由规则",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/settings",
+          "title": "系统设置",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/plugins",
+          "title": "插件",
+          "errors": [],
+          "overflow": false
+        }
+      ],
+      "runtimeExceptions": 0
+    },
+    "routeProbe": {
+      "unauthenticatedEmptyRequest": true,
+      "results": [
+        {
+          "origin": "https://litchia.cfd",
+          "status": 422,
+          "contentType": "application/json",
+          "jsonResponse": true
+        },
+        {
+          "origin": "https://api-xiao.top",
+          "status": 422,
+          "contentType": "application/json",
+          "jsonResponse": true
+        }
+      ]
+    },
+    "nodeReferenceCommit": "0a29338e1f102a462363ce3527417029f89bab28",
+    "untestedLiveWrites": [
+      "installer execution",
+      "machine daemon start/reconnect",
+      "existing active-node migration",
+      "established-connection behavior after token rotation or disable",
+      "large concurrent node batches"
+    ]
   }
 }
