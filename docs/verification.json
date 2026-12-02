@@ -1,6 +1,6 @@
 {
   "date": "2026-12-02",
-  "stage": "twelfth independent preview: optional legacy built-in theme compatibility; decoupled deployments usually do not use it; full migration incomplete",
+  "stage": "thirteenth independent preview: detailed daily financial statistics, traffic rankings and read-only usage/reset history; full migration incomplete",
   "apiOrigin": "https://api-xiao.top",
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "upstreamCommit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
@@ -11,8 +11,8 @@
     "admin": 132
   },
   "localChecks": {
-    "testsPassed": 231,
-    "testFiles": 23,
+    "testsPassed": 248,
+    "testFiles": 24,
     "failed": 0,
     "build": "TypeScript + Vite 8.4.0 passed",
     "audit": {
@@ -314,7 +314,10 @@
     "phaseElevenRealMailSent": false,
     "phaseElevenExistingSettingsOrMailTemplatesChanged": false,
     "phaseTwelveRealThemeWrites": 0,
-    "phaseTwelveRealThemeConfigRead": false
+    "phaseTwelveRealThemeConfigRead": false,
+    "phaseThirteenLiveBusinessWrites": 0,
+    "phaseThirteenTrafficReset": false,
+    "phaseThirteenFinancialActions": false
   },
   "limitations": [
     "Full migration is incomplete; module-specific remaining operations are listed in migration-status.md and phase-two.md.",
@@ -353,7 +356,11 @@
     "Shared audit totals increased during phase11; added records observed were POST list queries, not config or mail mutations. Their individual triggering source is not attributed.",
     "Legacy backend themes are optional compatibility for this decoupled deployment, not independent frontend styling. The live list is empty with active=v2board.",
     "Theme config reads can initialize defaults; no real config read or theme mutation was performed. Nonempty management workflows were verified only via a local fixture.",
-    "Theme ZIP checks and state readback do not establish trusted code, server extraction safety or real asset publishing. Existing-name upgrades are blocked."
+    "Theme ZIP checks and state readback do not establish trusted code, server extraction safety or real asset publishing. Existing-name upgrades are blocked.",
+    "Phase13 is read-only. Live financial daily rows have zero amounts; nonzero unit conversion is tested with fixtures, no real transaction created.",
+    "User reset history can fail for deleted users even when their reset event is retained. Orphan events remain visible; metadata and full emails are stripped before caching.",
+    "Daily financial statistics, real-time overview and traffic rankings have separate backend aggregation/time semantics; no guarantee of a single atomic financial snapshot.",
+    "Legacy getRanking is declared but absent in the referenced controller. Invitation rankings, exports and manual traffic reset remain outside phase13."
   ],
   "phaseTwo": {
     "users": {
@@ -3458,5 +3465,311 @@
       "actual user site rendering",
       "in-place upgrades of installed themes"
     ]
+  },
+  "phaseThirteen": {
+    "backendRefreshed": true,
+    "apiMetadata": {
+      "stat/getStats": {
+        "status": 200,
+        "shape": {
+          "data": {
+            "todayIncome": "number",
+            "dayIncomeGrowth": "number",
+            "currentMonthIncome": "number",
+            "lastMonthIncome": "number",
+            "monthIncomeGrowth": "number",
+            "lastMonthIncomeGrowth": "number",
+            "currentMonthCommissionPayout": "number",
+            "lastMonthCommissionPayout": "number",
+            "commissionGrowth": "number",
+            "commissionPendingTotal": "number",
+            "currentMonthNewUsers": "number",
+            "totalUsers": "number",
+            "activeUsers": "number",
+            "userGrowth": "number",
+            "onlineUsers": "number",
+            "onlineDevices": "number",
+            "ticketPendingTotal": "number",
+            "onlineNodes": "number",
+            "todayTraffic": {
+              "upload": "string",
+              "download": "string",
+              "total": "string"
+            },
+            "monthTraffic": {
+              "upload": "string",
+              "download": "string",
+              "total": "string"
+            },
+            "totalTraffic": {
+              "upload": "string",
+              "download": "string",
+              "total": "string"
+            }
+          }
+        }
+      },
+      "stat/getOrder?start_date=2026-11-01&end_date=2026-12-02": {
+        "status": 200,
+        "shape": {
+          "code": "number",
+          "message": "string",
+          "data": {
+            "list": {
+              "type": "array",
+              "count": 31,
+              "item": {
+                "date": "string",
+                "paid_total": "number",
+                "paid_count": "number",
+                "commission_total": "number",
+                "commission_count": "number",
+                "avg_order_amount": "number",
+                "avg_commission_amount": "number"
+              }
+            },
+            "summary": {
+              "paid_total": "number",
+              "paid_count": "number",
+              "commission_total": "number",
+              "commission_count": "number",
+              "start_date": "string",
+              "end_date": "string",
+              "avg_paid_amount": "number",
+              "avg_commission_amount": "number",
+              "commission_rate": "number"
+            }
+          }
+        },
+        "summary": {
+          "paid_total": 0,
+          "paid_count": 0,
+          "commission_total": 0,
+          "commission_count": 0,
+          "start_date": "2026-11-01",
+          "end_date": "2026-12-02",
+          "avg_paid_amount": 0,
+          "avg_commission_amount": 0,
+          "commission_rate": 0
+        }
+      },
+      "stat/getTrafficRank?type=user": {
+        "status": 200,
+        "shape": {
+          "timestamp": "string",
+          "data": {
+            "type": "array",
+            "count": 3,
+            "item": {
+              "id": "string",
+              "name": "string",
+              "value": "string",
+              "previousValue": "string",
+              "change": "number",
+              "timestamp": "string"
+            }
+          }
+        }
+      },
+      "stat/getTrafficRank?type=node": {
+        "status": 200,
+        "shape": {
+          "timestamp": "string",
+          "data": {
+            "type": "array",
+            "count": 10,
+            "item": {
+              "id": "string",
+              "name": "string",
+              "value": "string",
+              "previousValue": "number",
+              "change": "number",
+              "timestamp": "string"
+            }
+          }
+        }
+      },
+      "stat/getStatUser?user_id=1&page=1&pageSize=10": {
+        "status": 200,
+        "shape": {
+          "data": {
+            "type": "array",
+            "count": 10,
+            "item": {
+              "id": "number",
+              "user_id": "number",
+              "server_rate": "string",
+              "u": "number",
+              "d": "number",
+              "record_type": "string",
+              "record_at": "number",
+              "created_at": "number",
+              "updated_at": "number"
+            }
+          },
+          "total": "number"
+        },
+        "total": 12
+      },
+      "traffic-reset/logs?page=1&per_page=10": {
+        "status": 200,
+        "shape": {
+          "data": {
+            "type": "array",
+            "count": 1,
+            "item": {
+              "id": "number",
+              "user_id": "number",
+              "user_email": "string",
+              "reset_type": "string",
+              "reset_type_name": "string",
+              "reset_time": "string",
+              "old_traffic": {
+                "upload": "number",
+                "download": "number",
+                "total": "number",
+                "formatted": "string"
+              },
+              "new_traffic": {
+                "upload": "number",
+                "download": "number",
+                "total": "number",
+                "formatted": "string"
+              },
+              "trigger_source": "string",
+              "trigger_source_name": "string",
+              "metadata": "null",
+              "created_at": "string"
+            }
+          },
+          "pagination": {
+            "current_page": "number",
+            "last_page": "number",
+            "per_page": "number",
+            "total": "number"
+          }
+        },
+        "pagination": {
+          "current_page": 1,
+          "last_page": 1,
+          "per_page": 10,
+          "total": 1
+        }
+      },
+      "traffic-reset/stats?days=30": {
+        "status": 200,
+        "shape": {
+          "data": {
+            "total_resets": "number",
+            "auto_resets": "number",
+            "manual_resets": "number",
+            "cron_resets": "number"
+          }
+        }
+      },
+      "traffic-reset/user/1/history?limit=10": {
+        "status": 200,
+        "shape": {
+          "data": {
+            "user": {
+              "id": "number",
+              "email": "string",
+              "reset_count": "number",
+              "last_reset_at": "null",
+              "next_reset_at": "null"
+            },
+            "history": {
+              "type": "array",
+              "count": 0,
+              "item": null
+            }
+          }
+        }
+      }
+    },
+    "productionUi": {
+      "financial": {
+        "summaryMatches": true,
+        "firstPageDatesMatch": true,
+        "rowsTotal": 31,
+        "chartPoints": 31
+      },
+      "clientPaging": {
+        "disjoint": true,
+        "rows": 10
+      },
+      "nodeRanking": {
+        "rows": 10,
+        "errors": 0,
+        "noBaseDash": true
+      },
+      "userRanking": {
+        "rows": 3,
+        "allEmailsMasked": true,
+        "errors": 0
+      },
+      "overview": {
+        "cards": 12,
+        "trafficRows": 3,
+        "errors": 0
+      },
+      "userTraffic": {
+        "total": 12,
+        "firstIdsMatch": true
+      },
+      "serverPaging": {
+        "rows": 2,
+        "disjoint": true
+      },
+      "pageSizeReset": true,
+      "resetLogs": {
+        "total": 1,
+        "idMatches": true,
+        "orphanEmailExplicit": true,
+        "rawMetadataNotInTable": true,
+        "emailOrOrphanMasked": true
+      },
+      "logEmptyFilter": true,
+      "orphanHistory": {
+        "friendlyError": true,
+        "noInternalClass": true,
+        "noStaleTable": true
+      },
+      "history": {
+        "userId": 1,
+        "rows": 0,
+        "maskedUser": true,
+        "errors": 0
+      },
+      "statisticsMobile": {
+        "width": 390,
+        "documentWidth": 390,
+        "errors": 0
+      },
+      "trafficMobile": {
+        "width": 390,
+        "documentWidth": 390,
+        "tableInternalScroll": true,
+        "errors": 0
+      }
+    },
+    "liveBusinessWrites": 0,
+    "trafficResetExecuted": false,
+    "financialWrites": false,
+    "allNewDomainRequests": "GET",
+    "untested": [
+      "real nonzero financial activity; conversion covered by contract tests",
+      "nonempty live per-user reset history; retained orphan log and empty existing-user history verified",
+      "manual reset actions and associated hooks/counter changes",
+      "legacy missing getRanking controller implementation; invite ranking/export and additional charts"
+    ],
+    "finalReadback": {
+      "configHash": "e93730e1732762a3cd73e7f3f23aaf5cfe4b984c9cd683453b2e0494b839b7a6",
+      "title": "详细统计",
+      "errors": 0,
+      "devClientAbsent": true,
+      "overflow": false,
+      "configMatchesPrior": true
+    }
   }
 }

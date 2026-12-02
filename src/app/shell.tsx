@@ -51,6 +51,8 @@ export const navigation: { label: string; items: [string, string, LucideIcon][] 
       ['/users', '用户管理', Users],
       ['/plans', '套餐管理', Package],
       ['/orders', '订单管理', ReceiptText],
+      ['/statistics', '详细统计', Activity],
+      ['/traffic-records', '流量记录', FileText],
     ],
   },
   {

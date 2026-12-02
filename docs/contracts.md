@@ -123,3 +123,9 @@ mail/template/list/get为GET，save/reset为POST。get不返回updated_at或自�
 getThemes返回{themes,active}，空themes可能为[]。configs为数组，field_name/field_type/select_options/default_value映射动态表单。getThemeConfig为POST且缺省时initConfig会写默认值，不能标记为纯查询；saveThemeConfig只合并定义字段，完整读回确认未展示值。切换需config/save的frontend_theme，没有挂载独立switchTheme路由。getThemes.active取frontend_theme，但can_delete同时参考current_theme，删除还须验证is_system/can_delete/active。切换配置不证明文件复制成功或独立用户端换肤。
 
 上传为multipart file最大10MiB，新主题检查ZIP及元数据后上传、重读列表；已有名称拒绝，升级未实现。当前真实返回空列表、active=v2board，只读GET核对，主题配置读取和全部写入仅隔离验证。该模块按用户要求保留兼容，不扩大为独立前端主题管理。
+
+## 统计与流量记录（第十三批）
+
+getOrder GET start_date/end_date返回list/summary，金额为分、平均值可为小数分；默认不发送type以保留所有列，日明细本地分页。getStats为独立今日/本月概况，收入基于创建时间排除待支付/取消，activeUsers只查期限。getTrafficRank GET type=user/node及秒start_time/end_time，最多10行、value/previousValue可能字符串；上期0显示无基数，缓存前遮蔽用户邮箱。当前源码getRanking有路由无控制器方法，未接入不可用邀请排行。
+
+getStatUser GET user_id/page/pageSize返回{data,total}；traffic-reset/logs为page/per_page及嵌套pagination；stats?days独立窗口；user/{id}/history?limit为最近最多50条。日志来源筛选仅用模型getSourceNames白名单，常量order/gift_card不代表可筛选。metadata剔除、邮箱遮蔽、N/A标注关联已删除；history 404友好处理，不抹掉原日志。只读，不调用reset-user；更多边界见phase-thirteen.md。
