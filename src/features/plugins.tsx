@@ -1,240 +1,177 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
 import { isRecord, type RecordData } from '@/api/client'
-import { canonical, ReadbackError } from '@/domain/node'
-import {
-  PageTitle,
-  Loading,
-  ErrorBox,
-  Empty,
-  Refresh,
-  SearchBox,
-  Field,
-  fieldsToDraft,
-  parseDraft,
-  type FieldSpec,
-} from '@/components/common'
+import { canonical } from '@/domain/records'
+import { type FieldSpec, fieldsToDraft, changedFields } from '@/domain/forms'
+import { pluginConfig, pluginValues, savePluginConfig, changePluginState } from '@/domain/plugin'
+import { useOperation } from '@/hooks/use-operation'
+import { useUnsaved } from '@/hooks/use-unsaved'
+import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
+import { PageTitle, Loading, ErrorBox, Empty, Refresh, SearchBox, Field } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog'
-const valuesOf = (config: RecordData) =>
-  Object.fromEntries(
-    Object.entries(config)
-      .filter(([, v]) => isRecord(v))
-      .map(([k, v]) => [k, (v as RecordData).value]),
-  )
-function PluginConfig({ plugin, onClose }: { plugin: RecordData; onClose: () => void }) {
-  const { api } = useSession()
-  const [dirty, setDirty] = useState(false)
-  const [busy, setBusy] = useState(false)
-  function close() {
-    if (busy) return
-    if (dirty && !window.confirm('有未保存的修改，确定关闭？')) return
-    onClose()
-  }
-  const q = useQuery({
-    queryKey: ['plugin-config', plugin.code],
-    queryFn: () => api.admin('plugin/config?code=' + encodeURIComponent(String(plugin.code))),
-    staleTime: 0,
-  })
-  return (
-    <Dialog
-      open
-      onOpenChange={(v) => {
-        if (!v) close()
-      }}
-    >
-      <DialogContent className="editor-dialog" onInteractOutside={(e) => e.preventDefault()}>
-        <DialogHeader>
-          <DialogTitle>{String(plugin.name)} · 配置</DialogTitle>
-          <DialogDescription>保留完整配置项，保存后重新查询核对。</DialogDescription>
-        </DialogHeader>
-        {q.isPending ? (
-          <Loading />
-        ) : q.error ? (
-          <ErrorBox error={q.error} />
-        ) : isRecord(q.data) && Object.keys(q.data).length ? (
-          <PluginConfigForm
-            code={String(plugin.code)}
-            config={q.data}
-            onClose={close}
-            onDirtyChange={setDirty}
-            onBusyChange={setBusy}
-          />
-        ) : (
-          <div className="p-6 text-muted-foreground">此插件没有可配置项。</div>
-        )}
-      </DialogContent>
-    </Dialog>
-  )
+function PluginDialog({ plugin, onClose }: { plugin: RecordData; onClose: () => void }) {
+  const { api } = useSession(),
+    q = useQuery({
+      queryKey: ['plugin-config', plugin.code],
+      queryFn: () => pluginConfig(api, String(plugin.code)),
+      staleTime: 0,
+    })
+  if (!q.data || q.isFetching || q.error)
+    return (
+      <EditorDialog
+        title={String(plugin.name) + ' · 配置'}
+        description="从后端加载完整配置。"
+        dirty={false}
+        busy={false}
+        onClose={onClose}
+      >
+        {q.error ? <ErrorBox error={q.error} retry={() => q.refetch()} /> : <Loading />}
+      </EditorDialog>
+    )
+  return <PluginForm record={q.data} plugin={plugin} onClose={onClose} />
 }
-function PluginConfigForm({
-  code,
-  config,
+function PluginForm({
+  record,
+  plugin,
   onClose,
-  onDirtyChange,
-  onBusyChange,
 }: {
-  code: string
-  config: RecordData
+  record: RecordData
+  plugin: RecordData
   onClose: () => void
-  onDirtyChange: (value: boolean) => void
-  onBusyChange: (value: boolean) => void
 }) {
-  const { api } = useSession()
-  const [source, setSource] = useState(config)
-  const vals = valuesOf(source)
+  const { api } = useSession(),
+    operation = useOperation(),
+    [source, setSource] = useState(record),
+    code = String(plugin.code)
   const fields: FieldSpec[] = Object.entries(source)
-    .filter(([, v]) => isRecord(v))
+    .filter(([, value]) => isRecord(value))
     .map(([key, raw]) => {
-      const v = raw as RecordData
+      const meta = raw as RecordData
       let options: [string, string][] | undefined
-      if (v.type === 'select') {
-        if (Array.isArray(v.options))
-          options = v.options.map((o) =>
-            isRecord(o) ? [String(o.value), String(o.label ?? o.value)] : [String(o), String(o)],
+      if (meta.type === 'select') {
+        if (Array.isArray(meta.options))
+          options = meta.options.map((option) =>
+            isRecord(option)
+              ? [String(option.value), String(option.label ?? option.value)]
+              : [String(option), String(option)],
           )
-        else if (isRecord(v.options))
-          options = Object.entries(v.options).map(([k, v]) => [k, String(v)])
+        else if (isRecord(meta.options))
+          options = Object.entries(meta.options).map(([key, value]) => [key, String(value)])
       }
       return {
         key,
-        label: String(v.label || key),
-        hint: typeof v.description === 'string' ? v.description : undefined,
+        label: String(meta.label || key),
+        hint: typeof meta.description === 'string' ? meta.description : undefined,
         kind:
-          typeof v.value === 'boolean' || v.type === 'switch'
+          typeof meta.value === 'boolean' || meta.type === 'switch'
             ? 'boolean'
-            : typeof v.value === 'number' || v.type === 'number'
+            : typeof meta.value === 'number' || meta.type === 'number'
               ? 'number'
-              : isRecord(v.value) || Array.isArray(v.value)
+              : isRecord(meta.value) || Array.isArray(meta.value)
                 ? 'json'
                 : /password|token|secret|key/.test(key)
                   ? 'password'
-                  : v.type === 'textarea'
+                  : meta.type === 'textarea'
                     ? 'textarea'
                     : 'text',
         options,
       }
     })
-  const [draft, setDraft] = useState(() => fieldsToDraft(vals, fields))
-  const [error, setError] = useState<unknown>(null)
-  const [busy, setBusy] = useState(false)
-  const dirty = canonical(draft) !== canonical(fieldsToDraft(vals, fields))
-  useEffect(() => {
-    onDirtyChange(dirty)
-    return () => onDirtyChange(false)
-  }, [dirty, onDirtyChange])
-  useEffect(() => {
-    onBusyChange(busy)
-    return () => onBusyChange(false)
-  }, [busy, onBusyChange])
-  async function save(e: FormEvent) {
-    e.preventDefault()
-    setBusy(true)
-    setError(null)
+  const values = pluginValues(source),
+    [draft, setDraft] = useState(() => fieldsToDraft(values, fields)),
+    dirty = canonical(draft) !== canonical(fieldsToDraft(values, fields))
+  async function reload() {
     try {
-      const payload = parseDraft(draft, fields)
-      const fresh = await api.admin('plugin/config?code=' + encodeURIComponent(code))
-      if (!isRecord(fresh) || canonical(valuesOf(fresh)) !== canonical(vals))
-        throw Error('插件配置已变化，请重新打开')
-      await api.admin('plugin/config', { code, config: payload }, { envelope: true })
-      const saved = await api.admin('plugin/config?code=' + encodeURIComponent(code))
-      if (!isRecord(saved)) throw new ReadbackError(['插件配置格式'])
-      const after = valuesOf(saved)
-      const mismatch = Object.keys(payload).filter(
-        (k) => canonical(payload[k]) !== canonical(after[k]),
-      )
-      if (mismatch.length) throw new ReadbackError(mismatch)
-      setSource(saved)
-      setDraft(fieldsToDraft(after, fields))
-      toast.success('插件配置已保存，回读一致')
-    } catch (e) {
-      setError(e)
-    } finally {
-      setBusy(false)
+      const fresh = await pluginConfig(api, code)
+      setSource(fresh)
+      setDraft(fieldsToDraft(pluginValues(fresh), fields))
+      operation.reset()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '重新加载失败')
     }
   }
   return (
-    <form onSubmit={save}>
-      <div className="editor-scroll">
-        <div className="form-grid">
-          {fields.map((f) => (
-            <Field
-              key={f.key}
-              spec={f}
-              value={draft[f.key]}
-              onChange={(v) => setDraft({ ...draft, [f.key]: v })}
-            />
-          ))}
-        </div>
-        {error != null && <ErrorBox error={error} />}
+    <EditorDialog
+      title={String(plugin.name) + ' · 配置'}
+      description="保留全部配置项；未改动的空值和高级值按原类型保留。"
+      dirty={dirty}
+      busy={operation.busy}
+      blocked={operation.reviewRequired}
+      onClose={onClose}
+      onReload={reload}
+      onSave={
+        fields.length
+          ? () =>
+              operation.run(
+                () => savePluginConfig(api, code, source, changedFields(values, draft, fields)),
+                (saved) => {
+                  setSource(saved)
+                  setDraft(fieldsToDraft(pluginValues(saved), fields))
+                  toast.success('插件配置已保存，回读一致')
+                },
+              )
+          : undefined
+      }
+    >
+      <div className="form-grid">
+        {fields.map((spec) => (
+          <Field
+            key={spec.key}
+            spec={spec}
+            value={draft[spec.key]}
+            onChange={(value) => {
+              setDraft({ ...draft, [spec.key]: value })
+              operation.clearVerified()
+            }}
+          />
+        ))}
       </div>
-      <DialogFooter>
-        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-          关闭
-        </Button>
-        <Button type="submit" disabled={busy || !dirty}>
-          {busy ? '保存并核对中…' : '保存并核对'}
-        </Button>
-      </DialogFooter>
-    </form>
+      {!fields.length && <p className="text-sm text-muted-foreground">此插件没有可配置项。</p>}
+      <OperationFeedback operation={operation} />
+    </EditorDialog>
   )
 }
 export function Plugins() {
-  const { api } = useSession()
-  const [search, setSearch] = useState('')
-  const [editing, setEditing] = useState<RecordData | null>(null)
-  const [error, setError] = useState<unknown>(null)
-  const [busy, setBusy] = useState(false)
+  const { api } = useSession(),
+    cache = useQueryClient(),
+    operation = useOperation(),
+    [search, setSearch] = useState(''),
+    [editing, setEditing] = useState<RecordData | null>(null)
+  useUnsaved(false, operation.busy)
   const q = useQuery({
-    queryKey: ['plugins'],
-    queryFn: ({ signal }) => api.list('plugin/getPlugins', signal),
-  })
-  const rows = (q.data ?? []).filter((r) =>
-    `${r.name} ${r.code}`.toLowerCase().includes(search.toLowerCase()),
-  )
-  async function action(plugin: RecordData, kind: 'enable' | 'disable' | 'install' | 'uninstall') {
-    const label = { enable: '启用', disable: '禁用', install: '安装', uninstall: '卸载' }[kind]
-    if (!window.confirm(`确定${label}「${plugin.name}」？`)) return
-    setBusy(true)
-    setError(null)
-    try {
-      await api.admin('plugin/' + kind, { code: plugin.code }, { envelope: true })
-      const fresh = await api.list('plugin/getPlugins')
-      const updated = fresh.find((p) => p.code === plugin.code)
-      if (!updated) throw new ReadbackError(['未找到插件'])
-      if (
-        (kind === 'enable' && updated.is_enabled !== true) ||
-        (kind === 'disable' && updated.is_enabled !== false) ||
-        (kind === 'install' && updated.is_installed !== true) ||
-        (kind === 'uninstall' && updated.is_installed !== false)
-      )
-        throw new ReadbackError(['插件状态'])
-      await q.refetch()
-      toast.success(`${label}已核对`)
-    } catch (e) {
-      setError(e)
-    } finally {
-      setBusy(false)
-    }
+      queryKey: ['plugins'],
+      queryFn: ({ signal }) => api.list('plugin/getPlugins', signal),
+    }),
+    rows = (q.data ?? []).filter((row) =>
+      `${row.name} ${row.code}`.toLowerCase().includes(search.toLowerCase()),
+    )
+  async function refresh() {
+    const result = await q.refetch()
+    if (!result.error) operation.reset()
   }
+  function action(plugin: RecordData, kind: 'enable' | 'disable' | 'install' | 'uninstall') {
+    const label = { enable: '启用', disable: '禁用', install: '安装', uninstall: '卸载' }[kind]
+    if (window.confirm(`确定${label}「${plugin.name}」？`))
+      operation.run(
+        () => changePluginState(api, plugin.code, kind),
+        (saved) => {
+          cache.setQueryData(['plugins'], saved)
+          toast.success(label + '已核对')
+        },
+      )
+  }
+  const disabled = operation.busy || operation.reviewRequired
   return (
     <>
       <PageTitle
         title="插件"
         description="管理已安装扩展及其配置。"
-        actions={<Refresh busy={q.isFetching} onClick={() => q.refetch()} />}
+        actions={<Refresh onClick={refresh} busy={q.isFetching || operation.busy} />}
       />
-      {error != null && <ErrorBox error={error} />}
+      <OperationFeedback operation={operation} />
       <div className="mb-5">
         <SearchBox value={search} onChange={setSearch} placeholder="搜索插件名称或标识" />
       </div>
@@ -246,47 +183,47 @@ export function Plugins() {
         <Empty />
       ) : (
         <div className="grid gap-4 xl:grid-cols-2">
-          {rows.map((p) => (
-            <section className="rounded-lg border p-6" key={String(p.code)}>
+          {rows.map((plugin) => (
+            <section className="rounded-lg border p-6" key={String(plugin.code)}>
               <div className="mb-3 flex justify-between gap-4">
                 <div>
-                  <h2 className="font-semibold">{String(p.name)}</h2>
+                  <h2 className="font-semibold">{String(plugin.name)}</h2>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {String(p.code)} · v{String(p.version)}
+                    {String(plugin.code)} · v{String(plugin.version)}
                   </p>
                 </div>
                 <Badge variant="secondary">
-                  {p.is_installed ? (p.is_enabled ? '已启用' : '已安装') : '未安装'}
+                  {plugin.is_installed ? (plugin.is_enabled ? '已启用' : '已安装') : '未安装'}
                 </Badge>
               </div>
               <p className="min-h-12 text-sm leading-6 text-muted-foreground">
-                {String(p.description ?? '')}
+                {String(plugin.description ?? '')}
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
-                {p.is_installed ? (
+                {plugin.is_installed ? (
                   <>
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setEditing(p)}
-                      disabled={busy}
+                      disabled={disabled}
+                      onClick={() => setEditing(plugin)}
                     >
                       配置
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={busy}
-                      onClick={() => action(p, p.is_enabled ? 'disable' : 'enable')}
+                      disabled={disabled}
+                      onClick={() => action(plugin, plugin.is_enabled ? 'disable' : 'enable')}
                     >
-                      {p.is_enabled ? '禁用' : '启用'}
+                      {plugin.is_enabled ? '禁用' : '启用'}
                     </Button>
-                    {!p.is_protected && (
+                    {!plugin.is_protected && (
                       <Button
                         variant="ghost"
                         size="sm"
-                        disabled={busy || Boolean(p.is_enabled)}
-                        onClick={() => action(p, 'uninstall')}
+                        disabled={disabled || Boolean(plugin.is_enabled)}
+                        onClick={() => action(plugin, 'uninstall')}
                       >
                         卸载
                       </Button>
@@ -296,13 +233,13 @@ export function Plugins() {
                   <Button
                     size="sm"
                     variant="outline"
-                    disabled={busy}
-                    onClick={() => action(p, 'install')}
+                    disabled={disabled}
+                    onClick={() => action(plugin, 'install')}
                   >
                     安装
                   </Button>
                 )}
-                {Boolean(p.is_protected) && (
+                {Boolean(plugin.is_protected) && (
                   <span className="self-center text-xs text-muted-foreground">核心插件</span>
                 )}
               </div>
@@ -310,7 +247,7 @@ export function Plugins() {
           ))}
         </div>
       )}
-      {editing && <PluginConfig plugin={editing} onClose={() => setEditing(null)} />}
+      {editing && <PluginDialog plugin={editing} onClose={() => setEditing(null)} />}
     </>
   )
 }

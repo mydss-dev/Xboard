@@ -156,6 +156,7 @@ export class XboardApi {
       throw new ApiError('会话信息无效', 403)
     // V2 没有 checkLogin。直接请求受保护接口，以 admin middleware 校验权限。
     await this.list('server/group/fetch')
+    return { email: result.email }
   }
   async login(email: string, password: string) {
     const result = await this.request('/api/v2/passport/auth/login', { email, password })

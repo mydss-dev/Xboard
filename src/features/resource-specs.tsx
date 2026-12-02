@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react'
 import { isRecord, type RecordData } from '@/api/client'
-import { type FieldSpec } from '@/components/common'
+import { type FieldSpec } from '@/domain/forms'
 import { money, text, date } from '@/domain/format'
 export interface ResourceSpec {
   title: string
@@ -231,21 +231,6 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
       simple('category', '分类'),
       { label: '状态', render: (r) => (r.show ? '显示' : '隐藏') },
       { label: '更新于', render: (r) => date(r.updated_at) },
-    ],
-  },
-  plugins: {
-    title: '插件',
-    description: '查看已安装插件与可用扩展。插件配置单独加载。',
-    path: 'plugin/getPlugins',
-    columns: [
-      simple('code', '标识'),
-      name,
-      simple('version', '版本'),
-      simple('type', '类型'),
-      {
-        label: '状态',
-        render: (r) => (r.is_installed ? (r.is_enabled ? '已启用' : '已安装') : '未安装'),
-      },
     ],
   },
 }

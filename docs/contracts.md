@@ -52,7 +52,11 @@
 
 系统配置 fetch 是分组结构，save 接收扁平修改项。只提交变更字段；未修改组、密码和订阅地址不发送。管理安全路径在此版本只读，避免与连接设置脱节。插件 updateConfig 会整体替换已存配置，因此必须载入完整定义和值并提交全部保留项，不能只发可见/改动字段。
 
-支付保留完整 config；套餐 save 不包含 show/sell/renew 的专用 update 行为，不能假定 save 能修改上下架。用户 update 无条件处理 invite_user_email，后续用户编辑必须回传原邀请关系，不能直接把详情对象或用户列表对象提交回去。
+支付保留完整 config；套餐 save 不包含 show/sell/renew 的专用 update 行为，不能假定 save 能修改上下架。用户 update 无条件处理 invite_user_email，当前编辑已回传原邀请关系，不能直接把详情对象或用户列表对象提交回去。用户详情金额为分，而 user/update 的 balance/commission_balance 参数为元；user/generate 创建单个指定邮箱时不传 generate_count，未指定套餐时遵循试用默认规则。
+
+订单详情为 POST 纯查询；assign 接收分和 legacy 周期键，只创建待支付订单，paid/cancel 接收 trade_no。paid 后状态 1 为开通中；佣金确认可能被后台任务异步结算。当前没有对真实订单执行 paid 或佣金发放。
+
+节点排序必须发送根数组 `[{id,order},...]`；batchUpdate 的显示状态发送 0/1，其他修改显式指定所选 IDs。当前复制不使用后端 copy，改用隐藏禁用且不关联机器的创建草稿；避免复制时继承运行状态。高级字段严格回读不放宽：实际部署把 ECH key_path/config_path 清空为 null 时会提示差异并要求刷新，而不伪装保存成功。
 
 ## 已确认的后端缺口
 

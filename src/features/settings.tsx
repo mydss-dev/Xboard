@@ -1,14 +1,18 @@
+import { useOperation } from '@/hooks/use-operation'
+import { useUnsaved } from '@/hooks/use-unsaved'
+import { OperationFeedback } from '@/components/editor-dialog'
+import { type FieldSpec } from '@/domain/forms'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Save } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
 import { isRecord, type RecordData } from '@/api/client'
-import { canonical, ReadbackError } from '@/domain/node'
-import { assertConfigFresh, configPayload, verifyConfig } from '@/domain/config'
+import { canonical } from '@/domain/records'
+import { saveConfig } from '@/domain/config'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { PageTitle, ErrorBox, Loading, Refresh, Field, type FieldSpec } from '@/components/common'
+import { PageTitle, ErrorBox, Loading, Refresh, Field } from '@/components/common'
 const names: Record<string, string> = {
   site: '站点',
   invite: '邀请与佣金',
@@ -59,16 +63,18 @@ function SettingsForm({
   data,
   onRefresh,
   onDirtyChange,
+  onBusyChange,
 }: {
   data: RecordData
   onRefresh: () => void
   onDirtyChange: (dirty: boolean) => void
+  onBusyChange: (busy: boolean) => void
 }) {
   const { api } = useSession()
   const [source, setSource] = useState(data)
   const [changes, setChanges] = useState<RecordData>({})
-  const [error, setError] = useState<unknown>(null)
-  const [busy, setBusy] = useState(false)
+  const operation = useOperation(),
+    busy = operation.busy
   const groups = Object.entries(source).filter((entry): entry is [string, RecordData] =>
     isRecord(entry[1]),
   )
@@ -77,37 +83,22 @@ function SettingsForm({
     onDirtyChange(dirty)
     return () => onDirtyChange(false)
   }, [dirty, onDirtyChange])
+  useUnsaved(dirty, busy)
   useEffect(() => {
-    if (!dirty) return
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault()
-      e.returnValue = ''
-    }
-    window.addEventListener('beforeunload', handler)
-    return () => window.removeEventListener('beforeunload', handler)
-  }, [dirty])
+    onBusyChange(busy)
+    return () => onBusyChange(false)
+  }, [busy, onBusyChange])
   async function save(e: FormEvent) {
     e.preventDefault()
-    setBusy(true)
-    setError(null)
-    try {
-      const payload = configPayload(source, changes)
-      const latest = await api.admin('config/fetch')
-      if (!isRecord(latest)) throw Error('配置响应格式错误')
-      assertConfigFresh(source, latest, Object.keys(payload))
-      await api.admin('config/save', payload)
-      const saved = await api.admin('config/fetch')
-      if (!isRecord(saved)) throw new ReadbackError(['配置格式'])
-      verifyConfig(payload, saved)
-      setSource(saved)
-      setChanges({})
-      toast.success('配置已保存，回读一致')
-      onRefresh()
-    } catch (e) {
-      setError(e)
-    } finally {
-      setBusy(false)
-    }
+    await operation.run(
+      () => saveConfig(api, source, changes),
+      (saved) => {
+        setSource(saved)
+        setChanges({})
+        onRefresh()
+        toast.success('配置已保存，回读一致')
+      },
+    )
   }
   return (
     <form onSubmit={save}>
@@ -175,12 +166,12 @@ function SettingsForm({
           </TabsContent>
         ))}
       </Tabs>
-      {error != null && <ErrorBox error={error} />}
+      <OperationFeedback operation={operation} />
       <div className="sticky-save">
         <span className="text-sm text-muted-foreground">
           {dirty ? `${Object.keys(changes).length} 项未保存` : '配置已加载'}
         </span>
-        <Button type="submit" disabled={!dirty || busy}>
+        <Button type="submit" disabled={!dirty || busy || operation.reviewRequired}>
           <Save size={16} />
           {busy ? '保存并核对中…' : '保存并核对'}
         </Button>
@@ -191,6 +182,7 @@ function SettingsForm({
 export function Settings() {
   const { api } = useSession()
   const [dirty, setDirty] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [revision, setRevision] = useState(0)
   const q = useQuery({
     queryKey: ['settings'],
@@ -209,7 +201,7 @@ export function Settings() {
               const result = await q.refetch()
               if (!result.error) setRevision((v) => v + 1)
             }}
-            busy={q.isFetching}
+            busy={q.isFetching || saving}
           />
         }
       />
@@ -223,6 +215,7 @@ export function Settings() {
           data={q.data}
           onRefresh={() => q.refetch()}
           onDirtyChange={setDirty}
+          onBusyChange={setSaving}
         />
       ) : (
         <ErrorBox error={Error('配置格式不匹配')} />

@@ -1,4 +1,7 @@
 import { type RecordData, XboardApi, isRecord } from '@/api/client'
+import { canonical, pick, differences, ReadbackError } from '@/domain/records'
+import { verifiedMutation } from '@/domain/mutation'
+export { canonical, pick, differences, ReadbackError } from '@/domain/records'
 // 对照 Xboard b85bea1 ServerSave::getBaseRules；不回传关系对象和运行统计。
 export const nodeKeys = [
   'id',
@@ -27,21 +30,6 @@ export const nodeKeys = [
   'protocol_settings',
   'transfer_enable',
 ] as const
-export function pick(source: RecordData, keys: readonly string[]): RecordData {
-  return Object.fromEntries(keys.filter((k) => Object.hasOwn(source, k)).map((k) => [k, source[k]]))
-}
-export function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
-  if (isRecord(value))
-    return `{${Object.keys(value)
-      .sort()
-      .map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`)
-      .join(',')}}`
-  return JSON.stringify(value) ?? 'undefined'
-}
-export function differences(expected: RecordData, actual: RecordData): string[] {
-  return Object.keys(expected).filter((k) => canonical(expected[k]) !== canonical(actual[k]))
-}
 export function nodePayload(original: RecordData, changes: RecordData): RecordData {
   const result = pick({ ...original, ...changes }, nodeKeys)
   for (const field of ['name', 'host', 'port', 'server_port', 'type'])
@@ -54,6 +42,8 @@ export function nodePayload(original: RecordData, changes: RecordData): RecordDa
   if (!Number.isFinite(Number(result.rate)) || Number(result.rate) < 0)
     throw new Error('倍率必须是非负数')
   if (!isRecord(result.protocol_settings)) throw new Error('协议配置必须是 JSON 对象')
+  if (result.transfer_enable != null && !Number.isSafeInteger(Number(result.transfer_enable)))
+    throw Error('节点流量上限超出安全整数范围，已停止保存以避免精度丢失')
   return result
 }
 const normalized = (data: RecordData) => {
@@ -66,12 +56,6 @@ const normalized = (data: RecordData) => {
     if (copy[k] !== undefined && copy[k] !== null) copy[k] = Boolean(copy[k])
   return copy
 }
-export class ReadbackError extends Error {
-  constructor(public keys: string[]) {
-    super(`保存请求已返回，但回读存在差异：${keys.join('、')}。请重新加载核对。`)
-    this.name = 'ReadbackError'
-  }
-}
 export async function saveNode(api: XboardApi, original: RecordData, changes: RecordData) {
   const payload = nodePayload(original, changes)
   if (original.id == null) throw new Error('本阶段仅支持编辑已有节点')
@@ -82,10 +66,16 @@ export async function saveNode(api: XboardApi, original: RecordData, changes: Re
     canonical(normalized(pick(original, nodeKeys)))
   )
     throw new Error('节点配置已被其他操作更新，请关闭编辑器并重新打开')
-  await api.admin('server/manage/save', payload)
-  const saved = (await api.list('server/manage/getNodes')).find((n) => n.id === original.id)
-  if (!saved) throw new ReadbackError(['节点不存在'])
-  const mismatch = differences(normalized(payload), normalized(saved))
-  if (mismatch.length) throw new ReadbackError(mismatch)
-  return saved
+  return verifiedMutation({
+    write: () => api.admin('server/manage/save', payload),
+    read: async () => {
+      const saved = (await api.list('server/manage/getNodes')).find((n) => n.id === original.id)
+      if (!saved) throw new ReadbackError(['节点不存在'])
+      return saved
+    },
+    verify: (saved) => {
+      const mismatch = differences(normalized(payload), normalized(saved))
+      if (mismatch.length) throw new ReadbackError(mismatch)
+    },
+  })
 }

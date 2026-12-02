@@ -1,0 +1,153 @@
+import { isRecord, type RecordData } from '@/api/client'
+import { Field } from '@/components/common'
+import { type FieldSpec } from '@/domain/forms'
+import { changeProtocolPath } from '@/domain/protocol'
+function readPath(record: RecordData, path: string): unknown {
+  return path
+    .split('.')
+    .reduce<unknown>((value, key) => (isRecord(value) ? value[key] : undefined), record)
+}
+export function ProtocolFields({
+  type,
+  settings,
+  onChange,
+}: {
+  type: string
+  settings: RecordData
+  onChange: (settings: RecordData) => void
+}) {
+  const fields: FieldSpec[] = []
+  if (['vless', 'vmess', 'trojan', 'socks', 'http', 'naive'].includes(type)) {
+    const modes: [string, string][] = [
+      ['0', '关闭 TLS'],
+      ['1', 'TLS'],
+    ]
+    if (['vless', 'trojan'].includes(type)) modes.push(['2', 'Reality'])
+    fields.push({ key: 'tls', label: '安全层', kind: 'number', options: modes })
+    if (['vless', 'vmess', 'trojan'].includes(type)) {
+      const networks = ['tcp', 'ws', 'grpc', 'httpupgrade', 'h2']
+      if (settings.network && !networks.includes(String(settings.network)))
+        networks.push(String(settings.network))
+      fields.push({
+        key: 'network',
+        label: '传输协议',
+        options: networks.map((n) => [n, n.toUpperCase()]),
+      })
+    }
+    if (Number(settings.tls) === 2)
+      fields.push(
+        { key: 'reality_settings.server_name', label: 'Reality 目标域名' },
+        {
+          key: 'reality_settings.server_port',
+          label: '目标端口',
+          kind: 'number',
+          integer: true,
+          min: 1,
+          max: 65535,
+        },
+        { key: 'reality_settings.public_key', label: 'Reality 公钥' },
+        { key: 'reality_settings.private_key', label: 'Reality 私钥', kind: 'password' },
+        { key: 'reality_settings.short_id', label: 'Short ID' },
+      )
+    else if (Number(settings.tls) === 1)
+      fields.push(
+        { key: 'tls_settings.server_name', label: 'TLS SNI' },
+        { key: 'tls_settings.allow_insecure', label: '允许不安全 TLS', kind: 'boolean' },
+      )
+    if (settings.network === 'ws')
+      fields.push(
+        { key: 'network_settings.path', label: 'WebSocket 路径' },
+        { key: 'network_settings.headers.Host', label: 'WebSocket Host' },
+      )
+    if (settings.network === 'grpc')
+      fields.push({ key: 'network_settings.serviceName', label: 'gRPC 服务名称' })
+    if (type === 'vless')
+      fields.push({
+        key: 'flow',
+        label: 'Flow',
+        hint: '例如 xtls-rprx-vision；留空时按后端原有行为。',
+      })
+  }
+  if (type === 'shadowsocks')
+    fields.push(
+      {
+        key: 'cipher',
+        label: '加密方式',
+        options: [
+          'aes-128-gcm',
+          'aes-256-gcm',
+          'chacha20-ietf-poly1305',
+          '2022-blake3-aes-128-gcm',
+          '2022-blake3-aes-256-gcm',
+          '2022-blake3-chacha20-poly1305',
+          String(settings.cipher ?? 'aes-128-gcm'),
+        ]
+          .filter((n, i, a) => a.indexOf(n) === i)
+          .map((n) => [n, n]),
+      },
+      {
+        key: 'obfs',
+        label: '混淆类型',
+        options: [
+          ['', '无'],
+          ['http', 'HTTP'],
+          ['tls', 'TLS'],
+        ],
+      },
+    )
+  if (['hysteria', 'tuic', 'anytls'].includes(type))
+    fields.push(
+      { key: 'tls.server_name', label: 'TLS SNI' },
+      { key: 'tls.allow_insecure', label: '允许不安全 TLS', kind: 'boolean' },
+    )
+  if (type === 'hysteria')
+    fields.push(
+      {
+        key: 'version',
+        label: '协议版本',
+        kind: 'number',
+        options: [
+          ['1', 'Hysteria 1'],
+          ['2', 'Hysteria 2'],
+        ],
+      },
+      { key: 'bandwidth.up', label: '上行带宽（Mbps）', kind: 'number', integer: true, min: 0 },
+      { key: 'bandwidth.down', label: '下行带宽（Mbps）', kind: 'number', integer: true, min: 0 },
+    )
+  if (type === 'tuic')
+    fields.push({
+      key: 'congestion_control',
+      label: '拥塞控制',
+      options: [
+        ['cubic', 'CUBIC'],
+        ['bbr', 'BBR'],
+        ['new_reno', 'New Reno'],
+      ],
+    })
+  if (type === 'mieru')
+    fields.push({
+      key: 'transport',
+      label: '传输方式',
+      options: [
+        ['TCP', 'TCP'],
+        ['UDP', 'UDP'],
+      ],
+    })
+  return (
+    <div className="form-grid">
+      {fields.map((spec) => (
+        <Field
+          key={spec.key}
+          spec={spec}
+          value={readPath(settings, spec.key)}
+          onChange={(value) => {
+            const next = changeProtocolPath(settings, spec.key, value)
+            if (type === 'trojan' && spec.key === 'tls_settings.server_name')
+              next.server_name = value
+            onChange(next)
+          }}
+        />
+      ))}
+    </div>
+  )
+}

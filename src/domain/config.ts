@@ -1,7 +1,27 @@
-import { isRecord, type RecordData } from '@/api/client'
-import { canonical, ReadbackError } from '@/domain/node'
+import { isRecord, type RecordData, XboardApi } from '@/api/client'
+import { verifiedMutation } from '@/domain/mutation'
+import { canonical, ReadbackError } from '@/domain/records'
 export function flattenConfig(data: RecordData): RecordData {
-  return Object.assign({}, ...Object.values(data).filter(isRecord))
+  return Object.fromEntries(
+    Object.values(data)
+      .filter(isRecord)
+      .flatMap((group) => Object.entries(group)),
+  )
+}
+export async function saveConfig(api: XboardApi, source: RecordData, changes: RecordData) {
+  const payload = configPayload(source, changes),
+    fresh = await api.admin('config/fetch')
+  if (!isRecord(fresh)) throw Error('配置响应格式错误')
+  assertConfigFresh(source, fresh, Object.keys(payload))
+  return verifiedMutation({
+    write: () => api.admin('config/save', payload),
+    read: async () => {
+      const saved = await api.admin('config/fetch')
+      if (!isRecord(saved)) throw new ReadbackError(['配置格式'])
+      return saved
+    },
+    verify: (saved) => verifyConfig(payload, saved),
+  })
 }
 export function configPayload(original: RecordData, changes: RecordData): RecordData {
   const flat = flattenConfig(original),

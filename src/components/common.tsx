@@ -1,6 +1,7 @@
 import { type ReactNode, useId } from 'react'
 import { AlertCircle, RefreshCw, Search } from 'lucide-react'
-import { ApiError, type RecordData } from '@/api/client'
+import { ApiError } from '@/api/client'
+import { type FieldSpec } from '@/domain/forms'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -165,16 +166,6 @@ export function Pager({
     </div>
   )
 }
-export interface FieldSpec {
-  key: string
-  label: string
-  kind?: 'text' | 'number' | 'boolean' | 'json' | 'textarea' | 'password'
-  hint?: string
-  required?: boolean
-  options?: [string, string][]
-  min?: number
-  step?: string
-}
 export function Field({
   spec,
   value,
@@ -198,8 +189,9 @@ export function Field({
         <select
           id={id}
           className="native-select"
-          value={value ? '1' : '0'}
+          value={value === true || value === 1 || value === '1' ? '1' : '0'}
           onChange={(e) => onChange(e.target.value === '1')}
+          disabled={spec.disabled}
         >
           <option value="1">是</option>
           <option value="0">否</option>
@@ -210,7 +202,13 @@ export function Field({
           className="native-select"
           value={value == null ? '' : String(value)}
           onChange={(e) => onChange(e.target.value)}
+          disabled={spec.disabled}
         >
+          {!spec.options.some(([option]) => option === (value == null ? '' : String(value))) && (
+            <option value={value == null ? '' : String(value)}>
+              {value == null || value === '' ? '未设置' : `当前值：${String(value)}`}
+            </option>
+          )}
           {spec.options.map(([v, l]) => (
             <option key={v} value={v}>
               {l}
@@ -226,14 +224,27 @@ export function Field({
           value={typeof value === 'string' ? value : ''}
           onChange={(e) => onChange(e.target.value)}
           aria-describedby={spec.hint ? hint : undefined}
+          disabled={spec.disabled}
         />
       ) : (
         <Input
           id={id}
-          type={spec.kind === 'number' ? 'number' : spec.kind === 'password' ? 'password' : 'text'}
+          type={
+            spec.kind === 'datetime'
+              ? 'datetime-local'
+              : spec.kind === 'email'
+                ? 'email'
+                : spec.kind === 'number'
+                  ? 'number'
+                  : spec.kind === 'password'
+                    ? 'password'
+                    : 'text'
+          }
           required={spec.required}
           min={spec.min}
-          step={spec.step ?? 'any'}
+          max={spec.max}
+          step={spec.step ?? (spec.integer ? '1' : 'any')}
+          disabled={spec.disabled}
           value={value == null ? '' : String(value)}
           onChange={(e) =>
             onChange(
@@ -249,38 +260,5 @@ export function Field({
       )}
       {spec.hint && <p id={hint}>{spec.hint}</p>}
     </div>
-  )
-}
-export function fieldsToDraft(original: RecordData, fields: FieldSpec[]): RecordData {
-  return Object.fromEntries(
-    fields.map((f) => [
-      f.key,
-      f.kind === 'json'
-        ? JSON.stringify(original[f.key] ?? null, null, 2)
-        : (original[f.key] ?? (f.kind === 'boolean' ? false : f.kind === 'number' ? null : '')),
-    ]),
-  )
-}
-export function parseDraft(draft: RecordData, fields: FieldSpec[]): RecordData {
-  return Object.fromEntries(
-    fields.map((f) => {
-      let v = draft[f.key]
-      if (f.kind === 'json') {
-        try {
-          v = JSON.parse(String(v))
-        } catch {
-          throw Error(`${f.label}：JSON 格式错误`)
-        }
-      }
-      if (f.kind === 'number') {
-        if (v === '' || v == null) v = null
-        else {
-          v = Number(v)
-          if (!Number.isFinite(v)) throw Error(`${f.label}需要有效数字`)
-        }
-      }
-      if (f.required && (v == null || v === '')) throw Error(`${f.label}不能为空`)
-      return [f.key, v]
-    }),
   )
 }

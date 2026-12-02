@@ -1,6 +1,6 @@
 {
   "date": "2026-12-02",
-  "stage": "first independent preview; full migration incomplete",
+  "stage": "second independent preview: core workflows consolidated; full migration incomplete",
   "apiOrigin": "https://api-xiao.top",
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "upstreamCommit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
@@ -11,8 +11,9 @@
     "admin": 132
   },
   "localChecks": {
-    "testsPassed": 28,
-    "testFiles": 5,
+    "testsPassed": 58,
+    "testFiles": 11,
+    "failed": 0,
     "build": "TypeScript + Vite 8.4.0 passed",
     "audit": {
       "info": 0,
@@ -79,10 +80,7 @@
     "created": true,
     "saved": true,
     "reopened": {
-      "match": [
-        "domain:example.invalid",
-        "ip:192.0.2.0/24"
-      ],
+      "match": ["domain:example.invalid", "ip:192.0.2.0/24"],
       "action": "proxy",
       "tag": "preview-unbound-tag"
     },
@@ -136,13 +134,6 @@
         "overflow": false
       },
       {
-        "path": "/nodes",
-        "title": "节点管理",
-        "rows": 4,
-        "errors": [],
-        "overflow": false
-      },
-      {
         "path": "/users",
         "title": "用户管理",
         "rows": 3,
@@ -153,6 +144,13 @@
         "path": "/orders",
         "title": "订单管理",
         "rows": 2,
+        "errors": [],
+        "overflow": false
+      },
+      {
+        "path": "/nodes",
+        "title": "节点管理",
+        "rows": 4,
         "errors": [],
         "overflow": false
       },
@@ -255,8 +253,7 @@
         "overflow": false
       }
     ],
-    "runtimeExceptions": 0,
-    "eventFormat": "array"
+    "runtimeExceptions": 0
   },
   "scope": {
     "productionDeployed": false,
@@ -268,13 +265,157 @@
     "backendCodeChanged": false,
     "databaseSchemaChanged": false,
     "nodeAgentChanged": false,
-    "subscriptionOriginCodeChanged": false
+    "subscriptionOriginCodeChanged": false,
+    "existingUserAccountsEdited": false,
+    "existingOrdersEdited": false,
+    "temporaryUsersCreatedAndDeleted": 2,
+    "temporaryOrdersCreatedCanceledAndDeleted": 1,
+    "temporaryNodesCreatedAndDeleted": 2
   },
   "limitations": [
-    "Other module save forms are not yet validated by real writes.",
-    "Users/orders and secondary modules still lack several business operations; see migration-status.md.",
-    "Missing node type in an empty save request returns HTTP 500; no backend patch applied.",
-    "Optimistic preflight cannot eliminate a concurrent write between read and save without backend version checks.",
-    "Node advanced settings currently use full JSON editors."
-  ]
+    "Full migration is incomplete; module-specific remaining operations are listed in migration-status.md and phase-two.md.",
+    "Manual payment/commission and listed untested live writes have contract coverage or implementation only, not live end-to-end validation.",
+    "Live backend clears ECH key_path/config_path to null; mismatch is surfaced and blocks retry. Other protocol writes remain unverified.",
+    "Missing node type and deleted user detail can return HTTP 500; no backend patch applied.",
+    "Optimistic preflight cannot eliminate concurrent writes without backend version checks.",
+    "Existing settings, payment and plugin configurations were read only; financial side effects were not exercised."
+  ],
+  "phaseTwo": {
+    "users": {
+      "createdUserIds": [21077, 21078],
+      "walletStoredInCents": true,
+      "inviterRetained": true,
+      "remarksSaved": true,
+      "reopenedWalletInYuan": 12.34,
+      "secretReset": {
+        "uuidChanged": true,
+        "tokenChanged": true
+      },
+      "fractionalCurrencyEdgeStoredExactly": true
+    },
+    "orders": {
+      "orderId": 736,
+      "createdPending": true,
+      "amountStoredInCents": true,
+      "amountDisplayedInYuan": true,
+      "reopenedCanceled": true,
+      "paidCalls": 0,
+      "inviterCycleRejected": true
+    },
+    "nodes": {
+      "created": {
+        "id": 20,
+        "name": "__shadcn_v2_node_20261202__",
+        "disabled": true,
+        "hidden": true,
+        "detached": true,
+        "noGroups": true,
+        "echKeys": ["enabled", "config", "query_server_name", "key", "key_path", "config_path"]
+      },
+      "creationMismatchDetectedAndLocked": true,
+      "echFilePathsNormalizedToNull": true,
+      "structuredSniSaved": true,
+      "allOtherProtocolFieldsPreserved": true,
+      "copy": {
+        "id": 21,
+        "name": "__shadcn_v2_node_20261202__ 副本",
+        "disabled": true,
+        "hidden": true,
+        "detached": true,
+        "parent_id": 20,
+        "noGroups": true
+      },
+      "selectedBatchEnabled": true,
+      "parentCycleRejectedInEditor": true,
+      "selectedBatchDisabled": true,
+      "fixtureNodesDeleted": true
+    },
+    "guards": {
+      "unsavedNavigationCanceled": true,
+      "refreshCanceledRetainsDraft": true,
+      "refreshConfirmedDiscardsDraft": true,
+      "configSaveCalls": 0
+    },
+    "ui": {
+      "pluginConfig": {
+        "loaded": true,
+        "title": "Telegram Bot 集成 · 配置",
+        "fieldCount": 9,
+        "noErrors": true,
+        "writeCalls": 0
+      },
+      "mobileDialog": {
+        "viewport": [390, 844],
+        "dialogFits": true,
+        "footerVisible": true,
+        "scrollCanScroll": true,
+        "documentFits": true
+      },
+      "productionUserDetailLoaded": true,
+      "productionOrderDetailFields": 12
+    },
+    "cleanup": {
+      "counts": {
+        "users": 3,
+        "orders": 2,
+        "nodes": 4
+      },
+      "originalRecords": {
+        "users": [
+          {
+            "id": 6,
+            "unchanged": true
+          },
+          {
+            "id": 2,
+            "unchanged": true
+          },
+          {
+            "id": 1,
+            "unchanged": true
+          }
+        ],
+        "orders": [
+          {
+            "id": 735,
+            "unchanged": true
+          },
+          {
+            "id": 734,
+            "unchanged": true
+          }
+        ],
+        "nodes": [
+          {
+            "id": 17,
+            "unchanged": true
+          },
+          {
+            "id": 18,
+            "unchanged": true
+          },
+          {
+            "id": 14,
+            "unchanged": true
+          },
+          {
+            "id": 15,
+            "unchanged": true
+          }
+        ]
+      },
+      "allFixturesAbsent": true,
+      "checkedAt": "2026-12-02T03:18:35.846Z"
+    },
+    "untestedLiveWrites": [
+      "manual paid",
+      "commission payout",
+      "full-list sort",
+      "machine association",
+      "show/hide batch",
+      "nonzero traffic reset",
+      "protocols other than VLESS",
+      "existing settings/payment/plugin mutations"
+    ]
+  }
 }

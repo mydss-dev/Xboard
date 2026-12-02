@@ -22,8 +22,11 @@ import {
 } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Plus } from 'lucide-react'
+import { UserEditor, UserCreateDialog } from '@/features/user-editor'
+import { OrderDetail, OrderCreateDialog } from '@/features/order-detail'
+import { orderStatuses as statuses, orderPeriods } from '@/domain/order'
 import { date, money, traffic, text } from '@/domain/format'
-const statuses = ['待支付', '开通中', '已取消', '已完成', '已折抵']
 export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   const { api } = useSession()
   const [page, setPage] = useState(1)
@@ -32,6 +35,8 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('all')
   const [sort, setSort] = useState('new')
+  const [detailId, setDetailId] = useState<unknown>(null)
+  const [creating, setCreating] = useState(false)
   const users = resource === 'user'
   const filter: RecordData[] = []
   if (search) filter.push({ id: users ? 'email' : 'trade_no', value: `like:${search}` })
@@ -59,7 +64,15 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
         description={
           users ? '查询账户、订阅状态与流量使用情况。' : '查询交易记录、支付状态与订阅周期。'
         }
-        actions={<Refresh busy={q.isFetching} onClick={() => q.refetch()} />}
+        actions={
+          <>
+            <Refresh busy={q.isFetching} onClick={() => q.refetch()} />
+            <Button onClick={() => setCreating(true)}>
+              <Plus size={16} />
+              {users ? '新增用户' : '创建订单'}
+            </Button>
+          </>
+        }
       />
       <section className="data-panel">
         <form className="toolbar" onSubmit={submit}>
@@ -120,6 +133,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                 ).map((h) => (
                   <TableHead key={h}>{h}</TableHead>
                 ))}
+                <TableHead>操作</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -152,7 +166,10 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                       <TableCell>{text(row.user_id)}</TableCell>
                       <TableCell>
                         {isRecord(row.plan) ? text(row.plan.name) : '—'}
-                        <span className="cell-meta">{text(row.period)}</span>
+                        <span className="cell-meta">
+                          {orderPeriods.find(([key]) => key === row.period)?.[1] ??
+                            text(row.period)}
+                        </span>
                       </TableCell>
                       <TableCell className="tabular-nums font-medium">
                         {money(row.total_amount, 'cent')}
@@ -165,6 +182,16 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                       <TableCell>{date(row.created_at)}</TableCell>
                     </>
                   )}
+                  <TableCell>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`查看${users ? '用户' : '订单'} ${users ? row.email : row.trade_no}`}
+                      onClick={() => setDetailId(row.id)}
+                    >
+                      详情
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -183,6 +210,26 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
           />
         )}
       </section>
+      {detailId != null &&
+        (users ? (
+          <UserEditor
+            id={detailId}
+            onClose={() => setDetailId(null)}
+            onChanged={() => q.refetch()}
+          />
+        ) : (
+          <OrderDetail
+            id={detailId}
+            onClose={() => setDetailId(null)}
+            onChanged={() => q.refetch()}
+          />
+        ))}
+      {creating &&
+        (users ? (
+          <UserCreateDialog onClose={() => setCreating(false)} onCreated={() => q.refetch()} />
+        ) : (
+          <OrderCreateDialog onClose={() => setCreating(false)} onCreated={() => q.refetch()} />
+        ))}
     </>
   )
 }

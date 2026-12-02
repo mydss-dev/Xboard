@@ -21,6 +21,7 @@ interface Session {
   config: Connection
   state: State
   error: string
+  profile: { email: string } | null
   connect: (c: Connection, email: string, password: string) => Promise<void>
   logout: () => void
   retry: () => void
@@ -32,21 +33,32 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState(() => sessionStorage.getItem(SESSION) ?? '')
   const [state, setState] = useState<State>(token ? 'checking' : 'signed-out')
   const [error, setError] = useState('')
+  const [profile, setProfile] = useState<{ email: string } | null>(null)
   const logout = () => {
     sessionStorage.removeItem(SESSION)
     setToken('')
     setState('signed-out')
+    setProfile(null)
     cache.clear()
   }
-  const api = useMemo(() => new XboardApi(config, token, fetch, logout), [config, token])
+  const api = useMemo(
+    () =>
+      new XboardApi(config, token, fetch, () => {
+        if (sessionStorage.getItem(SESSION) === token) logout()
+      }),
+    [config, token],
+  )
   useEffect(() => {
     if (!token) return
     let active = true
     setState('checking')
     api
       .authorize()
-      .then(() => {
-        if (active) setState('ready')
+      .then((profile) => {
+        if (active) {
+          setProfile(profile)
+          setState('ready')
+        }
       })
       .catch((e) => {
         if (active) {
@@ -71,7 +83,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }
   return (
     <Context.Provider
-      value={{ api, config, state, error, connect, logout, retry: () => setConfig({ ...config }) }}
+      value={{
+        api,
+        config,
+        state,
+        error,
+        profile,
+        connect,
+        logout,
+        retry: () => setConfig({ ...config }),
+      }}
     >
       {children}
     </Context.Provider>

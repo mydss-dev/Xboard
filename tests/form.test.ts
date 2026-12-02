@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest'
-import { fieldsToDraft, parseDraft, type FieldSpec } from '../src/components/common'
+import { fieldsToDraft, parseDraft, type FieldSpec } from '../src/domain/forms'
 const fields: FieldSpec[] = [
   { key: 'machine_id', label: '机器 ID', kind: 'number' },
   { key: 'parent_id', label: '父节点', kind: 'number' },

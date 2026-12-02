@@ -1,21 +1,18 @@
-import { useState, type FormEvent } from 'react'
+import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
+import { useOperation } from '@/hooks/use-operation'
+import { useUnsaved } from '@/hooks/use-unsaved'
+import { saveResource, removeResource } from '@/domain/resource'
+import { fieldsToDraft, parseDraft } from '@/domain/forms'
+import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
-import { ApiError, isRecord, type RecordData } from '@/api/client'
+import { isRecord, type RecordData } from '@/api/client'
 import { type ResourceSpec, resourceSpecs } from '@/features/resource-specs'
-import { canonical, differences, pick, ReadbackError } from '@/domain/node'
+import { canonical, upsertRecord } from '@/domain/records'
 import { text } from '@/domain/format'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog'
 import {
   Table,
   TableBody,
@@ -33,18 +30,7 @@ import {
   Empty,
   Pager,
   Field,
-  fieldsToDraft,
-  parseDraft,
 } from '@/components/common'
-function equivalent(expected: RecordData, actual: RecordData) {
-  const next = { ...actual }
-  for (const k of Object.keys(expected)) {
-    if (typeof expected[k] === 'number' && next[k] != null) next[k] = Number(next[k])
-    if (typeof expected[k] === 'boolean' && next[k] != null) next[k] = Boolean(next[k])
-    if (expected[k] === '' && next[k] === null) next[k] = ''
-  }
-  return differences(expected, next)
-}
 function ResourceEditor({
   spec,
   record,
@@ -56,151 +42,88 @@ function ResourceEditor({
   onClose: () => void
   onSaved: (saved: RecordData) => void
 }) {
-  const { api } = useSession()
-  const fields = spec.fields ?? []
-  const [source, setSource] = useState(record)
-  const [draft, setDraft] = useState(() => fieldsToDraft(record, fields))
-  const [error, setError] = useState<unknown>(null)
-  const [busy, setBusy] = useState(false)
-  const [verified, setVerified] = useState(false)
-  const [reviewRequired, setReviewRequired] = useState(false)
+  const { api } = useSession(),
+    operation = useOperation(),
+    [source, setSource] = useState(record)
+  const fields = spec.fields ?? [],
+    [draft, setDraft] = useState(() => fieldsToDraft(record, fields))
   const dirty = canonical(draft) !== canonical(fieldsToDraft(source, fields))
-  function close() {
-    if (busy) return
-    if (dirty && !window.confirm('有未保存的修改，确定关闭？')) return
-    onClose()
-  }
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    if (!spec.save) return
-    setBusy(true)
-    setError(null)
-    let posted = false
-    try {
-      const values = parseDraft(draft, fields)
-      if (
-        spec.path === 'server/route/fetch' &&
-        (!Array.isArray(values.match) ||
-          !values.match.length ||
-          !values.match.every((v) => typeof v === 'string' && v.trim()))
-      )
-        throw Error('匹配规则需要至少一条非空字符串')
-      const before = await api.list(spec.path)
-      if (source.id != null) {
-        let fresh = before.find((r) => r.id === source.id)
-        if (!fresh) throw Error('记录已不存在')
-        if (spec.detail) {
-          const data = await api.admin(spec.detail + '?id=' + source.id)
-          if (!isRecord(data)) throw Error('详情格式不匹配')
-          fresh = data
-        }
+  async function save() {
+    await operation.run(
+      async () => {
+        const values = parseDraft(draft, fields)
         if (
-          canonical(
-            pick(
-              fresh,
-              fields.map((f) => f.key),
-            ),
-          ) !==
-          canonical(
-            pick(
-              source,
-              fields.map((f) => f.key),
-            ),
-          )
+          spec.path === 'server/route/fetch' &&
+          (!Array.isArray(values.match) ||
+            !values.match.length ||
+            !values.match.every((v) => typeof v === 'string' && v.trim()))
         )
-          throw Error('记录已变更，请重新打开编辑器')
+          throw Error('匹配规则需要至少一条非空字符串')
+        if (!spec.save) throw Error('缺少保存接口')
+        return saveResource(
+          api,
+          { path: spec.path, save: spec.save, detail: spec.detail },
+          source,
+          values,
+        )
+      },
+      (saved) => {
+        setSource(saved)
+        setDraft(fieldsToDraft(saved, fields))
+        onSaved(saved)
+        toast.success('已保存，回读一致')
+      },
+    )
+  }
+  async function reload() {
+    try {
+      if (source.id == null) {
+        await api.list(spec.path)
+        onClose()
+        return
       }
-      const payload = { ...(source.id != null ? { id: source.id } : {}), ...values }
-      await api.admin(spec.save, payload)
-      posted = true
-      const after = await api.list(spec.path)
-      let saved =
-        source.id != null
-          ? after.find((r) => r.id === source.id)
-          : after
-              .filter((r) => !before.some((b) => b.id === r.id))
-              .find((r) => equivalent(values, r).length === 0)
-      if (!saved) throw new ReadbackError(['未找到保存后的记录'])
+      const rows = await api.list(spec.path)
+      let row = rows.find((r) => r.id === source.id)
+      if (!row) throw Error('记录已不存在')
       if (spec.detail) {
-        const data = await api.admin(spec.detail + '?id=' + saved.id)
-        if (!isRecord(data)) throw new ReadbackError(['详情格式'])
-        saved = data
+        const data = await api.admin(spec.detail + '?id=' + source.id)
+        if (!isRecord(data)) throw Error('详情格式不匹配')
+        row = data
       }
-      const mismatch = equivalent(values, saved)
-      if (mismatch.length) throw new ReadbackError(mismatch)
-      setSource(saved)
-      setDraft(fieldsToDraft(saved, fields))
-      setVerified(true)
-      setReviewRequired(false)
-      toast.success('已保存，回读一致')
-      onSaved(saved)
-    } catch (e) {
-      setError(e)
-      if (posted || e instanceof ReadbackError || (e instanceof ApiError && e.uncertain))
-        setReviewRequired(true)
-    } finally {
-      setBusy(false)
+      setSource(row)
+      setDraft(fieldsToDraft(row, fields))
+      operation.reset()
+      onSaved(row)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '重新加载失败')
     }
   }
   return (
-    <Dialog
-      open
-      onOpenChange={(v) => {
-        if (!v) close()
-      }}
+    <EditorDialog
+      title={(source.id != null ? '编辑' : '新增') + ' · ' + spec.title}
+      description="保存后重新读取，确认实际配置。"
+      dirty={dirty || source.id == null}
+      busy={operation.busy}
+      blocked={operation.reviewRequired}
+      onClose={onClose}
+      onSave={save}
+      onReload={reload}
     >
-      <DialogContent className="editor-dialog" onInteractOutside={(e) => e.preventDefault()}>
-        <form onSubmit={submit}>
-          <DialogHeader>
-            <DialogTitle>
-              {source.id != null ? '编辑' : '新增'} · {spec.title}
-            </DialogTitle>
-            <DialogDescription>保存后重新读取，确认实际配置。</DialogDescription>
-          </DialogHeader>
-          <div className="editor-scroll">
-            <div className="form-grid">
-              {fields.map((f) => (
-                <Field
-                  key={f.key}
-                  spec={f}
-                  value={draft[f.key]}
-                  onChange={(v) => {
-                    setDraft({ ...draft, [f.key]: v })
-                    setVerified(false)
-                  }}
-                />
-              ))}
-            </div>
-            {error != null && (
-              <div className="mt-4">
-                <ErrorBox error={error} />
-                {reviewRequired && (
-                  <p className="mt-3 text-sm text-muted-foreground">
-                    请关闭并刷新列表核对结果，再继续编辑，以免重复提交。
-                  </p>
-                )}
-              </div>
-            )}
-            {verified && (
-              <p role="status" className="mt-4 rounded-md border p-3 text-sm">
-                已保存，并已重新查询确认配置一致。
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" type="button" onClick={close} disabled={busy}>
-              关闭
-            </Button>
-            <Button
-              type="submit"
-              disabled={busy || reviewRequired || (!dirty && source.id != null)}
-            >
-              {busy ? '保存并核对中…' : '保存并核对'}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <div className="form-grid">
+        {fields.map((field) => (
+          <Field
+            key={field.key}
+            spec={field}
+            value={draft[field.key]}
+            onChange={(value) => {
+              setDraft({ ...draft, [field.key]: value })
+              operation.clearVerified()
+            }}
+          />
+        ))}
+      </div>
+      <OperationFeedback operation={operation} />
+    </EditorDialog>
   )
 }
 export function ResourcePage({ name }: { name: string }) {
@@ -213,6 +136,8 @@ export function ResourcePage({ name }: { name: string }) {
   const [editing, setEditing] = useState<RecordData | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
+  const operation = useOperation()
+  useUnsaved(false, operation.busy)
   const q = useQuery({
     queryKey: ['resource', name],
     queryFn: ({ signal }) => api.list(spec.path, signal),
@@ -248,19 +173,13 @@ export function ResourcePage({ name }: { name: string }) {
       !window.confirm(`确定删除「${r.name ?? r.title ?? r.remarks ?? r.id}」？此操作不可撤回。`)
     )
       return
-    setBusy(true)
-    setError(null)
-    try {
-      await api.admin(spec.drop, { id: r.id })
-      const after = await api.list(spec.path)
-      if (after.some((a) => a.id === r.id)) throw new ReadbackError(['记录仍然存在'])
-      await q.refetch()
-      toast.success('删除已确认')
-    } catch (e) {
-      setError(e)
-    } finally {
-      setBusy(false)
-    }
+    await operation.run(
+      () => removeResource(api, { list: spec.path, drop: spec.drop! }, r.id),
+      async () => {
+        await q.refetch()
+        toast.success('删除已确认')
+      },
+    )
   }
   return (
     <>
@@ -269,7 +188,13 @@ export function ResourcePage({ name }: { name: string }) {
         description={spec.description}
         actions={
           <>
-            <Refresh onClick={() => q.refetch()} busy={q.isFetching} />
+            <Refresh
+              onClick={async () => {
+                const result = await q.refetch()
+                if (!result.error) operation.reset()
+              }}
+              busy={q.isFetching || operation.busy}
+            />
             {spec.create && (
               <Button onClick={() => setEditing(spec.defaults ?? {})}>
                 <Plus size={16} />
@@ -280,6 +205,7 @@ export function ResourcePage({ name }: { name: string }) {
         }
       />
       {error != null && <ErrorBox error={error} />}
+      <OperationFeedback operation={operation} />
       <section className="data-panel">
         <div className="toolbar">
           <SearchBox
@@ -322,7 +248,7 @@ export function ResourcePage({ name }: { name: string }) {
                           size="sm"
                           variant="ghost"
                           onClick={() => edit(r)}
-                          disabled={busy}
+                          disabled={busy || operation.busy || operation.reviewRequired}
                           aria-label={`编辑 ${r.name ?? r.title ?? r.remarks ?? r.id}`}
                         >
                           <Pencil size={14} />
@@ -334,7 +260,7 @@ export function ResourcePage({ name }: { name: string }) {
                             variant="ghost"
                             aria-label={`删除 ${r.name ?? r.title ?? r.remarks ?? r.id}`}
                             onClick={() => drop(r)}
-                            disabled={busy}
+                            disabled={busy || operation.busy || operation.reviewRequired}
                           >
                             <Trash2 size={14} />
                           </Button>
@@ -366,11 +292,7 @@ export function ResourcePage({ name }: { name: string }) {
           record={editing}
           onClose={() => setEditing(null)}
           onSaved={(saved) => {
-            cache.setQueryData<RecordData[]>(['resource', name], (old) =>
-              old?.some((r) => r.id === saved.id)
-                ? old.map((r) => (r.id === saved.id ? saved : r))
-                : [...(old ?? []), saved],
-            )
+            cache.setQueryData<RecordData[]>(['resource', name], (old) => upsertRecord(old, saved))
             q.refetch()
           }}
         />

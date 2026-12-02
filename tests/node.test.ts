@@ -55,6 +55,7 @@ describe('node preservation and verification', () => {
     expect(() => nodePayload(node, { protocol_settings: [] })).toThrow()
     expect(() => nodePayload(node, { host: '' })).toThrow()
     expect(() => nodePayload(node, { rate: -1 })).toThrow()
+    expect(() => nodePayload(node, { transfer_enable: 9e18 })).toThrow('精度丢失')
   })
   it('detects concurrent configuration changes before POST', async () => {
     const f = vi.fn(async () => response({ ...node, rate: 2 }))
