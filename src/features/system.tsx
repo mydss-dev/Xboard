@@ -1,6 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/app/session'
 import { systemStatus, queueStats, queueWorkload } from '@/domain/system'
+import { FailedJobs } from '@/features/failed-jobs'
 import { date, text } from '@/domain/format'
 import { PageTitle, Refresh, Loading, ErrorBox, Empty } from '@/components/common'
 import { Badge } from '@/components/ui/badge'
@@ -35,6 +36,7 @@ function Metric({ label, value, hint }: { label: string; value: unknown; hint: s
 }
 export function System() {
   const { api } = useSession(),
+    cache = useQueryClient(),
     status = useQuery({
       queryKey: ['system', 'status'],
       queryFn: ({ signal }) => systemStatus(api, signal),
@@ -59,6 +61,7 @@ export function System() {
               void status.refetch()
               void stats.refetch()
               void workload.refetch()
+              void cache.invalidateQueries({ queryKey: ['system', 'failed-jobs'] })
             }}
           />
         }
@@ -177,6 +180,7 @@ export function System() {
           </Table>
         )}
       </section>
+      <FailedJobs />
       <p className="mt-4 text-sm text-muted-foreground">
         只读监控，手动刷新。任务重试、清理及服务重启需另行处理。
       </p>

@@ -137,3 +137,7 @@ plugin/getPlugins提供admin_menus[]及admin_crud[path]，version1声明list/sav
 ## 插件生命周期（第十五批）
 
 POST plugin/upload采用multipart file，ZIP≤10MiB、唯一config.json位于根或一层目录、Plugin.php及name/code/version/description/author；后端版本要求三段数字。新传不安装，已有未安装更高版本只替换文件，已安装上传自动update并启用。POST plugin/upgrade只发code，需is_installed和need_upgrade；实际先禁用、迁移/钩子、最后启用。version是文件版本，数据库版本未独立暴露。POST plugin/delete仅code，前端要求非核心且can_be_deleted/未安装/未启用，避免后端隐式卸载回滚。上传绑定文件哈希及完整列表摘要，提交前重查；回读核对目标版本/状态/旧暴露配置值与其他插件。config/readme不入列表缓存。Manager部分执行失败也返回400，所有已发出的生命周期失败均需重新查询，禁止盲重试。格式/标识/版本兼容范围、预检查并发窗口与仅API投影核对限制见phase-fifteen.md；真实环境只读。
+
+## 失败任务（第十六批）
+
+GET system/getHorizonFailedJobs返回{data,total,current,page_size}。参考controller调用Horizon getFailed()，锁定v5.33.1默认只取前50个引用，再slice；total来自独立countFailed。前端只GET current=1&page_size=50并本地分页真实返回，不假装能取得其他记录；统计不一致/缺页明确提示。缓存前裁剪UUID/数字ID、代码式元数据、秒数、状态、异常类及SQLSTATE；payload/context/异常原文/堆栈参数与未知字段不保留，后端错误message/errors也改为固定读取错误。ID或格式异常停显旧数据；只读详情来自查询快照。真实0/0，非空/500/冲突/手机为隔离验证；无重试/清理/服务控制动作。版本依据和边界详见phase-sixteen.md。

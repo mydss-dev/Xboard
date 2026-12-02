@@ -1,6 +1,6 @@
 # 管理端页面与迁移清单
 
-日期：2026-12-02。阶段：第十五批独立预览，补齐插件上传、升级与文件删除。完整迁移目标不变，以下清单明确记录尚未完成的模块/操作，不能把“已有页面”当成“完整业务迁移完成”。详细行为与验证边界见 [phase-two.md](phase-two.md)、[phase-three.md](phase-three.md)、[phase-four.md](phase-four.md)、[phase-five.md](phase-five.md)、[phase-six.md](phase-six.md)、[phase-seven.md](phase-seven.md)、[phase-eight.md](phase-eight.md)、[phase-nine.md](phase-nine.md)、[phase-ten.md](phase-ten.md)、[phase-eleven.md](phase-eleven.md)、[phase-twelve.md](phase-twelve.md)、[phase-thirteen.md](phase-thirteen.md)、[phase-fourteen.md](phase-fourteen.md)、[phase-fifteen.md](phase-fifteen.md)。
+日期：2026-12-02。阶段：第十六批独立预览，补齐失败任务只读列表与脱敏详情。完整迁移目标不变，以下清单明确记录尚未完成的模块/操作，不能把“已有页面”当成“完整业务迁移完成”。详细行为与验证边界见 [phase-two.md](phase-two.md)、[phase-three.md](phase-three.md)、[phase-four.md](phase-four.md)、[phase-five.md](phase-five.md)、[phase-six.md](phase-six.md)、[phase-seven.md](phase-seven.md)、[phase-eight.md](phase-eight.md)、[phase-nine.md](phase-nine.md)、[phase-ten.md](phase-ten.md)、[phase-eleven.md](phase-eleven.md)、[phase-twelve.md](phase-twelve.md)、[phase-thirteen.md](phase-thirteen.md)、[phase-fourteen.md](phase-fourteen.md)、[phase-fifteen.md](phase-fifteen.md)、[phase-sixteen.md](phase-sixteen.md)。
 
 ## 当前页面
 
@@ -29,7 +29,7 @@
 | 优惠券 `/coupons`    | 服务端查询分页、单券创建/编辑/启停/删除、金额与减免比例、有效期/次数/套餐/周期限制、并发和关联订单保护     | 2 张临时券默认禁用创建、分元/比例/0/null/限制/日期/重开、未生效零次数启停及删除；列表恢复 0，原订单摘要一致 | 真实核销与次数扣减、多页批量 CSV、并发及后端幂等                             |
 | 礼品卡 `/gift-cards` | 模板创建/配置/启停/排序值/删除、码生成/启停/期限次数编辑/删除、按批次TXT导出、记录与统计；遮蔽码和关联保护 | 临时通用模板完整保留/重开，2码生成/导出/显式查看/编辑/启停/删除；全程0次可兑换，清理后原2模板2码摘要一致    | 真实兑换/财务奖励、套餐与盲盒写入、节日/邀请组合、多次使用、非空记录和大批量 |
 | 审计 `/audit` | 操作/管理员/关键词服务端筛选、GET分页、脱敏列表与详情、查询前校验 | 真实组合63条/首20条逐项核对、10条跨页、空结果/非法ID、支付日志原值不进入缓存/页面、手机详情 | 后端递归脱敏与历史日志治理；没有日期/IP/业务结果筛选接口 |
-| 运行状态 `/system` | 调度器/Horizon心跳、统计窗口与进程/任务指标、队列负载、独立错误/刷新 | 真实三接口/9队列、开发隔离统计失败与恢复、编译版浅深色及390px | 失败任务详情/重试/清理、监督进程及split queues、历史监控 |
+| 运行状态 `/system` | 调度器/Horizon心跳、统计指标/队列负载、失败任务50条窗口/本地分页/脱敏详情、独立错误/刷新 | 真实监控/9队列与失败任务0/0；隔离137/50窗口、跨页/错误/缺失/统计冲突/缓存脱敏、浅深色及390px | 真实非空失败；超过50条需后端分页；重试/清理/进程控制无现有管理动作接口，历史监控待验 |
 
 共 21 个原主线业务页面，新增插件扩展目录及动态模板，另有1个内置主题兼容页面及登录；动态声明不按固定页面数量计数。响应式侧栏、浅/深色、390px 手机视口、表格内横向滚动和字体实际渲染已检查。页面尚未覆盖的业务操作不显示假按钮或演示成功提示。
 
@@ -69,3 +69,5 @@
 第十四批真实7插件均无扩展声明，完整数据摘要前后一致；全部CRUD写入仅本机隔离站验证，2条临时记录删除后恢复25条。没有更改真实插件状态/配置/记录。
 
 第十五批补齐插件生命周期入口：新传/未安装覆盖保持未安装，已安装覆盖与单独升级都会自动启用；删除文件前必须卸载。隔离2个临时标识已删除，真实7核心完整摘要不变；真实文件、迁移/钩子/资源发布仍待验证。
+
+第十六批失败任务查看只读接入；参考后端Horizon只取前50个引用，前端据实际返回窗口本地分页并提示不完整。真实返回0/0，未制造失败任务；非空和异常场景仅隔离验证，没有重试/清理/业务写入。
