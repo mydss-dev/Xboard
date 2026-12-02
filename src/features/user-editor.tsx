@@ -21,6 +21,7 @@ import { Field, Loading, ErrorBox, SearchBox } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { date, text, traffic } from '@/domain/format'
+import { UserPasswordDialog } from '@/features/user-password'
 
 const main: FieldSpec[] = [
   { key: 'email', label: '邮箱', kind: 'email', required: true },
@@ -121,6 +122,7 @@ function UserForm({
     [source, setSource] = useState(record),
     [draft, setDraft] = useState(() => fieldsToDraft(userView(record), fields))
   const [inviterSearch, setInviterSearch] = useState(''),
+    [changingPassword, setChangingPassword] = useState(false),
     [inviter, setInviter] = useState<RecordData | null>(null),
     [searchError, setSearchError] = useState<unknown>(null)
   const plans = useQuery({
@@ -204,6 +206,14 @@ function UserForm({
       setInviter(null)
     }
   }
+  if (changingPassword)
+    return (
+      <UserPasswordDialog
+        record={source}
+        pendingDraft={dirty}
+        onClose={() => setChangingPassword(false)}
+      />
+    )
   return (
     <EditorDialog
       title={'用户详情 · ' + source.email}
@@ -312,6 +322,14 @@ function UserForm({
       </Tabs>
       <OperationFeedback operation={operation} />
       <div className="mt-6 flex flex-wrap gap-2 border-t pt-5">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={operation.busy || operation.reviewRequired}
+          onClick={() => setChangingPassword(true)}
+        >
+          修改密码
+        </Button>
         <Button
           type="button"
           variant="outline"

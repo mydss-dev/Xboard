@@ -90,7 +90,26 @@ add(
   '/users',
   ['src/features/paged-list.tsx', 'src/domain/user.ts', 'src/api/client.ts'],
   'phase-two.md',
-  '单用户编辑/创建/邀请/凭据重置/删除有临时验证；update无现有用户改密控件，批量导出等未实现。',
+  '单用户编辑/创建/邀请/凭据重置/删除有历史临时验证；改密与CSV另见第18轮，其他批量功能未实现。',
+)
+policies.set('user/update', {
+  ...policies.get('user/update'),
+  sources: [
+    'src/domain/user.ts',
+    'src/domain/user-operations.ts',
+    'src/features/user-password.tsx',
+    'src/features/user-editor.tsx',
+  ],
+  report: 'phase-eighteen.md',
+  note: '常用资料保存有历史临时验证；改密独立提交并保留邀请关系，仅隔离模拟后端验证，成功只表示接口确认，未实改真实账号或验证Laravel登录。',
+})
+add(
+  'user',
+  'dumpCSV',
+  '/users',
+  ['src/domain/user-operations.ts', 'src/features/user-export.tsx', 'src/api/client.ts'],
+  'phase-eighteen.md',
+  '按已应用筛选或全部用户导出；8列含订阅地址，BOM/引号/公式文本化/行数核对。真实未下载，隔离5/30条及异常已验证；无选中导出，大数据待验。',
 )
 add('stat', 'getOverride', '/', ['src/features/dashboard.tsx'], 'phase-two.md', '概览读取。')
 add(
@@ -305,7 +324,6 @@ for (const [p, n] of [
   ['config/testSendMail', '未接入：SMTP测试发送。'],
   ['mail/template/test', '未接入：真实模板邮件发送。'],
   ['server/manage/generateEchKey', '未接入：ECH密钥生成辅助；路径回读差异另有已知限制。'],
-  ['user/dumpCSV', '未接入：用户CSV导出。'],
   ['user/sendMail', '未接入：用户批量邮件。'],
   ['stat/getStatRecord', '未接入：额外统计记录/图表。'],
   ['traffic-reset/reset-user', '未接入：用户手动流量重置及钩子。'],
@@ -413,7 +431,7 @@ await fs.writeFile(
     Object.entries(counts)
       .map(([k, v]) => labels[k] + ' ' + v)
       .join('；') +
-    '。\n\n“已接入”只表示当前页面存在调用实现；不能据此认为已完成真实写入或全部业务分支。原端点未用并不等于相关功能缺失，也不代表替代实现语义完全相同。本轮只读HTTP200次数来自页面回归；历史验证按模块报告引用，不自动推导单接口全验证。动态插件自定义路由与登录/用户会话接口不计入132声明。后端缺方法只作静态核对，没有为确认故障而调用。\n\n| 方法/端点 | 实现 | 页面 | 本轮只读200次数 | 源码/历史证据 | 范围与待验 |\n| --- | --- | --- | --- | --- | --- |\n' +
+    '。\n\n“已接入”只表示当前页面存在调用实现；不能据此认为已完成真实写入或全部业务分支。原端点未用并不等于相关功能缺失，也不代表替代实现语义完全相同。只读HTTP200次数保留第17轮页面回归证据；第18轮改密/CSV仅隔离模拟，真实页面只读打开关闭。历史验证按模块报告引用，不自动推导单接口全验证。动态插件自定义路由与登录/用户会话接口不计入132声明。后端缺方法只作静态核对，没有为确认故障而调用。\n\n| 方法/端点 | 实现 | 页面 | 第17轮只读200次数 | 源码/历史证据 | 范围与待验 |\n| --- | --- | --- | --- | --- | --- |\n' +
     entries
       .map(
         (e) =>

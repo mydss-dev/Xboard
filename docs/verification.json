@@ -1,6 +1,6 @@
 {
   "date": "2026-12-02",
-  "stage": "seventeenth independent preview: site regression, API coverage and acceptance reconciliation; full migration incomplete",
+  "stage": "eighteenth independent preview: user password and CSV export; full migration incomplete",
   "apiOrigin": "https://api-xiao.top",
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "upstreamCommit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
@@ -11,8 +11,8 @@
     "admin": 132
   },
   "localChecks": {
-    "testsPassed": 291,
-    "testFiles": 27,
+    "testsPassed": 325,
+    "testFiles": 28,
     "failed": 0,
     "build": "TypeScript + Vite8.4.0 passed",
     "audit": {
@@ -7366,6 +7366,197 @@
       "Real theme/coupon/ext pages empty; nonempty auth/error/shrink/dynamic-template cases are local fixtures.",
       "Historical module reports do not prove every mapped endpoint write was executed.",
       "Full Laravel/financial/notification/large-data and other protocol work remain in acceptance.md."
+    ]
+  },
+  "phaseEighteen": {
+    "date": "2026-12-02",
+    "stage": 18,
+    "status": "independent preview user password/CSV contract and UI acceptance passed; real Laravel password and CSV not executed",
+    "tests": 325,
+    "testFiles": 28,
+    "build": "passed",
+    "audit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "password": {
+      "confirmed": true,
+      "cleared": true,
+      "submitDisabled": true,
+      "stored": false,
+      "passwordMatchesSyntheticBackend": true,
+      "mainDraftPreserved": true,
+      "doubleClickWrites": 1,
+      "short": true,
+      "mismatch": true,
+      "cancelPreserves": true,
+      "validation": {
+        "noEcho": true,
+        "cleared": true,
+        "noSuccess": true
+      },
+      "uncertain": {
+        "noEcho": true,
+        "cleared": true,
+        "blocked": true,
+        "noSuccess": true
+      },
+      "profileUnchanged": true,
+      "mobileSuccessScreenshot": "v18-password-mobile-success-fixture.png"
+    },
+    "csv": {
+      "artifacts": [
+        {
+          "file": "v18-filtered-fixture.csv",
+          "rows": 5,
+          "columns": 8,
+          "bom": true,
+          "quotedMultiline": true,
+          "formulaNeutralized": true,
+          "subscriptionPreserved": true,
+          "sha256": "88e864954f5f4b49aadb5d7955e418996ea8f71a0b5933f5e24f44c72dd8deef"
+        },
+        {
+          "file": "v18-all-fixture.csv",
+          "rows": 30,
+          "columns": 8,
+          "bom": true,
+          "quotedMultiline": true,
+          "formulaNeutralized": true,
+          "subscriptionPreserved": true,
+          "sha256": "4f8daf7b3aeca85913716ab023db2b62089e6ed087f6890c7d9cff45ca3773bd"
+        },
+        {
+          "file": "v18-mobile-fixture.csv",
+          "rows": 30,
+          "columns": 8,
+          "bom": true,
+          "quotedMultiline": true,
+          "formulaNeutralized": true,
+          "subscriptionPreserved": true,
+          "sha256": "4f8daf7b3aeca85913716ab023db2b62089e6ed087f6890c7d9cff45ca3773bd"
+        }
+      ],
+      "errors": [
+        {
+          "mode": "skip",
+          "noOldSuccess": true,
+          "noFile": true,
+          "canRetry": true
+        },
+        {
+          "mode": "malformed",
+          "noOldSuccess": true,
+          "noFile": true,
+          "canRetry": true
+        },
+        {
+          "mode": "html",
+          "noOldSuccess": true,
+          "noFile": true,
+          "canRetry": true
+        },
+        {
+          "mode": "500",
+          "noOldSuccess": true,
+          "noFile": true,
+          "canRetry": true
+        }
+      ],
+      "unauthorized": {
+        "sessionCleared": true,
+        "noProtectedRows": true,
+        "noDialog": true
+      }
+    },
+    "responsive": {
+      "password": {
+        "width": 390,
+        "doc": 390,
+        "opacity": "1",
+        "types": [
+          "password",
+          "password"
+        ]
+      },
+      "exported": {
+        "width": 390,
+        "doc": 390,
+        "status": "已生成 30 条记录并发起下载，请在浏览器下载列表查看。",
+        "opacity": "1"
+      },
+      "dark": {
+        "width": 1422,
+        "doc": 1422,
+        "dark": true,
+        "opacity": "1"
+      },
+      "notes": "Viewport overrides are round-local. Final screenshots wait for modal animations to finish. Mobile download after relogin is unfiltered 30 rows."
+    },
+    "live": {
+      "password": {
+        "title": "修改用户密码",
+        "fields": [
+          {
+            "type": "password",
+            "empty": true
+          },
+          {
+            "type": "password",
+            "empty": true
+          }
+        ],
+        "alerts": 0
+      },
+      "mobile": {
+        "width": 390,
+        "doc": 390,
+        "exportAvailable": true
+      },
+      "trace": {
+        "calls": [
+          {
+            "method": "GET",
+            "endpoint": "user/info",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "group/fetch",
+            "status": 200
+          },
+          {
+            "method": "POST",
+            "endpoint": "user/fetch",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "plugin/getPlugins",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "user/getUserInfoById",
+            "status": 200
+          }
+        ],
+        "blocked": 0
+      },
+      "businessWrites": 0,
+      "realCsvDownloads": 0,
+      "guardRemoved": true,
+      "notes": "Guard injected before app initialization; only GET/HEAD and user/order query POST allowed. Removed script and reloaded normal preview."
+    },
+    "limitations": [
+      "Synthetic HTTP server is not Laravel; real hashing/login/hooks not verified.",
+      "Real account password and credential-bearing CSV were not changed/downloaded.",
+      "CSV total comparison is not a transactional snapshot or per-ID identity proof; large exports remain unverified.",
+      "Selected-user export and remaining batch operations are outside this phase."
     ]
   }
 }

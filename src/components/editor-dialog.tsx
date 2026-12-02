@@ -42,6 +42,9 @@ export function EditorDialog({
   onReload,
   children,
   saveLabel = '保存并核对',
+  busyLabel = '处理并核对中…',
+  confirmDiscard = true,
+  navigationDirty,
 }: {
   title: string
   description: string
@@ -53,11 +56,14 @@ export function EditorDialog({
   onReload?: () => void
   children: ReactNode
   saveLabel?: string
+  busyLabel?: string
+  confirmDiscard?: boolean
+  navigationDirty?: boolean
 }) {
-  useUnsaved(dirty, busy)
+  useUnsaved((navigationDirty ?? dirty) && confirmDiscard, busy)
   function close() {
     if (busy) return
-    if (dirty && !window.confirm('有未保存的修改，确定关闭？')) return
+    if (dirty && confirmDiscard && !window.confirm('有未保存的修改，确定关闭？')) return
     onClose()
   }
   return (
@@ -97,7 +103,7 @@ export function EditorDialog({
             </Button>
             {onSave && (
               <Button type="submit" disabled={busy || blocked || !dirty}>
-                {busy ? '处理并核对中…' : saveLabel}
+                {busy ? busyLabel : saveLabel}
               </Button>
             )}
           </DialogFooter>

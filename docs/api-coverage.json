@@ -2,9 +2,9 @@
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "note": "Explicit source/UI mapping, not inferred test coverage. Alternative means endpoint unused with related behavior elsewhere, not exact semantic parity. Historical reports are module evidence, not proof every write or branch was executed. Phase17 is read-only. Dynamic plugin schemas are outside core132 declarations.",
   "counts": {
-    "connected": 108,
+    "connected": 109,
     "alternative": 13,
-    "not-connected": 9,
+    "not-connected": 8,
     "backend-method-missing": 2
   },
   "adminDeclarations": 132,
@@ -1056,7 +1056,7 @@
         "src/api/client.ts"
       ],
       "report": "phase-two.md",
-      "note": "单用户编辑/创建/邀请/凭据重置/删除有临时验证；update无现有用户改密控件，批量导出等未实现。",
+      "note": "单用户编辑/创建/邀请/凭据重置/删除有历史临时验证；改密与CSV另见第18轮，其他批量功能未实现。",
       "controller": "app/Http/Controllers/V2/Admin/UserController.php",
       "handlerMethod": "fetch",
       "methodDeclaredDirectly": true,
@@ -1074,18 +1074,19 @@
       "implementation": "connected",
       "page": "/users",
       "sources": [
-        "src/features/paged-list.tsx",
         "src/domain/user.ts",
-        "src/api/client.ts"
+        "src/domain/user-operations.ts",
+        "src/features/user-password.tsx",
+        "src/features/user-editor.tsx"
       ],
-      "report": "phase-two.md",
-      "note": "单用户编辑/创建/邀请/凭据重置/删除有临时验证；update无现有用户改密控件，批量导出等未实现。",
+      "report": "phase-eighteen.md",
+      "note": "常用资料保存有历史临时验证；改密独立提交并保留邀请关系，仅隔离模拟后端验证，成功只表示接口确认，未实改真实账号或验证Laravel登录。",
       "controller": "app/Http/Controllers/V2/Admin/UserController.php",
       "handlerMethod": "update",
       "methodDeclaredDirectly": true,
       "currentReadRequests": 0,
       "validation": "not-executed-in-phase17",
-      "historicalEvidence": "docs/phase-two.md"
+      "historicalEvidence": "docs/phase-eighteen.md"
     },
     {
       "method": "GET",
@@ -1102,7 +1103,7 @@
         "src/api/client.ts"
       ],
       "report": "phase-two.md",
-      "note": "单用户编辑/创建/邀请/凭据重置/删除有临时验证；update无现有用户改密控件，批量导出等未实现。",
+      "note": "单用户编辑/创建/邀请/凭据重置/删除有历史临时验证；改密与CSV另见第18轮，其他批量功能未实现。",
       "controller": "app/Http/Controllers/V2/Admin/UserController.php",
       "handlerMethod": "getUserInfoById",
       "methodDeclaredDirectly": true,
@@ -1125,7 +1126,7 @@
         "src/api/client.ts"
       ],
       "report": "phase-two.md",
-      "note": "单用户编辑/创建/邀请/凭据重置/删除有临时验证；update无现有用户改密控件，批量导出等未实现。",
+      "note": "单用户编辑/创建/邀请/凭据重置/删除有历史临时验证；改密与CSV另见第18轮，其他批量功能未实现。",
       "controller": "app/Http/Controllers/V2/Admin/UserController.php",
       "handlerMethod": "generate",
       "methodDeclaredDirectly": true,
@@ -1140,17 +1141,21 @@
       "source": "app/Http/Routes/V2/AdminRoute.php:133",
       "protected": "admin + log",
       "endpoint": "user/dumpCSV",
-      "implementation": "not-connected",
-      "page": "—",
-      "sources": [],
-      "report": null,
-      "note": "未接入：用户CSV导出。",
+      "implementation": "connected",
+      "page": "/users",
+      "sources": [
+        "src/domain/user-operations.ts",
+        "src/features/user-export.tsx",
+        "src/api/client.ts"
+      ],
+      "report": "phase-eighteen.md",
+      "note": "按已应用筛选或全部用户导出；8列含订阅地址，BOM/引号/公式文本化/行数核对。真实未下载，隔离5/30条及异常已验证；无选中导出，大数据待验。",
       "controller": "app/Http/Controllers/V2/Admin/UserController.php",
       "handlerMethod": "dumpCSV",
       "methodDeclaredDirectly": true,
       "currentReadRequests": 0,
       "validation": "not-executed-in-phase17",
-      "historicalEvidence": null
+      "historicalEvidence": "docs/phase-eighteen.md"
     },
     {
       "method": "POST",
@@ -1207,7 +1212,7 @@
         "src/api/client.ts"
       ],
       "report": "phase-two.md",
-      "note": "单用户编辑/创建/邀请/凭据重置/删除有临时验证；update无现有用户改密控件，批量导出等未实现。",
+      "note": "单用户编辑/创建/邀请/凭据重置/删除有历史临时验证；改密与CSV另见第18轮，其他批量功能未实现。",
       "controller": "app/Http/Controllers/V2/Admin/UserController.php",
       "handlerMethod": "resetSecret",
       "methodDeclaredDirectly": true,
@@ -1230,7 +1235,7 @@
         "src/api/client.ts"
       ],
       "report": "phase-two.md",
-      "note": "单用户编辑/创建/邀请/凭据重置/删除有临时验证；update无现有用户改密控件，批量导出等未实现。",
+      "note": "单用户编辑/创建/邀请/凭据重置/删除有历史临时验证；改密与CSV另见第18轮，其他批量功能未实现。",
       "controller": "app/Http/Controllers/V2/Admin/UserController.php",
       "handlerMethod": "setInviteUser",
       "methodDeclaredDirectly": true,
@@ -1253,7 +1258,7 @@
         "src/api/client.ts"
       ],
       "report": "phase-two.md",
-      "note": "单用户编辑/创建/邀请/凭据重置/删除有临时验证；update无现有用户改密控件，批量导出等未实现。",
+      "note": "单用户编辑/创建/邀请/凭据重置/删除有历史临时验证；改密与CSV另见第18轮，其他批量功能未实现。",
       "controller": "app/Http/Controllers/V2/Admin/UserController.php",
       "handlerMethod": "destroy",
       "methodDeclaredDirectly": true,

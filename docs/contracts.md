@@ -145,3 +145,7 @@ GET system/getHorizonFailedJobs返回{data,total,current,page_size}。参考cont
 ## 全站收拢（第十七批）
 
 用户/订单服务端列表在page超过last_page时回有效页，staleTime=0确保切回的缓存页重新查询，覆盖25条缩至3条的分页边界。空结果不等于所有数据不存在，失败隐藏旧表/分页。132条管理声明的实现映射与GET/POST分别核验见api-coverage.md；ANY的实际查询方法按客户端和controller核对，POST查询不作为业务保存。真实回归记录只保留方法/归一化路径/状态/查询键，未存认证头或原始响应。覆盖与验收不是完整业务/后端副作用/生产切换承诺，详见acceptance.md。
+
+## 用户改密与导出（第十八批）
+
+user/update的password最少8字符且不回读；独立改密只提交id/password/保留邀请邮箱。data=true只代表接口确认；422固定错误、5xx/中断/缺确认按结果未知阻止重试，清除明文。user/dumpCSV是POST JSON只读导出，scope=filtered带列表已应用filter或scope=all忽略筛选，不带分页/排序/选中ID。text/csv按原8列严格解析，BOM/引用/换行/公式文本化；返回行数与近时同范围计数不同则不下载。CSV含订阅地址，真实导出与改密本轮未执行，仅模拟HTTP后端验证；细节和限制见phase-eighteen.md。401/403在解析响应前处理，HTML错误同样退出会话。

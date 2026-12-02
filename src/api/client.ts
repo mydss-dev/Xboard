@@ -8,6 +8,7 @@ interface RequestOptions {
   method?: string
   signal?: AbortSignal
   mutating?: boolean
+  response?: 'csv'
 }
 export interface PageData {
   data: RecordData[]
@@ -81,7 +82,7 @@ export class XboardApi {
       response = await fetcher(`${this.config.apiOrigin}${path}`, {
         method: opts.method ?? (write ? 'POST' : 'GET'),
         headers: {
-          Accept: 'application/json',
+          Accept: opts.response === 'csv' ? 'text/csv, application/json' : 'application/json',
           ...(write && !form ? { 'Content-Type': 'application/json' } : {}),
           ...(this.token ? { Authorization: this.token } : {}),
         },
@@ -104,6 +105,19 @@ export class XboardApi {
         mutating,
       )
     }
+    // Session expiry must also apply to HTML or download-shaped error responses.
+    if ([401, 403].includes(response.status) && this.token) this.onUnauthorized()
+    if (
+      opts.response === 'csv' &&
+      response.ok &&
+      /^text\/csv(?:\s*;|$)/i.test(response.headers.get('content-type') ?? '')
+    ) {
+      try {
+        return await response.blob()
+      } catch {
+        throw new ApiError('导出文件传输中断，请重新导出', response.status)
+      }
+    }
     let body: unknown
     try {
       body = await response.json()
@@ -116,7 +130,6 @@ export class XboardApi {
       )
     }
     if (!response.ok || (isRecord(body) && body.status === 'fail')) {
-      if ([401, 403].includes(response.status) && this.token) this.onUnauthorized()
       const fields =
         isRecord(body) && isRecord(body.errors)
           ? Object.fromEntries(
@@ -142,6 +155,11 @@ export class XboardApi {
   }
   admin(path: string, payload?: unknown, opts?: RequestOptions) {
     return this.request(`/api/v2/${this.config.securePath}/${path}`, payload, opts)
+  }
+  async csv(path: string, payload: RecordData) {
+    const result = await this.admin(path, payload, { response: 'csv', mutating: false })
+    if (!(result instanceof Blob)) throw new ApiError('后端未返回 CSV 文件')
+    return result
   }
   async list(path: string, signal?: AbortSignal) {
     return records(await this.admin(path, undefined, { signal }))

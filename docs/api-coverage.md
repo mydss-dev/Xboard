@@ -1,10 +1,10 @@
 # 管理API覆盖与验证矩阵
 
-后端参考 `b85bea16d0892decb4796352e92a431c173b6134`，132个声明逐条列出。已接入 108；原端点未用/另有实现 13；未接入 9；参考后端缺方法 2。
+后端参考 `b85bea16d0892decb4796352e92a431c173b6134`，132个声明逐条列出。已接入 109；原端点未用/另有实现 13；未接入 8；参考后端缺方法 2。
 
-“已接入”只表示当前页面存在调用实现；不能据此认为已完成真实写入或全部业务分支。原端点未用并不等于相关功能缺失，也不代表替代实现语义完全相同。本轮只读HTTP200次数来自页面回归；历史验证按模块报告引用，不自动推导单接口全验证。动态插件自定义路由与登录/用户会话接口不计入132声明。后端缺方法只作静态核对，没有为确认故障而调用。
+“已接入”只表示当前页面存在调用实现；不能据此认为已完成真实写入或全部业务分支。原端点未用并不等于相关功能缺失，也不代表替代实现语义完全相同。只读HTTP200次数保留第17轮页面回归证据；第18轮改密/CSV仅隔离模拟，真实页面只读打开关闭。历史验证按模块报告引用，不自动推导单接口全验证。动态插件自定义路由与登录/用户会话接口不计入132声明。后端缺方法只作静态核对，没有为确认故障而调用。
 
-| 方法/端点 | 实现 | 页面 | 本轮只读200次数 | 源码/历史证据 | 范围与待验 |
+| 方法/端点 | 实现 | 页面 | 第17轮只读200次数 | 源码/历史证据 | 范围与待验 |
 | --- | --- | --- | --- | --- | --- |
 | GET `config/fetch` | 已接入 | /settings | 3 | [src/features/settings.tsx](../src/features/settings.tsx)、[src/domain/config.ts](../src/domain/config.ts) / [phase-eleven.md](phase-eleven.md) | 10组设置；真实保存/缓存失效与SMTP/Webhook待专项，保存仅隔离实写。 |
 | POST `config/save` | 已接入 | /settings | 0 | [src/features/settings.tsx](../src/features/settings.tsx)、[src/domain/config.ts](../src/domain/config.ts) / [phase-eleven.md](phase-eleven.md) | 10组设置；真实保存/缓存失效与SMTP/Webhook待专项，保存仅隔离实写。 |
@@ -53,16 +53,16 @@
 | POST `order/paid` | 已接入 | /orders | 0 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/order.ts](../src/domain/order.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 临时待支付订单创建/取消有历史验证；人工收款与佣金写入仅实现/契约，未实写。 |
 | POST `order/cancel` | 已接入 | /orders | 0 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/order.ts](../src/domain/order.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 临时待支付订单创建/取消有历史验证；人工收款与佣金写入仅实现/契约，未实写。 |
 | POST `order/detail` | 已接入 | /orders | 1 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/order.ts](../src/domain/order.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 临时待支付订单创建/取消有历史验证；人工收款与佣金写入仅实现/契约，未实写。 |
-| ANY `user/fetch` | 已接入 | /users | 10 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/user.ts](../src/domain/user.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 单用户编辑/创建/邀请/凭据重置/删除有临时验证；update无现有用户改密控件，批量导出等未实现。 |
-| POST `user/update` | 已接入 | /users | 0 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/user.ts](../src/domain/user.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 单用户编辑/创建/邀请/凭据重置/删除有临时验证；update无现有用户改密控件，批量导出等未实现。 |
-| GET `user/getUserInfoById` | 已接入 | /users | 1 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/user.ts](../src/domain/user.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 单用户编辑/创建/邀请/凭据重置/删除有临时验证；update无现有用户改密控件，批量导出等未实现。 |
-| POST `user/generate` | 已接入 | /users | 0 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/user.ts](../src/domain/user.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 单用户编辑/创建/邀请/凭据重置/删除有临时验证；update无现有用户改密控件，批量导出等未实现。 |
-| POST `user/dumpCSV` | 未接入 | — | 0 |  | 未接入：用户CSV导出。 |
+| ANY `user/fetch` | 已接入 | /users | 10 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/user.ts](../src/domain/user.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 单用户编辑/创建/邀请/凭据重置/删除有历史临时验证；改密与CSV另见第18轮，其他批量功能未实现。 |
+| POST `user/update` | 已接入 | /users | 0 | [src/domain/user.ts](../src/domain/user.ts)、[src/domain/user-operations.ts](../src/domain/user-operations.ts)、[src/features/user-password.tsx](../src/features/user-password.tsx)、[src/features/user-editor.tsx](../src/features/user-editor.tsx) / [phase-eighteen.md](phase-eighteen.md) | 常用资料保存有历史临时验证；改密独立提交并保留邀请关系，仅隔离模拟后端验证，成功只表示接口确认，未实改真实账号或验证Laravel登录。 |
+| GET `user/getUserInfoById` | 已接入 | /users | 1 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/user.ts](../src/domain/user.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 单用户编辑/创建/邀请/凭据重置/删除有历史临时验证；改密与CSV另见第18轮，其他批量功能未实现。 |
+| POST `user/generate` | 已接入 | /users | 0 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/user.ts](../src/domain/user.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 单用户编辑/创建/邀请/凭据重置/删除有历史临时验证；改密与CSV另见第18轮，其他批量功能未实现。 |
+| POST `user/dumpCSV` | 已接入 | /users | 0 | [src/domain/user-operations.ts](../src/domain/user-operations.ts)、[src/features/user-export.tsx](../src/features/user-export.tsx)、[src/api/client.ts](../src/api/client.ts) / [phase-eighteen.md](phase-eighteen.md) | 按已应用筛选或全部用户导出；8列含订阅地址，BOM/引号/公式文本化/行数核对。真实未下载，隔离5/30条及异常已验证；无选中导出，大数据待验。 |
 | POST `user/sendMail` | 未接入 | — | 0 |  | 未接入：用户批量邮件。 |
 | POST `user/ban` | 原端点未用/另有实现 | /users | 0 | [src/domain/user.ts](../src/domain/user.ts) | 专用批量ban端点未调用；用户详情单人封禁字段使用user/update，不代表批量功能。 |
-| POST `user/resetSecret` | 已接入 | /users | 0 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/user.ts](../src/domain/user.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 单用户编辑/创建/邀请/凭据重置/删除有临时验证；update无现有用户改密控件，批量导出等未实现。 |
-| POST `user/setInviteUser` | 已接入 | /users | 0 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/user.ts](../src/domain/user.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 单用户编辑/创建/邀请/凭据重置/删除有临时验证；update无现有用户改密控件，批量导出等未实现。 |
-| POST `user/destroy` | 已接入 | /users | 0 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/user.ts](../src/domain/user.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 单用户编辑/创建/邀请/凭据重置/删除有临时验证；update无现有用户改密控件，批量导出等未实现。 |
+| POST `user/resetSecret` | 已接入 | /users | 0 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/user.ts](../src/domain/user.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 单用户编辑/创建/邀请/凭据重置/删除有历史临时验证；改密与CSV另见第18轮，其他批量功能未实现。 |
+| POST `user/setInviteUser` | 已接入 | /users | 0 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/user.ts](../src/domain/user.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 单用户编辑/创建/邀请/凭据重置/删除有历史临时验证；改密与CSV另见第18轮，其他批量功能未实现。 |
+| POST `user/destroy` | 已接入 | /users | 0 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/user.ts](../src/domain/user.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 单用户编辑/创建/邀请/凭据重置/删除有历史临时验证；改密与CSV另见第18轮，其他批量功能未实现。 |
 | GET `stat/getOverride` | 已接入 | / | 3 | [src/features/dashboard.tsx](../src/features/dashboard.tsx) / [phase-two.md](phase-two.md) | 概览读取。 |
 | GET `stat/getStats` | 已接入 | /statistics | 0 | [src/domain/statistics.ts](../src/domain/statistics.ts)、[src/features/statistics.tsx](../src/features/statistics.tsx) / [phase-thirteen.md](phase-thirteen.md) | 部分接口也供概览；非零真实财务、更多走势图和导出未验。 |
 | GET `stat/getServerLastRank` | 原端点未用/另有实现 | /statistics | 0 | [src/domain/statistics.ts](../src/domain/statistics.ts) | 旧排行未调用；新流量排行使用getTrafficRank，时间/聚合口径不宣称等同。 |
