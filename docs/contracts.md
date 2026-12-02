@@ -73,3 +73,9 @@
 上游界面源码为 Shadcn Admin `0b401ca`，保留 MIT LICENSE。演示认证、Faker 数据、静态业务页和 mock 操作已移除。独角后台仅作为参考，未复制其 GPL 源码。
 
 本次依赖检查发现上游快照的 Vite/Vitest 开发依赖告警，已固定到 Vite 8.4.0 / Vitest 4.1.12 并重新测试构建；npm audit 当前为 0 项已知告警。升级依据包含 [Vite 官方公告](https://github.com/vitejs/vite/security/advisories/GHSA-9jrq-w75r-8gcw) 和 [Vitest 官方公告](https://github.com/vitest-dev/vitest/security/advisories/GHSA-qxg6-89mg-rqv8)。这不是对未来漏洞或零风险的承诺。
+
+## 支付与插件动态配置（第五批）
+
+支付 getPaymentMethods 可返回稀疏对象；getPaymentForm 是 POST 纯查询。save 白名单保留完整 config，新建默认 enable=false；固定费为整数分，比例 0–100。show 只接收 id 并翻转状态，sort 接收 `{ids:[...]}`；drop 前端检查禁用及订单 payment_id 引用。完整配置只在编辑窗口读取，列表缓存不保留密钥。网关 required 元数据未返回，不能推断完整凭据验证。
+
+插件配置元数据含当前值：boolean/switch 使用布尔控件，text/textarea 使用多行。保存前核对定义及完整可见值；配置整体保存。后端只暴露定义键，并过滤后替换存储，因此无法保证未暴露数据库扩展字段的保留。插件安装/启停/卸载使用 message-only envelope，核对原状态及版本后写入并回读；核心插件卸载在前端禁止。真实环境现有全部为核心插件，本轮未做全局配置或生命周期实写。详见 phase-five.md。

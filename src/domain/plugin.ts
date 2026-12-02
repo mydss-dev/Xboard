@@ -1,6 +1,27 @@
 import { isRecord, type RecordData, XboardApi } from '@/api/client'
 import { canonical, ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
+import { schemaSignature } from '@/domain/dynamic'
+import { pick } from '@/domain/records'
+export async function pluginSummaries(api: XboardApi) {
+  return (await api.list('plugin/getPlugins')).map((p) =>
+    pick(p, [
+      'code',
+      'name',
+      'version',
+      'description',
+      'author',
+      'type',
+      'is_installed',
+      'is_enabled',
+      'is_protected',
+      'can_be_deleted',
+      'need_upgrade',
+      'admin_menus',
+      'admin_crud',
+    ]),
+  )
+}
 export function pluginValues(config: RecordData): RecordData {
   return Object.fromEntries(
     Object.entries(config)
@@ -26,8 +47,13 @@ export async function savePluginConfig(
   source: RecordData,
   changes: RecordData,
 ) {
+  const plugin = (await pluginSummaries(api)).find((p) => p.code === code)
+  if (!plugin?.is_installed) throw Error('插件已未安装，请刷新列表')
   const fresh = await pluginConfig(api, code)
-  if (canonical(pluginValues(fresh)) !== canonical(pluginValues(source)))
+  if (
+    canonical(pluginValues(fresh)) !== canonical(pluginValues(source)) ||
+    schemaSignature(fresh) !== schemaSignature(source)
+  )
     throw Error('插件配置已变化，请重新加载后保存')
   const payload = pluginPayload(source, changes)
   return verifiedMutation({
@@ -41,12 +67,24 @@ export async function savePluginConfig(
 }
 export async function changePluginState(
   api: XboardApi,
-  code: unknown,
+  original: RecordData,
   kind: 'enable' | 'disable' | 'install' | 'uninstall',
 ) {
+  const code = original.code,
+    fresh = (await pluginSummaries(api)).find((p) => p.code === code)
+  if (!fresh) throw Error('插件已不存在，请刷新')
+  for (const key of ['is_installed', 'is_enabled', 'is_protected', 'version'])
+    if (canonical(fresh[key]) !== canonical(original[key]))
+      throw Error('插件状态或版本已变化，请刷新')
+  if (kind === 'install' && fresh.is_installed) throw Error('插件已安装')
+  if (kind !== 'install' && !fresh.is_installed) throw Error('插件未安装')
+  if (kind === 'uninstall' && (fresh.is_protected || fresh.is_enabled))
+    throw Error('核心插件不可卸载，其他插件需先禁用')
+  if ((kind === 'enable' && fresh.is_enabled) || (kind === 'disable' && !fresh.is_enabled))
+    throw Error('插件已处于目标状态')
   return verifiedMutation({
     write: () => api.admin('plugin/' + kind, { code }, { envelope: true }),
-    read: () => api.list('plugin/getPlugins'),
+    read: () => pluginSummaries(api),
     verify: (rows) => {
       const row = rows.find((p) => p.code === code)
       if (!row) throw new ReadbackError(['未找到插件'])

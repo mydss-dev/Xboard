@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react'
 import { type RecordData } from '@/api/client'
 import { type FieldSpec } from '@/domain/forms'
-import { money, text, date } from '@/domain/format'
+import { text, date } from '@/domain/format'
 export interface ResourceSpec {
   title: string
   description: string
@@ -72,35 +72,6 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
       },
       simple('action', '动作'),
       simple('action_value', '动作值'),
-    ],
-  },
-  payments: {
-    title: '支付渠道',
-    description: '查看网关、通知地址与手续费配置。',
-    path: 'payment/fetch',
-    save: 'payment/save',
-    drop: 'payment/drop',
-    fields: [
-      { key: 'name', label: '显示名称', required: true },
-      { key: 'payment', label: '支付网关', required: true },
-      { key: 'icon', label: '图标地址' },
-      { key: 'notify_domain', label: '自定义通知域名' },
-      { key: 'handling_fee_fixed', label: '固定手续费（分）', kind: 'number', min: 0, step: '1' },
-      { key: 'handling_fee_percent', label: '百分比手续费', kind: 'number', min: 0 },
-      {
-        key: 'config',
-        label: '完整网关配置',
-        kind: 'json',
-        hint: '包含敏感密钥；仅在管理员编辑窗口内显示。保留未修改项。',
-      },
-    ],
-    columns: [
-      simple('id', 'ID'),
-      name,
-      simple('payment', '网关'),
-      { label: '启用状态', render: (r) => (r.enable ? '已启用' : '未启用') },
-      { label: '固定手续费（元）', render: (r) => money(r.handling_fee_fixed, 'cent') },
-      { label: '费率', render: (r) => `${text(r.handling_fee_percent)}%` },
     ],
   },
   notices: {

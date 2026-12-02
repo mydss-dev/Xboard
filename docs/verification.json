@@ -1,6 +1,6 @@
 {
   "date": "2026-12-02",
-  "stage": "fourth independent preview: machine workflows; full migration incomplete",
+  "stage": "fifth independent preview: payment gateways and plugin configuration; full migration incomplete",
   "apiOrigin": "https://api-xiao.top",
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "upstreamCommit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
@@ -11,8 +11,8 @@
     "admin": 132
   },
   "localChecks": {
-    "testsPassed": 93,
-    "testFiles": 13,
+    "testsPassed": 115,
+    "testFiles": 15,
     "failed": 0,
     "build": "TypeScript + Vite 8.4.0 passed",
     "audit": {
@@ -260,7 +260,7 @@
     "existingNodeConfigurationsEdited": false,
     "existingRouteRulesEdited": false,
     "systemConfigurationSaved": false,
-    "paymentConfigurationSaved": false,
+    "paymentConfigurationSaved": true,
     "pluginStateOrConfigChanged": false,
     "backendCodeChanged": false,
     "databaseSchemaChanged": false,
@@ -280,7 +280,12 @@
     "phaseFourTemporaryNodesCreatedAndDeleted": 1,
     "existingMachineConfigsOrTokensChanged": false,
     "machineInstallerExecuted": false,
-    "existingNodeMachineAssignmentChanged": false
+    "existingNodeMachineAssignmentChanged": false,
+    "phaseFiveTemporaryPaymentsCreatedAndDeleted": 1,
+    "existingPaymentConfigsChanged": false,
+    "existingPluginConfigsOrStatesChanged": false,
+    "realPaymentExecuted": false,
+    "paymentConfigurationSaveScope": "temporary fixture ID 5 only; deleted and read back absent"
   },
   "limitations": [
     "Full migration is incomplete; module-specific remaining operations are listed in migration-status.md and phase-two.md.",
@@ -292,7 +297,10 @@
     "Third-stage plan sync live test covers one isolated banned user only; multi-page scope and specific expiration/nonzero used-traffic preservation are covered by contract tests, not live writes.",
     "Plan full-list sorting is implemented with contract verification but was not executed against the original five plans.",
     "Machine install commands are displayed only, not executed. Empty unauthenticated machine-route probes do not prove successful installation or daemon connectivity.",
-    "Machine token resets and associations were validated only on an isolated disabled machine and a hidden disabled fixture node. Existing machine tokens were not read or changed."
+    "Machine token resets and associations were validated only on an isolated disabled machine and a hidden disabled fixture node. Existing machine tokens were not read or changed.",
+    "Payment form API omits source required metadata; config readback is not validation of real credentials or callback.",
+    "Plugin config only exposes default-defined fields; backend filtering and replacement cannot guarantee retention of unseen database extension keys.",
+    "Phase five live plugin writes were not performed because all seven installed plugins are core; lifecycle and config writes have contract tests."
   ],
   "phaseTwo": {
     "users": {
@@ -905,6 +913,251 @@
       "existing active-node migration",
       "established-connection behavior after token rotation or disable",
       "large concurrent node batches"
+    ]
+  },
+  "phaseFive": {
+    "payments": {
+      "createdId": 5,
+      "createdDisabled": true,
+      "fixedFeeSavedAsCents": true,
+      "percentageSaved": true,
+      "notificationHostMatches": true,
+      "keyRetained": true,
+      "advancedRetained": true,
+      "ordinaryEditKeyRetained": true,
+      "ordinaryEditAdvancedPreserved": true,
+      "fractionalFeeExact": true,
+      "reopenedFixedFeeYuan": "1.23",
+      "secretsHiddenAfterSave": true,
+      "invalidJsonBlockedBeforeWrite": true,
+      "enableReadback": true,
+      "disableReadback": true,
+      "fixtureDeleted": true,
+      "cleanupReadbackAt": "2026-12-02T05:12:09.371Z"
+    },
+    "plugins": {
+      "cancelRetainsDraft": true,
+      "reloadRestoresServerValues": true,
+      "booleanFields": 2,
+      "multilineFields": 6,
+      "paymentFilterCount": 6,
+      "uninstalledFilterEmpty": true,
+      "paymentPluginChannelHint": true,
+      "noSaveForEmptyGlobalConfig": true
+    },
+    "cleanup": {
+      "counts": {
+        "payments": 2,
+        "plugins": 7,
+        "machines": 2,
+        "nodes": 4,
+        "plans": 5,
+        "users": 3,
+        "orders": 2
+      },
+      "originalRecords": {
+        "payments": [
+          {
+            "id": 2,
+            "unchanged": true
+          },
+          {
+            "id": 4,
+            "unchanged": true
+          }
+        ],
+        "plugins": [
+          {
+            "id": "alipay_f2f",
+            "unchanged": true
+          },
+          {
+            "id": "btcpay",
+            "unchanged": true
+          },
+          {
+            "id": "coin_payments",
+            "unchanged": true
+          },
+          {
+            "id": "coinbase",
+            "unchanged": true
+          },
+          {
+            "id": "epay",
+            "unchanged": true
+          },
+          {
+            "id": "mgate",
+            "unchanged": true
+          },
+          {
+            "id": "telegram",
+            "unchanged": true
+          }
+        ],
+        "machines": [
+          {
+            "id": 1,
+            "unchanged": true
+          },
+          {
+            "id": 2,
+            "unchanged": true
+          }
+        ],
+        "nodes": [
+          {
+            "id": 17,
+            "unchanged": true
+          },
+          {
+            "id": 18,
+            "unchanged": true
+          },
+          {
+            "id": 14,
+            "unchanged": true
+          },
+          {
+            "id": 15,
+            "unchanged": true
+          }
+        ],
+        "plans": [
+          {
+            "id": 1,
+            "unchanged": true
+          },
+          {
+            "id": 3,
+            "unchanged": true
+          },
+          {
+            "id": 4,
+            "unchanged": true
+          },
+          {
+            "id": 5,
+            "unchanged": true
+          },
+          {
+            "id": 6,
+            "unchanged": true
+          }
+        ],
+        "users": [
+          {
+            "id": 6,
+            "unchanged": true
+          },
+          {
+            "id": 2,
+            "unchanged": true
+          },
+          {
+            "id": 1,
+            "unchanged": true
+          }
+        ],
+        "orders": [
+          {
+            "id": 735,
+            "unchanged": true
+          },
+          {
+            "id": 734,
+            "unchanged": true
+          }
+        ]
+      },
+      "fixtureAbsent": true,
+      "checkedAt": "2026-12-02T05:14:08.519Z"
+    },
+    "productionUi": {
+      "paymentMobile": {
+        "width": 390,
+        "dialogFits": true,
+        "footerVisible": true,
+        "documentOverflow": false
+      },
+      "pluginMobile": {
+        "width": 390,
+        "dialogFits": true,
+        "footerVisible": true,
+        "documentOverflow": false
+      },
+      "pages": [
+        {
+          "path": "/payments",
+          "title": "支付渠道",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/plugins",
+          "title": "插件",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/machines",
+          "title": "服务器",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/nodes",
+          "title": "节点管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/plans",
+          "title": "套餐管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/groups",
+          "title": "权限组",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/users",
+          "title": "用户管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/orders",
+          "title": "订单管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/routes",
+          "title": "路由规则",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/settings",
+          "title": "系统设置",
+          "errors": [],
+          "overflow": false
+        }
+      ],
+      "runtimeExceptions": 0
+    },
+    "gatewayMethods": ["AlipayF2F", "BTCPay", "CoinPayments", "Coinbase", "EPay", "MGate"],
+    "untestedLiveWrites": [
+      "existing channel sort",
+      "plugin global config save",
+      "plugin install/enable/disable/uninstall",
+      "real payment/callback",
+      "manual paid or commission payout"
     ]
   }
 }

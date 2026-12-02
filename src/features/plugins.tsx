@@ -2,151 +2,44 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
-import { isRecord, type RecordData } from '@/api/client'
-import { canonical } from '@/domain/records'
-import { type FieldSpec, fieldsToDraft, changedFields } from '@/domain/forms'
-import { pluginConfig, pluginValues, savePluginConfig, changePluginState } from '@/domain/plugin'
+import { type RecordData } from '@/api/client'
+import { pluginSummaries, changePluginState } from '@/domain/plugin'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
-import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
-import { PageTitle, Loading, ErrorBox, Empty, Refresh, SearchBox, Field } from '@/components/common'
+import { OperationFeedback } from '@/components/editor-dialog'
+import {
+  PageTitle,
+  Loading,
+  ErrorBox,
+  Empty,
+  Refresh,
+  SearchBox,
+  NativeSelect,
+} from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-function PluginDialog({ plugin, onClose }: { plugin: RecordData; onClose: () => void }) {
-  const { api } = useSession(),
-    q = useQuery({
-      queryKey: ['plugin-config', plugin.code],
-      queryFn: () => pluginConfig(api, String(plugin.code)),
-      staleTime: 0,
-    })
-  if (!q.data || q.isFetching || q.error)
-    return (
-      <EditorDialog
-        title={String(plugin.name) + ' · 配置'}
-        description="从后端加载完整配置。"
-        dirty={false}
-        busy={false}
-        onClose={onClose}
-      >
-        {q.error ? <ErrorBox error={q.error} retry={() => q.refetch()} /> : <Loading />}
-      </EditorDialog>
-    )
-  return <PluginForm record={q.data} plugin={plugin} onClose={onClose} />
-}
-function PluginForm({
-  record,
-  plugin,
-  onClose,
-}: {
-  record: RecordData
-  plugin: RecordData
-  onClose: () => void
-}) {
-  const { api } = useSession(),
-    operation = useOperation(),
-    [source, setSource] = useState(record),
-    code = String(plugin.code)
-  const fields: FieldSpec[] = Object.entries(source)
-    .filter(([, value]) => isRecord(value))
-    .map(([key, raw]) => {
-      const meta = raw as RecordData
-      let options: [string, string][] | undefined
-      if (meta.type === 'select') {
-        if (Array.isArray(meta.options))
-          options = meta.options.map((option) =>
-            isRecord(option)
-              ? [String(option.value), String(option.label ?? option.value)]
-              : [String(option), String(option)],
-          )
-        else if (isRecord(meta.options))
-          options = Object.entries(meta.options).map(([key, value]) => [key, String(value)])
-      }
-      return {
-        key,
-        label: String(meta.label || key),
-        hint: typeof meta.description === 'string' ? meta.description : undefined,
-        kind:
-          typeof meta.value === 'boolean' || meta.type === 'switch'
-            ? 'boolean'
-            : typeof meta.value === 'number' || meta.type === 'number'
-              ? 'number'
-              : isRecord(meta.value) || Array.isArray(meta.value)
-                ? 'json'
-                : /password|token|secret|key/.test(key)
-                  ? 'password'
-                  : meta.type === 'textarea'
-                    ? 'textarea'
-                    : 'text',
-        options,
-      }
-    })
-  const values = pluginValues(source),
-    [draft, setDraft] = useState(() => fieldsToDraft(values, fields)),
-    dirty = canonical(draft) !== canonical(fieldsToDraft(values, fields))
-  async function reload() {
-    try {
-      const fresh = await pluginConfig(api, code)
-      setSource(fresh)
-      setDraft(fieldsToDraft(pluginValues(fresh), fields))
-      operation.reset()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : '重新加载失败')
-    }
-  }
-  return (
-    <EditorDialog
-      title={String(plugin.name) + ' · 配置'}
-      description="保留全部配置项；未改动的空值和高级值按原类型保留。"
-      dirty={dirty}
-      busy={operation.busy}
-      blocked={operation.reviewRequired}
-      onClose={onClose}
-      onReload={reload}
-      onSave={
-        fields.length
-          ? () =>
-              operation.run(
-                () => savePluginConfig(api, code, source, changedFields(values, draft, fields)),
-                (saved) => {
-                  setSource(saved)
-                  setDraft(fieldsToDraft(pluginValues(saved), fields))
-                  toast.success('插件配置已保存，回读一致')
-                },
-              )
-          : undefined
-      }
-    >
-      <div className="form-grid">
-        {fields.map((spec) => (
-          <Field
-            key={spec.key}
-            spec={spec}
-            value={draft[spec.key]}
-            onChange={(value) => {
-              setDraft({ ...draft, [spec.key]: value })
-              operation.clearVerified()
-            }}
-          />
-        ))}
-      </div>
-      {!fields.length && <p className="text-sm text-muted-foreground">此插件没有可配置项。</p>}
-      <OperationFeedback operation={operation} />
-    </EditorDialog>
-  )
-}
+import { PluginDialog } from '@/features/plugin-editor'
 export function Plugins() {
   const { api } = useSession(),
     cache = useQueryClient(),
     operation = useOperation(),
     [search, setSearch] = useState(''),
+    [type, setType] = useState('all'),
+    [status, setStatus] = useState('all'),
     [editing, setEditing] = useState<RecordData | null>(null)
   useUnsaved(false, operation.busy)
   const q = useQuery({
       queryKey: ['plugins'],
-      queryFn: ({ signal }) => api.list('plugin/getPlugins', signal),
+      queryFn: () => pluginSummaries(api),
     }),
-    rows = (q.data ?? []).filter((row) =>
-      `${row.name} ${row.code}`.toLowerCase().includes(search.toLowerCase()),
+    rows = (q.data ?? []).filter(
+      (row) =>
+        `${row.name} ${row.code}`.toLowerCase().includes(search.toLowerCase()) &&
+        (type === 'all' || row.type === type) &&
+        (status === 'all' ||
+          (status === 'uninstalled'
+            ? !row.is_installed
+            : row.is_installed && Boolean(row.is_enabled) === (status === 'enabled'))),
     )
   async function refresh() {
     const result = await q.refetch()
@@ -154,9 +47,13 @@ export function Plugins() {
   }
   function action(plugin: RecordData, kind: 'enable' | 'disable' | 'install' | 'uninstall') {
     const label = { enable: '启用', disable: '禁用', install: '安装', uninstall: '卸载' }[kind]
-    if (window.confirm(`确定${label}「${plugin.name}」？`))
+    if (
+      window.confirm(
+        `确定${label}「${plugin.name}」？${plugin.type === 'payment' ? '支付插件的状态会影响对应渠道可用性。' : ''}${kind === 'uninstall' ? '卸载可能回滚插件数据，请先核对依赖。' : ''}`,
+      )
+    )
       operation.run(
-        () => changePluginState(api, plugin.code, kind),
+        () => changePluginState(api, plugin, kind),
         (saved) => {
           cache.setQueryData(['plugins'], saved)
           toast.success(label + '已核对')
@@ -172,8 +69,29 @@ export function Plugins() {
         actions={<Refresh onClick={refresh} busy={q.isFetching || operation.busy} />}
       />
       <OperationFeedback operation={operation} />
-      <div className="mb-5">
+      <div className="mb-5 flex flex-wrap gap-3">
         <SearchBox value={search} onChange={setSearch} placeholder="搜索插件名称或标识" />
+        <NativeSelect
+          label="插件类型"
+          value={type}
+          onChange={setType}
+          options={[
+            ['all', '全部类型'],
+            ['payment', '支付插件'],
+            ['feature', '功能插件'],
+          ]}
+        />
+        <NativeSelect
+          label="插件状态"
+          value={status}
+          onChange={setStatus}
+          options={[
+            ['all', '全部状态'],
+            ['enabled', '已启用'],
+            ['disabled', '已安装未启用'],
+            ['uninstalled', '未安装'],
+          ]}
+        />
       </div>
       {q.isPending ? (
         <Loading />
