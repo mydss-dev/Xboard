@@ -1,8 +1,8 @@
 # 管理API覆盖与验证矩阵
 
-后端参考 `b85bea16d0892decb4796352e92a431c173b6134`，132个声明逐条列出。已接入 112；原端点未用/另有实现 13；未接入 4；参考后端缺方法 2；仅适配器/后端范围未初始化 1。
+后端参考 `b85bea16d0892decb4796352e92a431c173b6134`，132个声明逐条列出。已接入 116；原端点未用/另有实现 13；未接入 0；参考后端缺方法 2；仅适配器/后端范围未初始化 1。
 
-“已接入”只表示当前页面存在调用实现；不能据此认为已完成真实写入或全部业务分支。原端点未用并不等于相关功能缺失，也不代表替代实现语义完全相同。只读HTTP200次数保留第17轮页面回归证据；第18轮改密/CSV仅隔离模拟。第19轮队列真实返回403、普通管理200，非空列表仅隔离；统计记录只准备适配器，因后端范围问题未启用，不计为已接入。第20轮SMTP与模板测试仅隔离模拟发送，真实页面只打开关闭，实际SMTP与投递待验。历史验证按模块报告引用，不自动推导单接口全验证。动态插件自定义路由与登录/用户会话接口不计入132声明。后端缺方法和范围限制仅作静态核对，没有为确认故障而调用。
+“已接入”只表示当前页面存在调用实现；不能据此认为已完成真实写入或全部业务分支。原端点未用并不等于相关功能缺失，也不代表替代实现语义完全相同。只读HTTP200次数保留第17轮页面回归证据；第18轮改密/CSV仅隔离模拟。第19轮队列真实返回403、普通管理200，非空列表仅隔离；统计记录只准备适配器，因后端范围问题未启用，不计为已接入。第20轮SMTP与模板测试仅隔离模拟发送，真实页面只打开关闭，实际SMTP与投递待验。第21轮重置/群发/Webhook/ECH生成仅隔离HTTP动作，真实仅范围查询和窗口打开关闭，外部副作用及ECH保存待验。历史验证按模块报告引用，不自动推导单接口全验证。动态插件自定义路由与登录/用户会话接口不计入132声明。后端缺方法和范围限制仅作静态核对，没有为确认故障而调用。
 
 | 方法/端点 | 实现 | 页面 | 第17轮只读200次数 | 源码/历史证据 | 范围与待验 |
 | --- | --- | --- | --- | --- | --- |
@@ -10,7 +10,7 @@
 | POST `config/save` | 已接入 | /settings | 0 | [src/features/settings.tsx](../src/features/settings.tsx)、[src/domain/config.ts](../src/domain/config.ts) / [phase-eleven.md](phase-eleven.md) | 10组设置；真实保存/缓存失效与SMTP/Webhook待专项，保存仅隔离实写。 |
 | GET `config/getEmailTemplate` | 原端点未用/另有实现 | /mail-templates | 0 | [src/domain/mail.ts](../src/domain/mail.ts) | 旧模板选择接口未调用；现有模板管理使用mail/template/list/get。 |
 | GET `config/getThemeTemplate` | 原端点未用/另有实现 | /themes | 0 | [src/domain/theme.ts](../src/domain/theme.ts) | 旧主题选择接口未调用；可选主题管理使用theme/getThemes。 |
-| POST `config/setTelegramWebhook` | 未接入 | — | 0 |  | 未接入：设置Webhook会产生外部副作用。 |
+| POST `config/setTelegramWebhook` | 已接入 | /settings | 0 | [src/domain/admin-actions.ts](../src/domain/admin-actions.ts)、[src/features/telegram-webhook.tsx](../src/features/telegram-webhook.tsx)、[src/features/settings.tsx](../src/features/settings.tsx) / [phase-twenty-one.md](phase-twenty-one.md) | 使用已保存配置、显式确认；仅隔离注册，真实Telegram回调/命令待验。 |
 | POST `config/testSendMail` | 已接入 | /settings | 0 | [src/domain/mail-test.ts](../src/domain/mail-test.ts)、[src/features/mail-test.tsx](../src/features/mail-test.tsx)、[src/features/settings.tsx](../src/features/settings.tsx) / [phase-twenty.md](phase-twenty.md) | 固定当前管理员，空POST；仅隔离模拟发送，真实SMTP与投递待验。 |
 | GET `mail/template/list` | 已接入 | /mail-templates | 4 | [src/domain/mail.ts](../src/domain/mail.ts)、[src/features/mail-templates.tsx](../src/features/mail-templates.tsx) / [phase-eleven.md](phase-eleven.md) | 保存/重置仅隔离写入；真实邮件发送不在此处。 |
 | GET `mail/template/get` | 已接入 | /mail-templates | 1 | [src/domain/mail.ts](../src/domain/mail.ts)、[src/features/mail-templates.tsx](../src/features/mail-templates.tsx) / [phase-eleven.md](phase-eleven.md) | 保存/重置仅隔离写入；真实邮件发送不在此处。 |
@@ -38,7 +38,7 @@
 | POST `server/manage/batchUpdate` | 已接入 | /nodes | 0 | [src/domain/node.ts](../src/domain/node.ts)、[src/domain/node-operations.ts](../src/domain/node-operations.ts)、[src/features/nodes.tsx](../src/features/nodes.tsx) / [phase-two.md](phase-two.md) | 保存承担创建/编辑/禁用复制；批量操作有临时记录验证；排序、非零重置及其他协议仍待验。 |
 | POST `server/manage/resetTraffic` | 原端点未用/另有实现 | /nodes | 0 | [src/domain/node-operations.ts](../src/domain/node-operations.ts) | 单条重置端点未调用；选中重置使用batchResetTraffic。 |
 | POST `server/manage/batchResetTraffic` | 已接入 | /nodes | 0 | [src/domain/node.ts](../src/domain/node.ts)、[src/domain/node-operations.ts](../src/domain/node-operations.ts)、[src/features/nodes.tsx](../src/features/nodes.tsx) / [phase-two.md](phase-two.md) | 保存承担创建/编辑/禁用复制；批量操作有临时记录验证；排序、非零重置及其他协议仍待验。 |
-| GET `server/manage/generateEchKey` | 未接入 | — | 0 |  | 未接入：ECH密钥生成辅助；路径回读差异另有已知限制。 |
+| GET `server/manage/generateEchKey` | 已接入 | /nodes | 0 | [src/domain/ech.ts](../src/domain/ech.ts)、[src/features/ech-generator.tsx](../src/features/ech-generator.tsx)、[src/features/node-editor.tsx](../src/features/node-editor.tsx) / [phase-twenty-one.md](phase-twenty-one.md) | 显式GET生成、PEM结构/域名/配置匹配及下载；不自动保存节点，ECH路径差异和握手仍待验。 |
 | GET `server/machine/fetch` | 已接入 | /machines | 6 | [src/domain/machine.ts](../src/domain/machine.ts)、[src/features/machines.tsx](../src/features/machines.tsx) / [phase-four.md](phase-four.md) | 认证凭据显式查看；未进行真实安装/重连或现有启用节点跨机器迁移。 |
 | POST `server/machine/save` | 已接入 | /machines | 0 | [src/domain/machine.ts](../src/domain/machine.ts)、[src/features/machines.tsx](../src/features/machines.tsx) / [phase-four.md](phase-four.md) | 认证凭据显式查看；未进行真实安装/重连或现有启用节点跨机器迁移。 |
 | POST `server/machine/drop` | 已接入 | /machines | 0 | [src/domain/machine.ts](../src/domain/machine.ts)、[src/features/machines.tsx](../src/features/machines.tsx) / [phase-four.md](phase-four.md) | 认证凭据显式查看；未进行真实安装/重连或现有启用节点跨机器迁移。 |
@@ -58,7 +58,7 @@
 | GET `user/getUserInfoById` | 已接入 | /users | 1 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/user.ts](../src/domain/user.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 单用户编辑/创建/邀请/凭据重置/删除有历史临时验证；改密与CSV另见第18轮，其他批量功能未实现。 |
 | POST `user/generate` | 已接入 | /users | 0 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/user.ts](../src/domain/user.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 单用户编辑/创建/邀请/凭据重置/删除有历史临时验证；改密与CSV另见第18轮，其他批量功能未实现。 |
 | POST `user/dumpCSV` | 已接入 | /users | 0 | [src/domain/user-operations.ts](../src/domain/user-operations.ts)、[src/features/user-export.tsx](../src/features/user-export.tsx)、[src/api/client.ts](../src/api/client.ts) / [phase-eighteen.md](phase-eighteen.md) | 按已应用筛选或全部用户导出；8列含订阅地址，BOM/引号/公式文本化/行数核对。真实未下载，隔离5/30条及异常已验证；无选中导出，大数据待验。 |
-| POST `user/sendMail` | 未接入 | — | 0 |  | 未接入：用户批量邮件。 |
+| POST `user/sendMail` | 已接入 | /users | 0 | [src/domain/admin-actions.ts](../src/domain/admin-actions.ts)、[src/features/bulk-mail.tsx](../src/features/bulk-mail.tsx)、[src/features/paged-list.tsx](../src/features/paged-list.tsx) / [phase-twenty-one.md](phase-twenty-one.md) | 筛选/全部/指定ID范围预览及重查；只确认入队，不代表送达，真实发送0。 |
 | POST `user/ban` | 原端点未用/另有实现 | /users | 0 | [src/domain/user.ts](../src/domain/user.ts) | 专用批量ban端点未调用；用户详情单人封禁字段使用user/update，不代表批量功能。 |
 | POST `user/resetSecret` | 已接入 | /users | 0 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/user.ts](../src/domain/user.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 单用户编辑/创建/邀请/凭据重置/删除有历史临时验证；改密与CSV另见第18轮，其他批量功能未实现。 |
 | POST `user/setInviteUser` | 已接入 | /users | 0 | [src/features/paged-list.tsx](../src/features/paged-list.tsx)、[src/domain/user.ts](../src/domain/user.ts)、[src/api/client.ts](../src/api/client.ts) / [phase-two.md](phase-two.md) | 单用户编辑/创建/邀请/凭据重置/删除有历史临时验证；改密与CSV另见第18轮，其他批量功能未实现。 |
@@ -137,4 +137,4 @@
 | GET `traffic-reset/logs` | 已接入 | /traffic-records | 0 | [src/domain/traffic-records.ts](../src/domain/traffic-records.ts)、[src/features/traffic-records.tsx](../src/features/traffic-records.tsx) / [phase-thirteen.md](phase-thirteen.md) | 只读日志/统计/最近历史；孤立用户404明确提示，真实非空用户历史待验。 |
 | GET `traffic-reset/stats` | 已接入 | /traffic-records | 0 | [src/domain/traffic-records.ts](../src/domain/traffic-records.ts)、[src/features/traffic-records.tsx](../src/features/traffic-records.tsx) / [phase-thirteen.md](phase-thirteen.md) | 只读日志/统计/最近历史；孤立用户404明确提示，真实非空用户历史待验。 |
 | GET `traffic-reset/user/{userId}/history` | 已接入 | /traffic-records | 0 | [src/domain/traffic-records.ts](../src/domain/traffic-records.ts)、[src/features/traffic-records.tsx](../src/features/traffic-records.tsx) / [phase-thirteen.md](phase-thirteen.md) | 只读日志/统计/最近历史；孤立用户404明确提示，真实非空用户历史待验。 |
-| POST `traffic-reset/reset-user` | 未接入 | — | 0 |  | 未接入：用户手动流量重置及钩子。 |
+| POST `traffic-reset/reset-user` | 已接入 | /users | 0 | [src/domain/admin-actions.ts](../src/domain/admin-actions.ts)、[src/features/traffic-reset.tsx](../src/features/traffic-reset.tsx)、[src/features/user-editor.tsx](../src/features/user-editor.tsx) / [phase-twenty-one.md](phase-twenty-one.md) | 单用户资格/旧状态确认、写后用户和新增手动日志核对；仅隔离实写，真实重置钩子待验。 |

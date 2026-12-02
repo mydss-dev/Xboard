@@ -157,3 +157,7 @@ system/getQueueMasters由Horizon控制器返回原生名称索引对象或空[]/
 ## 邮件测试发送（第二十批）
 
 POST config/testSendMail空对象，固定当前管理员；仅接受日志error:null且email一致，不保留SMTP config或原始错误。POST mail/template/test只传name/email，只接受data:true；使用已保存模板及后端示例变量，不提交主题/正文草稿。显式单封确认，无自动重试。4xx固定反馈，401/403沿用会话规则；网络/5xx/非JSON/格式异常/SMTP日志错误锁定当前窗口先核对，不把HTTP200当投递完成。成功仅表示后端报告成功，不能宣称回读或收件箱送达。隔离9次合成发送，真实发送0；实际SMTP/模板渲染/客户端待验。详见phase-twenty.md。
+
+## 四个操作声明（第二十一批）
+
+traffic-reset/reset-user仅user_id；手动来源manual而reset_type按套餐；控制器reason没有被manualReset保存，UI不提供虚假原因留档。资格/快照预查后重读用户和新增日志，未知结果禁重试；真实钩子待验。user/sendMail必须显式scope，filtered/all/selected；data:true仅任务入队，收件范围预览不是原子快照。Webhook空POST使用保存配置，返回签名URL丢弃，命令注册失败可被后端吞掉，成功不代表外部读回。generateEchKey是显式GET，校验PEM/域名/容器内配置匹配，窗口内存和显式下载，不自动写节点/ECH路径。全部写入只隔离HTTP模拟，真实业务动作0。详见phase-twenty-one.md。

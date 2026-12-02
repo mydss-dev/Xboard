@@ -1,0 +1,233 @@
+import { ApiError, isRecord, type RecordData, type XboardApi } from '@/api/client'
+import { ReviewRequiredError } from '@/domain/mutation'
+import { canonical, pick } from '@/domain/records'
+import { positiveId, maskedUser } from '@/domain/statistics'
+import { userDetail } from '@/domain/user'
+import { userExportPayload } from '@/domain/user-operations'
+
+export function actionFailure(error: unknown, message: string): never {
+  const status = error instanceof ApiError ? error.status : 0
+  if (error instanceof ReviewRequiredError) throw error
+  if (status >= 400 && status < 500 && error instanceof ApiError && !error.uncertain)
+    throw new ApiError('后端拒绝操作，请检查输入与权限', status)
+  throw new ReviewRequiredError(Error(message))
+}
+const resetFields = [
+  'id',
+  'email',
+  'u',
+  'd',
+  'transfer_enable',
+  'plan_id',
+  'banned',
+  'expired_at',
+  'reset_count',
+  'last_reset_at',
+  'next_reset_at',
+]
+const nonnegative = (v: unknown) => {
+  if (
+    !['number', 'string'].includes(typeof v) ||
+    (typeof v === 'string' && !/^\d+$/.test(v)) ||
+    v === '' ||
+    !Number.isSafeInteger(Number(v)) ||
+    Number(v) < 0
+  )
+    throw Error('用户流量或重置次数格式无效')
+  return Number(v)
+}
+async function safeActionRead<T>(read: () => Promise<T>): Promise<T> {
+  try {
+    return await read()
+  } catch (error) {
+    if (error instanceof ApiError)
+      throw new ApiError('操作前查询失败，请检查连接与权限', error.status)
+    throw error
+  }
+}
+export function resetSnapshot(api: XboardApi, id: string) {
+  return safeActionRead(() => loadResetSnapshot(api, id))
+}
+async function loadResetSnapshot(api: XboardApi, id: string) {
+  positiveId(id)
+  const user = pick(await userDetail(api, id), resetFields)
+  for (const key of ['id', 'u', 'd', 'transfer_enable', 'reset_count'])
+    user[key] = nonnegative(user[key])
+  if (!Number.isSafeInteger(Number(user.u) + Number(user.d)) || typeof user.email !== 'string')
+    throw Error('用户资料格式无效')
+  if (![0, 1, false, true].includes(user.banned as never)) throw Error('账号状态格式无效')
+  if (
+    user.banned ||
+    user.plan_id == null ||
+    !Number.isSafeInteger(Number(user.plan_id)) ||
+    Number(user.plan_id) < 1 ||
+    (user.expired_at !== null &&
+      (!Number.isFinite(Number(user.expired_at)) || Number(user.expired_at) <= Date.now() / 1000))
+  )
+    throw Error('只能重置未封禁、未到期且有套餐的用户；最终资格由后端校验')
+  // Verify that the referenced plan still exists; a dangling plan_id is not eligibility.
+  if (!(await api.list('plan/fetch')).some((p) => Number(p.id) === Number(user.plan_id)))
+    throw Error('用户套餐不存在，不能重置')
+  const history = await api.admin(`traffic-reset/user/${id}/history?limit=50`)
+  if (
+    !isRecord(history) ||
+    !isRecord(history.user) ||
+    Number(history.user.id) !== Number(id) ||
+    Number(history.user.reset_count) !== user.reset_count ||
+    !Array.isArray(history.history)
+  )
+    throw Error('用户重置历史不匹配')
+  const ids = history.history.map((r) => {
+    if (!isRecord(r)) throw Error('重置历史格式无效')
+    return positiveId(String(r.id))
+  })
+  return { user, ids }
+}
+export type ResetSnapshot = Awaited<ReturnType<typeof resetSnapshot>>
+export async function resetSingleUser(api: XboardApi, before: ResetSnapshot) {
+  const id = String(before.user.id),
+    fresh = await resetSnapshot(api, id)
+  if (canonical(before) !== canonical(fresh))
+    throw Error('用户流量或重置状态已变化，请重新查询并确认')
+  let acknowledged = false
+  try {
+    const ack = await api.admin('traffic-reset/reset-user', { user_id: positiveId(id) })
+    acknowledged = true
+    if (!isRecord(ack) || Number(ack.user_id) !== Number(id) || ack.email !== before.user.email)
+      throw Error('ack')
+    const user = pick(await userDetail(api, id), resetFields)
+    const raw = await api.admin(`traffic-reset/user/${id}/history?limit=50`)
+    if (
+      !isRecord(raw) ||
+      !isRecord(raw.user) ||
+      Number(raw.user.id) !== Number(id) ||
+      !Array.isArray(raw.history)
+    )
+      throw Error('history')
+    const matching = raw.history.filter(
+      (r) =>
+        isRecord(r) &&
+        !before.ids.includes(Number(r.id)) &&
+        Number.isSafeInteger(Number(r.id)) &&
+        Number(r.id) > 0 &&
+        r.trigger_source === 'manual' &&
+        isRecord(r.old_traffic) &&
+        Number(r.old_traffic.upload) === Number(before.user.u) &&
+        Number(r.old_traffic.download) === Number(before.user.d),
+    )
+    if (
+      nonnegative(user.u) !== 0 ||
+      nonnegative(user.d) !== 0 ||
+      nonnegative(user.reset_count) !== Number(before.user.reset_count) + 1 ||
+      Number(raw.user.reset_count) !== Number(user.reset_count) ||
+      canonical(raw.user.next_reset_at) !== canonical(user.next_reset_at) ||
+      canonical(raw.user.last_reset_at) !== canonical(user.last_reset_at) ||
+      matching.length !== 1 ||
+      !user.last_reset_at ||
+      !Object.hasOwn(user, 'next_reset_at') ||
+      canonical(user.next_reset_at) !== canonical(ack.next_reset_at)
+    )
+      throw Error('readback')
+    for (const key of ['email', 'plan_id', 'banned', 'expired_at', 'transfer_enable'])
+      if (canonical(user[key]) !== canonical(before.user[key])) throw Error('changed')
+    return user
+  } catch (error) {
+    // Once acknowledged, every readback failure is uncertain, even a 4xx on the read.
+    if (acknowledged) {
+      throw new ReviewRequiredError(
+        Error('重置结果未完整核对，请检查用户流量及重置日志，不要重复重置'),
+      )
+    }
+    actionFailure(error, '重置结果未完整核对，请检查用户流量及重置日志，不要重复重置')
+  }
+}
+
+export type MailScope = 'filtered' | 'all' | 'selected'
+export function bulkMailScope(scope: MailScope, filters: RecordData[], ids: string): RecordData {
+  if (scope !== 'selected') return userExportPayload(scope, filters)
+  const parts = ids
+    .trim()
+    .split(/[\s,，]+/)
+    .filter(Boolean)
+  if (!parts.length || parts.length > 50) throw Error('请填写1–50个用户ID')
+  const user_ids = parts.map(positiveId)
+  if (new Set(user_ids).size !== user_ids.length) throw Error('用户ID不能重复')
+  return { scope: 'selected', user_ids }
+}
+export function bulkMailPreview(api: XboardApi, payload: RecordData) {
+  return safeActionRead(() => loadBulkMailPreview(api, payload))
+}
+async function loadBulkMailPreview(api: XboardApi, payload: RecordData) {
+  if (!['filtered', 'all', 'selected'].includes(String(payload.scope))) throw Error('邮件范围无效')
+  if (payload.scope === 'selected') {
+    const ids = payload.user_ids as number[]
+    if (!Array.isArray(ids) || !ids.length || ids.length > 50 || new Set(ids).size !== ids.length)
+      throw Error('用户ID范围无效')
+    const rows: { id: number; email: string }[] = [],
+      identities: string[] = []
+    // Bound requests; do not load full user details into a query cache.
+    for (const id of ids) {
+      positiveId(String(id))
+      const row = await userDetail(api, id)
+      if (typeof row.email !== 'string') throw Error('用户邮箱格式无效')
+      rows.push({ id, email: maskedUser(row.email) })
+      identities.push(id + ':' + row.email)
+    }
+    return { count: rows.length, rows, signature: await recipientSignature(identities) }
+  }
+  const checked = userExportPayload(
+    payload.scope as 'all' | 'filtered',
+    (payload.filter ?? []) as RecordData[],
+  )
+  const page = await api.paged('user', { current: 1, pageSize: 20, filter: checked.filter ?? [] })
+  return {
+    count: page.total,
+    rows: page.data.map((r) => ({ id: positiveId(String(r.id)), email: maskedUser(r.email) })),
+    signature: await recipientSignature(page.data.map((r) => r.id + ':' + r.email)),
+  }
+}
+async function recipientSignature(values: string[]) {
+  const bytes = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(JSON.stringify(values)),
+  )
+  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+export async function queueBulkMail(
+  api: XboardApi,
+  scope: RecordData,
+  expected: Awaited<ReturnType<typeof bulkMailPreview>>,
+  subject: string,
+  content: string,
+) {
+  if (!subject.trim() || subject.length > 255 || !content.trim() || content.length > 100000)
+    throw Error('主题须为1–255字，正文须为1–100000字')
+  const fresh = await bulkMailPreview(api, scope)
+  if (expected.count < 1 || canonical(fresh) !== canonical(expected))
+    throw Error('收件范围已变化，请重新预览并确认')
+  try {
+    if ((await api.admin('user/sendMail', { ...scope, subject, content })) !== true)
+      throw Error('ack')
+  } catch (error) {
+    actionFailure(error, '邮件任务可能已入队，请先检查队列与邮件日志，不要重复提交')
+  }
+}
+
+export function telegramSettings(config: unknown) {
+  if (!isRecord(config) || !isRecord(config.telegram)) throw Error('Telegram配置格式无效')
+  return pick(config.telegram, ['telegram_bot_token', 'telegram_webhook_url'])
+}
+export async function registerTelegramWebhook(api: XboardApi, expected: RecordData) {
+  if (typeof expected.telegram_bot_token !== 'string' || !expected.telegram_bot_token.trim())
+    throw Error('请先保存Telegram机器人Token')
+  const current = telegramSettings(await safeActionRead(() => api.admin('config/fetch')))
+  if (canonical(current) !== canonical(expected))
+    throw Error('Telegram配置已变化，请关闭窗口重新加载')
+  try {
+    const ack = await api.admin('config/setTelegramWebhook', {})
+    if (!isRecord(ack) || ack.success !== true) throw Error('ack')
+  } catch {
+    // getMe -> setWebhook -> commands can partially succeed; never blindly retry.
+    throw new ReviewRequiredError(Error('Webhook注册结果未确认，请先到Telegram核对，避免重复注册'))
+  }
+}

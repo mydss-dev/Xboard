@@ -20,7 +20,7 @@ export function PageTitle({
         <h1>{title}</h1>
         <p>{description}</p>
       </div>
-      <div className="flex items-center gap-2">{actions}</div>
+      <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>
     </div>
   )
 }

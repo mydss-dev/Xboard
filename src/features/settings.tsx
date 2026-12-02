@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { PageTitle, ErrorBox, Loading, Refresh, Field } from '@/components/common'
 import { MailTestDialog } from '@/features/mail-test'
+import { TelegramWebhookDialog } from '@/features/telegram-webhook'
 function SettingsForm({
   data,
   onDirtyChange,
@@ -36,6 +37,7 @@ function SettingsForm({
   const [revealed, setRevealed] = useState<string[]>([])
   const [changes, setChanges] = useState<RecordData>({})
   const [testing, setTesting] = useState(false),
+    [registeringTelegram, setRegisteringTelegram] = useState(false),
     [testBusy, setTestBusy] = useState(false)
   const operation = useOperation(),
     busy = operation.busy || testBusy
@@ -47,7 +49,7 @@ function SettingsForm({
     onDirtyChange(dirty)
     return () => onDirtyChange(false)
   }, [dirty, onDirtyChange])
-  useUnsaved(dirty && !testing, operation.busy)
+  useUnsaved(dirty && !testing && !registeringTelegram, operation.busy)
   useEffect(() => {
     onBusyChange(busy)
     return () => onBusyChange(false)
@@ -70,6 +72,14 @@ function SettingsForm({
       },
     )
   }
+  if (registeringTelegram)
+    return (
+      <TelegramWebhookDialog
+        pendingDraft={dirty}
+        onClose={() => setRegisteringTelegram(false)}
+        onBusyChange={setTestBusy}
+      />
+    )
   if (testing)
     return (
       <MailTestDialog
@@ -150,6 +160,21 @@ function SettingsForm({
                   )
                 })}
               </div>
+              {group === 'telegram' && (
+                <div className="mt-6 border-t pt-5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={busy || operation.reviewRequired}
+                    onClick={() => setRegisteringTelegram(true)}
+                  >
+                    注册 Telegram Webhook
+                  </Button>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    使用已保存配置，可能替换机器人现有回调；不会自动保存草稿。
+                  </p>
+                </div>
+              )}
               {group === 'email' && (
                 <div className="mt-6 border-t pt-5">
                   <Button

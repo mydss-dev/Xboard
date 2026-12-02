@@ -2,9 +2,9 @@
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "note": "Explicit source/UI mapping, not inferred test coverage. Alternative means endpoint unused with related behavior elsewhere, not exact semantic parity. Historical reports are module evidence, not proof every write or branch was executed. Phase17 is read-only. Dynamic plugin schemas are outside core132 declarations.",
   "counts": {
-    "connected": 112,
+    "connected": 116,
     "alternative": 13,
-    "not-connected": 4,
+    "not-connected": 0,
     "backend-method-missing": 2,
     "backend-range-uninitialized": 1
   },
@@ -103,17 +103,21 @@
       "source": "app/Http/Routes/V2/AdminRoute.php:41",
       "protected": "admin + log",
       "endpoint": "config/setTelegramWebhook",
-      "implementation": "not-connected",
-      "page": "—",
-      "sources": [],
-      "report": null,
-      "note": "未接入：设置Webhook会产生外部副作用。",
+      "implementation": "connected",
+      "page": "/settings",
+      "sources": [
+        "src/domain/admin-actions.ts",
+        "src/features/telegram-webhook.tsx",
+        "src/features/settings.tsx"
+      ],
+      "report": "phase-twenty-one.md",
+      "note": "使用已保存配置、显式确认；仅隔离注册，真实Telegram回调/命令待验。",
       "controller": "app/Http/Controllers/V2/Admin/ConfigController.php",
       "handlerMethod": "setTelegramWebhook",
       "methodDeclaredDirectly": true,
       "currentReadRequests": 0,
       "validation": "not-executed-in-phase17",
-      "historicalEvidence": null
+      "historicalEvidence": "docs/phase-twenty-one.md"
     },
     {
       "method": "POST",
@@ -724,17 +728,21 @@
       "source": "app/Http/Routes/V2/AdminRoute.php:96",
       "protected": "admin + log",
       "endpoint": "server/manage/generateEchKey",
-      "implementation": "not-connected",
-      "page": "—",
-      "sources": [],
-      "report": null,
-      "note": "未接入：ECH密钥生成辅助；路径回读差异另有已知限制。",
+      "implementation": "connected",
+      "page": "/nodes",
+      "sources": [
+        "src/domain/ech.ts",
+        "src/features/ech-generator.tsx",
+        "src/features/node-editor.tsx"
+      ],
+      "report": "phase-twenty-one.md",
+      "note": "显式GET生成、PEM结构/域名/配置匹配及下载；不自动保存节点，ECH路径差异和握手仍待验。",
       "controller": "app/Http/Controllers/V2/Admin/Server/ManageController.php",
       "handlerMethod": "generateEchKey",
       "methodDeclaredDirectly": true,
       "currentReadRequests": 0,
       "validation": "not-executed-in-phase17",
-      "historicalEvidence": null
+      "historicalEvidence": "docs/phase-twenty-one.md"
     },
     {
       "method": "GET",
@@ -1173,17 +1181,21 @@
       "source": "app/Http/Routes/V2/AdminRoute.php:134",
       "protected": "admin + log",
       "endpoint": "user/sendMail",
-      "implementation": "not-connected",
-      "page": "—",
-      "sources": [],
-      "report": null,
-      "note": "未接入：用户批量邮件。",
+      "implementation": "connected",
+      "page": "/users",
+      "sources": [
+        "src/domain/admin-actions.ts",
+        "src/features/bulk-mail.tsx",
+        "src/features/paged-list.tsx"
+      ],
+      "report": "phase-twenty-one.md",
+      "note": "筛选/全部/指定ID范围预览及重查；只确认入队，不代表送达，真实发送0。",
       "controller": "app/Http/Controllers/V2/Admin/UserController.php",
       "handlerMethod": "sendMail",
       "methodDeclaredDirectly": true,
       "currentReadRequests": 0,
       "validation": "not-executed-in-phase17",
-      "historicalEvidence": null
+      "historicalEvidence": "docs/phase-twenty-one.md"
     },
     {
       "method": "POST",
@@ -2907,17 +2919,21 @@
       "source": "app/Http/Routes/V2/AdminRoute.php:294",
       "protected": "admin + log",
       "endpoint": "traffic-reset/reset-user",
-      "implementation": "not-connected",
-      "page": "—",
-      "sources": [],
-      "report": null,
-      "note": "未接入：用户手动流量重置及钩子。",
+      "implementation": "connected",
+      "page": "/users",
+      "sources": [
+        "src/domain/admin-actions.ts",
+        "src/features/traffic-reset.tsx",
+        "src/features/user-editor.tsx"
+      ],
+      "report": "phase-twenty-one.md",
+      "note": "单用户资格/旧状态确认、写后用户和新增手动日志核对；仅隔离实写，真实重置钩子待验。",
       "controller": "app/Http/Controllers/V2/Admin/TrafficResetController.php",
       "handlerMethod": "resetUser",
       "methodDeclaredDirectly": true,
       "currentReadRequests": 0,
       "validation": "not-executed-in-phase17",
-      "historicalEvidence": null
+      "historicalEvidence": "docs/phase-twenty-one.md"
     }
   ]
 }

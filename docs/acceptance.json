@@ -1,12 +1,12 @@
 {
   "date": "2026-12-03",
-  "stage": 20,
-  "status": "mail test UI and isolated HTTP contract passed; real SMTP send and delivery unverified; full migration incomplete",
+  "stage": 21,
+  "status": "four remaining declared operations connected; isolated HTTP and live read-only checks passed; real external effects and full migration unverified",
   "apiDeclarations": 132,
   "apiCoverage": {
-    "connected": 112,
+    "connected": 116,
     "alternative": 13,
-    "not-connected": 4,
+    "not-connected": 0,
     "backend-method-missing": 2,
     "backend-range-uninitialized": 1
   },
@@ -914,6 +914,439 @@
       "Real API checks only opened and closed dialogs; no live send, config save or template save.",
       "Backend acknowledgement does not establish inbox receipt. Real SMTP, template rendering and delivery remain pending a user-designated recipient.",
       "Separate optional backend monitoring patch remains a draft P2 maintenance task; not merged or deployed."
+    ]
+  },
+  "phaseTwentyOne": {
+    "date": "2026-12-03",
+    "stage": 21,
+    "status": "four remaining declared operations connected; isolated HTTP and live read-only checks passed; real external effects and full migration unverified",
+    "tests": 474,
+    "testFiles": 33,
+    "build": "TypeScript + Vite passed",
+    "audit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "reset": {
+      "initial": {
+        "disabled": true,
+        "pending": true,
+        "noPrivate": true
+      },
+      "wrongDisabled": true,
+      "success": {
+        "locked": true,
+        "message": "已重新读取用户和新增手动重置日志，用量、重置次数及下次时间核对通过。"
+      },
+      "returned": {
+        "tab": "订阅",
+        "usageCleared": true
+      },
+      "draft": "Unsaved reset draft",
+      "unknown": {
+        "locked": true,
+        "noSuccess": true,
+        "review": true
+      },
+      "writes": [
+        {
+          "method": "POST",
+          "endpoint": "traffic-reset/reset-user",
+          "body": {
+            "user_id": 1
+          },
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "traffic-reset/reset-user",
+          "body": {
+            "user_id": 1
+          },
+          "status": 200
+        }
+      ],
+      "resetCount": 4
+    },
+    "mail": {
+      "preview": {
+        "masked": true,
+        "initialDisabled": true
+      },
+      "stale": true,
+      "rejected": {
+        "unchecked": true,
+        "editable": true,
+        "noRaw": true
+      },
+      "success": {
+        "locked": true,
+        "queuedOnly": true
+      },
+      "modes": [
+        {
+          "scope": "selected",
+          "mode": "normal",
+          "locked": true,
+          "noRaw": true
+        },
+        {
+          "scope": "all",
+          "mode": "500",
+          "locked": true,
+          "noRaw": true
+        }
+      ],
+      "writes": [
+        {
+          "method": "POST",
+          "endpoint": "user/sendMail",
+          "body": {
+            "scope": "filtered",
+            "filter": [],
+            "subject": "Fixture bulk subject",
+            "content": "<b>Fixture plain text body</b>"
+          },
+          "status": 422
+        },
+        {
+          "method": "POST",
+          "endpoint": "user/sendMail",
+          "body": {
+            "scope": "filtered",
+            "filter": [],
+            "subject": "Fixture bulk subject",
+            "content": "<b>Fixture plain text body</b>"
+          },
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "user/sendMail",
+          "body": {
+            "scope": "selected",
+            "user_ids": [
+              1,
+              2
+            ],
+            "subject": "Fixture selected",
+            "content": "Fixture content"
+          },
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "user/sendMail",
+          "body": {
+            "scope": "all",
+            "subject": "Fixture all",
+            "content": "Fixture content"
+          },
+          "status": 500
+        }
+      ]
+    },
+    "webhook": {
+      "initial": {
+        "disabled": true,
+        "pending": true,
+        "noRaw": true
+      },
+      "success": {
+        "locked": true,
+        "noRaw": true,
+        "independentPending": true
+      },
+      "restored": {
+        "tab": "Telegram",
+        "url": "https://draft.fixture.invalid"
+      },
+      "unknown": {
+        "locked": true,
+        "noSuccess": true,
+        "noRaw": true
+      },
+      "writes": [
+        {
+          "method": "POST",
+          "endpoint": "config/setTelegramWebhook",
+          "body": {},
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "config/setTelegramWebhook",
+          "body": {},
+          "status": 500
+        }
+      ],
+      "noConfigSave": true
+    },
+    "ech": {
+      "invalidCalls": 0,
+      "resultHidden": {
+        "locked": true,
+        "noPrivate": true,
+        "noTextarea": true
+      },
+      "downloadCheck": {
+        "name": "ech-keys-and-config.pem",
+        "hasKey": true,
+        "hasConfig": true
+      },
+      "explicitReveal": true,
+      "activeTab": "协议配置",
+      "draft": "Unsaved node draft",
+      "calls": [
+        {
+          "method": "GET",
+          "endpoint": "server/manage/generateEchKey",
+          "body": {},
+          "status": 200
+        }
+      ],
+      "noNodeSave": true
+    },
+    "responsive": {
+      "filtered": {
+        "method": "POST",
+        "endpoint": "user/sendMail",
+        "body": {
+          "scope": "filtered",
+          "filter": [
+            {
+              "id": "email",
+              "value": "like:user2"
+            }
+          ],
+          "subject": "Filtered fixture",
+          "content": "Filtered fixture content"
+        },
+        "status": 200
+      },
+      "mobileBulk": {
+        "viewport": 390,
+        "doc": 390,
+        "dialog": 364,
+        "form": 364,
+        "scroll": 364,
+        "inViewport": true
+      },
+      "mobileReset": {
+        "viewport": 390,
+        "doc": 390,
+        "dialog": 364,
+        "form": 364,
+        "scroll": 364,
+        "inViewport": true
+      },
+      "mobileWebhook": {
+        "viewport": 390,
+        "doc": 390,
+        "dialog": 364,
+        "form": 364,
+        "scroll": 364,
+        "inViewport": true
+      },
+      "mobileEch": {
+        "viewport": 390,
+        "doc": 390,
+        "dialog": 364,
+        "form": 364,
+        "scroll": 364,
+        "inViewport": true
+      },
+      "darkBulk": {
+        "viewport": 1908,
+        "doc": 1908,
+        "dialog": 848,
+        "form": 848,
+        "scroll": 848,
+        "inViewport": true
+      }
+    },
+    "auth": {
+      "expired": {
+        "cleared": true,
+        "noDialog": true,
+        "noDraft": true
+      },
+      "counts": {
+        "traffic-reset/reset-user": 2,
+        "user/sendMail": 6,
+        "config/setTelegramWebhook": 2,
+        "server/manage/generateEchKey": 3
+      },
+      "noUnexpectedWrite": true,
+      "allWritesSynthetic": true,
+      "realBusinessWrites": 0
+    },
+    "live": {
+      "bulk": {
+        "preview": true,
+        "disabled": true,
+        "alerts": 0
+      },
+      "reset": {
+        "eligible": true,
+        "disabled": true,
+        "alerts": 0
+      },
+      "webhook": {
+        "disabled": true,
+        "unchecked": true,
+        "noRawUrl": true
+      },
+      "ech": {
+        "blank": true,
+        "disabled": true,
+        "noResult": true
+      },
+      "traces": [
+        {
+          "calls": [
+            {
+              "method": "GET",
+              "endpoint": "user/info",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "group/fetch",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "plugin/getPlugins",
+              "status": 200
+            },
+            {
+              "method": "POST",
+              "endpoint": "user/fetch",
+              "status": 200
+            },
+            {
+              "method": "POST",
+              "endpoint": "user/fetch",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "user/getUserInfoById",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "plan/fetch",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "user/getUserInfoById",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "plan/fetch",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "6/history",
+              "status": 200
+            }
+          ],
+          "blocked": 0,
+          "errors": []
+        },
+        {
+          "calls": [
+            {
+              "method": "GET",
+              "endpoint": "user/info",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "group/fetch",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "config/fetch",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "plugin/getPlugins",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "config/fetch",
+              "status": 200
+            }
+          ],
+          "blocked": 0,
+          "errors": []
+        },
+        {
+          "calls": [
+            {
+              "method": "GET",
+              "endpoint": "user/info",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "group/fetch",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "plugin/getPlugins",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "manage/getNodes",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "manage/getNodes",
+              "status": 200
+            }
+          ],
+          "blocked": 0,
+          "errors": []
+        }
+      ],
+      "guardRemoved": true,
+      "businessWrites": 0,
+      "sendRequests": 0,
+      "webhookRegistrations": 0,
+      "userResets": 0,
+      "echGenerations": 0
+    },
+    "apiCoverage": {
+      "connected": 116,
+      "alternative": 13,
+      "not-connected": 0,
+      "backend-method-missing": 2,
+      "backend-range-uninitialized": 1
+    },
+    "fixtureStopped": true,
+    "limitations": [
+      "Reset writes and hooks only use synthetic HTTP state; no live user reset.",
+      "Mail enqueue acknowledgement is not delivery; preview is not an atomic recipient snapshot. No live mass email.",
+      "Telegram registration only simulated; no independent webhook or command readback; no live registration.",
+      "ECH generation/download only simulated; no node autosave or activation. Existing ECH field-path readback issue and real handshake remain unverified.",
+      "Backend monitoring draft stays P2, not merged or deployed. Financial, lifecycle, scale and concurrency checks still pending."
     ]
   }
 }

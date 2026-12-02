@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { date, text, traffic } from '@/domain/format'
 import { UserPasswordDialog } from '@/features/user-password'
+import { TrafficResetDialog } from '@/features/traffic-reset'
 
 const main: FieldSpec[] = [
   { key: 'email', label: '邮箱', kind: 'email', required: true },
@@ -123,6 +124,8 @@ function UserForm({
     [draft, setDraft] = useState(() => fieldsToDraft(userView(record), fields))
   const [inviterSearch, setInviterSearch] = useState(''),
     [changingPassword, setChangingPassword] = useState(false),
+    [resettingTraffic, setResettingTraffic] = useState(false),
+    [activeTab, setActiveTab] = useState('account'),
     [inviter, setInviter] = useState<RecordData | null>(null),
     [searchError, setSearchError] = useState<unknown>(null)
   const plans = useQuery({
@@ -214,6 +217,15 @@ function UserForm({
         onClose={() => setChangingPassword(false)}
       />
     )
+  if (resettingTraffic)
+    return (
+      <TrafficResetDialog
+        id={String(source.id)}
+        pendingDraft={dirty}
+        onClose={() => setResettingTraffic(false)}
+        onReset={(saved) => setSource((previous) => ({ ...previous, ...saved }))}
+      />
+    )
   return (
     <EditorDialog
       title={'用户详情 · ' + source.email}
@@ -235,7 +247,7 @@ function UserForm({
           <p className="mt-1">{date(source.last_login_at)}</p>
         </div>
       </div>
-      <Tabs defaultValue="account">
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="mb-5">
           <TabsTrigger value="account">账户</TabsTrigger>
           <TabsTrigger value="subscription">订阅</TabsTrigger>
@@ -244,6 +256,15 @@ function UserForm({
         </TabsList>
         <TabsContent value="account">{render(main)}</TabsContent>
         <TabsContent value="subscription">
+          <Button
+            type="button"
+            variant="outline"
+            className="mb-4"
+            disabled={operation.busy || operation.reviewRequired}
+            onClick={() => setResettingTraffic(true)}
+          >
+            手动重置流量
+          </Button>
           {plans.error && <ErrorBox error={plans.error} />}
           <p className="mb-5 text-sm text-muted-foreground">
             更换套餐会同步权限组；流量、限速和到期时间按此表单单独设置。

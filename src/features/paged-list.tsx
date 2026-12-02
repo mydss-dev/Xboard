@@ -28,6 +28,7 @@ import { OrderDetail, OrderCreateDialog } from '@/features/order-detail'
 import { orderStatuses as statuses, orderPeriods } from '@/domain/order'
 import { date, money, traffic, text } from '@/domain/format'
 import { UserExportDialog } from '@/features/user-export'
+import { BulkMailDialog } from '@/features/bulk-mail'
 export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   const { api } = useSession()
   const [page, setPage] = useState(1)
@@ -38,6 +39,9 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   const [sort, setSort] = useState('new')
   const [detailId, setDetailId] = useState<unknown>(null)
   const [creating, setCreating] = useState(false)
+  const [mailDraft, setMailDraft] = useState<{ filters: RecordData[]; summary: string } | null>(
+    null,
+  )
   const [exportDraft, setExportDraft] = useState<{ filters: RecordData[]; summary: string } | null>(
     null,
   )
@@ -82,6 +86,26 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                 variant="outline"
                 disabled={q.isPending || !!q.error}
                 onClick={() =>
+                  setMailDraft({
+                    filters: filter.map((f) => ({ ...f })),
+                    summary:
+                      (search ? '邮箱包含“' + search + '”；' : '邮箱不限；') +
+                      (status === 'all'
+                        ? '账号状态不限。'
+                        : status === '1'
+                          ? '仅封禁账号。'
+                          : '仅正常账号。'),
+                  })
+                }
+              >
+                批量邮件
+              </Button>
+            )}
+            {users && (
+              <Button
+                variant="outline"
+                disabled={q.isPending || !!q.error}
+                onClick={() =>
                   setExportDraft({
                     filters: filter.map((f) => ({ ...f })),
                     summary:
@@ -104,6 +128,13 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
           </>
         }
       />
+      {mailDraft && (
+        <BulkMailDialog
+          filters={mailDraft.filters}
+          summary={mailDraft.summary}
+          onClose={() => setMailDraft(null)}
+        />
+      )}
       <section className="data-panel">
         <form className="toolbar" onSubmit={submit}>
           <SearchBox

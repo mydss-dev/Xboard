@@ -13,6 +13,8 @@ import { Field, ErrorBox } from '@/components/common'
 import { IdChoices } from '@/components/id-choices'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { ProtocolFields } from '@/features/node-protocol'
+import { EchGenerator } from '@/features/ech-generator'
+import { Button } from '@/components/ui/button'
 const basics: FieldSpec[] = [
   { key: 'name', label: '节点名称', required: true },
   { key: 'host', label: '连接地址', required: true },
@@ -61,6 +63,8 @@ export function NodeEditor({
   const { api } = useSession(),
     operation = useOperation(),
     [source, setSource] = useState(node),
+    [generatingEch, setGeneratingEch] = useState(false),
+    [activeTab, setActiveTab] = useState('basic'),
     [draft, setDraft] = useState(() => fieldsToDraft(node, all))
   const groups = useQuery({
     queryKey: ['resource', 'groups'],
@@ -161,6 +165,8 @@ export function NodeEditor({
   ] as const)
     if (draft[key] != null && !options.some(([value]) => value === String(draft[key])))
       options.push([String(draft[key]), `ID ${draft[key]}（当前未返回）`])
+  if (generatingEch)
+    return <EchGenerator pendingDraft={dirty} onClose={() => setGeneratingEch(false)} />
   return (
     <EditorDialog
       title={
@@ -181,7 +187,7 @@ export function NodeEditor({
       onReload={reload}
       saveLabel={creating ? '创建并核对' : '保存并核对'}
     >
-      <Tabs defaultValue="basic">
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="mb-5">
           <TabsTrigger value="basic">基本信息</TabsTrigger>
           <TabsTrigger value="protocol">协议配置</TabsTrigger>
@@ -218,6 +224,15 @@ export function NodeEditor({
           {render(basics)}
         </TabsContent>
         <TabsContent value="protocol">
+          <Button
+            type="button"
+            variant="outline"
+            className="mb-4"
+            disabled={operation.busy || operation.reviewRequired}
+            onClick={() => setGeneratingEch(true)}
+          >
+            生成 ECH 材料
+          </Button>
           {settings ? (
             <ProtocolFields
               type={String(source.type)}

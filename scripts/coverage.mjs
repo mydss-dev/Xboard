@@ -45,6 +45,38 @@ add(
   '固定当前管理员，空POST；仅隔离模拟发送，真实SMTP与投递待验。',
 )
 add(
+  'traffic-reset',
+  'reset-user',
+  '/users',
+  ['src/domain/admin-actions.ts', 'src/features/traffic-reset.tsx', 'src/features/user-editor.tsx'],
+  'phase-twenty-one.md',
+  '单用户资格/旧状态确认、写后用户和新增手动日志核对；仅隔离实写，真实重置钩子待验。',
+)
+add(
+  'user',
+  'sendMail',
+  '/users',
+  ['src/domain/admin-actions.ts', 'src/features/bulk-mail.tsx', 'src/features/paged-list.tsx'],
+  'phase-twenty-one.md',
+  '筛选/全部/指定ID范围预览及重查；只确认入队，不代表送达，真实发送0。',
+)
+add(
+  'config',
+  'setTelegramWebhook',
+  '/settings',
+  ['src/domain/admin-actions.ts', 'src/features/telegram-webhook.tsx', 'src/features/settings.tsx'],
+  'phase-twenty-one.md',
+  '使用已保存配置、显式确认；仅隔离注册，真实Telegram回调/命令待验。',
+)
+add(
+  'server/manage',
+  'generateEchKey',
+  '/nodes',
+  ['src/domain/ech.ts', 'src/features/ech-generator.tsx', 'src/features/node-editor.tsx'],
+  'phase-twenty-one.md',
+  '显式GET生成、PEM结构/域名/配置匹配及下载；不自动保存节点，ECH路径差异和握手仍待验。',
+)
+add(
   'mail/template',
   'test',
   '/mail-templates',
@@ -350,13 +382,7 @@ for (const [p, n, s, page] of [
   ],
 ])
   other(p, 'alternative', n, s, page)
-for (const [p, n] of [
-  ['config/setTelegramWebhook', '未接入：设置Webhook会产生外部副作用。'],
-  ['server/manage/generateEchKey', '未接入：ECH密钥生成辅助；路径回读差异另有已知限制。'],
-  ['user/sendMail', '未接入：用户批量邮件。'],
-  ['traffic-reset/reset-user', '未接入：用户手动流量重置及钩子。'],
-  ['stat/getRanking', '路由存在但参考StatController未声明方法。'],
-])
+for (const [p, n] of [['stat/getRanking', '路由存在但参考StatController未声明方法。']])
   other(p, 'not-connected', n)
 const declarations = inventory.endpoints.filter((e) => e.protected === 'admin + log'),
   entries = []
@@ -428,7 +454,13 @@ for (const e of declarations) {
   })
 }
 if (entries.length !== 132) throw Error('Declaration count changed; review policy and summary')
-const counts = {}
+const counts = {
+  connected: 0,
+  alternative: 0,
+  'not-connected': 0,
+  'backend-method-missing': 0,
+  'backend-range-uninitialized': 0,
+}
 for (const e of entries) counts[e.implementation] = (counts[e.implementation] ?? 0) + 1
 const result = {
   backendCommit: sha,
@@ -456,7 +488,7 @@ await fs.writeFile(
     Object.entries(counts)
       .map(([k, v]) => labels[k] + ' ' + v)
       .join('；') +
-    '。\n\n“已接入”只表示当前页面存在调用实现；不能据此认为已完成真实写入或全部业务分支。原端点未用并不等于相关功能缺失，也不代表替代实现语义完全相同。只读HTTP200次数保留第17轮页面回归证据；第18轮改密/CSV仅隔离模拟。第19轮队列真实返回403、普通管理200，非空列表仅隔离；统计记录只准备适配器，因后端范围问题未启用，不计为已接入。第20轮SMTP与模板测试仅隔离模拟发送，真实页面只打开关闭，实际SMTP与投递待验。历史验证按模块报告引用，不自动推导单接口全验证。动态插件自定义路由与登录/用户会话接口不计入132声明。后端缺方法和范围限制仅作静态核对，没有为确认故障而调用。\n\n| 方法/端点 | 实现 | 页面 | 第17轮只读200次数 | 源码/历史证据 | 范围与待验 |\n| --- | --- | --- | --- | --- | --- |\n' +
+    '。\n\n“已接入”只表示当前页面存在调用实现；不能据此认为已完成真实写入或全部业务分支。原端点未用并不等于相关功能缺失，也不代表替代实现语义完全相同。只读HTTP200次数保留第17轮页面回归证据；第18轮改密/CSV仅隔离模拟。第19轮队列真实返回403、普通管理200，非空列表仅隔离；统计记录只准备适配器，因后端范围问题未启用，不计为已接入。第20轮SMTP与模板测试仅隔离模拟发送，真实页面只打开关闭，实际SMTP与投递待验。第21轮重置/群发/Webhook/ECH生成仅隔离HTTP动作，真实仅范围查询和窗口打开关闭，外部副作用及ECH保存待验。历史验证按模块报告引用，不自动推导单接口全验证。动态插件自定义路由与登录/用户会话接口不计入132声明。后端缺方法和范围限制仅作静态核对，没有为确认故障而调用。\n\n| 方法/端点 | 实现 | 页面 | 第17轮只读200次数 | 源码/历史证据 | 范围与待验 |\n| --- | --- | --- | --- | --- | --- |\n' +
     entries
       .map(
         (e) =>
