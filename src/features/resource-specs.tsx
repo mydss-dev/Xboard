@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react'
 import { type RecordData } from '@/api/client'
 import { type FieldSpec } from '@/domain/forms'
-import { text, date } from '@/domain/format'
+import { text } from '@/domain/format'
 export interface ResourceSpec {
   title: string
   description: string
@@ -72,49 +72,6 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
       },
       simple('action', '动作'),
       simple('action_value', '动作值'),
-    ],
-  },
-  notices: {
-    title: '公告',
-    description: '管理面向用户的公告内容。',
-    path: 'notice/fetch',
-    save: 'notice/save',
-    drop: 'notice/drop',
-    fields: [
-      { key: 'title', label: '标题', required: true },
-      { key: 'img_url', label: '图片地址' },
-      { key: 'show', label: '显示', kind: 'boolean' },
-      { key: 'popup', label: '弹窗', kind: 'boolean' },
-      { key: 'content', label: '正文（原 HTML）', kind: 'textarea', required: true },
-      { key: 'tags', label: '标签', kind: 'json' },
-    ],
-    columns: [
-      simple('id', 'ID'),
-      simple('title', '标题'),
-      { label: '状态', render: (r) => (r.show ? '显示' : '隐藏') },
-      { label: '更新于', render: (r) => date(r.updated_at) },
-    ],
-  },
-  knowledge: {
-    title: '知识库',
-    description: '查看文章目录与完整内容。',
-    path: 'knowledge/fetch',
-    detail: 'knowledge/fetch',
-    save: 'knowledge/save',
-    drop: 'knowledge/drop',
-    fields: [
-      { key: 'title', label: '标题', required: true },
-      { key: 'category', label: '分类', required: true },
-      { key: 'language', label: '语言', required: true },
-      { key: 'show', label: '显示', kind: 'boolean' },
-      { key: 'body', label: '正文（原 HTML）', kind: 'textarea', required: true },
-    ],
-    columns: [
-      simple('id', 'ID'),
-      simple('title', '标题'),
-      simple('category', '分类'),
-      { label: '状态', render: (r) => (r.show ? '显示' : '隐藏') },
-      { label: '更新于', render: (r) => date(r.updated_at) },
     ],
   },
 }

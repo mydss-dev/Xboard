@@ -79,3 +79,9 @@
 支付 getPaymentMethods 可返回稀疏对象；getPaymentForm 是 POST 纯查询。save 白名单保留完整 config，新建默认 enable=false；固定费为整数分，比例 0–100。show 只接收 id 并翻转状态，sort 接收 `{ids:[...]}`；drop 前端检查禁用及订单 payment_id 引用。完整配置只在编辑窗口读取，列表缓存不保留密钥。网关 required 元数据未返回，不能推断完整凭据验证。
 
 插件配置元数据含当前值：boolean/switch 使用布尔控件，text/textarea 使用多行。保存前核对定义及完整可见值；配置整体保存。后端只暴露定义键，并过滤后替换存储，因此无法保证未暴露数据库扩展字段的保留。插件安装/启停/卸载使用 message-only envelope，核对原状态及版本后写入并回读；核心插件卸载在前端禁止。真实环境现有全部为核心插件，本轮未做全局配置或生命周期实写。详见 phase-five.md。
+
+## 公告与知识库（第六批）
+
+notice/fetch 返回完整记录，knowledge/fetch 不带 id 为目录（无 body/language/sort），带 id 才是完整详情；getCategory 返回派生分类。notice/save 取 title/content/img_url/tags/show/popup，实际当前记录未返回 popup，因此前端不提交该列并保留 tags。knowledge/save 使用 title/category/language/body/show，language 按数据库 char(5) 限制。新建显式 show=false；两个 show 接口均翻转状态，sort 均接收 `{ids:[...]}`，不能将期望 show 值当作独立更新参数。保存完整可写保留项、完整详情预检查和回读；删除前要求隐藏。当前全程隐藏验证，发布和全量排序只做契约核验，未变更现有顺序或用户可见内容。
+
+正文默认原文编辑，注释和订阅占位符保留；可视模式仅支持基础 HTML，含注释/占位符禁用转换。DOMPurify 3.5.0 仅用于可视载入与隔离预览；预览 sandbox/CSP 禁止脚本及远程资源，不改保存原文，不模拟用户权限和订阅变量。详见 phase-six.md。

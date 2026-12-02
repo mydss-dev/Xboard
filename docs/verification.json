@@ -1,6 +1,6 @@
 {
   "date": "2026-12-02",
-  "stage": "fifth independent preview: payment gateways and plugin configuration; full migration incomplete",
+  "stage": "sixth independent preview: notices and knowledge content workflows; full migration incomplete",
   "apiOrigin": "https://api-xiao.top",
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "upstreamCommit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
@@ -11,8 +11,8 @@
     "admin": 132
   },
   "localChecks": {
-    "testsPassed": 115,
-    "testFiles": 15,
+    "testsPassed": 131,
+    "testFiles": 17,
     "failed": 0,
     "build": "TypeScript + Vite 8.4.0 passed",
     "audit": {
@@ -285,7 +285,12 @@
     "existingPaymentConfigsChanged": false,
     "existingPluginConfigsOrStatesChanged": false,
     "realPaymentExecuted": false,
-    "paymentConfigurationSaveScope": "temporary fixture ID 5 only; deleted and read back absent"
+    "paymentConfigurationSaveScope": "temporary fixture ID 5 only; deleted and read back absent",
+    "phaseSixTemporaryNoticesCreatedAndDeleted": 1,
+    "phaseSixTemporaryArticlesCreatedAndDeleted": 1,
+    "existingNoticesOrArticlesEdited": false,
+    "temporaryContentPublished": false,
+    "contentSortingExecuted": false
   },
   "limitations": [
     "Full migration is incomplete; module-specific remaining operations are listed in migration-status.md and phase-two.md.",
@@ -300,7 +305,11 @@
     "Machine token resets and associations were validated only on an isolated disabled machine and a hidden disabled fixture node. Existing machine tokens were not read or changed.",
     "Payment form API omits source required metadata; config readback is not validation of real credentials or callback.",
     "Plugin config only exposes default-defined fields; backend filtering and replacement cannot guarantee retention of unseen database extension keys.",
-    "Phase five live plugin writes were not performed because all seven installed plugins are core; lifecycle and config writes have contract tests."
+    "Phase five live plugin writes were not performed because all seven installed plugins are core; lifecycle and config writes have contract tests.",
+    "Content source is preserved verbatim; isolated sanitized preview does not modify backend/user-theme HTML rendering or substitute subscriber placeholders.",
+    "Visual editing supports basic HTML and normalizes edited content after explicit confirmation; comments/placeholders disable conversion. Only Ego/Chromium editing behavior was exercised.",
+    "Live notice records lack a popup column, so that field is not submitted. Existing popup-like tags are retained without claiming user-theme behavior.",
+    "Phase six publication and full-list content sorting were not executed against live original content; contract tests cover those endpoints."
   ],
   "phaseTwo": {
     "users": {
@@ -1158,6 +1167,302 @@
       "plugin install/enable/disable/uninstall",
       "real payment/callback",
       "manual paid or commission payout"
+    ]
+  },
+  "phaseSix": {
+    "content": {
+      "noticeId": 6,
+      "noticeCreatedHidden": true,
+      "exactNoticeHtml": true,
+      "nullTags": true,
+      "popupOmitted": true,
+      "visualBold": true,
+      "preview": {
+        "sandbox": "",
+        "clean": true,
+        "noParentExecution": true
+      },
+      "noticeReopenedExact": true,
+      "invalidTagsBlockedBeforeWrite": true,
+      "noticeOrdinaryEditRetainsHtml": true,
+      "noticeTagsUpdated": true,
+      "noticeCoverRetained": true,
+      "noticeStillHidden": true,
+      "articleMarkersBlockVisual": true,
+      "articleId": 6,
+      "articleCreatedHidden": true,
+      "articleExactHtmlAndMarkers": true,
+      "articleLanguage": "en-US",
+      "articleCategory": true,
+      "articleReopenedLanguage": "en-US",
+      "articleReopenedExact": true,
+      "articleOrdinaryEditRetainsHtml": true,
+      "articleLanguageRetained": true,
+      "articleCategoryRetained": true,
+      "articleStillHidden": true,
+      "closeCancelRetainsDraft": true,
+      "reloadRestoresServerValues": true,
+      "categoryFilterOnlyFixture": true,
+      "shownFilterExcludesHiddenFixture": true,
+      "articleDeleted": true,
+      "noticeDeleted": true
+    },
+    "cleanup": {
+      "counts": {
+        "notices": 2,
+        "knowledge": 4,
+        "payments": 2,
+        "plugins": 7,
+        "machines": 2,
+        "nodes": 4,
+        "plans": 5,
+        "users": 3,
+        "orders": 2
+      },
+      "originalRecords": {
+        "notices": [
+          {
+            "id": 4,
+            "unchanged": true
+          },
+          {
+            "id": 1,
+            "unchanged": true
+          }
+        ],
+        "knowledge": [
+          {
+            "id": 5,
+            "unchanged": true
+          },
+          {
+            "id": 1,
+            "unchanged": true
+          },
+          {
+            "id": 2,
+            "unchanged": true
+          },
+          {
+            "id": 3,
+            "unchanged": true
+          }
+        ],
+        "payments": [
+          {
+            "id": 2,
+            "unchanged": true
+          },
+          {
+            "id": 4,
+            "unchanged": true
+          }
+        ],
+        "plugins": [
+          {
+            "id": "alipay_f2f",
+            "unchanged": true
+          },
+          {
+            "id": "btcpay",
+            "unchanged": true
+          },
+          {
+            "id": "coin_payments",
+            "unchanged": true
+          },
+          {
+            "id": "coinbase",
+            "unchanged": true
+          },
+          {
+            "id": "epay",
+            "unchanged": true
+          },
+          {
+            "id": "mgate",
+            "unchanged": true
+          },
+          {
+            "id": "telegram",
+            "unchanged": true
+          }
+        ],
+        "machines": [
+          {
+            "id": 1,
+            "unchanged": true
+          },
+          {
+            "id": 2,
+            "unchanged": true
+          }
+        ],
+        "nodes": [
+          {
+            "id": 17,
+            "unchanged": true
+          },
+          {
+            "id": 18,
+            "unchanged": true
+          },
+          {
+            "id": 14,
+            "unchanged": true
+          },
+          {
+            "id": 15,
+            "unchanged": true
+          }
+        ],
+        "plans": [
+          {
+            "id": 1,
+            "unchanged": true
+          },
+          {
+            "id": 3,
+            "unchanged": true
+          },
+          {
+            "id": 4,
+            "unchanged": true
+          },
+          {
+            "id": 5,
+            "unchanged": true
+          },
+          {
+            "id": 6,
+            "unchanged": true
+          }
+        ],
+        "users": [
+          {
+            "id": 6,
+            "unchanged": true
+          },
+          {
+            "id": 2,
+            "unchanged": true
+          },
+          {
+            "id": 1,
+            "unchanged": true
+          }
+        ],
+        "orders": [
+          {
+            "id": 735,
+            "unchanged": true
+          },
+          {
+            "id": 734,
+            "unchanged": true
+          }
+        ]
+      },
+      "allFixturesAbsent": true,
+      "temporaryCategoryAbsent": true,
+      "checkedAt": "2026-12-02T05:47:48.967Z"
+    },
+    "productionUi": {
+      "noticeMobile": {
+        "width": 390,
+        "dialogFits": true,
+        "footerVisible": true,
+        "overflow": false
+      },
+      "articleMobile": {
+        "width": 390,
+        "dialogFits": true,
+        "footerVisible": true,
+        "overflow": false
+      },
+      "pages": [
+        {
+          "path": "/notices",
+          "title": "公告",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/knowledge",
+          "title": "知识库",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/payments",
+          "title": "支付渠道",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/plugins",
+          "title": "插件",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/machines",
+          "title": "服务器",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/nodes",
+          "title": "节点管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/plans",
+          "title": "套餐管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/groups",
+          "title": "权限组",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/users",
+          "title": "用户管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/orders",
+          "title": "订单管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/routes",
+          "title": "路由规则",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/settings",
+          "title": "系统设置",
+          "errors": [],
+          "overflow": false
+        }
+      ],
+      "runtimeExceptions": 0
+    },
+    "popupCapability": "popup absent in live records: field not submitted; existing tags preserved",
+    "htmlDependency": "dompurify@3.5.0",
+    "untestedLiveWrites": [
+      "publication/show toggles",
+      "full-list content sorting",
+      "popup column behavior on a supporting deployment",
+      "user-theme popup tag interpretation"
     ]
   }
 }
