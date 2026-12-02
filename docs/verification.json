@@ -1,6 +1,6 @@
 {
   "date": "2026-12-02",
-  "stage": "eighteenth independent preview: user password and CSV export; full migration incomplete",
+  "stage": "nineteenth independent preview: queue process frontend, permission handling and stat-record backend limitation; full migration incomplete",
   "apiOrigin": "https://api-xiao.top",
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "upstreamCommit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
@@ -11,8 +11,8 @@
     "admin": 132
   },
   "localChecks": {
-    "testsPassed": 325,
-    "testFiles": 28,
+    "testsPassed": 363,
+    "testFiles": 30,
     "failed": 0,
     "build": "TypeScript + Vite8.4.0 passed",
     "audit": {
@@ -7557,6 +7557,300 @@
       "Real account password and credential-bearing CSV were not changed/downloaded.",
       "CSV total comparison is not a transactional snapshot or per-ID identity proof; large exports remain unverified.",
       "Selected-user export and remaining batch operations are outside this phase."
+    ]
+  },
+  "phaseNineteen": {
+    "date": "2026-12-02",
+    "stage": 19,
+    "status": "queue frontend and permission handling passed; real Horizon list requires extra authorization; stat-record adapter only and UI disabled pending backend range repair",
+    "tests": 363,
+    "testFiles": 30,
+    "build": "passed",
+    "audit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "paging": {
+      "page2": {
+        "rows": 10,
+        "first": "fixture-worker:11"
+      },
+      "page3": {
+        "rows": 3,
+        "first": "fixture-worker:21"
+      },
+      "noPagingRequest": true,
+      "shrink": {
+        "rows": 3,
+        "pager": true
+      },
+      "detail": {
+        "rows": 3,
+        "running": true,
+        "paused": true,
+        "inactive": true,
+        "processDistribution": true,
+        "noCanary": true
+      }
+    },
+    "errors": {
+      "errors": [
+        {
+          "mode": "500",
+          "noOldRows": true,
+          "noPager": true,
+          "otherAreaPresent": true,
+          "sessionKept": true,
+          "noCanary": true,
+          "permissionMessage": false
+        },
+        {
+          "mode": "malformed",
+          "noOldRows": true,
+          "noPager": true,
+          "otherAreaPresent": true,
+          "sessionKept": true,
+          "noCanary": true,
+          "permissionMessage": false
+        },
+        {
+          "mode": "403",
+          "noOldRows": true,
+          "noPager": true,
+          "otherAreaPresent": true,
+          "sessionKept": true,
+          "noCanary": true,
+          "permissionMessage": true
+        }
+      ],
+      "recovered": true,
+      "newCalls": [
+        {
+          "method": "GET",
+          "path": "/api/v2/fixture/system/getSystemStatus",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/fixture/system/getQueueStats",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/fixture/system/getQueueWorkload",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/fixture/system/getHorizonFailedJobs",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/fixture/system/getQueueMasters",
+          "status": 200
+        }
+      ]
+    },
+    "empty": {
+      "noRows": true,
+      "noAlert": true,
+      "sessionKept": true
+    },
+    "denied": {
+      "sessionCleared": true,
+      "noProtectedPage": true
+    },
+    "expired": {
+      "sessionCleared": true,
+      "noProtectedPage": true
+    },
+    "unauthorizedCalls": [
+      {
+        "method": "GET",
+        "path": "/api/v2/fixture/system/getQueueMasters",
+        "status": 401
+      }
+    ],
+    "noSyntheticBusinessWrites": true,
+    "responsive": {
+      "mobileList": {
+        "width": 390,
+        "doc": 390,
+        "rows": 4
+      },
+      "mobileDetail": {
+        "width": 390,
+        "doc": 390,
+        "left": 12,
+        "right": 378,
+        "top": 221.75,
+        "bottom": 622.25,
+        "height": 844
+      },
+      "records": {
+        "width": 390,
+        "doc": 390,
+        "notice": "历史统计记录尚未启用参考后端的历史记录接口尚未提供可靠的日期范围。此处暂不读取，避免把范围不明确的数据当作完整统计。收款与佣金可继续按日期查询；新增用户数量可在统计概况查看。查看收款与佣金查看统计概况",
+        "alerts": 0
+      },
+      "fallback": true,
+      "noStatRequest": true
+    },
+    "dialogLayout": {
+      "layout": {
+        "viewport": 390,
+        "doc": 390,
+        "dialogWidth": 364,
+        "formWidth": 364,
+        "headingLeft": 37,
+        "headingRight": 353,
+        "tableClient": 332,
+        "tableScroll": 597
+      },
+      "horizontal": {
+        "headingVisible": true,
+        "poolVisible": true,
+        "tableScrollLeft": 265
+      }
+    },
+    "sharedDialogSmoke": {
+      "exportDialog": {
+        "viewport": 390,
+        "dialogWidth": 364,
+        "formWidth": 364,
+        "alerts": 0
+      },
+      "passwordDialog": {
+        "viewport": 390,
+        "dialogWidth": 364,
+        "formWidth": 364,
+        "emptyPasswords": true
+      },
+      "realBusinessWrites": 0,
+      "realDownloads": 0
+    },
+    "live": {
+      "system": {
+        "title": "运行状态",
+        "sessionKept": true,
+        "permissionMessage": true,
+        "otherAlerts": 0,
+        "otherAreaRows": 9
+      },
+      "mobileSystem": {
+        "width": 390,
+        "doc": 390
+      },
+      "systemTrace": {
+        "calls": [
+          {
+            "method": "GET",
+            "endpoint": "user/info",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "group/fetch",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "system/getHorizonFailedJobs",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "plugin/getPlugins",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "system/getQueueMasters",
+            "status": 403
+          },
+          {
+            "method": "GET",
+            "endpoint": "system/getQueueStats",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "system/getQueueWorkload",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "system/getSystemStatus",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "group/fetch",
+            "status": 200
+          }
+        ],
+        "blocked": 0,
+        "errors": []
+      },
+      "records": {
+        "notice": true,
+        "width": 390,
+        "doc": 390,
+        "alerts": 0,
+        "noRecordRequest": true
+      },
+      "fallback": {
+        "active": "收款与佣金",
+        "alerts": 0
+      },
+      "statTrace": {
+        "calls": [
+          {
+            "method": "GET",
+            "endpoint": "user/info",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "group/fetch",
+            "status": 200
+          }
+        ],
+        "blocked": 0,
+        "errors": []
+      },
+      "guardRemoved": true,
+      "businessWrites": 0,
+      "statRecordRequests": 0
+    },
+    "apiCoverage": {
+      "connected": 110,
+      "alternative": 13,
+      "not-connected": 6,
+      "backend-method-missing": 2,
+      "backend-range-uninitialized": 1
+    },
+    "backendLimitations": [
+      {
+        "endpoint": "stat/getStatRecord",
+        "state": "adapter-only-ui-disabled",
+        "reason": "Reference controller does not set service startAt/endAt or read range arguments; no real probe made."
+      },
+      {
+        "endpoint": "system/getQueueMasters",
+        "state": "frontend-connected-live-403",
+        "reason": "Current live admin access succeeds (200), but Horizon controller adds its own Authenticate gate. No backend authorization changed."
+      }
+    ],
+    "limitations": [
+      "Nonempty process list/detail and failed/expired cases use a synthetic HTTP server, not a real Laravel process controller.",
+      "Historical statistics adapter is not an enabled UI integration and not counted as connected.",
+      "UI completion does not prove real Horizon authorization, range correctness, lifecycle behavior, or production readiness."
     ]
   }
 }

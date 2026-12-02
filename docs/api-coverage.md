@@ -1,8 +1,8 @@
 # 管理API覆盖与验证矩阵
 
-后端参考 `b85bea16d0892decb4796352e92a431c173b6134`，132个声明逐条列出。已接入 109；原端点未用/另有实现 13；未接入 8；参考后端缺方法 2。
+后端参考 `b85bea16d0892decb4796352e92a431c173b6134`，132个声明逐条列出。已接入 110；原端点未用/另有实现 13；未接入 6；参考后端缺方法 2；仅适配器/后端范围未初始化 1。
 
-“已接入”只表示当前页面存在调用实现；不能据此认为已完成真实写入或全部业务分支。原端点未用并不等于相关功能缺失，也不代表替代实现语义完全相同。只读HTTP200次数保留第17轮页面回归证据；第18轮改密/CSV仅隔离模拟，真实页面只读打开关闭。历史验证按模块报告引用，不自动推导单接口全验证。动态插件自定义路由与登录/用户会话接口不计入132声明。后端缺方法只作静态核对，没有为确认故障而调用。
+“已接入”只表示当前页面存在调用实现；不能据此认为已完成真实写入或全部业务分支。原端点未用并不等于相关功能缺失，也不代表替代实现语义完全相同。只读HTTP200次数保留第17轮页面回归证据；第18轮改密/CSV仅隔离模拟。第19轮队列真实返回403、普通管理200，非空列表仅隔离；统计记录只准备适配器，因后端范围问题未启用，不计为已接入。历史验证按模块报告引用，不自动推导单接口全验证。动态插件自定义路由与登录/用户会话接口不计入132声明。后端缺方法和范围限制仅作静态核对，没有为确认故障而调用。
 
 | 方法/端点 | 实现 | 页面 | 第17轮只读200次数 | 源码/历史证据 | 范围与待验 |
 | --- | --- | --- | --- | --- | --- |
@@ -70,7 +70,7 @@
 | GET `stat/getOrder` | 已接入 | /statistics | 6 | [src/domain/statistics.ts](../src/domain/statistics.ts)、[src/features/statistics.tsx](../src/features/statistics.tsx) / [phase-thirteen.md](phase-thirteen.md) | 部分接口也供概览；非零真实财务、更多走势图和导出未验。 |
 | ANY `stat/getStatUser` | 已接入 | /traffic-records | 0 | [src/domain/statistics.ts](../src/domain/statistics.ts)、[src/features/traffic-records.tsx](../src/features/traffic-records.tsx) / [phase-thirteen.md](phase-thirteen.md) | 单用户流量真实分页。 |
 | GET `stat/getRanking` | 参考后端缺方法 | — | 0 |  | 路由存在但参考StatController未声明方法。 |
-| GET `stat/getStatRecord` | 未接入 | — | 0 |  | 未接入：额外统计记录/图表。 |
+| GET `stat/getStatRecord` | 仅适配器/后端范围未初始化 | /statistics | 0 | [src/domain/statistics-records.ts](../src/domain/statistics-records.ts)、[src/features/statistics.tsx](../src/features/statistics.tsx) / [phase-nineteen.md](phase-nineteen.md) | 只有适配器与未启用说明，UI不发请求。参考控制器未初始化service startAt/endAt，且不读取日期参数；不能完成可靠范围统计。保留为后端限制，不计入已接入，不探测真实故障。 |
 | GET `stat/getTrafficRank` | 已接入 | /statistics | 0 | [src/domain/statistics.ts](../src/domain/statistics.ts)、[src/features/statistics.tsx](../src/features/statistics.tsx) / [phase-thirteen.md](phase-thirteen.md) | 部分接口也供概览；非零真实财务、更多走势图和导出未验。 |
 | GET `notice/fetch` | 已接入 | /notices | 5 | [src/domain/content.ts](../src/domain/content.ts)、[src/features/content.tsx](../src/features/content.tsx) / [phase-six.md](phase-six.md) | 隐藏临时记录创建/编辑/删除；发布与现有全量排序未实写。 |
 | POST `notice/save` | 已接入 | /notices | 0 | [src/domain/content.ts](../src/domain/content.ts)、[src/features/content.tsx](../src/features/content.tsx) / [phase-six.md](phase-six.md) | 隐藏临时记录创建/编辑/删除；发布与现有全量排序未实写。 |
@@ -115,7 +115,7 @@
 | GET `system/getSystemStatus` | 已接入 | /system | 3 | [src/domain/system.ts](../src/domain/system.ts)、[src/features/system.tsx](../src/features/system.tsx) / [phase-ten.md](phase-ten.md) | 只读心跳/指标/队列。 |
 | GET `system/getQueueStats` | 已接入 | /system | 3 | [src/domain/system.ts](../src/domain/system.ts)、[src/features/system.tsx](../src/features/system.tsx) / [phase-ten.md](phase-ten.md) | 只读心跳/指标/队列。 |
 | GET `system/getQueueWorkload` | 已接入 | /system | 3 | [src/domain/system.ts](../src/domain/system.ts)、[src/features/system.tsx](../src/features/system.tsx) / [phase-ten.md](phase-ten.md) | 只读心跳/指标/队列。 |
-| GET `system/getQueueMasters` | 未接入 | — | 0 |  | 未接入：监督进程列表由Laravel Horizon依赖控制器提供，不能据SystemController无方法判定不可用。 |
+| GET `system/getQueueMasters` | 已接入 | /system | 0 | [src/domain/queue-masters.ts](../src/domain/queue-masters.ts)、[src/features/queue-masters.tsx](../src/features/queue-masters.tsx)、[src/api/client.ts](../src/api/client.ts) / [phase-nineteen.md](phase-nineteen.md) | Horizon原生名称索引对象/空数组，只读主进程/监督进程及工作分布；真实403而普通管理200，需额外Horizon授权。403先复核管理权限；列表/详情/分页仅隔离非空验证。 |
 | GET `system/getHorizonFailedJobs` | 已接入 | /system | 3 | [src/domain/failed-jobs.ts](../src/domain/failed-jobs.ts)、[src/features/failed-jobs.tsx](../src/features/failed-jobs.tsx) / [phase-sixteen.md](phase-sixteen.md) | 只读50条返回窗口，本地分页；真实为空，非空仅隔离。 |
 | ANY `system/getAuditLog` | 已接入 | /audit | 3 | [src/domain/audit.ts](../src/domain/audit.ts)、[src/features/audit.tsx](../src/features/audit.tsx) / [phase-ten.md](phase-ten.md) | 只读脱敏日志；记录不等于业务成功。 |
 | GET `theme/getThemes` | 已接入 | /themes | 3 | [src/domain/theme.ts](../src/domain/theme.ts)、[src/features/themes.tsx](../src/features/themes.tsx) / [phase-twelve.md](phase-twelve.md) | 可选后端主题兼容页，分离部署通常不适用；管理写入仅隔离。getThemeConfig为POST且可初始化默认值，不能当纯读取。 |

@@ -75,6 +75,7 @@ export function EditorDialog({
     >
       <DialogContent className="editor-dialog" onInteractOutside={(e) => e.preventDefault()}>
         <form
+          className="min-w-0"
           onSubmit={(e) => {
             e.preventDefault()
             if (!busy && !blocked) onSave?.()

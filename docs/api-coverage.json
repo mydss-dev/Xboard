@@ -2,10 +2,11 @@
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "note": "Explicit source/UI mapping, not inferred test coverage. Alternative means endpoint unused with related behavior elsewhere, not exact semantic parity. Historical reports are module evidence, not proof every write or branch was executed. Phase17 is read-only. Dynamic plugin schemas are outside core132 declarations.",
   "counts": {
-    "connected": 109,
+    "connected": 110,
     "alternative": 13,
-    "not-connected": 8,
-    "backend-method-missing": 2
+    "not-connected": 6,
+    "backend-method-missing": 2,
+    "backend-range-uninitialized": 1
   },
   "adminDeclarations": 132,
   "entries": [
@@ -1421,17 +1422,20 @@
       "source": "app/Http/Routes/V2/AdminRoute.php:152",
       "protected": "admin + log",
       "endpoint": "stat/getStatRecord",
-      "implementation": "not-connected",
-      "page": "—",
-      "sources": [],
-      "report": null,
-      "note": "未接入：额外统计记录/图表。",
+      "implementation": "backend-range-uninitialized",
+      "page": "/statistics",
+      "sources": [
+        "src/domain/statistics-records.ts",
+        "src/features/statistics.tsx"
+      ],
+      "report": "phase-nineteen.md",
+      "note": "只有适配器与未启用说明，UI不发请求。参考控制器未初始化service startAt/endAt，且不读取日期参数；不能完成可靠范围统计。保留为后端限制，不计入已接入，不探测真实故障。",
       "controller": "app/Http/Controllers/V2/Admin/StatController.php",
       "handlerMethod": "getStatRecord",
       "methodDeclaredDirectly": true,
       "currentReadRequests": 0,
       "validation": "not-executed-in-phase17",
-      "historicalEvidence": null
+      "historicalEvidence": "docs/phase-nineteen.md"
     },
     {
       "method": "GET",
@@ -2410,18 +2414,22 @@
       "source": "app/Http/Routes/V2/AdminRoute.php:246",
       "protected": "admin + log",
       "endpoint": "system/getQueueMasters",
-      "implementation": "not-connected",
-      "page": "—",
-      "sources": [],
-      "report": null,
-      "note": "未接入：监督进程列表由Laravel Horizon依赖控制器提供，不能据SystemController无方法判定不可用。",
+      "implementation": "connected",
+      "page": "/system",
+      "sources": [
+        "src/domain/queue-masters.ts",
+        "src/features/queue-masters.tsx",
+        "src/api/client.ts"
+      ],
+      "report": "phase-nineteen.md",
+      "note": "Horizon原生名称索引对象/空数组，只读主进程/监督进程及工作分布；真实403而普通管理200，需额外Horizon授权。403先复核管理权限；列表/详情/分页仅隔离非空验证。",
       "controller": "Laravel\\Horizon\\Http\\Controllers\\MasterSupervisorController",
       "handlerMethod": "index",
       "methodDeclaredDirectly": null,
       "controllerVerification": "external-dependency",
       "currentReadRequests": 0,
       "validation": "not-executed-in-phase17",
-      "historicalEvidence": null
+      "historicalEvidence": "docs/phase-nineteen.md"
     },
     {
       "method": "GET",

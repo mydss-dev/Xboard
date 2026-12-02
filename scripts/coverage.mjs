@@ -201,6 +201,21 @@ add(
   '只读50条返回窗口，本地分页；真实为空，非空仅隔离。',
 )
 add(
+  'system',
+  'getQueueMasters',
+  '/system',
+  ['src/domain/queue-masters.ts', 'src/features/queue-masters.tsx', 'src/api/client.ts'],
+  'phase-nineteen.md',
+  'Horizon原生名称索引对象/空数组，只读主进程/监督进程及工作分布；真实403而普通管理200，需额外Horizon授权。403先复核管理权限；列表/详情/分页仅隔离非空验证。',
+)
+policies.set('stat/getStatRecord', {
+  implementation: 'backend-range-uninitialized',
+  page: '/statistics',
+  sources: ['src/domain/statistics-records.ts', 'src/features/statistics.tsx'],
+  report: 'phase-nineteen.md',
+  note: '只有适配器与未启用说明，UI不发请求。参考控制器未初始化service startAt/endAt，且不读取日期参数；不能完成可靠范围统计。保留为后端限制，不计入已接入，不探测真实故障。',
+})
+add(
   'theme',
   'getThemes upload delete saveThemeConfig getThemeConfig',
   '/themes',
@@ -325,13 +340,8 @@ for (const [p, n] of [
   ['mail/template/test', '未接入：真实模板邮件发送。'],
   ['server/manage/generateEchKey', '未接入：ECH密钥生成辅助；路径回读差异另有已知限制。'],
   ['user/sendMail', '未接入：用户批量邮件。'],
-  ['stat/getStatRecord', '未接入：额外统计记录/图表。'],
   ['traffic-reset/reset-user', '未接入：用户手动流量重置及钩子。'],
   ['stat/getRanking', '路由存在但参考StatController未声明方法。'],
-  [
-    'system/getQueueMasters',
-    '未接入：监督进程列表由Laravel Horizon依赖控制器提供，不能据SystemController无方法判定不可用。',
-  ],
 ])
   other(p, 'not-connected', n)
 const declarations = inventory.endpoints.filter((e) => e.protected === 'admin + log'),
@@ -363,7 +373,7 @@ for (const e of declarations) {
       controllerVerification: 'external-dependency',
       currentReadRequests: 0,
       validation: 'not-executed-in-phase17',
-      historicalEvidence: null,
+      historicalEvidence: policy.report ? 'docs/' + policy.report : null,
     })
     continue
   }
@@ -422,6 +432,7 @@ const labels = {
   alternative: '原端点未用/另有实现',
   'not-connected': '未接入',
   'backend-method-missing': '参考后端缺方法',
+  'backend-range-uninitialized': '仅适配器/后端范围未初始化',
 }
 await fs.writeFile(
   path.join(root, 'docs/api-coverage.md'),
@@ -431,7 +442,7 @@ await fs.writeFile(
     Object.entries(counts)
       .map(([k, v]) => labels[k] + ' ' + v)
       .join('；') +
-    '。\n\n“已接入”只表示当前页面存在调用实现；不能据此认为已完成真实写入或全部业务分支。原端点未用并不等于相关功能缺失，也不代表替代实现语义完全相同。只读HTTP200次数保留第17轮页面回归证据；第18轮改密/CSV仅隔离模拟，真实页面只读打开关闭。历史验证按模块报告引用，不自动推导单接口全验证。动态插件自定义路由与登录/用户会话接口不计入132声明。后端缺方法只作静态核对，没有为确认故障而调用。\n\n| 方法/端点 | 实现 | 页面 | 第17轮只读200次数 | 源码/历史证据 | 范围与待验 |\n| --- | --- | --- | --- | --- | --- |\n' +
+    '。\n\n“已接入”只表示当前页面存在调用实现；不能据此认为已完成真实写入或全部业务分支。原端点未用并不等于相关功能缺失，也不代表替代实现语义完全相同。只读HTTP200次数保留第17轮页面回归证据；第18轮改密/CSV仅隔离模拟。第19轮队列真实返回403、普通管理200，非空列表仅隔离；统计记录只准备适配器，因后端范围问题未启用，不计为已接入。历史验证按模块报告引用，不自动推导单接口全验证。动态插件自定义路由与登录/用户会话接口不计入132声明。后端缺方法和范围限制仅作静态核对，没有为确认故障而调用。\n\n| 方法/端点 | 实现 | 页面 | 第17轮只读200次数 | 源码/历史证据 | 范围与待验 |\n| --- | --- | --- | --- | --- | --- |\n' +
     entries
       .map(
         (e) =>

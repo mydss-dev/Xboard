@@ -8,7 +8,8 @@ interface RequestOptions {
   method?: string
   signal?: AbortSignal
   mutating?: boolean
-  response?: 'csv'
+  response?: 'csv' | 'json-value'
+  deferForbidden?: boolean
 }
 export interface PageData {
   data: RecordData[]
@@ -106,7 +107,11 @@ export class XboardApi {
       )
     }
     // Session expiry must also apply to HTML or download-shaped error responses.
-    if ([401, 403].includes(response.status) && this.token) this.onUnauthorized()
+    if (
+      this.token &&
+      (response.status === 401 || (response.status === 403 && !opts.deferForbidden))
+    )
+      this.onUnauthorized()
     if (
       opts.response === 'csv' &&
       response.ok &&
@@ -148,6 +153,7 @@ export class XboardApi {
         mutating && response.status >= 500,
       )
     }
+    if (opts.response === 'json-value') return body
     if (!isRecord(body)) throw new ApiError('API 响应格式不匹配', response.status)
     if (opts.envelope) return body
     if (!Object.hasOwn(body, 'data')) throw new ApiError('API 响应缺少 data 字段', response.status)

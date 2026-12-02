@@ -407,17 +407,19 @@ function Overview() {
   )
 }
 export function Statistics() {
+  const [tab, setTab] = useState('daily')
   return (
     <>
       <PageTitle
         title="详细统计"
         description="查看每日收款、已发佣金、用户与节点流量排行，以及固定区间概况。"
       />
-      <Tabs defaultValue="daily">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="mb-5">
           <TabsTrigger value="daily">收款与佣金</TabsTrigger>
           <TabsTrigger value="ranking">流量排行</TabsTrigger>
           <TabsTrigger value="overview">统计概况</TabsTrigger>
+          <TabsTrigger value="records">历史记录</TabsTrigger>
         </TabsList>
         <TabsContent value="daily">
           <DailyStats />
@@ -427,6 +429,25 @@ export function Statistics() {
         </TabsContent>
         <TabsContent value="overview">
           <Overview />
+        </TabsContent>
+        <TabsContent value="records">
+          <section className="rounded-lg border p-5" aria-label="历史统计记录">
+            <h2 className="font-semibold">历史统计记录尚未启用</h2>
+            <p className="my-4 text-sm text-muted-foreground">
+              参考后端的历史记录接口尚未提供可靠的日期范围。此处暂不读取，避免把范围不明确的数据当作完整统计。
+            </p>
+            <p className="mb-4 text-sm">
+              收款与佣金可继续按日期查询；新增用户数量可在统计概况查看。
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Button variant="outline" onClick={() => setTab('daily')}>
+                查看收款与佣金
+              </Button>
+              <Button variant="outline" onClick={() => setTab('overview')}>
+                查看统计概况
+              </Button>
+            </div>
+          </section>
         </TabsContent>
       </Tabs>
     </>

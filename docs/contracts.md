@@ -149,3 +149,7 @@ GET system/getHorizonFailedJobs返回{data,total,current,page_size}。参考cont
 ## 用户改密与导出（第十八批）
 
 user/update的password最少8字符且不回读；独立改密只提交id/password/保留邀请邮箱。data=true只代表接口确认；422固定错误、5xx/中断/缺确认按结果未知阻止重试，清除明文。user/dumpCSV是POST JSON只读导出，scope=filtered带列表已应用filter或scope=all忽略筛选，不带分页/排序/选中ID。text/csv按原8列严格解析，BOM/引用/换行/公式文本化；返回行数与近时同范围计数不同则不下载。CSV含订阅地址，真实导出与改密本轮未执行，仅模拟HTTP后端验证；细节和限制见phase-eighteen.md。401/403在解析响应前处理，HTML错误同样退出会话。
+
+## 主进程与历史统计（第十九批）
+
+system/getQueueMasters由Horizon控制器返回原生名称索引对象或空[]/{}，使用局部json-value传输后裁剪验证，不能套data信封。Horizon403先复核普通管理权限，普通管理200仅显示区域错误；普通管理403及任意401仍退出会话。完整options/命令/未知字段不缓存。详情宽表的通用Dialog form需min-w-0约束，表格内部横向滚动。stat/getStatRecord只有适配器；参考控制器不设置startAt/endAt且不读日期参数，产品UI不请求。所选paid_total/commission_total已经由后端除以100，不再按分换算。真实Horizon403、统计接口未探测，不能视为两接口真实功能验收通过；详见phase-nineteen.md。
