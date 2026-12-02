@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react'
-import { isRecord, type RecordData } from '@/api/client'
+import { type RecordData } from '@/api/client'
 import { type FieldSpec } from '@/domain/forms'
 import { money, text, date } from '@/domain/format'
 export interface ResourceSpec {
@@ -91,74 +91,6 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
       { label: '状态', render: (r) => (r.is_active ? '启用' : '禁用') },
       simple('servers_count', '关联节点'),
       { label: '最近连接', render: (r) => date(r.last_seen_at) },
-    ],
-  },
-  plans: {
-    title: '套餐管理',
-    description: '查看订阅套餐、周期价格与容量。',
-    path: 'plan/fetch',
-    save: 'plan/save',
-    drop: 'plan/drop',
-    create: true,
-    defaults: {
-      name: '',
-      content: '',
-      transfer_enable: 100,
-      prices: {},
-      group_id: null,
-      speed_limit: null,
-      device_limit: null,
-      capacity_limit: null,
-      tags: [],
-      reset_traffic_method: null,
-    },
-    fields: [
-      { key: 'name', label: '套餐名称', required: true },
-      { key: 'group_id', label: '权限组 ID', kind: 'number' },
-      {
-        key: 'transfer_enable',
-        label: '流量配额（GiB）',
-        kind: 'number',
-        required: true,
-        min: 1,
-        step: '1',
-      },
-      { key: 'speed_limit', label: '限速（Mbps）', kind: 'number', min: 0 },
-      { key: 'device_limit', label: '设备数限制', kind: 'number', min: 0 },
-      { key: 'capacity_limit', label: '容量限制', kind: 'number', min: 0 },
-      {
-        key: 'reset_traffic_method',
-        label: '重置方式',
-        kind: 'number',
-        hint: '0 跟随系统；1 每月1日；2 按月；3 不重置；4 每年1月1日；5 按年。',
-      },
-      { key: 'content', label: '套餐说明（原 HTML）', kind: 'textarea' },
-      {
-        key: 'prices',
-        label: '周期价格（分）',
-        kind: 'json',
-        hint: '保持后端周期键，例如 monthly、yearly。金额单位为分。',
-      },
-      { key: 'tags', label: '标签', kind: 'json' },
-    ],
-    columns: [
-      simple('id', 'ID'),
-      name,
-      { label: '流量', render: (r) => `${text(r.transfer_enable)} GiB` },
-      {
-        label: '价格（元）',
-        render: (r) =>
-          isRecord(r.prices)
-            ? Object.entries(r.prices)
-                .map(([k, v]) => `${k} ${money(v, 'cent')}`)
-                .join(' / ')
-            : '—',
-      },
-      {
-        label: '状态',
-        render: (r) => `${r.show ? '显示' : '隐藏'} · ${r.sell ? '可购买' : '停售'}`,
-      },
-      simple('active_users_count', '有效用户'),
     ],
   },
   payments: {

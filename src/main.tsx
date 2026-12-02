@@ -18,6 +18,7 @@ import { ErrorBox, Loading } from '@/components/common'
 import './styles/index.css'
 const Dashboard = lazyRouteComponent(() => import('@/features/dashboard'), 'Dashboard')
 const Nodes = lazyRouteComponent(() => import('@/features/nodes'), 'Nodes')
+const Plans = lazyRouteComponent(() => import('@/features/plans'), 'Plans')
 const PagedList = lazyRouteComponent(() => import('@/features/paged-list'), 'PagedList')
 const ResourcePage = lazyRouteComponent(() => import('@/features/resource'), 'ResourcePage')
 const Settings = lazyRouteComponent(() => import('@/features/settings'), 'Settings')
@@ -55,6 +56,7 @@ const root = createRootRoute({
 const routes = [
   createRoute({ getParentRoute: () => root, path: '/', component: Dashboard }),
   createRoute({ getParentRoute: () => root, path: '/nodes', component: Nodes }),
+  createRoute({ getParentRoute: () => root, path: '/plans', component: Plans }),
   createRoute({
     getParentRoute: () => root,
     path: '/users',
@@ -67,7 +69,7 @@ const routes = [
   }),
   createRoute({ getParentRoute: () => root, path: '/settings', component: Settings }),
   createRoute({ getParentRoute: () => root, path: '/plugins', component: Plugins }),
-  ...['plans', 'routes', 'groups', 'machines', 'payments', 'notices', 'knowledge'].map((name) =>
+  ...['routes', 'groups', 'machines', 'payments', 'notices', 'knowledge'].map((name) =>
     createRoute({
       getParentRoute: () => root,
       path: `/${name}`,

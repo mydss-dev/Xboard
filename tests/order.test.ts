@@ -1,6 +1,11 @@
 import { it, expect, vi } from 'vitest'
 import { XboardApi } from '../src/api/client'
-import { changeOrderState, updateCommission, assignOrder } from '../src/domain/order'
+import {
+  changeOrderState,
+  updateCommission,
+  assignOrder,
+  defaultOrderAmount,
+} from '../src/domain/order'
 const order = {
   id: 9,
   trade_no: 'fixture-trade',
@@ -12,6 +17,39 @@ const order = {
 const json = (data: unknown) => new Response(JSON.stringify({ data }))
 const api = (fetcher: typeof fetch) =>
   new XboardApi({ apiOrigin: 'https://backend.example', securePath: 'x' }, '', fetcher)
+it('uses modern plan prices as yuan and clears an unavailable period instead of retaining the old amount', () => {
+  const plan = { prices: { monthly: 12.34, yearly: null } }
+  expect(defaultOrderAmount(plan, 'month_price')).toBe(12.34)
+  expect(defaultOrderAmount(plan, 'year_price')).toBeNull()
+  expect(defaultOrderAmount(undefined, 'month_price')).toBeNull()
+})
+it('converts the yuan default to cents only when creating the order', async () => {
+  const amount = defaultOrderAmount({ prices: { monthly: 12.34 } }, 'month_price')
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(json('new-trade'))
+    .mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: [{ id: 9, trade_no: 'new-trade' }],
+          total: 1,
+          current_page: 1,
+          per_page: 10,
+          last_page: 1,
+        }),
+      ),
+    )
+    .mockResolvedValueOnce(
+      json({ ...order, trade_no: 'new-trade', user: { email: 'fixture@preview.invalid' } }),
+    )
+  await assignOrder(api(f), {
+    email: 'fixture@preview.invalid',
+    plan_id: 3,
+    period: 'month_price',
+    amount,
+  })
+  expect(JSON.parse(f.mock.calls[0][1].body).total_amount).toBe(1234)
+})
 it('rechecks pending status before a cancel, then verifies actual canceled state', async () => {
   const f = vi
     .fn()

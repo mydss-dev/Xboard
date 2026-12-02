@@ -13,6 +13,24 @@ export const orderPeriods: [string, string][] = [
   ['onetime_price', '一次性'],
   ['reset_price', '重置流量'],
 ]
+export function defaultOrderAmount(plan: RecordData | undefined, period: unknown): number | null {
+  const key = (
+    {
+      month_price: 'monthly',
+      quarter_price: 'quarterly',
+      half_year_price: 'half_yearly',
+      year_price: 'yearly',
+      two_year_price: 'two_yearly',
+      three_year_price: 'three_yearly',
+      onetime_price: 'onetime',
+      reset_price: 'reset_traffic',
+    } as Record<string, string>
+  )[String(period)]
+  const raw = plan && isRecord(plan.prices) && key ? plan.prices[key] : null
+  return raw != null && raw !== '' && Number.isFinite(Number(raw)) && Number(raw) >= 0
+    ? Number(raw)
+    : null
+}
 export async function orderDetail(api: XboardApi, id: unknown): Promise<RecordData> {
   const data = await api.admin('order/detail', { id }, { mutating: false })
   if (!isRecord(data) || Number(data.id) !== Number(id)) throw Error('订单详情响应不匹配')

@@ -32,7 +32,7 @@
 - 节点、套餐、路由等返回完整数组；其界面筛选、分页明确在全部结果中本地执行。没有伪造服务端总数。
 - 礼品卡模板使用 `page` / `per_page`；审计使用 `current` / `page_size`，与用户/订单不同。
 - 用户列表的 balance/commission_balance **已经是元**；用户详情是原模型金额（分）。本次对同一用户进行了只读比对，确认列表余额等于详情余额 / 100。
-- 订单 total_amount、统计收入、套餐 prices、支付固定手续费使用分。套餐 transfer_enable 使用 GiB；节点 transfer_enable、用户流量使用字节。数字 0、布尔 false、空数组与 null 不能混用。
+- 订单 total_amount、统计收入、支付固定手续费使用分；新版套餐 prices **使用元**，OrderService 创建订单时乘 100。旧 month_price 等列的迁移会除 100 写入 prices，不能按旧列的单位展示/提交新版价格。第三批已纠正此前文档及订单默认金额的错误换算。套餐 transfer_enable 使用 GiB；节点 transfer_enable、用户流量使用字节。数字 0、布尔 false、空数组与 null 不能混用。
 
 ## 节点保存与字段保留
 
@@ -53,6 +53,8 @@
 系统配置 fetch 是分组结构，save 接收扁平修改项。只提交变更字段；未修改组、密码和订阅地址不发送。管理安全路径在此版本只读，避免与连接设置脱节。插件 updateConfig 会整体替换已存配置，因此必须载入完整定义和值并提交全部保留项，不能只发可见/改动字段。
 
 支付保留完整 config；套餐 save 不包含 show/sell/renew 的专用 update 行为，不能假定 save 能修改上下架。用户 update 无条件处理 invite_user_email，当前编辑已回传原邀请关系，不能直接把详情对象或用户列表对象提交回去。用户详情金额为分，而 user/update 的 balance/commission_balance 参数为元；user/generate 创建单个指定邮箱时不传 generate_count，未指定套餐时遵循试用默认规则。
+
+套餐专用页面现已分别接入 save/update/sort/drop。价格键使用 monthly/quarterly/half_yearly/yearly/two_yearly/three_yearly/onetime/reset_traffic，金额为元，保留两位小数；重置方式 null=系统，0=每月1日，1=按月，2=不重置，3=每年1月1日，4=按年。容量限制 null=不限，0=阻止新购，不能把 0 当成不限。普通保存不传 force_update。单独同步前完整读取所有套餐用户，force_update 仅覆盖权限组、字节额度、限速、设备限制，不按有效/封禁状态筛选。排序发送 `{ids:[...]}`，与节点根数组排序不同。详见 phase-three.md。
 
 订单详情为 POST 纯查询；assign 接收分和 legacy 周期键，只创建待支付订单，paid/cancel 接收 trade_no。paid 后状态 1 为开通中；佣金确认可能被后台任务异步结算。当前没有对真实订单执行 paid 或佣金发放。
 

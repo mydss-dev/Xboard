@@ -2,6 +2,7 @@ import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
 import { saveResource, removeResource } from '@/domain/resource'
+import { removeGroup } from '@/domain/group'
 import { fieldsToDraft, parseDraft } from '@/domain/forms'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -36,11 +37,13 @@ function ResourceEditor({
   record,
   onClose,
   onSaved,
+  onReloadList,
 }: {
   spec: ResourceSpec
   record: RecordData
   onClose: () => void
   onSaved: (saved: RecordData) => void
+  onReloadList: () => Promise<unknown>
 }) {
   const { api } = useSession(),
     operation = useOperation(),
@@ -78,7 +81,7 @@ function ResourceEditor({
   async function reload() {
     try {
       if (source.id == null) {
-        await api.list(spec.path)
+        await onReloadList()
         onClose()
         return
       }
@@ -152,13 +155,12 @@ export function ResourcePage({ name }: { name: string }) {
   const current = Math.min(page, Math.max(1, Math.ceil(rows.length / size)))
   async function edit(r: RecordData) {
     setError(null)
-    if (!spec.detail) {
-      setEditing(r)
-      return
-    }
     try {
       setBusy(true)
-      const detail = await api.admin(spec.detail + '?id=' + r.id)
+      const rows = await api.list(spec.path)
+      const fresh = rows.find((row) => row.id === r.id)
+      if (!fresh) throw Error('记录已不存在，请刷新')
+      const detail = spec.detail ? await api.admin(spec.detail + '?id=' + r.id) : fresh
       if (!isRecord(detail)) throw Error('详情返回格式不匹配')
       setEditing(detail)
     } catch (e) {
@@ -174,7 +176,10 @@ export function ResourcePage({ name }: { name: string }) {
     )
       return
     await operation.run(
-      () => removeResource(api, { list: spec.path, drop: spec.drop! }, r.id),
+      () =>
+        name === 'groups'
+          ? removeGroup(api, r)
+          : removeResource(api, { list: spec.path, drop: spec.drop! }, r.id),
       async () => {
         await q.refetch()
         toast.success('删除已确认')
@@ -196,7 +201,10 @@ export function ResourcePage({ name }: { name: string }) {
               busy={q.isFetching || operation.busy}
             />
             {spec.create && (
-              <Button onClick={() => setEditing(spec.defaults ?? {})}>
+              <Button
+                disabled={busy || operation.busy || operation.reviewRequired}
+                onClick={() => setEditing(spec.defaults ?? {})}
+              >
                 <Plus size={16} />
                 新增
               </Button>
@@ -290,6 +298,10 @@ export function ResourcePage({ name }: { name: string }) {
         <ResourceEditor
           spec={spec}
           record={editing}
+          onReloadList={async () => {
+            const result = await q.refetch()
+            if (result.error) throw result.error
+          }}
           onClose={() => setEditing(null)}
           onSaved={(saved) => {
             cache.setQueryData<RecordData[]>(['resource', name], (old) => upsertRecord(old, saved))

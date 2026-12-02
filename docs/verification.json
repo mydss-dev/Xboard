@@ -1,6 +1,6 @@
 {
   "date": "2026-12-02",
-  "stage": "second independent preview: core workflows consolidated; full migration incomplete",
+  "stage": "third independent preview: plan management and group validation; full migration incomplete",
   "apiOrigin": "https://api-xiao.top",
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "upstreamCommit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
@@ -11,8 +11,8 @@
     "admin": 132
   },
   "localChecks": {
-    "testsPassed": 58,
-    "testFiles": 11,
+    "testsPassed": 78,
+    "testFiles": 12,
     "failed": 0,
     "build": "TypeScript + Vite 8.4.0 passed",
     "audit": {
@@ -270,7 +270,12 @@
     "existingOrdersEdited": false,
     "temporaryUsersCreatedAndDeleted": 2,
     "temporaryOrdersCreatedCanceledAndDeleted": 1,
-    "temporaryNodesCreatedAndDeleted": 2
+    "temporaryNodesCreatedAndDeleted": 2,
+    "phaseThreeTemporaryGroupsCreatedAndDeleted": 1,
+    "phaseThreeTemporaryPlansCreatedAndDeleted": 2,
+    "phaseThreeTemporaryUsersCreatedAndDeleted": 1,
+    "existingPlansOrGroupsEdited": false,
+    "existingUserAccountsSynced": false
   },
   "limitations": [
     "Full migration is incomplete; module-specific remaining operations are listed in migration-status.md and phase-two.md.",
@@ -278,7 +283,9 @@
     "Live backend clears ECH key_path/config_path to null; mismatch is surfaced and blocks retry. Other protocol writes remain unverified.",
     "Missing node type and deleted user detail can return HTTP 500; no backend patch applied.",
     "Optimistic preflight cannot eliminate concurrent writes without backend version checks.",
-    "Existing settings, payment and plugin configurations were read only; financial side effects were not exercised."
+    "Existing settings, payment and plugin configurations were read only; financial side effects were not exercised.",
+    "Third-stage plan sync live test covers one isolated banned user only; multi-page scope and specific expiration/nonzero used-traffic preservation are covered by contract tests, not live writes.",
+    "Plan full-list sorting is implemented with contract verification but was not executed against the original five plans."
   ],
   "phaseTwo": {
     "users": {
@@ -417,5 +424,255 @@
       "protocols other than VLESS",
       "existing settings/payment/plugin mutations"
     ]
+  },
+  "phaseThree": {
+    "plans": {
+      "createdId": 7,
+      "hiddenOnCreate": true,
+      "notForSaleOnCreate": true,
+      "resetZeroPreserved": true,
+      "reopenedMonthlyYuan": "12.34",
+      "userBeforeSync": {
+        "id": 21079,
+        "plan_id": 7,
+        "group_id": 4,
+        "transfer_enable": 8053063680,
+        "speed_limit": 8,
+        "device_limit": 3,
+        "banned": true,
+        "expired_at": null,
+        "u": 0,
+        "d": 0
+      },
+      "planUpdated": true,
+      "yearlyRemoved": true,
+      "nullResetSaved": true,
+      "tagsAndHtmlPreserved": true,
+      "ordinarySaveDidNotSyncUser": true,
+      "sync": {
+        "allFourFieldsReadBack": true,
+        "bannedUserIncluded": true,
+        "expiryRetained": true,
+        "usedTrafficRetained": true
+      },
+      "stateChecks": [
+        {
+          "label": "允许购买",
+          "readback": true
+        },
+        {
+          "label": "停售",
+          "readback": true
+        },
+        {
+          "label": "停止续费",
+          "readback": true
+        },
+        {
+          "label": "允许续费",
+          "readback": true
+        },
+        {
+          "label": "显示套餐",
+          "readback": true
+        },
+        {
+          "label": "隐藏套餐",
+          "readback": true
+        }
+      ],
+      "deleteReferencedPlanBlockedBeforeWrite": true,
+      "priceValidation": {
+        "fixtureId": 8,
+        "monthlyStoredInYuan": true,
+        "yearlyStoredInYuan": true,
+        "reopenedMonthly": "12.34",
+        "orderDefaultInYuan": true,
+        "unavailablePeriodClearsAmount": true,
+        "orderAssignCalls": 0,
+        "editedMonthlyInYuan": true,
+        "yearlyRemoved": true
+      }
+    },
+    "groups": {
+      "createdId": 4,
+      "renamed": true,
+      "reopened": true,
+      "deleteReferencedGroupBlockedBeforeWrite": true
+    },
+    "cleanup": {
+      "counts": {
+        "plans": 5,
+        "groups": 1,
+        "users": 3,
+        "orders": 2,
+        "nodes": 4
+      },
+      "originalRecords": {
+        "plans": [
+          {
+            "id": 1,
+            "unchanged": true
+          },
+          {
+            "id": 3,
+            "unchanged": true
+          },
+          {
+            "id": 4,
+            "unchanged": true
+          },
+          {
+            "id": 5,
+            "unchanged": true
+          },
+          {
+            "id": 6,
+            "unchanged": true
+          }
+        ],
+        "groups": [
+          {
+            "id": 1,
+            "unchanged": true
+          }
+        ],
+        "users": [
+          {
+            "id": 6,
+            "unchanged": true
+          },
+          {
+            "id": 2,
+            "unchanged": true
+          },
+          {
+            "id": 1,
+            "unchanged": true
+          }
+        ],
+        "orders": [
+          {
+            "id": 735,
+            "unchanged": true
+          },
+          {
+            "id": 734,
+            "unchanged": true
+          }
+        ],
+        "nodes": [
+          {
+            "id": 17,
+            "unchanged": true
+          },
+          {
+            "id": 18,
+            "unchanged": true
+          },
+          {
+            "id": 14,
+            "unchanged": true
+          },
+          {
+            "id": 15,
+            "unchanged": true
+          }
+        ]
+      },
+      "fixturesAbsent": {
+        "groups": true,
+        "plans": true,
+        "users": true
+      },
+      "checkedAt": "2026-12-02T04:16:55.997Z"
+    },
+    "productionUi": {
+      "emptySearch": true,
+      "mobile": {
+        "width": 390,
+        "dialogFits": true,
+        "footerVisible": true,
+        "scrollCanScroll": true
+      },
+      "pages": [
+        {
+          "path": "/plans",
+          "title": "套餐管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/groups",
+          "title": "权限组",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/users",
+          "title": "用户管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/orders",
+          "title": "订单管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/nodes",
+          "title": "节点管理",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/routes",
+          "title": "路由规则",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/machines",
+          "title": "服务器",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/settings",
+          "title": "系统设置",
+          "errors": [],
+          "overflow": false
+        },
+        {
+          "path": "/plugins",
+          "title": "插件",
+          "errors": [],
+          "overflow": false
+        }
+      ],
+      "runtimeExceptions": 0,
+      "productionOrderDefault": {
+        "matchesModernYuan": true,
+        "defaultAmount": 12.8,
+        "missingPriceClearsAmount": true,
+        "orderAssignCalls": 0
+      }
+    },
+    "untestedLiveWrites": [
+      "full plan sort",
+      "multi-page user sync",
+      "nonzero traffic preservation during sync",
+      "specific non-null expiry preservation during sync"
+    ]
+  },
+  "priceContract": {
+    "modernPlanPrices": "yuan",
+    "orderTotalAmount": "cents",
+    "evidence": [
+      "database/migrations/2025_01_04_optimize_plan_table.php: old price columns divided by 100",
+      "app/Services/OrderService.php: modern prices multiplied by 100 on order creation"
+    ],
+    "previousPriceDisplayAndOrderDefaultCorrected": true
   }
 }

@@ -11,6 +11,7 @@ import {
   changeOrderState,
   updateCommission,
   assignOrder,
+  defaultOrderAmount,
 } from '@/domain/order'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
@@ -268,19 +269,8 @@ export function OrderCreateDialog({
             onChange={(value) => {
               const next = { ...draft, [spec.key]: value }
               if (['plan_id', 'period'].includes(spec.key)) {
-                const plan = plans.data?.find((p) => Number(p.id) === Number(next.plan_id)),
-                  modern = {
-                    month_price: 'monthly',
-                    quarter_price: 'quarterly',
-                    half_year_price: 'half_yearly',
-                    year_price: 'yearly',
-                    two_year_price: 'two_yearly',
-                    three_year_price: 'three_yearly',
-                    onetime_price: 'onetime',
-                    reset_price: 'reset_traffic',
-                  }[String(next.period)]
-                if (plan && isRecord(plan.prices) && modern && plan.prices[modern] != null)
-                  next.amount = Number(plan.prices[modern]) / 100
+                const plan = plans.data?.find((p) => Number(p.id) === Number(next.plan_id))
+                next.amount = defaultOrderAmount(plan, next.period)
               }
               setDraft(next)
             }}
