@@ -16,19 +16,6 @@ const specs: Record<
   string,
   { title: string; description: string; path: string; columns: [string, string][]; paged?: boolean }
 > = {
-  tickets: {
-    title: '工单',
-    description: '查询用户工单与处理状态。',
-    path: 'ticket/fetch',
-    paged: true,
-    columns: [
-      ['id', 'ID'],
-      ['subject', '主题'],
-      ['user_id', '用户 ID'],
-      ['status', '状态'],
-      ['created_at', '创建时间'],
-    ],
-  },
   coupons: {
     title: '优惠券',
     description: '查询优惠券及使用限制。',
@@ -104,7 +91,7 @@ export function SecondaryPage({ name }: { name: string }) {
     try {
       if (spec.paged) {
         const body =
-          ['audit', 'tickets'].includes(name) && isRecord(q.data)
+          name === 'audit' && isRecord(q.data)
             ? {
                 ...q.data,
                 current_page: page,

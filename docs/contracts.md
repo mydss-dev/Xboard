@@ -85,3 +85,9 @@
 notice/fetch 返回完整记录，knowledge/fetch 不带 id 为目录（无 body/language/sort），带 id 才是完整详情；getCategory 返回派生分类。notice/save 取 title/content/img_url/tags/show/popup，实际当前记录未返回 popup，因此前端不提交该列并保留 tags。knowledge/save 使用 title/category/language/body/show，language 按数据库 char(5) 限制。新建显式 show=false；两个 show 接口均翻转状态，sort 均接收 `{ids:[...]}`，不能将期望 show 值当作独立更新参数。保存完整可写保留项、完整详情预检查和回读；删除前要求隐藏。当前全程隐藏验证，发布和全量排序只做契约核验，未变更现有顺序或用户可见内容。
 
 正文默认原文编辑，注释和订阅占位符保留；可视模式仅支持基础 HTML，含注释/占位符禁用转换。DOMPurify 3.5.0 仅用于可视载入与隔离预览；预览 sandbox/CSP 禁止脚本及远程资源，不改保存原文，不模拟用户权限和订阅变量。详见 phase-six.md。
+
+## 工单（第七批）
+
+ticket/fetch 列表返回 `{data,total}`，参数 current/pageSize/status/reply_status/email/filter。status 使用 0/1，reply_status 使用数组；email 为规范化精确匹配，subject 使用 filter 的 LIKE 子串。详情 POST `{id}` 为纯查询，返回 messages 和完整 user；适配层剔除凭据，仅保留用户 id/email，正文按纯文本显示。info 无 id，回复作者由 info 邮箱/uuid 与精确用户查询唯一确认。
+
+reply 接收 `{id,message}`，会持久化消息、更新 reply_status/last_reply_user_id，再调用插件钩子和邮件；通知异常可能发生在消息已落库后。close 接收 `{id}`，只改 status=1。前端先查最新完整会话，写后严格核对；关闭工单前端禁止回复，但后端无条件版本写入，仍有竞争窗口。没有 reopen/drop/message-delete API。线上全部只读，隔离服务实写不等同真实通知验证。连接重置测试观察到浏览器重发 POST，前端检测重复而不报成功；exactly-once 需要后端幂等。详见 phase-seven.md。

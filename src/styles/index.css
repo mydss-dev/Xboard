@@ -677,6 +677,21 @@
   border-radius: 6px;
   background: white;
 }
+.ticket-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ticket-message {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.ticket-admin {
+  background: var(--muted);
+  margin-left: 24px;
+}
 .detail-grid dt {
   color: var(--muted-foreground);
   font-size: 13px;
