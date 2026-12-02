@@ -1,0 +1,101 @@
+import React from 'react'
+import ReactDOM from 'react-dom/client'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+  Outlet,
+  lazyRouteComponent,
+} from '@tanstack/react-router'
+import { Toaster } from 'sonner'
+import { SessionProvider, useSession } from '@/app/session'
+import { Shell } from '@/app/shell'
+import { Login } from '@/features/login'
+import { Button } from '@/components/ui/button'
+import { ErrorBox, Loading } from '@/components/common'
+import './styles/index.css'
+const Dashboard = lazyRouteComponent(() => import('@/features/dashboard'), 'Dashboard')
+const Nodes = lazyRouteComponent(() => import('@/features/nodes'), 'Nodes')
+const PagedList = lazyRouteComponent(() => import('@/features/paged-list'), 'PagedList')
+const ResourcePage = lazyRouteComponent(() => import('@/features/resource'), 'ResourcePage')
+const Settings = lazyRouteComponent(() => import('@/features/settings'), 'Settings')
+const SecondaryPage = lazyRouteComponent(() => import('@/features/secondary'), 'SecondaryPage')
+const Plugins = lazyRouteComponent(() => import('@/features/plugins'), 'Plugins')
+function Root() {
+  const s = useSession()
+  if (s.state === 'signed-out') return <Login />
+  if (s.state === 'checking') return <Loading />
+  if (s.state === 'error')
+    return (
+      <main className="mx-auto max-w-xl p-10">
+        <ErrorBox error={Error(s.error)} retry={s.retry} />
+        <Button variant="outline" className="mt-5" onClick={s.logout}>
+          返回登录
+        </Button>
+      </main>
+    )
+  return (
+    <Shell>
+      <Outlet />
+    </Shell>
+  )
+}
+const root = createRootRoute({
+  component: Root,
+  errorComponent: ({ error }) => <ErrorBox error={error} />,
+  notFoundComponent: () => (
+    <div className="p-10">
+      <h1>页面不存在</h1>
+      <a href="/">返回概览</a>
+    </div>
+  ),
+})
+const routes = [
+  createRoute({ getParentRoute: () => root, path: '/', component: Dashboard }),
+  createRoute({ getParentRoute: () => root, path: '/nodes', component: Nodes }),
+  createRoute({
+    getParentRoute: () => root,
+    path: '/users',
+    component: () => <PagedList resource="user" />,
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: '/orders',
+    component: () => <PagedList resource="order" />,
+  }),
+  createRoute({ getParentRoute: () => root, path: '/settings', component: Settings }),
+  createRoute({ getParentRoute: () => root, path: '/plugins', component: Plugins }),
+  ...['plans', 'routes', 'groups', 'machines', 'payments', 'notices', 'knowledge'].map((name) =>
+    createRoute({
+      getParentRoute: () => root,
+      path: `/${name}`,
+      component: () => <ResourcePage name={name} />,
+    }),
+  ),
+  ...['tickets', 'coupons', 'gift-cards', 'audit', 'system'].map((name) =>
+    createRoute({
+      getParentRoute: () => root,
+      path: `/${name}`,
+      component: () => <SecondaryPage name={name} />,
+    }),
+  ),
+]
+const router = createRouter({ routeTree: root.addChildren(routes), defaultPreload: 'intent' })
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { retry: false, refetchOnWindowFocus: false, staleTime: 10000 },
+    mutations: { retry: false },
+  },
+})
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <SessionProvider>
+        <RouterProvider router={router} />
+        <Toaster richColors closeButton position="top-right" />
+      </SessionProvider>
+    </QueryClientProvider>
+  </React.StrictMode>,
+)

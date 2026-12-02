@@ -1,0 +1,65 @@
+# 接口约定与维护边界
+
+核对后端：`mydss-dev/Xboard@b85bea16d0892decb4796352e92a431c173b6134`。在线核验日期：2026-12-02。后端源码、用户端和 Node 未在本任务修改。
+
+## 认证与代理
+
+- V2 登录：`POST /api/v2/passport/auth/login`，请求为 email/password，使用返回的 `data.auth_data` 原样作为 Authorization。不是订阅 token，也不重复拼接 Bearer。
+- V2 的 UserRoute **只有 info/resetSecurity**，没有 checkLogin。恢复会话先取 `/api/v2/user/info`，再请求 `/api/v2/{secure_path}/server/group/fetch`，以后端 Sanctum + `is_admin` 判断权限。
+- 管理接口前缀来自运行时 `secure_path`，不是固定 `/admin`。
+- 最新用户指定后端为 `https://api-xiao.top`，本次实际登录、读取和临时记录保存均在该地址验证。localhost 浏览器的 CORS 预检与实际认证请求可用。
+- `litchia.cfd` 现有用户端代理只覆盖用户 API 等既定路径；请求 V2 管理地址返回 HTML。`min.litchi.cfd` 能转发 V2 管理 API。这里仅记录观测结果，未修改这两个站点的代理、部署或订阅域名逻辑。
+
+## 响应格式
+
+| 类别             | 实际结构                                       | 处理                                           |
+| ---------------- | ---------------------------------------------- | ---------------------------------------------- |
+| 大部分接口       | `{status,message,data,error}`                  | 检查 HTTP 和 status，再提取 data               |
+| 路由等旧接口     | `{data: ...}`                                  | 显式支持                                       |
+| 用户、订单等分页 | `{total,current_page,per_page,last_page,data}` | 保留分页元信息，不只取 data                    |
+| 工单、审计列表   | `{total,data}`                                 | 使用该请求的分页参数补齐，不能假定响应包含页码 |
+| 插件变更         | `{message}`                                    | 用 envelope 模式解析，然后重新读状态/配置      |
+| Laravel 校验     | HTTP 422 + `{message,errors}`                  | 显示字段错误                                   |
+| 权限失效         | HTTP 401/403                                   | 清除会话及缓存，退出受保护内容                 |
+| 代理误路由       | HTTP 200 + HTML                                | 作为错误处理，不当成空列表或成功               |
+
+查询不自动重试，写入不自动重试。网络中断、服务端 5xx 或成功后无法回读时，不能断言写入失败；编辑器要求先重新读取核对。对使用 POST 的纯查询单独标记为非变更请求。
+
+## 分页、筛选与单位
+
+- 用户和订单使用 `current`、`pageSize`，过滤为 `filter:[{id,value}]`、排序为 `sort:[{id,desc}]`。支持的字段从源码逐项取用，界面不接受任意 SQL 字段。
+- 邮箱筛选使用 `like:`；状态使用 `eq:`。查询、状态或每页数量变化时回到第 1 页。
+- 节点、套餐、路由等返回完整数组；其界面筛选、分页明确在全部结果中本地执行。没有伪造服务端总数。
+- 礼品卡模板使用 `page` / `per_page`；审计使用 `current` / `page_size`，与用户/订单不同。
+- 用户列表的 balance/commission_balance **已经是元**；用户详情是原模型金额（分）。本次对同一用户进行了只读比对，确认列表余额等于详情余额 / 100。
+- 订单 total_amount、统计收入、套餐 prices、支付固定手续费使用分。套餐 transfer_enable 使用 GiB；节点 transfer_enable、用户流量使用字节。数字 0、布尔 false、空数组与 null 不能混用。
+
+## 节点保存与字段保留
+
+节点保存使用 `server/manage/save`，不是只能修改 show/machine_id/enabled 的 `update`。以 ServerSave 的字段白名单提交。保留 protocol_settings、custom_outbounds、custom_routes、cert_config、分时倍率、父节点/机器/分组/路由引用；不回传统计、关系对象或缓存字段。
+
+1. 打开时保留完整可写快照。仅合并用户改动，未展示的可写字段继续携带原值。
+2. JSON 在提交前解析，数字与 nullable ID 进行类型转换；空 ID 保持 null。
+3. 保存前重新查询，若可写配置已变更则拦截，避免用旧快照覆盖其他操作。
+4. 保存后重新查询，逐项核对全部提交字段；仅显示 HTTP 200 不能判定成功。
+5. 将回读到的新记录同步写入列表缓存，再后台刷新，避免立即关闭重开时读取旧值。
+
+预检查与写入间仍可能发生并发修改：后端没有版本条件写入/ETag，这个竞争窗口只能由后端支持进一步解决。当前没有为此修改后端。后端模型本身会按协议白名单规范化配置；接口未返回或模型不支持的原始字段，前端无法从浏览器恢复。
+
+路由沿用 match、action、action_value 与节点 route_ids。不推导已有节点为出口，不生成系统出口，不重复实现原任务的路由增强方案。
+
+## 配置与其他模块
+
+系统配置 fetch 是分组结构，save 接收扁平修改项。只提交变更字段；未修改组、密码和订阅地址不发送。管理安全路径在此版本只读，避免与连接设置脱节。插件 updateConfig 会整体替换已存配置，因此必须载入完整定义和值并提交全部保留项，不能只发可见/改动字段。
+
+支付保留完整 config；套餐 save 不包含 show/sell/renew 的专用 update 行为，不能假定 save 能修改上下架。用户 update 无条件处理 invite_user_email，后续用户编辑必须回传原邀请关系，不能直接把详情对象或用户列表对象提交回去。
+
+## 已确认的后端缺口
+
+空对象提交节点 save 在线返回 HTTP 500。源码中 `rules()` 在校验前将空 type 传入 `getProtocolRules(string $type)`，与该现象相符；本次未查看服务端异常日志，因此原因属于源码推断。建议后续后端任务将缺失/非法类型在生成协议规则前处理为 422。正常界面编辑保留已有 type，并在前端校验完整必填字段。此问题不需要为首批管理端接入更改数据库或 Node。
+
+## 依赖与来源
+
+上游界面源码为 Shadcn Admin `0b401ca`，保留 MIT LICENSE。演示认证、Faker 数据、静态业务页和 mock 操作已移除。独角后台仅作为参考，未复制其 GPL 源码。
+
+本次依赖检查发现上游快照的 Vite/Vitest 开发依赖告警，已固定到 Vite 8.4.0 / Vitest 4.1.12 并重新测试构建；npm audit 当前为 0 项已知告警。升级依据包含 [Vite 官方公告](https://github.com/vitejs/vite/security/advisories/GHSA-9jrq-w75r-8gcw) 和 [Vitest 官方公告](https://github.com/vitest-dev/vitest/security/advisories/GHSA-qxg6-89mg-rqv8)。这不是对未来漏洞或零风险的承诺。

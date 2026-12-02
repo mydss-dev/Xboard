@@ -1,0 +1,1336 @@
+{
+  "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
+  "note": "Static route inventory; availability is separately verified against the configured deployment. Admin prefix is runtime-configured.",
+  "endpoints": [
+    {
+      "method": "POST",
+      "path": "/api/v1/passport/auth/register",
+      "handler": "[AuthController::class, 'register']",
+      "source": "app/Http/Routes/V1/PassportRoute.php:16",
+      "protected": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/passport/auth/login",
+      "handler": "[AuthController::class, 'login']",
+      "source": "app/Http/Routes/V1/PassportRoute.php:17",
+      "protected": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/passport/auth/token2Login",
+      "handler": "[AuthController::class, 'token2Login']",
+      "source": "app/Http/Routes/V1/PassportRoute.php:18",
+      "protected": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/passport/auth/forget",
+      "handler": "[AuthController::class, 'forget']",
+      "source": "app/Http/Routes/V1/PassportRoute.php:19",
+      "protected": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/passport/auth/getQuickLoginUrl",
+      "handler": "[AuthController::class, 'getQuickLoginUrl']",
+      "source": "app/Http/Routes/V1/PassportRoute.php:20",
+      "protected": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/passport/auth/loginWithMailLink",
+      "handler": "[AuthController::class, 'loginWithMailLink']",
+      "source": "app/Http/Routes/V1/PassportRoute.php:21",
+      "protected": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/passport/comm/sendEmailVerify",
+      "handler": "[CommController::class, 'sendEmailVerify']",
+      "source": "app/Http/Routes/V1/PassportRoute.php:23",
+      "protected": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/passport/comm/pv",
+      "handler": "[CommController::class, 'pv']",
+      "source": "app/Http/Routes/V1/PassportRoute.php:24",
+      "protected": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/resetSecurity",
+      "handler": "[UserController::class, 'resetSecurity']",
+      "source": "app/Http/Routes/V1/UserRoute.php:28",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/info",
+      "handler": "[UserController::class, 'info']",
+      "source": "app/Http/Routes/V1/UserRoute.php:29",
+      "protected": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/user/changePassword",
+      "handler": "[UserController::class, 'changePassword']",
+      "source": "app/Http/Routes/V1/UserRoute.php:30",
+      "protected": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/user/update",
+      "handler": "[UserController::class, 'update']",
+      "source": "app/Http/Routes/V1/UserRoute.php:31",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/getSubscribe",
+      "handler": "[UserController::class, 'getSubscribe']",
+      "source": "app/Http/Routes/V1/UserRoute.php:32",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/getStat",
+      "handler": "[UserController::class, 'getStat']",
+      "source": "app/Http/Routes/V1/UserRoute.php:33",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/checkLogin",
+      "handler": "[UserController::class, 'checkLogin']",
+      "source": "app/Http/Routes/V1/UserRoute.php:34",
+      "protected": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/user/transfer",
+      "handler": "[UserController::class, 'transfer']",
+      "source": "app/Http/Routes/V1/UserRoute.php:35",
+      "protected": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/user/getQuickLoginUrl",
+      "handler": "[UserController::class, 'getQuickLoginUrl']",
+      "source": "app/Http/Routes/V1/UserRoute.php:36",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/getActiveSession",
+      "handler": "[UserController::class, 'getActiveSession']",
+      "source": "app/Http/Routes/V1/UserRoute.php:37",
+      "protected": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/user/removeActiveSession",
+      "handler": "[UserController::class, 'removeActiveSession']",
+      "source": "app/Http/Routes/V1/UserRoute.php:38",
+      "protected": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/user/order/save",
+      "handler": "[OrderController::class, 'save']",
+      "source": "app/Http/Routes/V1/UserRoute.php:40",
+      "protected": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/user/order/checkout",
+      "handler": "[OrderController::class, 'checkout']",
+      "source": "app/Http/Routes/V1/UserRoute.php:41",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/order/check",
+      "handler": "[OrderController::class, 'check']",
+      "source": "app/Http/Routes/V1/UserRoute.php:42",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/order/detail",
+      "handler": "[OrderController::class, 'detail']",
+      "source": "app/Http/Routes/V1/UserRoute.php:43",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/order/fetch",
+      "handler": "[OrderController::class, 'fetch']",
+      "source": "app/Http/Routes/V1/UserRoute.php:44",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/order/getPaymentMethod",
+      "handler": "[OrderController::class, 'getPaymentMethod']",
+      "source": "app/Http/Routes/V1/UserRoute.php:45",
+      "protected": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/user/order/cancel",
+      "handler": "[OrderController::class, 'cancel']",
+      "source": "app/Http/Routes/V1/UserRoute.php:46",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/plan/fetch",
+      "handler": "[PlanController::class, 'fetch']",
+      "source": "app/Http/Routes/V1/UserRoute.php:48",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/invite/save",
+      "handler": "[InviteController::class, 'save']",
+      "source": "app/Http/Routes/V1/UserRoute.php:50",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/invite/fetch",
+      "handler": "[InviteController::class, 'fetch']",
+      "source": "app/Http/Routes/V1/UserRoute.php:51",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/invite/details",
+      "handler": "[InviteController::class, 'details']",
+      "source": "app/Http/Routes/V1/UserRoute.php:52",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/notice/fetch",
+      "handler": "[NoticeController::class, 'fetch']",
+      "source": "app/Http/Routes/V1/UserRoute.php:54",
+      "protected": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/user/ticket/reply",
+      "handler": "[TicketController::class, 'reply']",
+      "source": "app/Http/Routes/V1/UserRoute.php:56",
+      "protected": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/user/ticket/close",
+      "handler": "[TicketController::class, 'close']",
+      "source": "app/Http/Routes/V1/UserRoute.php:57",
+      "protected": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/user/ticket/save",
+      "handler": "[TicketController::class, 'save']",
+      "source": "app/Http/Routes/V1/UserRoute.php:58",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/ticket/fetch",
+      "handler": "[TicketController::class, 'fetch']",
+      "source": "app/Http/Routes/V1/UserRoute.php:59",
+      "protected": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/user/ticket/withdraw",
+      "handler": "[TicketController::class, 'withdraw']",
+      "source": "app/Http/Routes/V1/UserRoute.php:60",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/server/fetch",
+      "handler": "[ServerController::class, 'fetch']",
+      "source": "app/Http/Routes/V1/UserRoute.php:62",
+      "protected": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/user/coupon/check",
+      "handler": "[CouponController::class, 'check']",
+      "source": "app/Http/Routes/V1/UserRoute.php:64",
+      "protected": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/user/gift-card/check",
+      "handler": "[GiftCardController::class, 'check']",
+      "source": "app/Http/Routes/V1/UserRoute.php:66",
+      "protected": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/user/gift-card/redeem",
+      "handler": "[GiftCardController::class, 'redeem']",
+      "source": "app/Http/Routes/V1/UserRoute.php:67",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/gift-card/history",
+      "handler": "[GiftCardController::class, 'history']",
+      "source": "app/Http/Routes/V1/UserRoute.php:68",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/gift-card/detail",
+      "handler": "[GiftCardController::class, 'detail']",
+      "source": "app/Http/Routes/V1/UserRoute.php:69",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/gift-card/types",
+      "handler": "[GiftCardController::class, 'types']",
+      "source": "app/Http/Routes/V1/UserRoute.php:70",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/telegram/getBotInfo",
+      "handler": "[TelegramController::class, 'getBotInfo']",
+      "source": "app/Http/Routes/V1/UserRoute.php:72",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/comm/config",
+      "handler": "[CommController::class, 'config']",
+      "source": "app/Http/Routes/V1/UserRoute.php:74",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/knowledge/fetch",
+      "handler": "[KnowledgeController::class, 'fetch']",
+      "source": "app/Http/Routes/V1/UserRoute.php:77",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/knowledge/getCategory",
+      "handler": "[KnowledgeController::class, 'getCategory']",
+      "source": "app/Http/Routes/V1/UserRoute.php:78",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/user/stat/getTrafficLog",
+      "handler": "[StatController::class, 'getTrafficLog']",
+      "source": "app/Http/Routes/V1/UserRoute.php:80",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/config/fetch",
+      "handler": "[ConfigController::class, 'fetch']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:37",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/config/save",
+      "handler": "[ConfigController::class, 'save']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:38",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/config/getEmailTemplate",
+      "handler": "[ConfigController::class, 'getEmailTemplate']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:39",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/config/getThemeTemplate",
+      "handler": "[ConfigController::class, 'getThemeTemplate']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:40",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/config/setTelegramWebhook",
+      "handler": "[ConfigController::class, 'setTelegramWebhook']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:41",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/config/testSendMail",
+      "handler": "[ConfigController::class, 'testSendMail']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:42",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/mail/template/list",
+      "handler": "[MailTemplateController::class, 'list']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:49",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/mail/template/get",
+      "handler": "[MailTemplateController::class, 'get']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:50",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/mail/template/save",
+      "handler": "[MailTemplateController::class, 'save']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:51",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/mail/template/reset",
+      "handler": "[MailTemplateController::class, 'reset']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:52",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/mail/template/test",
+      "handler": "[MailTemplateController::class, 'test']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:53",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/plan/fetch",
+      "handler": "[PlanController::class, 'fetch']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:60",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/plan/save",
+      "handler": "[PlanController::class, 'save']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:61",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/plan/drop",
+      "handler": "[PlanController::class, 'drop']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:62",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/plan/update",
+      "handler": "[PlanController::class, 'update']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:63",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/plan/sort",
+      "handler": "[PlanController::class, 'sort']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:64",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/server/group/fetch",
+      "handler": "[GroupController::class, 'fetch']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:71",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/server/group/save",
+      "handler": "[GroupController::class, 'save']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:72",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/server/group/drop",
+      "handler": "[GroupController::class, 'drop']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:73",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/server/route/fetch",
+      "handler": "[RouteController::class, 'fetch']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:78",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/server/route/save",
+      "handler": "[RouteController::class, 'save']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:79",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/server/route/drop",
+      "handler": "[RouteController::class, 'drop']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:80",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/server/manage/getNodes",
+      "handler": "[ManageController::class, 'getNodes']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:86",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/server/manage/update",
+      "handler": "[ManageController::class, 'update']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:87",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/server/manage/save",
+      "handler": "[ManageController::class, 'save']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:88",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/server/manage/drop",
+      "handler": "[ManageController::class, 'drop']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:89",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/server/manage/copy",
+      "handler": "[ManageController::class, 'copy']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:90",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/server/manage/sort",
+      "handler": "[ManageController::class, 'sort']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:91",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/server/manage/batchDelete",
+      "handler": "[ManageController::class, 'batchDelete']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:92",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/server/manage/batchUpdate",
+      "handler": "[ManageController::class, 'batchUpdate']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:93",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/server/manage/resetTraffic",
+      "handler": "[ManageController::class, 'resetTraffic']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:94",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/server/manage/batchResetTraffic",
+      "handler": "[ManageController::class, 'batchResetTraffic']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:95",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/server/manage/generateEchKey",
+      "handler": "[ManageController::class, 'generateEchKey']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:96",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/server/machine/fetch",
+      "handler": "[MachineController::class, 'fetch']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:103",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/server/machine/save",
+      "handler": "[MachineController::class, 'save']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:104",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/server/machine/drop",
+      "handler": "[MachineController::class, 'drop']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:105",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/server/machine/resetToken",
+      "handler": "[MachineController::class, 'resetToken']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:106",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/server/machine/getToken",
+      "handler": "[MachineController::class, 'getToken']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:107",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/server/machine/installCommand",
+      "handler": "[MachineController::class, 'installCommand']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:108",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/server/machine/nodes",
+      "handler": "[MachineController::class, 'nodes']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:109",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/server/machine/history",
+      "handler": "[MachineController::class, 'history']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:110",
+      "protected": "admin + log"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/v2/{secure_path}/order/fetch",
+      "handler": "[OrderController::class, 'fetch']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:117",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/order/update",
+      "handler": "[OrderController::class, 'update']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:118",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/order/assign",
+      "handler": "[OrderController::class, 'assign']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:119",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/order/paid",
+      "handler": "[OrderController::class, 'paid']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:120",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/order/cancel",
+      "handler": "[OrderController::class, 'cancel']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:121",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/order/detail",
+      "handler": "[OrderController::class, 'detail']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:122",
+      "protected": "admin + log"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/v2/{secure_path}/user/fetch",
+      "handler": "[UserController::class, 'fetch']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:129",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/user/update",
+      "handler": "[UserController::class, 'update']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:130",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/user/getUserInfoById",
+      "handler": "[UserController::class, 'getUserInfoById']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:131",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/user/generate",
+      "handler": "[UserController::class, 'generate']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:132",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/user/dumpCSV",
+      "handler": "[UserController::class, 'dumpCSV']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:133",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/user/sendMail",
+      "handler": "[UserController::class, 'sendMail']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:134",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/user/ban",
+      "handler": "[UserController::class, 'ban']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:135",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/user/resetSecret",
+      "handler": "[UserController::class, 'resetSecret']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:136",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/user/setInviteUser",
+      "handler": "[UserController::class, 'setInviteUser']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:137",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/user/destroy",
+      "handler": "[UserController::class, 'destroy']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:138",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/stat/getOverride",
+      "handler": "[StatController::class, 'getOverride']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:145",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/stat/getStats",
+      "handler": "[StatController::class, 'getStats']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:146",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/stat/getServerLastRank",
+      "handler": "[StatController::class, 'getServerLastRank']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:147",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/stat/getServerYesterdayRank",
+      "handler": "[StatController::class, 'getServerYesterdayRank']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:148",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/stat/getOrder",
+      "handler": "[StatController::class, 'getOrder']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:149",
+      "protected": "admin + log"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/v2/{secure_path}/stat/getStatUser",
+      "handler": "[StatController::class, 'getStatUser']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:150",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/stat/getRanking",
+      "handler": "[StatController::class, 'getRanking']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:151",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/stat/getStatRecord",
+      "handler": "[StatController::class, 'getStatRecord']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:152",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/stat/getTrafficRank",
+      "handler": "[StatController::class, 'getTrafficRank']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:153",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/notice/fetch",
+      "handler": "[NoticeController::class, 'fetch']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:160",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/notice/save",
+      "handler": "[NoticeController::class, 'save']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:161",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/notice/update",
+      "handler": "[NoticeController::class, 'update']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:162",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/notice/drop",
+      "handler": "[NoticeController::class, 'drop']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:163",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/notice/show",
+      "handler": "[NoticeController::class, 'show']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:164",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/notice/sort",
+      "handler": "[NoticeController::class, 'sort']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:165",
+      "protected": "admin + log"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/v2/{secure_path}/ticket/fetch",
+      "handler": "[TicketController::class, 'fetch']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:172",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/ticket/reply",
+      "handler": "[TicketController::class, 'reply']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:173",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/ticket/close",
+      "handler": "[TicketController::class, 'close']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:174",
+      "protected": "admin + log"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/v2/{secure_path}/coupon/fetch",
+      "handler": "[CouponController::class, 'fetch']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:181",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/coupon/generate",
+      "handler": "[CouponController::class, 'generate']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:182",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/coupon/drop",
+      "handler": "[CouponController::class, 'drop']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:183",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/coupon/show",
+      "handler": "[CouponController::class, 'show']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:184",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/coupon/update",
+      "handler": "[CouponController::class, 'update']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:185",
+      "protected": "admin + log"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/v2/{secure_path}/gift-card/templates",
+      "handler": "[GiftCardController::class, 'templates']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:193",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/gift-card/create-template",
+      "handler": "[GiftCardController::class, 'createTemplate']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:194",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/gift-card/update-template",
+      "handler": "[GiftCardController::class, 'updateTemplate']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:195",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/gift-card/delete-template",
+      "handler": "[GiftCardController::class, 'deleteTemplate']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:196",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/gift-card/generate-codes",
+      "handler": "[GiftCardController::class, 'generateCodes']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:199",
+      "protected": "admin + log"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/v2/{secure_path}/gift-card/codes",
+      "handler": "[GiftCardController::class, 'codes']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:200",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/gift-card/toggle-code",
+      "handler": "[GiftCardController::class, 'toggleCode']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:201",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/gift-card/export-codes",
+      "handler": "[GiftCardController::class, 'exportCodes']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:202",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/gift-card/update-code",
+      "handler": "[GiftCardController::class, 'updateCode']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:203",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/gift-card/delete-code",
+      "handler": "[GiftCardController::class, 'deleteCode']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:204",
+      "protected": "admin + log"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/v2/{secure_path}/gift-card/usages",
+      "handler": "[GiftCardController::class, 'usages']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:207",
+      "protected": "admin + log"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/v2/{secure_path}/gift-card/statistics",
+      "handler": "[GiftCardController::class, 'statistics']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:210",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/gift-card/types",
+      "handler": "[GiftCardController::class, 'types']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:211",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/knowledge/fetch",
+      "handler": "[KnowledgeController::class, 'fetch']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:218",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/knowledge/getCategory",
+      "handler": "[KnowledgeController::class, 'getCategory']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:219",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/knowledge/save",
+      "handler": "[KnowledgeController::class, 'save']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:220",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/knowledge/show",
+      "handler": "[KnowledgeController::class, 'show']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:221",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/knowledge/drop",
+      "handler": "[KnowledgeController::class, 'drop']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:222",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/knowledge/sort",
+      "handler": "[KnowledgeController::class, 'sort']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:223",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/payment/fetch",
+      "handler": "[PaymentController::class, 'fetch']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:230",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/payment/getPaymentMethods",
+      "handler": "[PaymentController::class, 'getPaymentMethods']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:231",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/payment/getPaymentForm",
+      "handler": "[PaymentController::class, 'getPaymentForm']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:232",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/payment/save",
+      "handler": "[PaymentController::class, 'save']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:233",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/payment/drop",
+      "handler": "[PaymentController::class, 'drop']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:234",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/payment/show",
+      "handler": "[PaymentController::class, 'show']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:235",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/payment/sort",
+      "handler": "[PaymentController::class, 'sort']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:236",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/system/getSystemStatus",
+      "handler": "[SystemController::class, 'getSystemStatus']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:243",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/system/getQueueStats",
+      "handler": "[SystemController::class, 'getQueueStats']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:244",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/system/getQueueWorkload",
+      "handler": "[SystemController::class, 'getQueueWorkload']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:245",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/system/getQueueMasters",
+      "handler": "'\\\\Laravel\\\\Horizon\\\\Http\\\\Controllers\\\\MasterSupervisorController@index'",
+      "source": "app/Http/Routes/V2/AdminRoute.php:246",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/system/getHorizonFailedJobs",
+      "handler": "[SystemController::class, 'getHorizonFailedJobs']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:247",
+      "protected": "admin + log"
+    },
+    {
+      "method": "ANY",
+      "path": "/api/v2/{secure_path}/system/getAuditLog",
+      "handler": "[SystemController::class, 'getAuditLog']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:248",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/theme/getThemes",
+      "handler": "[ThemeController::class, 'getThemes']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:263",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/theme/upload",
+      "handler": "[ThemeController::class, 'upload']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:264",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/theme/delete",
+      "handler": "[ThemeController::class, 'delete']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:265",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/theme/saveThemeConfig",
+      "handler": "[ThemeController::class, 'saveThemeConfig']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:266",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/theme/getThemeConfig",
+      "handler": "[ThemeController::class, 'getThemeConfig']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:267",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/plugin/types",
+      "handler": "[\\App\\Http\\Controllers\\V2\\Admin\\PluginController::class, 'types']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:274",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/plugin/getPlugins",
+      "handler": "[\\App\\Http\\Controllers\\V2\\Admin\\PluginController::class, 'index']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:275",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/plugin/upload",
+      "handler": "[\\App\\Http\\Controllers\\V2\\Admin\\PluginController::class, 'upload']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:276",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/plugin/delete",
+      "handler": "[\\App\\Http\\Controllers\\V2\\Admin\\PluginController::class, 'delete']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:277",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/plugin/install",
+      "handler": "[\\App\\Http\\Controllers\\V2\\Admin\\PluginController::class, 'install']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:278",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/plugin/uninstall",
+      "handler": "[\\App\\Http\\Controllers\\V2\\Admin\\PluginController::class, 'uninstall']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:279",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/plugin/enable",
+      "handler": "[\\App\\Http\\Controllers\\V2\\Admin\\PluginController::class, 'enable']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:280",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/plugin/disable",
+      "handler": "[\\App\\Http\\Controllers\\V2\\Admin\\PluginController::class, 'disable']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:281",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/plugin/config",
+      "handler": "[\\App\\Http\\Controllers\\V2\\Admin\\PluginController::class, 'getConfig']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:282",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/plugin/config",
+      "handler": "[\\App\\Http\\Controllers\\V2\\Admin\\PluginController::class, 'updateConfig']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:283",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/plugin/upgrade",
+      "handler": "[\\App\\Http\\Controllers\\V2\\Admin\\PluginController::class, 'upgrade']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:284",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/traffic-reset/logs",
+      "handler": "[TrafficResetController::class, 'logs']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:291",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/traffic-reset/stats",
+      "handler": "[TrafficResetController::class, 'stats']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:292",
+      "protected": "admin + log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/{secure_path}/traffic-reset/user/{userId}/history",
+      "handler": "[TrafficResetController::class, 'userHistory']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:293",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/{secure_path}/traffic-reset/reset-user",
+      "handler": "[TrafficResetController::class, 'resetUser']",
+      "source": "app/Http/Routes/V2/AdminRoute.php:294",
+      "protected": "admin + log"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/passport/auth/register",
+      "handler": "[AuthController::class, 'register']",
+      "source": "app/Http/Routes/V2/PassportRoute.php:16",
+      "protected": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/passport/auth/login",
+      "handler": "[AuthController::class, 'login']",
+      "source": "app/Http/Routes/V2/PassportRoute.php:17",
+      "protected": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/passport/auth/token2Login",
+      "handler": "[AuthController::class, 'token2Login']",
+      "source": "app/Http/Routes/V2/PassportRoute.php:18",
+      "protected": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/passport/auth/forget",
+      "handler": "[AuthController::class, 'forget']",
+      "source": "app/Http/Routes/V2/PassportRoute.php:19",
+      "protected": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/passport/auth/getQuickLoginUrl",
+      "handler": "[AuthController::class, 'getQuickLoginUrl']",
+      "source": "app/Http/Routes/V2/PassportRoute.php:20",
+      "protected": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/passport/auth/loginWithMailLink",
+      "handler": "[AuthController::class, 'loginWithMailLink']",
+      "source": "app/Http/Routes/V2/PassportRoute.php:21",
+      "protected": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/passport/comm/sendEmailVerify",
+      "handler": "[CommController::class, 'sendEmailVerify']",
+      "source": "app/Http/Routes/V2/PassportRoute.php:23",
+      "protected": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/passport/comm/pv",
+      "handler": "[CommController::class, 'pv']",
+      "source": "app/Http/Routes/V2/PassportRoute.php:24",
+      "protected": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/user/resetSecurity",
+      "handler": "[UserController::class, 'resetSecurity']",
+      "source": "app/Http/Routes/V2/UserRoute.php:16",
+      "protected": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/user/info",
+      "handler": "[UserController::class, 'info']",
+      "source": "app/Http/Routes/V2/UserRoute.php:17",
+      "protected": "user"
+    }
+  ]
+}

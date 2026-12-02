@@ -1,0 +1,280 @@
+{
+  "date": "2026-12-02",
+  "stage": "first independent preview; full migration incomplete",
+  "apiOrigin": "https://api-xiao.top",
+  "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
+  "upstreamCommit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
+  "oldAdminMain": "2786a21ec22f804eae74830717abd55a86acb344",
+  "sourceBranch": "codex/shadcn-admin-migration",
+  "staticRouteInventory": {
+    "total": 190,
+    "admin": 132
+  },
+  "localChecks": {
+    "testsPassed": 28,
+    "testFiles": 5,
+    "build": "TypeScript + Vite 8.4.0 passed",
+    "audit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    }
+  },
+  "liveApi": {
+    "origin": "https://api-xiao.top",
+    "pagination": {
+      "page1": 1,
+      "page2": 2,
+      "total": 3,
+      "distinctRecords": true,
+      "oneRecordEach": true
+    },
+    "filters": {
+      "exactEmailMatched": true,
+      "emptyFilterTotal": 0
+    },
+    "userBalanceUnitConfirmed": true,
+    "unauthenticatedStatus": 403,
+    "invalidNodeStatus": 500
+  },
+  "nodeSave": {
+    "nodeId": 19,
+    "beforeRate": 2.5,
+    "afterRate": 3.75,
+    "advancedPreserved": true,
+    "confirmedInUi": true,
+    "disabledAfterSave": true,
+    "reopenedRate": 3.75,
+    "reopenedProtocolMatches": true,
+    "invalidJsonBlocked": true,
+    "invalidJsonSentNoRequest": true
+  },
+  "nodeCleanup": {
+    "fixtureDeleted": true,
+    "remainingNodes": 4,
+    "existingConfigurationsUnchanged": true,
+    "hashes": [
+      {
+        "id": 17,
+        "sha256": "386c9d712bee100c183b148cd00cb3b11ebd6ab697bf890189ebce6742a71a6d"
+      },
+      {
+        "id": 18,
+        "sha256": "d77b15d96197a6abb05a3111551c2be1ceda16501d61134c9407a66b61ffa7a3"
+      },
+      {
+        "id": 14,
+        "sha256": "4235402515514884c221fe03a8be57add2bbc79eeb0141ed3cae3c99c97ee454"
+      },
+      {
+        "id": 15,
+        "sha256": "70bd177cac7f0718f16a83961c109491b2cf14d523bd7fc68c8b4034720399dd"
+      }
+    ]
+  },
+  "routeSave": {
+    "created": true,
+    "saved": true,
+    "reopened": {
+      "match": [
+        "domain:example.invalid",
+        "ip:192.0.2.0/24"
+      ],
+      "action": "proxy",
+      "tag": "preview-unbound-tag"
+    },
+    "reopenMatches": true,
+    "cleanup": {
+      "fixtureDeleted": true,
+      "existingRulesUnchanged": true,
+      "noNodeReferencedFixture": true,
+      "remainingRules": 1
+    }
+  },
+  "responsive": [
+    {
+      "mode": "desktop-light",
+      "width": 1440,
+      "overflow": false,
+      "rows": 4
+    },
+    {
+      "mode": "desktop-dark",
+      "dark": true,
+      "overflow": false
+    },
+    {
+      "mode": "mobile",
+      "width": 390,
+      "overflow": false,
+      "tableScrollContained": true
+    }
+  ],
+  "sessionUi": {
+    "menuNavigated": true,
+    "drawerClosed": true,
+    "expiredSessionCleared": true,
+    "noProtectedContent": true,
+    "ticketErrors": []
+  },
+  "settingsUi": {
+    "draftRetainedAcrossTabs": true,
+    "refreshCancelRetainsDraft": true,
+    "refreshConfirmedRestoresServerValue": true,
+    "configSaveCalls": 0
+  },
+  "productionBuildBrowser": {
+    "pages": [
+      {
+        "path": "/",
+        "title": "概览",
+        "rows": 0,
+        "errors": [],
+        "overflow": false
+      },
+      {
+        "path": "/nodes",
+        "title": "节点管理",
+        "rows": 4,
+        "errors": [],
+        "overflow": false
+      },
+      {
+        "path": "/users",
+        "title": "用户管理",
+        "rows": 3,
+        "errors": [],
+        "overflow": false
+      },
+      {
+        "path": "/orders",
+        "title": "订单管理",
+        "rows": 2,
+        "errors": [],
+        "overflow": false
+      },
+      {
+        "path": "/plans",
+        "title": "套餐管理",
+        "rows": 5,
+        "errors": [],
+        "overflow": false
+      },
+      {
+        "path": "/groups",
+        "title": "权限组",
+        "rows": 1,
+        "errors": [],
+        "overflow": false
+      },
+      {
+        "path": "/routes",
+        "title": "路由规则",
+        "rows": 1,
+        "errors": [],
+        "overflow": false
+      },
+      {
+        "path": "/machines",
+        "title": "服务器",
+        "rows": 2,
+        "errors": [],
+        "overflow": false
+      },
+      {
+        "path": "/settings",
+        "title": "系统设置",
+        "rows": 0,
+        "errors": [],
+        "overflow": false
+      },
+      {
+        "path": "/payments",
+        "title": "支付渠道",
+        "rows": 2,
+        "errors": [],
+        "overflow": false
+      },
+      {
+        "path": "/plugins",
+        "title": "插件",
+        "rows": 0,
+        "errors": [],
+        "overflow": false
+      },
+      {
+        "path": "/notices",
+        "title": "公告",
+        "rows": 2,
+        "errors": [],
+        "overflow": false
+      },
+      {
+        "path": "/knowledge",
+        "title": "知识库",
+        "rows": 4,
+        "errors": [],
+        "overflow": false
+      },
+      {
+        "path": "/tickets",
+        "title": "工单",
+        "rows": 6,
+        "errors": [],
+        "overflow": false
+      },
+      {
+        "path": "/coupons",
+        "title": "优惠券",
+        "rows": 0,
+        "errors": [],
+        "overflow": false
+      },
+      {
+        "path": "/gift-cards",
+        "title": "礼品卡",
+        "rows": 2,
+        "errors": [],
+        "overflow": false
+      },
+      {
+        "path": "/audit",
+        "title": "审计日志",
+        "rows": 20,
+        "errors": [],
+        "overflow": false
+      },
+      {
+        "path": "/system",
+        "title": "运行状态",
+        "rows": 3,
+        "errors": [],
+        "overflow": false
+      }
+    ],
+    "runtimeExceptions": 0,
+    "eventFormat": "array"
+  },
+  "scope": {
+    "productionDeployed": false,
+    "existingNodeConfigurationsEdited": false,
+    "existingRouteRulesEdited": false,
+    "systemConfigurationSaved": false,
+    "paymentConfigurationSaved": false,
+    "pluginStateOrConfigChanged": false,
+    "backendCodeChanged": false,
+    "databaseSchemaChanged": false,
+    "nodeAgentChanged": false,
+    "subscriptionOriginCodeChanged": false
+  },
+  "limitations": [
+    "Other module save forms are not yet validated by real writes.",
+    "Users/orders and secondary modules still lack several business operations; see migration-status.md.",
+    "Missing node type in an empty save request returns HTTP 500; no backend patch applied.",
+    "Optimistic preflight cannot eliminate a concurrent write between read and save without backend version checks.",
+    "Node advanced settings currently use full JSON editors."
+  ]
+}
