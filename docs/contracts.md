@@ -117,3 +117,9 @@ getSystemStatus/getQueueStats/getQueueWorkload均GET，分别独立查询/显示
 config/fetch按组返回，save接收扁平已验证键。只提交修改项；force_https/stop_register为整数0/1，提现限额直接是元；安全/邀请等bool与null数字需用定义而非当前值猜类型。未知扩展只读且值不展示；secure_path、frontend_theme及recaptcha_enable兼容别名只读。保存前查修改键，保存后还核对全部未改字段，仅允许captcha_enable影响recaptcha_enable。完整源配置不进入Query缓存。
 
 mail/template/list/get为GET，save/reset为POST。get不返回updated_at或自定义覆盖之外的默认原文；并发用完整内容/主题/变量快照核对。save仅name/subject/content，required_vars要求精确{{var}}子串，保存后customized=true并逐字回读。reset删除覆盖并读取默认；不预知真实默认源码。test会发真实邮件、用已保存配置，本批不调用。预览DOMPurify+空sandbox+CSP，使用虚构示例，源码不被净化结果覆盖。真实只读，保存重置仅本地HTTP隔离验证，见phase-eleven.md。
+
+## 内置主题兼容（第十二批）
+
+getThemes返回{themes,active}，空themes可能为[]。configs为数组，field_name/field_type/select_options/default_value映射动态表单。getThemeConfig为POST且缺省时initConfig会写默认值，不能标记为纯查询；saveThemeConfig只合并定义字段，完整读回确认未展示值。切换需config/save的frontend_theme，没有挂载独立switchTheme路由。getThemes.active取frontend_theme，但can_delete同时参考current_theme，删除还须验证is_system/can_delete/active。切换配置不证明文件复制成功或独立用户端换肤。
+
+上传为multipart file最大10MiB，新主题检查ZIP及元数据后上传、重读列表；已有名称拒绝，升级未实现。当前真实返回空列表、active=v2board，只读GET核对，主题配置读取和全部写入仅隔离验证。该模块按用户要求保留兼容，不扩大为独立前端主题管理。

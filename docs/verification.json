@@ -1,6 +1,6 @@
 {
   "date": "2026-12-02",
-  "stage": "eleventh independent preview: typed system settings and mail template source editing, isolated preview, save/reset; full migration incomplete",
+  "stage": "twelfth independent preview: optional legacy built-in theme compatibility; decoupled deployments usually do not use it; full migration incomplete",
   "apiOrigin": "https://api-xiao.top",
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "upstreamCommit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
@@ -11,8 +11,8 @@
     "admin": 132
   },
   "localChecks": {
-    "testsPassed": 216,
-    "testFiles": 22,
+    "testsPassed": 231,
+    "testFiles": 23,
     "failed": 0,
     "build": "TypeScript + Vite 8.4.0 passed",
     "audit": {
@@ -312,7 +312,9 @@
     "phaseTenBackendModified": false,
     "phaseElevenLiveBusinessWrites": 0,
     "phaseElevenRealMailSent": false,
-    "phaseElevenExistingSettingsOrMailTemplatesChanged": false
+    "phaseElevenExistingSettingsOrMailTemplatesChanged": false,
+    "phaseTwelveRealThemeWrites": 0,
+    "phaseTwelveRealThemeConfigRead": false
   },
   "limitations": [
     "Full migration is incomplete; module-specific remaining operations are listed in migration-status.md and phase-two.md.",
@@ -348,7 +350,10 @@
     "Phase11 config and mail save/reset are verified using a local HTTP fixture, not actual Laravel writes or SMTP. All live config groups and five template hashes remained identical.",
     "Config changes validate known typed fields only; unknown extension keys and connection/theme-switch/compatibility fields are read-only. Complete config exists only in mounted component state, not Query cache.",
     "Mail preview uses synthetic variables with sandbox/CSP and no remote resources. It cannot establish SMTP delivery, actual email-client rendering or backend template cache invalidation.",
-    "Shared audit totals increased during phase11; added records observed were POST list queries, not config or mail mutations. Their individual triggering source is not attributed."
+    "Shared audit totals increased during phase11; added records observed were POST list queries, not config or mail mutations. Their individual triggering source is not attributed.",
+    "Legacy backend themes are optional compatibility for this decoupled deployment, not independent frontend styling. The live list is empty with active=v2board.",
+    "Theme config reads can initialize defaults; no real config read or theme mutation was performed. Nonempty management workflows were verified only via a local fixture.",
+    "Theme ZIP checks and state readback do not establish trusted code, server extraction safety or real asset publishing. Existing-name upgrades are blocked."
   ],
   "phaseTwo": {
     "users": {
@@ -3377,6 +3382,81 @@
       "Telegram webhook registration",
       "frontend theme switch/install",
       "server-side optimistic locking/idempotency"
+    ]
+  },
+  "phaseTwelve": {
+    "optionalCompatibility": true,
+    "notStandaloneFrontendStyling": true,
+    "baseline": {
+      "listHash": "7a3b2c36089b446b53e19bc6cd9fce3cf5abffe4650a06d97220c1452c13397d",
+      "configHash": "e93730e1732762a3cd73e7f3f23aaf5cfe4b984c9cd683453b2e0494b839b7a6",
+      "active": "v2board",
+      "themes": [],
+      "configReadPerformed": false
+    },
+    "liveUi": {
+      "legacyLabel": true,
+      "decoupledHint": true,
+      "empty": true,
+      "configuredTheme": true,
+      "errors": 0
+    },
+    "isolatedFixture": {
+      "protection": {
+        "systemDeleteDisabled": true,
+        "currentDeleteDisabled": true,
+        "currentSwitchDisabled": true
+      },
+      "secretHidden": true,
+      "save": {
+        "bodyExact": true,
+        "onlyTouched": true,
+        "advancedRetained": true,
+        "keyRetained": true,
+        "typedValuesRetained": true
+      },
+      "reopenExact": true,
+      "switchRoundTrip": {
+        "restored": true,
+        "twoSwitches": true,
+        "onlyFrontendTheme": true
+      },
+      "upload": {
+        "installed": true,
+        "activeUnchanged": true,
+        "oneMultipart": true
+      },
+      "overwriteBlocked": true,
+      "cleanup": {
+        "newThemeAbsent": true,
+        "activePreserved": true,
+        "originalThemes": true
+      },
+      "mobile": {
+        "width": 390,
+        "documentWidth": 390
+      },
+      "mobileEditor": {
+        "width": 366,
+        "fits": true
+      }
+    },
+    "liveReadback": {
+      "listHash": "7a3b2c36089b446b53e19bc6cd9fce3cf5abffe4650a06d97220c1452c13397d",
+      "configHash": "e93730e1732762a3cd73e7f3f23aaf5cfe4b984c9cd683453b2e0494b839b7a6",
+      "listUnchanged": true,
+      "systemConfigUnchanged": true,
+      "realThemeConfigRead": false,
+      "realThemeWrites": 0
+    },
+    "realThemeWrites": 0,
+    "realThemeConfigRead": false,
+    "backendRefreshed": true,
+    "untested": [
+      "real Laravel upload/extraction/config initialization/public-file switch/delete",
+      "live nonempty theme lists/config forms",
+      "actual user site rendering",
+      "in-place upgrades of installed themes"
     ]
   }
 }

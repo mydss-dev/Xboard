@@ -26,6 +26,7 @@ const PagedList = lazyRouteComponent(() => import('@/features/paged-list'), 'Pag
 const ResourcePage = lazyRouteComponent(() => import('@/features/resource'), 'ResourcePage')
 const Settings = lazyRouteComponent(() => import('@/features/settings'), 'Settings')
 const MailTemplates = lazyRouteComponent(() => import('@/features/mail-templates'), 'MailTemplates')
+const Themes = lazyRouteComponent(() => import('@/features/themes'), 'Themes')
 const Audit = lazyRouteComponent(() => import('@/features/audit'), 'Audit')
 const System = lazyRouteComponent(() => import('@/features/system'), 'System')
 const Plugins = lazyRouteComponent(() => import('@/features/plugins'), 'Plugins')
@@ -89,6 +90,7 @@ const routes = [
   }),
   createRoute({ getParentRoute: () => root, path: '/settings', component: Settings }),
   createRoute({ getParentRoute: () => root, path: '/mail-templates', component: MailTemplates }),
+  createRoute({ getParentRoute: () => root, path: '/themes', component: Themes }),
   createRoute({ getParentRoute: () => root, path: '/plugins', component: Plugins }),
   createRoute({ getParentRoute: () => root, path: '/tickets', component: Tickets }),
   createRoute({ getParentRoute: () => root, path: '/coupons', component: Coupons }),

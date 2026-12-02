@@ -204,7 +204,7 @@ export function configField(key: string, value: unknown): FieldSpec {
           ? key === 'recaptcha_enable'
             ? '兼容回显字段，实际使用 captcha_enable；不单独保存。'
             : key === 'frontend_theme'
-              ? '切换主题有服务端副作用，待主题管理模块接入。'
+              ? '后端内置主题兼容项，前后端分离部署通常不适用；如需切换请到内置主题页面。'
               : '安全路径与连接相关，本页面只读。'
           : specs[key].hint,
       }

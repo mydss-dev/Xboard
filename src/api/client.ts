@@ -73,6 +73,7 @@ export class XboardApi {
   ) {}
   async request(path: string, payload?: unknown, opts: RequestOptions = {}): Promise<unknown> {
     const write = payload !== undefined
+    const form = typeof FormData !== 'undefined' && payload instanceof FormData
     const mutating = write && opts.mutating !== false
     let response: Response
     try {
@@ -81,10 +82,10 @@ export class XboardApi {
         method: opts.method ?? (write ? 'POST' : 'GET'),
         headers: {
           Accept: 'application/json',
-          ...(write ? { 'Content-Type': 'application/json' } : {}),
+          ...(write && !form ? { 'Content-Type': 'application/json' } : {}),
           ...(this.token ? { Authorization: this.token } : {}),
         },
-        body: write ? JSON.stringify(payload) : undefined,
+        body: write ? (form ? payload : JSON.stringify(payload)) : undefined,
         credentials: 'omit',
         cache: 'no-store',
         referrerPolicy: 'no-referrer',
