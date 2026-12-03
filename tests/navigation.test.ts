@@ -5,6 +5,7 @@ import {
   sectionForPath,
   sectionPreferences,
   expandSection,
+  sectionExpanded,
   navigationLabel,
 } from '../src/app/navigation'
 
@@ -31,6 +32,23 @@ it('retains twenty core sidebar destinations plus overview, with optional pages 
   expect(navigationLabel('/themes')).toBe('内置主题')
 })
 it('only expands the target section, retaining other open and manually closed sections', () => {
+  expect(navigation.map((group) => sectionExpanded({}, group.id, false))).toEqual([
+    true,
+    true,
+    true,
+    true,
+    false,
+  ])
+  expect(navigation.map((group) => sectionExpanded({}, group.id, true))).toEqual([
+    false,
+    false,
+    false,
+    false,
+    false,
+  ])
+  expect(sectionExpanded({ users: false }, 'users', false)).toBe(false)
+  expect(sectionExpanded({ users: true }, 'users', true)).toBe(true)
+  expect(sectionExpanded({}, 'plugin:qa', false)).toBe(false)
   const manual = { users: false, network: true, system: false }
   expect(expandSection(manual, 'system')).toEqual({ users: false, network: true, system: true })
   expect(manual).toEqual({ users: false, network: true, system: false })

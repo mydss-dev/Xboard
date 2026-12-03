@@ -7,6 +7,7 @@ import {
   sectionForPath,
   sectionPreferences,
   expandSection,
+  sectionExpanded,
   navigationLabel,
   type NavigationItem,
   type NavigationSection,
@@ -69,7 +70,7 @@ function Menu() {
   const iconOnly = sidebar.state === 'collapsed' && !sidebar.isMobile
   function toggle(id: string) {
     setExpanded((previous) => {
-      const next = { ...previous, [id]: !previous[id] }
+      const next = { ...previous, [id]: !sectionExpanded(previous, id, sidebar.isMobile) }
       // Persist manual choices only; automatic route expansion does not reset them.
       try {
         const preferences = storedSections()
@@ -88,6 +89,7 @@ function Menu() {
         <SidebarMenuButton className="nav-leaf" asChild isActive={active} tooltip={label}>
           <Link
             to={to}
+            aria-label={label}
             aria-current={active ? 'page' : undefined}
             onClick={() => sidebar.setOpenMobile(false)}
           >
@@ -104,7 +106,7 @@ function Menu() {
         <SidebarMenu>{item(['/', '概览', LayoutDashboard])}</SidebarMenu>
       </SidebarGroup>
       {[...navigation, ...pluginGroups].map((group) => {
-        const open = iconOnly || !!expanded[group.id],
+        const open = iconOnly || sectionExpanded(expanded, group.id, sidebar.isMobile),
           current = owner === group.id,
           menuId = 'nav-' + group.id,
           GroupIcon = group.icon
@@ -177,7 +179,11 @@ export function Shell({ children }: { children: ReactNode }) {
             </div>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton onClick={session.logout} tooltip="退出当前会话">
+                <SidebarMenuButton
+                  onClick={session.logout}
+                  tooltip="退出当前会话"
+                  aria-label="退出当前会话"
+                >
                   <LogOut />
                   <span>退出当前会话</span>
                 </SidebarMenuButton>

@@ -105,6 +105,12 @@ export function sectionPreferences(value: unknown): Record<string, boolean> {
 export function expandSection(previous: Record<string, boolean>, owner?: string) {
   return owner && !previous[owner] ? { ...previous, [owner]: true } : previous
 }
+export function sectionExpanded(preferences: Record<string, boolean>, id: string, mobile: boolean) {
+  return (
+    preferences[id] ??
+    (!mobile && navigation.some((group) => group.id === id && id !== 'operations'))
+  )
+}
 export function navigationLabel(path: string) {
   if (path === '/') return '概览'
   if (path === '/themes') return '内置主题'

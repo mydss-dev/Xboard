@@ -1,0 +1,185 @@
+{
+  "date": "2026-12-03",
+  "desktop": [
+    {
+      "name": "用户服务",
+      "open": "true"
+    },
+    {
+      "name": "订阅营销",
+      "open": "true"
+    },
+    {
+      "name": "节点网络",
+      "open": "true"
+    },
+    {
+      "name": "系统管理",
+      "open": "true"
+    },
+    {
+      "name": "运行诊断",
+      "open": "false"
+    }
+  ],
+  "icons": [
+    {
+      "name": "概览",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "用户管理",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "工单",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "流量记录",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "套餐管理",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "订单管理",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "优惠券",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "礼品卡",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "节点管理",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "服务器",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "权限组",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "路由规则",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "系统设置",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "支付渠道",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "邮件模板",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "公告",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "知识库",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "插件",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "运行状态",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "详细统计",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    },
+    {
+      "name": "审计日志",
+      "width": 32,
+      "height": 32,
+      "textHidden": true
+    }
+  ],
+  "tooltip": "节点管理",
+  "restored": true,
+  "mobile": [
+    {
+      "name": "用户服务",
+      "open": "false"
+    },
+    {
+      "name": "订阅营销",
+      "open": "false"
+    },
+    {
+      "name": "节点网络",
+      "open": "false"
+    },
+    {
+      "name": "系统管理",
+      "open": "false"
+    },
+    {
+      "name": "运行诊断",
+      "open": "false"
+    }
+  ],
+  "mobileNavigation": {
+    "url": "/nodes",
+    "drawerClosed": true,
+    "width": 390,
+    "documentWidth": 390,
+    "errors": [],
+    "blocked": []
+  }
+}
