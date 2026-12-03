@@ -1,6 +1,6 @@
 {
   "date": "2026-12-03",
-  "stage": "22",
+  "stage": "23",
   "apiOrigin": "https://api-xiao.top",
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "upstreamCommit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
@@ -8839,5 +8839,118 @@
       "ECH patch remains a separate draft, not deployed; live path readback protection and real handshake acceptance remain necessary."
     ]
   },
-  "status": "frontend synthetic HTTP browser workflows and real read-only dialogs verified; full isolated HTTP backend acceptance pending"
+  "status": "complete isolated application HTTP and browser workflows verified; production/external lifecycle acceptance pending",
+  "phaseTwentyThree": {
+    "date": "2026-12-03",
+    "stage": "23",
+    "tests": 504,
+    "testFiles": 34,
+    "build": "TypeScript + Vite passed",
+    "audit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "backend": {
+      "head": "a8ae3c387208e8dc869c39ec704702482551cf4c",
+      "pr": "https://github.com/mydss-dev/Xboard/pull/3",
+      "componentChecksPerEnvironment": 109,
+      "httpChecksPerEnvironment": 51,
+      "migrations": 44,
+      "localDatabase": "actual SQLite/file cache",
+      "ciDatabase": "actual ephemeral MySQL8/Redis7",
+      "auth": "real password + Sanctum + admin middleware",
+      "mail": "actual Laravel array transport + MessageSent capture, no SMTP",
+      "productionDeployed": false
+    },
+    "database": {
+      "database": "sqlite",
+      "migrations": 44,
+      "mailColumns": [
+        "id",
+        "email",
+        "subject",
+        "template_name",
+        "error",
+        "created_at",
+        "updated_at"
+      ],
+      "mailLogs": 8,
+      "mailDriver": "array",
+      "laravel": "12.54.1",
+      "advancedPreserved": true,
+      "smtpPasswordPreserved": true,
+      "subscriptionPreserved": true,
+      "reset": {
+        "u": 0,
+        "d": 0,
+        "quota": 1073741824,
+        "count": 6,
+        "manualLogs": 4
+      },
+      "uiTemplateRendered": true,
+      "uiTemplateReset": true,
+      "capturedMessages": 6,
+      "productionWrites": 0
+    },
+    "browser": {
+      "actualLaravel": true,
+      "wrongPasswordRejected": true,
+      "adminLogin": true,
+      "memberDeniedAndNoSession": true,
+      "revokedTokenClearsProtectedUi": true,
+      "loginAgain": true,
+      "configSaveReload": true,
+      "templateSaveReopenRenderReset": true,
+      "echSaveReopenPaths": [
+        "/fixture/ech.key",
+        "/fixture/ech.config"
+      ],
+      "resetZeroAndNewCountDisplayed": true,
+      "resetDisplayedCount": 6,
+      "mobileWidth": 390,
+      "documentWidth": 390,
+      "screenshotsViewed": [
+        "v23-ech-http-mobile.png",
+        "v23-settings-http-dark-mobile.png",
+        "v23-reset-updated-http-mobile.png"
+      ],
+      "postCounts": {
+        "/api/v2/passport/auth/login": 5,
+        "/api/v2/user/info": 0,
+        "server/group/fetch": 0,
+        "plugin/getPlugins": 0,
+        "config/fetch": 0,
+        "config/save": 2,
+        "config/testSendMail": 1,
+        "mail/template/list": 0,
+        "mail/template/get": 0,
+        "mail/template/save": 1,
+        "mail/template/test": 1,
+        "mail/template/reset": 1,
+        "server/manage/getNodes": 0,
+        "server/route/fetch": 0,
+        "server/machine/fetch": 0,
+        "server/manage/save": 1,
+        "user/fetch": 5,
+        "user/getUserInfoById": 0,
+        "plan/fetch": 0,
+        "traffic-reset/user/3/history": 0,
+        "traffic-reset/reset-user": 2
+      }
+    },
+    "productionWrites": 0,
+    "networkMailDeliveries": 0,
+    "limitations": [
+      "Windows HTTP uses actual SQLite/file cache; Linux CI separately uses actual MySQL8/Redis7.",
+      "PHP built-in HTTP server is not target-host Octane startup or production load acceptance.",
+      "Actual Laravel array mail transport renders/captures without SMTP or inbox delivery.",
+      "No production plugins or real ECH handshake, financial writes, webhook or production deployment."
+    ],
+    "isolatedServersStopped": true,
+    "status": "complete isolated application HTTP and browser workflows verified; production/external lifecycle acceptance pending"
+  }
 }

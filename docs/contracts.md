@@ -165,3 +165,7 @@ traffic-reset/reset-user仅user_id；手动来源manual而reset_type按套餐；
 ## 第二十二轮行为与验证边界
 
 user/dumpCSV selected携带明确ID并核对实际邮箱集合，最多500；跨页选择与错人拦截已做隔离页面验收。优惠券批量不调用原generate_count，逐张原单券generate、禁用回读、失败停止、分别导出已确认/整批待核对CSV，最多50；3张成功及第二张失败的实际文件已独立解析。路由逐条编辑保留原文、顺序、重复及未知前缀，保存重开保留动作/标签与服务端高级字段，不开发节点出口。ECH两路径遗漏已在独立后端PR3修复，SQLite/array及MySQL/Redis各108项实际组件检查通过，未部署。真实前端只打开窗口，业务写入0；完整HTTP/Sanctum、SMTP、生产插件与ECH握手仍待验。详见phase-twenty-two.md。
+
+## 第二十三轮完整HTTP验证
+
+原Laravel Kernel、中间件、真实密码和Sanctum，两环境各51项检查；浏览器真实保存重开和数据库回读通过。测试环境array邮件真实渲染/捕获，不出网。MailService不再把config数组写入日志或返回，email/subject/template_name/error保持，前端原判定兼容；配置读取编辑契约不变。标准迁移没有config列，v22转换告警来自额外测试列，不能认定生产报错。重置成功后摘要更新已核验用量/次数。目标Octane启动、实际SMTP及生产插件仍待验，详见phase-twenty-three.md。

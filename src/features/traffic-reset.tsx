@@ -61,6 +61,7 @@ export function TrafficResetDialog({
         const result = await operation.run(() => resetSingleUser(api, snapshot))
         // Cache refresh failures must not turn a verified reset into a retryable reset.
         if (result) {
+          setSnapshot((current) => (current ? { ...current, user: result } : current))
           onReset(result)
           cache.removeQueries({
             queryKey: ['user-detail', Number(id)],
