@@ -52,11 +52,13 @@ export function Loading() {
     </div>
   )
 }
-export function Empty() {
+export function Empty({ filtered = false }: { filtered?: boolean }) {
   return (
     <div className="p-12 text-center">
-      <p className="font-medium">没有符合条件的记录</p>
-      <p className="mt-1 text-sm text-muted-foreground">调整筛选条件后重试。</p>
+      <p className="font-medium">{filtered ? '没有符合条件的记录' : '暂无记录'}</p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {filtered ? '调整搜索关键词或筛选条件后重试。' : '新的记录会显示在这里。'}
+      </p>
     </div>
   )
 }

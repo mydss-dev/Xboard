@@ -225,7 +225,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
         ) : q.error ? (
           <ErrorBox error={q.error} retry={() => q.refetch()} />
         ) : !rows.length ? (
-          <Empty />
+          <Empty filtered={!!search || status !== 'all'} />
         ) : (
           <Table>
             <TableHeader>

@@ -1,30 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
+import { LayoutDashboard, ChevronRight, Blocks, LogOut, Moon, Sun, Layers } from 'lucide-react'
 import {
-  LayoutDashboard,
-  Users,
-  Package,
-  ReceiptText,
-  Network,
-  Route,
-  Server,
-  Shield,
-  Settings2,
-  CreditCard,
-  Blocks,
-  LogOut,
-  Moon,
-  Sun,
-  Layers,
-  Bell,
-  BookOpen,
-  Ticket,
-  Tag,
-  Gift,
-  Activity,
-  FileText,
-  type LucideIcon,
-} from 'lucide-react'
+  navigation,
+  menuTarget,
+  sectionForPath,
+  sectionPreferences,
+  expandSection,
+  navigationLabel,
+  type NavigationItem,
+  type NavigationSection,
+} from '@/app/navigation'
 import { useSession } from '@/app/session'
 import { useQuery } from '@tanstack/react-query'
 import { extensionCatalog } from '@/domain/plugin-extensions'
@@ -34,7 +20,6 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -45,111 +30,120 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { TooltipProvider } from '@/components/ui/tooltip'
-export const navigation: { label: string; items: [string, string, LucideIcon][] }[] = [
-  {
-    label: '工作空间',
-    items: [
-      ['/', '概览', LayoutDashboard],
-      ['/users', '用户管理', Users],
-      ['/plans', '套餐管理', Package],
-      ['/orders', '订单管理', ReceiptText],
-      ['/statistics', '详细统计', Activity],
-      ['/traffic-records', '流量记录', FileText],
-    ],
-  },
-  {
-    label: '基础设施',
-    items: [
-      ['/nodes', '节点管理', Network],
-      ['/machines', '服务器', Server],
-      ['/groups', '权限组', Shield],
-      ['/routes', '路由规则', Route],
-    ],
-  },
-  {
-    label: '运营',
-    items: [
-      ['/tickets', '工单', Ticket],
-      ['/notices', '公告', Bell],
-      ['/knowledge', '知识库', BookOpen],
-      ['/coupons', '优惠券', Tag],
-      ['/gift-cards', '礼品卡', Gift],
-    ],
-  },
-  {
-    label: '系统',
-    items: [
-      ['/settings', '系统设置', Settings2],
-      ['/mail-templates', '邮件模板', FileText],
-      ['/themes', '内置主题（兼容）', Layers],
-      ['/payments', '支付渠道', CreditCard],
-      ['/plugins', '插件', Blocks],
-      ['/plugin-extensions', '插件扩展', Blocks],
-      ['/system', '运行状态', Activity],
-      ['/audit', '审计日志', FileText],
-    ],
-  },
-]
+const PREFERENCES = 'xboard-admin:nav-sections:v1'
+function storedSections() {
+  try {
+    return sectionPreferences(JSON.parse(localStorage.getItem(PREFERENCES) ?? 'null'))
+  } catch {
+    return {}
+  }
+}
 function Menu() {
   const { api } = useSession(),
-    extensions = useQuery({
-      queryKey: ['plugin-extension-catalog'],
-      queryFn: () => extensionCatalog(api),
-    })
+    sidebar = useSidebar()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const sidebar = useSidebar()
+  const extensions = useQuery({
+    queryKey: ['plugin-extension-catalog'],
+    queryFn: () => extensionCatalog(api),
+  })
+  const pluginGroups: NavigationSection[] = []
+  for (const entry of extensions.data ?? []) {
+    if (!entry.installed || !entry.enabled) continue
+    const id = 'plugin:' + entry.code
+    let group = pluginGroups.find((g) => g.id === id)
+    if (!group) {
+      group = { id, label: entry.pluginName, icon: Blocks, items: [] }
+      pluginGroups.push(group)
+    }
+    group.items.push(['/plugin-extensions/' + entry.code + '/' + entry.path, entry.title, Blocks])
+  }
+  const owner =
+    pluginGroups.find((g) => g.items.some(([to]) => to === pathname))?.id ??
+    sectionForPath(pathname)
+  const [expanded, setExpanded] = useState<Record<string, boolean>>(() =>
+    expandSection(storedSections(), owner),
+  )
+  useEffect(() => {
+    setExpanded((previous) => expandSection(previous, owner))
+  }, [pathname, owner])
+  const iconOnly = sidebar.state === 'collapsed' && !sidebar.isMobile
+  function toggle(id: string) {
+    setExpanded((previous) => {
+      const next = { ...previous, [id]: !previous[id] }
+      // Persist manual choices only; automatic route expansion does not reset them.
+      try {
+        const preferences = storedSections()
+        localStorage.setItem(PREFERENCES, JSON.stringify({ ...preferences, [id]: next[id] }))
+      } catch {
+        /* Navigation remains usable when storage is unavailable. */
+      }
+      return next
+    })
+  }
+  function item([to, label, Icon]: NavigationItem) {
+    const active =
+      pathname === to || (!pluginGroups.some((g) => g.id === owner) && menuTarget(pathname) === to)
+    return (
+      <SidebarMenuItem key={to}>
+        <SidebarMenuButton className="nav-leaf" asChild isActive={active} tooltip={label}>
+          <Link
+            to={to}
+            aria-current={active ? 'page' : undefined}
+            onClick={() => sidebar.setOpenMobile(false)}
+          >
+            <Icon />
+            <span>{label}</span>
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    )
+  }
   return (
-    <>
-      {navigation.map((group) => (
-        <SidebarGroup key={group.label}>
-          <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-          <SidebarMenu>
-            {group.items.map(([to, label, Icon]) => (
-              <SidebarMenuItem key={to}>
-                <SidebarMenuButton asChild isActive={pathname === to} tooltip={label}>
-                  <Link to={to} onClick={() => sidebar.setOpenMobile(false)}>
-                    <Icon />
-                    <span>{label}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarGroup>
-      ))}
-      {!!extensions.data?.filter((e) => e.installed && e.enabled).length && (
-        <SidebarGroup>
-          <SidebarGroupLabel>插件扩展菜单</SidebarGroupLabel>
-          <SidebarMenu>
-            {extensions.data
-              .filter((e) => e.installed && e.enabled)
-              .map((e) => {
-                const to = '/plugin-extensions/' + e.code + '/' + e.path
-                return (
-                  <SidebarMenuItem key={to}>
-                    <SidebarMenuButton asChild isActive={pathname === to} tooltip={e.title}>
-                      <Link to={to} onClick={() => sidebar.setOpenMobile(false)}>
-                        <Blocks />
-                        <span>
-                          {e.pluginName} · {e.title}
-                        </span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                )
-              })}
-          </SidebarMenu>
-        </SidebarGroup>
-      )}
-    </>
+    <nav aria-label="管理导航">
+      <SidebarGroup>
+        <SidebarMenu>{item(['/', '概览', LayoutDashboard])}</SidebarMenu>
+      </SidebarGroup>
+      {[...navigation, ...pluginGroups].map((group) => {
+        const open = iconOnly || !!expanded[group.id],
+          current = owner === group.id,
+          menuId = 'nav-' + group.id,
+          GroupIcon = group.icon
+        return (
+          <SidebarGroup key={group.id} className="nav-section" data-current={current}>
+            {!iconOnly && (
+              <SidebarMenuButton
+                type="button"
+                className="nav-section-toggle"
+                isActive={current && !open}
+                aria-label={group.label}
+                aria-expanded={open}
+                aria-controls={menuId}
+                aria-current={current && !open ? 'true' : undefined}
+                data-current={current}
+                onClick={() => toggle(group.id)}
+              >
+                <GroupIcon />
+                <span className="min-w-0 flex-1 truncate">{group.label}</span>
+                <ChevronRight size={14} className={'nav-chevron ' + (open ? 'rotate-90' : '')} />
+              </SidebarMenuButton>
+            )}
+            <SidebarMenu
+              id={menuId}
+              style={{ display: open ? undefined : 'none' }}
+              className={iconOnly ? '' : 'nav-section-items'}
+            >
+              {group.items.map(item)}
+            </SidebarMenu>
+          </SidebarGroup>
+        )
+      })}
+    </nav>
   )
 }
 export function Shell({ children }: { children: ReactNode }) {
   const session = useSession()
   const path = useRouterState({ select: (s) => s.location.pathname })
-  const label =
-    navigation.flatMap((g) => g.items).find((i) => i[0] === path)?.[1] ??
-    (path.startsWith('/plugin-extensions/') ? '插件扩展' : '控制台')
+  const label = navigationLabel(path)
   const [dark, setDark] = useState(() => localStorage.getItem('xboard-admin:theme') === 'dark')
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)

@@ -9,10 +9,11 @@ import {
   configDraftEqual,
   configKnown,
 } from '@/domain/config-fields'
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Save } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
+import { Link } from '@tanstack/react-router'
 import { isRecord, type RecordData } from '@/api/client'
 import { saveConfig } from '@/domain/config'
 import { Button } from '@/components/ui/button'
@@ -45,6 +46,16 @@ function SettingsForm({
     isRecord(entry[1]),
   )
   const dirty = Object.keys(changes).length > 0
+  const tabs = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const list = tabs.current
+    const active = list?.querySelector<HTMLElement>('[role="tab"][data-state="active"]')
+    if (!list || !active || list.scrollWidth <= list.clientWidth) return
+    // Move only the category strip, preserving page scroll and the active draft.
+    list.scrollTo({
+      left: active.offsetLeft - list.offsetLeft - (list.clientWidth - active.offsetWidth) / 2,
+    })
+  }, [activeGroup])
   useEffect(() => {
     onDirtyChange(dirty)
     return () => onDirtyChange(false)
@@ -56,6 +67,7 @@ function SettingsForm({
   }, [busy, onBusyChange])
   async function save(e: FormEvent) {
     e.preventDefault()
+    if (!dirty || busy || operation.reviewRequired) return
     if (
       !window.confirm(
         '保存这 ' + Object.keys(changes).length + ' 项配置？这些配置可能影响站点业务。',
@@ -92,7 +104,7 @@ function SettingsForm({
   return (
     <form onSubmit={save}>
       <Tabs value={activeGroup} onValueChange={setActiveGroup}>
-        <TabsList className="settings-tabs">
+        <TabsList ref={tabs} className="settings-tabs" aria-label="设置分类">
           {groups.map(([key]) => (
             <TabsTrigger key={key} value={key}>
               {names[key] ?? key}
@@ -107,6 +119,14 @@ function SettingsForm({
                 <p className="mt-1 text-sm text-muted-foreground">
                   仅提交修改项，其他配置保持原值。
                 </p>
+                {group === 'frontend' && (
+                  <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+                    <Button variant="outline" asChild>
+                      <Link to="/themes">管理内置主题</Link>
+                    </Button>
+                    <span className="text-muted-foreground">用于后端一体部署的用户端主题。</span>
+                  </div>
+                )}
               </div>
               <div className="form-grid">
                 {Object.entries(values).map(([key, value]) => {

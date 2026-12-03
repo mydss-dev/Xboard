@@ -173,7 +173,7 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
         ) : q.error ? (
           <ErrorBox error={q.error} />
         ) : !rows.length ? (
-          <Empty />
+          <Empty filtered={!!search || state !== 'all' || category !== 'all'} />
         ) : (
           <Table>
             <TableHeader>

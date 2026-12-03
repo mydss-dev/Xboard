@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -15,8 +15,17 @@ export function OperationFeedback({
 }: {
   operation: { error: unknown; reviewRequired: boolean; verified: boolean }
 }) {
+  const feedback = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!operation.error && !operation.reviewRequired && !operation.verified) return
+    // Keep feedback visible inside long editors without moving list pages or focus.
+    const node = feedback.current
+    if (!node?.closest('.editor-scroll')) return
+    const frame = requestAnimationFrame(() => node.scrollIntoView({ block: 'nearest' }))
+    return () => cancelAnimationFrame(frame)
+  }, [operation.error, operation.reviewRequired, operation.verified])
   return (
-    <>
+    <div ref={feedback}>
       {operation.error != null && <ErrorBox error={operation.error} />}{' '}
       {operation.reviewRequired && (
         <p className="mt-3 text-sm text-muted-foreground">
@@ -28,7 +37,7 @@ export function OperationFeedback({
           操作已完成，并已重新查询核对。
         </p>
       )}
-    </>
+    </div>
   )
 }
 export function EditorDialog({
@@ -73,12 +82,16 @@ export function EditorDialog({
         if (!v) close()
       }}
     >
-      <DialogContent className="editor-dialog" onInteractOutside={(e) => e.preventDefault()}>
+      <DialogContent
+        className="editor-dialog"
+        closeButtonDisabled={busy}
+        onInteractOutside={(e) => e.preventDefault()}
+      >
         <form
           className="min-w-0"
           onSubmit={(e) => {
             e.preventDefault()
-            if (!busy && !blocked) onSave?.()
+            if (dirty && !busy && !blocked) onSave?.()
           }}
         >
           <DialogHeader>
@@ -91,6 +104,7 @@ export function EditorDialog({
               <Button
                 type="button"
                 variant="outline"
+                className="editor-reload"
                 disabled={busy}
                 onClick={() => {
                   if (!dirty || window.confirm('重新加载将丢弃未保存的修改，继续？')) onReload()

@@ -691,7 +691,7 @@ export function Machines() {
         ) : q.error ? (
           <ErrorBox error={q.error} />
         ) : !rows.length ? (
-          <Empty />
+          <Empty filtered={!!search} />
         ) : (
           <Table>
             <TableHeader>

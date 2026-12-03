@@ -19,6 +19,27 @@ import {
   giftStatistics,
 } from '../src/domain/gift'
 import { requiresReview } from '../src/domain/mutation'
+import { giftRewardSummary } from '../src/domain/gift-summary'
+
+it('shows reward cents and bytes with explicit units without changing the original record', () => {
+  const rewards = { balance: 123, transfer_enable: 1024, extra: { zero: 0 } }
+  const before = structuredClone(rewards)
+  expect(giftRewardSummary(rewards)).toBe('余额 ¥1.23 · 流量 1.00 KiB · 含其他项')
+  expect(rewards).toEqual(before)
+})
+it('keeps zero and signed rewards visible and accepts integer strings', () => {
+  expect(giftRewardSummary({ balance: 0, transfer_enable: '0' })).toBe('余额 ¥0.00 · 流量 0 B')
+  expect(giftRewardSummary({ balance: -100 })).toBe('余额 ¥-1.00')
+})
+it.each([
+  {},
+  null,
+  'unrecognized reward',
+  { balance: '', transfer_enable: false },
+  { balance: Number.MAX_SAFE_INTEGER + 1 },
+])('never invents a monetary amount for unknown reward data: %j', (value) => {
+  expect(giftRewardSummary(value)).toBe(typeof value === 'string' ? value : JSON.stringify(value))
+})
 
 it.each([10000, 10001])('gift batch readback never silently truncates %s codes', async (total) => {
   let requests = 0

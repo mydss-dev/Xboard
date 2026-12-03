@@ -23,6 +23,7 @@ import {
 } from '@/domain/gift'
 import { canonical } from '@/domain/records'
 import { date, text } from '@/domain/format'
+import { giftRewardSummary } from '@/domain/gift-summary'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
 import { GiftTemplateEditor, GiftCodeEditor, GiftGenerateDialog } from '@/features/gift-editors'
@@ -302,7 +303,11 @@ function GiftTable({
         ) : q.error ? (
           <ErrorBox error={q.error} />
         ) : !q.data.data.length ? (
-          <Empty />
+          <Empty
+            filtered={Object.values(filters).some(
+              (value) => value != null && value !== '' && value !== 'all',
+            )}
+          />
         ) : (
           <Table>
             <TableHeader>
@@ -441,10 +446,17 @@ function GiftTable({
                       <TableCell>{text(row.template_name)}</TableCell>
                       <TableCell>
                         {text(row.user_email)}
-                        <span className="cell-meta">用户 #{text(row.user_id)}</span>
+                        {row.user_id != null && row.user_id !== '' && (
+                          <span className="cell-meta">用户 #{text(row.user_id)}</span>
+                        )}
                       </TableCell>
-                      <TableCell className="max-w-xs truncate font-mono text-xs">
-                        {JSON.stringify(row.rewards_given)}
+                      <TableCell className="max-w-xs">
+                        <span className="block truncate text-sm">
+                          {giftRewardSummary(row.rewards_given)}
+                        </span>
+                        <span className="cell-meta truncate font-mono">
+                          {JSON.stringify(row.rewards_given)}
+                        </span>
                       </TableCell>
                       <TableCell>{date(row.created_at)}</TableCell>
                       <TableCell>

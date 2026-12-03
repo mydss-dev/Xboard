@@ -245,7 +245,7 @@ export function Nodes() {
         ) : q.error ? (
           <ErrorBox error={q.error} retry={refresh} />
         ) : !filtered.length ? (
-          <Empty />
+          <Empty filtered={!!search || type !== 'all' || status !== 'all'} />
         ) : (
           <Table>
             <TableHeader>

@@ -325,7 +325,7 @@ function CrudPage({ context }: { context: ExtensionContext }) {
         ) : q.error ? (
           <ErrorBox error={q.error} retry={() => q.refetch()} />
         ) : !q.data.rows.length ? (
-          <Empty />
+          <Empty filtered={!!query.search} />
         ) : (
           <Table className="min-w-[720px]">
             <TableHeader>

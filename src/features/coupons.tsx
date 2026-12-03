@@ -155,7 +155,7 @@ export function Coupons() {
         ) : q.error ? (
           <ErrorBox error={q.error} />
         ) : !q.data.data.length ? (
-          <Empty />
+          <Empty filtered={!!filters.search || filters.state !== 'all'} />
         ) : (
           <Table>
             <TableHeader>

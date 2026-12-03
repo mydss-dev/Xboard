@@ -142,7 +142,14 @@ export function Tickets() {
         ) : q.error ? (
           <ErrorBox error={q.error} />
         ) : !q.data.data.length ? (
-          <Empty />
+          <Empty
+            filtered={
+              !!filters.subject ||
+              !!filters.email ||
+              filters.status !== 'all' ||
+              filters.reply !== 'all'
+            }
+          />
         ) : (
           <Table>
             <TableHeader>

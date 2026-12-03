@@ -242,7 +242,7 @@ export function ResourcePage({ name }: { name: string }) {
         ) : q.error ? (
           <ErrorBox error={q.error} retry={() => q.refetch()} />
         ) : !rows.length ? (
-          <Empty />
+          <Empty filtered={!!search} />
         ) : (
           <Table>
             <TableHeader>

@@ -131,7 +131,7 @@ export function Plugins() {
       ) : q.error ? (
         <ErrorBox error={q.error} />
       ) : !rows.length ? (
-        <Empty />
+        <Empty filtered={!!search || type !== 'all' || status !== 'all'} />
       ) : (
         <div className="grid gap-4 xl:grid-cols-2">
           {rows.map((plugin) => (

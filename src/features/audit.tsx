@@ -109,7 +109,7 @@ export function Audit() {
         ) : q.error ? (
           <ErrorBox error={q.error} retry={() => q.refetch()} />
         ) : !q.data?.data.length ? (
-          <Empty />
+          <Empty filtered={!!filters.action || !!filters.adminId || !!filters.keyword} />
         ) : (
           <Table>
             <TableHeader>

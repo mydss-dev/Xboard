@@ -167,7 +167,7 @@ export function Plans() {
         ) : q.error ? (
           <ErrorBox error={q.error} />
         ) : !rows.length ? (
-          <Empty />
+          <Empty filtered={!!search || state !== 'all'} />
         ) : (
           <Table>
             <TableHeader>
