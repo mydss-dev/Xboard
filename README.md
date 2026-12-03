@@ -67,4 +67,4 @@ node scripts/inventory.mjs C:/path/to/Xboard
 
 许可证和来源说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 [LICENSE](LICENSE)。
 
-当前全部余项与完成标准统一见[21项未完成工作总清单](docs/remaining-work.md)，避免把历史待验或可选建议反复当作新阶段。
+当前全部余项与完成标准统一见[前端迁移清单](docs/remaining-work.md)，避免把历史待验或可选建议反复当作新阶段。
