@@ -45,6 +45,7 @@ Request::macro('validate', function ($rules) use ($factory) { return $factory->m
 $app->instance(Illuminate\Contracts\Routing\ResponseFactory::class, new class extends Illuminate\Routing\ResponseFactory { public function __construct() {} });
 $app->instance('cache', new CacheManager($app));
 $app->instance('events', new Dispatcher($app));
+$app->instance('log', new Psr\Log\NullLogger);
 $app->singleton(App\Support\Setting::class);
 $db = new Capsule($app);
 $db->addConnection(['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']);
@@ -95,6 +96,7 @@ $same(0, admin_setting('stop_register'), 'zero config');
 $db->schema()->create('v2_mail_templates', function ($t) { $t->increments('id'); $t->string('name')->unique(); $t->string('subject'); $t->text('content'); $t->timestamps(); });
 $mailer = new class { public array $html = []; public function html($body, $callback) { $this->html[] = $body; } public function send($view, $vars, $callback) {} };
 $app->instance('mailer', $mailer);
+$app->instance('mail.manager', $mailer);
 $templates = new MailTemplateController;
 $content = '<!--fixture--><p>{{code}}</p><custom data-x="0">preserve</custom>';
 Cache::put('mail_template:verify', 'none', 3600);
