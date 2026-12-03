@@ -66,3 +66,5 @@ node scripts/inventory.mjs C:/path/to/Xboard
 源码路由清单由当前后端提交 `b85bea16d0892decb4796352e92a431c173b6134` 生成，包含 132 个管理路由声明。实际部署可用性需要另行在线验证。
 
 许可证和来源说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 [LICENSE](LICENSE)。
+
+当前全部余项与完成标准统一见[21项未完成工作总清单](docs/remaining-work.md)，避免把历史待验或可选建议反复当作新阶段。
