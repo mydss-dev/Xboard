@@ -1165,14 +1165,14 @@
         "src/features/user-export.tsx",
         "src/api/client.ts"
       ],
-      "report": "phase-eighteen.md",
-      "note": "按已应用筛选或全部用户导出；8列含订阅地址，BOM/引号/公式文本化/行数核对。真实未下载，隔离5/30条及异常已验证；无选中导出，大数据待验。",
+      "report": "phase-twenty-two.md",
+      "note": "筛选/全部/选中导出；8列含订阅地址，BOM/引号/公式文本化/行数核对。选中最多500，ID预查与CSV邮箱集合核对；跨页1/21、错人和401隔离验收通过。真实未下载，大数据/并发待验。",
       "controller": "app/Http/Controllers/V2/Admin/UserController.php",
       "handlerMethod": "dumpCSV",
       "methodDeclaredDirectly": true,
       "currentReadRequests": 0,
       "validation": "not-executed-in-phase17",
-      "historicalEvidence": "docs/phase-eighteen.md"
+      "historicalEvidence": "docs/phase-twenty-two.md"
     },
     {
       "method": "POST",
@@ -1687,16 +1687,18 @@
       "page": "/coupons",
       "sources": [
         "src/domain/coupon.ts",
-        "src/features/coupons.tsx"
+        "src/features/coupons.tsx",
+        "src/domain/coupon-batch.ts",
+        "src/features/coupon-batch.tsx"
       ],
-      "report": "phase-eight.md",
-      "note": "generate负责单张新建和编辑；默认禁用/零可用次数临时验证；核销与批量CSV未实现。",
+      "report": "phase-twenty-two.md",
+      "note": "单券有历史临时验证；批量逐张单券generate、保持禁用并回读，最多50，不走直接启用的原generate_count。成功/部分失败与CSV仅隔离页面验收；真实批量与核销待验。",
       "controller": "app/Http/Controllers/V2/Admin/CouponController.php",
       "handlerMethod": "fetch",
       "methodDeclaredDirectly": true,
       "currentReadRequests": 3,
       "validation": "phase17-live-read",
-      "historicalEvidence": "docs/phase-eight.md"
+      "historicalEvidence": "docs/phase-twenty-two.md"
     },
     {
       "method": "POST",
@@ -1709,16 +1711,18 @@
       "page": "/coupons",
       "sources": [
         "src/domain/coupon.ts",
-        "src/features/coupons.tsx"
+        "src/features/coupons.tsx",
+        "src/domain/coupon-batch.ts",
+        "src/features/coupon-batch.tsx"
       ],
-      "report": "phase-eight.md",
-      "note": "generate负责单张新建和编辑；默认禁用/零可用次数临时验证；核销与批量CSV未实现。",
+      "report": "phase-twenty-two.md",
+      "note": "单券有历史临时验证；批量逐张单券generate、保持禁用并回读，最多50，不走直接启用的原generate_count。成功/部分失败与CSV仅隔离页面验收；真实批量与核销待验。",
       "controller": "app/Http/Controllers/V2/Admin/CouponController.php",
       "handlerMethod": "generate",
       "methodDeclaredDirectly": true,
       "currentReadRequests": 0,
       "validation": "not-executed-in-phase17",
-      "historicalEvidence": "docs/phase-eight.md"
+      "historicalEvidence": "docs/phase-twenty-two.md"
     },
     {
       "method": "POST",
@@ -1731,16 +1735,18 @@
       "page": "/coupons",
       "sources": [
         "src/domain/coupon.ts",
-        "src/features/coupons.tsx"
+        "src/features/coupons.tsx",
+        "src/domain/coupon-batch.ts",
+        "src/features/coupon-batch.tsx"
       ],
-      "report": "phase-eight.md",
-      "note": "generate负责单张新建和编辑；默认禁用/零可用次数临时验证；核销与批量CSV未实现。",
+      "report": "phase-twenty-two.md",
+      "note": "单券有历史临时验证；批量逐张单券generate、保持禁用并回读，最多50，不走直接启用的原generate_count。成功/部分失败与CSV仅隔离页面验收；真实批量与核销待验。",
       "controller": "app/Http/Controllers/V2/Admin/CouponController.php",
       "handlerMethod": "drop",
       "methodDeclaredDirectly": true,
       "currentReadRequests": 0,
       "validation": "not-executed-in-phase17",
-      "historicalEvidence": "docs/phase-eight.md"
+      "historicalEvidence": "docs/phase-twenty-two.md"
     },
     {
       "method": "POST",
@@ -1753,16 +1759,18 @@
       "page": "/coupons",
       "sources": [
         "src/domain/coupon.ts",
-        "src/features/coupons.tsx"
+        "src/features/coupons.tsx",
+        "src/domain/coupon-batch.ts",
+        "src/features/coupon-batch.tsx"
       ],
-      "report": "phase-eight.md",
-      "note": "generate负责单张新建和编辑；默认禁用/零可用次数临时验证；核销与批量CSV未实现。",
+      "report": "phase-twenty-two.md",
+      "note": "单券有历史临时验证；批量逐张单券generate、保持禁用并回读，最多50，不走直接启用的原generate_count。成功/部分失败与CSV仅隔离页面验收；真实批量与核销待验。",
       "controller": "app/Http/Controllers/V2/Admin/CouponController.php",
       "handlerMethod": "show",
       "methodDeclaredDirectly": true,
       "currentReadRequests": 0,
       "validation": "not-executed-in-phase17",
-      "historicalEvidence": "docs/phase-eight.md"
+      "historicalEvidence": "docs/phase-twenty-two.md"
     },
     {
       "method": "POST",

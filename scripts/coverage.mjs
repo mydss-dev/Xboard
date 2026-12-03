@@ -156,8 +156,8 @@ add(
   'dumpCSV',
   '/users',
   ['src/domain/user-operations.ts', 'src/features/user-export.tsx', 'src/api/client.ts'],
-  'phase-eighteen.md',
-  '按已应用筛选或全部用户导出；8列含订阅地址，BOM/引号/公式文本化/行数核对。真实未下载，隔离5/30条及异常已验证；无选中导出，大数据待验。',
+  'phase-twenty-two.md',
+  '筛选/全部/选中导出；8列含订阅地址，BOM/引号/公式文本化/行数核对。选中最多500，ID预查与CSV邮箱集合核对；跨页1/21、错人和401隔离验收通过。真实未下载，大数据/并发待验。',
 )
 add('stat', 'getOverride', '/', ['src/features/dashboard.tsx'], 'phase-two.md', '概览读取。')
 add(
@@ -204,9 +204,14 @@ add(
   'coupon',
   'fetch generate drop show',
   '/coupons',
-  ['src/domain/coupon.ts', 'src/features/coupons.tsx'],
-  'phase-eight.md',
-  'generate负责单张新建和编辑；默认禁用/零可用次数临时验证；核销与批量CSV未实现。',
+  [
+    'src/domain/coupon.ts',
+    'src/features/coupons.tsx',
+    'src/domain/coupon-batch.ts',
+    'src/features/coupon-batch.tsx',
+  ],
+  'phase-twenty-two.md',
+  '单券有历史临时验证；批量逐张单券generate、保持禁用并回读，最多50，不走直接启用的原generate_count。成功/部分失败与CSV仅隔离页面验收；真实批量与核销待验。',
 )
 add(
   'gift-card',

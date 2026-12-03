@@ -162,6 +162,6 @@ POST config/testSendMail空对象，固定当前管理员；仅接受日志error
 
 traffic-reset/reset-user仅user_id；手动来源manual而reset_type按套餐；控制器reason没有被manualReset保存，UI不提供虚假原因留档。资格/快照预查后重读用户和新增日志，未知结果禁重试；真实钩子待验。user/sendMail必须显式scope，filtered/all/selected；data:true仅任务入队，收件范围预览不是原子快照。Webhook空POST使用保存配置，返回签名URL丢弃，命令注册失败可被后端吞掉，成功不代表外部读回。generateEchKey是显式GET，校验PEM/域名/容器内配置匹配，窗口内存和显式下载，不自动写节点/ECH路径。全部写入只隔离HTTP模拟，真实业务动作0。详见phase-twenty-one.md。
 
-## 第二十二轮候选行为（页面待验）
+## 第二十二轮行为与验证边界
 
-user/dumpCSV selected明确ID数组并核对CSV实际邮箱集合；选中范围最多500、不影响filtered/all。优惠券批量候选不使用原generate_count路径（其直接启用且外层未return响应），逐张原单券generate、禁用回读、失败停止、导出已确认/整批待核对CSV，最多50。路由逐条编辑保留原文、顺序、重复和未知前缀，不开发节点出口。后台ECH两路径字段遗漏已在独立PR3修复并通过Laravel+SQL组件测试，但尚未部署；已有前端读回保护保留。参见phase-twenty-two.md，不能推导新增页面实际通过。
+user/dumpCSV selected携带明确ID并核对实际邮箱集合，最多500；跨页选择与错人拦截已做隔离页面验收。优惠券批量不调用原generate_count，逐张原单券generate、禁用回读、失败停止、分别导出已确认/整批待核对CSV，最多50；3张成功及第二张失败的实际文件已独立解析。路由逐条编辑保留原文、顺序、重复及未知前缀，保存重开保留动作/标签与服务端高级字段，不开发节点出口。ECH两路径遗漏已在独立后端PR3修复，SQLite/array及MySQL/Redis各108项实际组件检查通过，未部署。真实前端只打开窗口，业务写入0；完整HTTP/Sanctum、SMTP、生产插件与ECH握手仍待验。详见phase-twenty-two.md。

@@ -1,7 +1,7 @@
 {
   "date": "2026-12-03",
-  "stage": "22-candidate",
-  "status": "frontend code and unit contracts passed; new browser UI and target-host full HTTP integration pending manual login",
+  "stage": "22",
+  "status": "frontend synthetic HTTP browser workflows and real read-only dialogs verified; full isolated HTTP backend acceptance pending",
   "apiDeclarations": 132,
   "apiCoverage": {
     "connected": 116,
@@ -1351,8 +1351,8 @@
   },
   "phaseTwentyTwo": {
     "date": "2026-12-03",
-    "stage": "22-candidate",
-    "status": "frontend code and unit contracts passed; new browser UI and target-host full HTTP integration pending manual login",
+    "stage": "22",
+    "status": "frontend synthetic HTTP browser workflows and real read-only dialogs verified; full isolated HTTP backend acceptance pending",
     "tests": 504,
     "testFiles": 34,
     "build": "TypeScript + Vite passed",
@@ -1377,11 +1377,144 @@
       "original route per-row editor with lossless JSON mode"
     ],
     "browser": {
-      "newUIVerified": false,
-      "reason": "aaPanel session expired and TaskSpace handed to user for login; no browser operations while control pending",
-      "fixturePrepared": "work/v22-fixture-server.mjs",
-      "fixtureStarted": false,
-      "newScreenshots": 0
+      "newUIVerified": true,
+      "fixture": "independent HTTP server 5192; no real backend proxy",
+      "fixtureStopped": true,
+      "selectedExport": {
+        "crossPageIds": [
+          1,
+          21
+        ],
+        "selectPage": true,
+        "filterClears": true,
+        "wrongEmailRejected": true,
+        "auth401ClearsSession": true
+      },
+      "coupon": {
+        "successRows": 3,
+        "partialVerifiedRows": 1,
+        "partialRecoveryRows": 3,
+        "noNativeBatch": true,
+        "allDisabled": true,
+        "invalidPlanWrites": 0
+      },
+      "route": {
+        "reopenLossless": true,
+        "nonStringWrites": 0,
+        "unknownFieldsPreserved": true,
+        "http500LocksRetry": true
+      },
+      "mobile": {
+        "width": 390,
+        "documentWidth": 390,
+        "lightDarkScreenshotsViewed": 5
+      },
+      "downloadReadback": {
+        "independentParser": "Python standard csv; BOM and quoted fields checked",
+        "selectedUserRows": 2,
+        "successCouponRows": 3,
+        "partialVerifiedRows": 1,
+        "partialRecoveryRows": 3,
+        "couponColumns": 12,
+        "couponAmountYuan": "12.34",
+        "couponWriteAttempts": 5,
+        "couponCreated": 4,
+        "couponDisabled": 4,
+        "nativeBatchRequests": 0,
+        "invalidPlanWrites": 0,
+        "routeSuccessWrites": 1,
+        "routeFailedAttempts": 1,
+        "routeNonStringValidationWrites": 0,
+        "routeReopenLossless": true,
+        "realBusinessWrites": 0
+      },
+      "live": {
+        "sections": [
+          {
+            "section": "selected-user",
+            "selected": "selected",
+            "session": true,
+            "calls": [
+              {
+                "method": "GET",
+                "endpoint": "user/info",
+                "status": 200
+              },
+              {
+                "method": "GET",
+                "endpoint": "group/fetch",
+                "status": 200
+              },
+              {
+                "method": "GET",
+                "endpoint": "plugin/getPlugins",
+                "status": 200
+              },
+              {
+                "method": "POST",
+                "endpoint": "user/fetch",
+                "status": 200
+              }
+            ],
+            "blocked": 0
+          },
+          {
+            "section": "coupons",
+            "calls": [
+              {
+                "method": "GET",
+                "endpoint": "user/info",
+                "status": 200
+              },
+              {
+                "method": "GET",
+                "endpoint": "group/fetch",
+                "status": 200
+              }
+            ],
+            "blocked": 0,
+            "present": true
+          },
+          {
+            "section": "routes",
+            "calls": [
+              {
+                "method": "GET",
+                "endpoint": "user/info",
+                "status": 200
+              },
+              {
+                "method": "GET",
+                "endpoint": "group/fetch",
+                "status": 200
+              },
+              {
+                "method": "GET",
+                "endpoint": "plugin/getPlugins",
+                "status": 200
+              },
+              {
+                "method": "GET",
+                "endpoint": "route/fetch",
+                "status": 200
+              },
+              {
+                "method": "GET",
+                "endpoint": "route/fetch",
+                "status": 200
+              }
+            ],
+            "blocked": 0,
+            "present": true
+          }
+        ],
+        "guardRemoved": true,
+        "businessWrites": 0,
+        "userCsvDownloads": 0,
+        "couponCreates": 0,
+        "routeSaves": 0,
+        "normalPreview": "p4"
+      }
     },
     "backend": {
       "pullRequest": "https://github.com/mydss-dev/Xboard/pull/3",
@@ -1390,15 +1523,43 @@
       "reproducedChecks": 18,
       "sqliteChecks": 108,
       "mysqlRedisChecks": 108,
-      "provenCodeHead": "83bb4909d93b253dd420742f015a9954298b5092",
-      "sqliteRun": "https://github.com/mydss-dev/Xboard/actions/runs/47003035792",
-      "prRun": "https://github.com/mydss-dev/Xboard/actions/runs/47003041986",
+      "provenCodeHead": "4332a289c5cd4cef03f8d228068b6bac4e8b6966",
+      "sqliteRun": "https://github.com/mydss-dev/Xboard/actions/runs/47005315360",
+      "prRun": "https://github.com/mydss-dev/Xboard/actions/runs/47005324719",
       "mailTransport": "capture double; no actual delivery",
       "resetHook": "synthetic callback through actual HookManager",
       "productionWrites": 0,
       "knownWarning": "MailLog config array-to-string conversion, retained and documented",
       "fullHttpAuthAndHostStartupVerified": false,
-      "deployed": false
+      "deployed": false,
+      "hostReadOnly": {
+        "loggedIn": true,
+        "productionImage": "mydss-xboard:subscription-origin-b85bea1",
+        "startedAt": "2026-12-01T15:07:13.177817498Z",
+        "candidateStarted": false,
+        "productionChanged": false
+      },
+      "finalHeadChecks": {
+        "head": "4332a289c5cd4cef03f8d228068b6bac4e8b6966",
+        "push": {
+          "id": 47005315360,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        "pullRequest": {
+          "id": 47005324719,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        "job": 143908745976,
+        "results": [
+          "2026-12-03T00:42:03.1660500Z {\"baseline\":\"reproduced\",\"checks\":18,\"problem\":\"ECH paths dropped by validation before model persistence\"}",
+          "2026-12-03T00:42:03.3230341Z PHP Warning:  Array to string conversion in /home/runner/work/Xboard/Xboard/vendor/laravel/framework/src/Illuminate/Database/Connection.php on line 734",
+          "2026-12-03T00:42:03.3309753Z {\"status\":\"passed\",\"checks\":108,\"database\":\"sqlite-memory\",\"cache\":\"array (including named redis store)\",\"mail\":\"capture double, no delivery\",\"hook\":\"synthetic callback through real HookManager\",\"productionWrites\":0}",
+          "2026-12-03T00:42:03.6018336Z PHP Warning:  Array to string conversion in /home/runner/work/Xboard/Xboard/vendor/laravel/framework/src/Illuminate/Database/Connection.php on line 734",
+          "2026-12-03T00:42:03.6453794Z {\"status\":\"passed\",\"checks\":108,\"database\":\"ephemeral CI mysql xboard_fixture_22\",\"cache\":\"ephemeral CI Redis database 14\",\"mail\":\"capture double, no delivery\",\"hook\":\"synthetic callback through real HookManager\",\"productionWrites\":0}"
+        ]
+      }
     },
     "realActions": {
       "userCsvDownloads": 0,
@@ -1409,10 +1570,10 @@
       "productionDeploys": 0
     },
     "limitations": [
-      "New browser workflows, mobile/dark layout and actual download readback remain unverified.",
-      "MySQL/Redis tests exercise actual Laravel components in fresh CI services, not a complete HTTP application or target-host deployment.",
-      "Captured rendering is not SMTP delivery; synthetic hook is not a production plugin.",
-      "Candidate ECH patch not deployed; current frontend must retain save readback protection."
+      "Browser write workflows use a synthetic HTTP server; actual new API writes, maximal batches and concurrency remain unverified.",
+      "MySQL/Redis checks exercise actual Laravel components in fresh CI services, not complete HTTP/Sanctum or target-host startup.",
+      "Captured mail rendering is not SMTP delivery; synthetic hook is not a production plugin.",
+      "ECH patch remains a separate draft, not deployed; live path readback protection and real handshake acceptance remain necessary."
     ]
   }
 }
