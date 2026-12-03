@@ -1,6 +1,6 @@
 <?php
-// Isolated real Laravel components + SQLite memory. Never bootstrap .env or start
-// workers. Cache backend is array and the mail transport is a capture double.
+// Isolated Laravel components + SQLite/array or fresh CI MySQL/Redis. Never
+// bootstrap production .env or start workers. Mail is always a capture double.
 require getenv('PRESERVATION_VENDOR') ?: dirname(__DIR__) . '/vendor/autoload.php';
 
 use Illuminate\Container\Container;
@@ -76,8 +76,8 @@ foreach (['vless', 'vmess', 'trojan', 'socks', 'naive', 'http', 'hysteria', 'tui
 }
 if ($baseline) { echo json_encode(['baseline' => 'reproduced', 'checks' => $checks, 'problem' => 'ECH paths dropped by validation before model persistence']) . PHP_EOL; exit; }
 
-// Actual settings helper/controller persistence and cache invalidation. Redis's
-// store name intentionally points to memory; no remote Redis/MySQL is contacted.
+// Actual settings helper/controller persistence and cache invalidation. The
+// named redis store uses memory by default or the fresh loopback CI service.
 $db->schema()->create('v2_settings', function ($t) { $t->increments('id'); $t->string('name')->unique(); $t->text('value')->nullable(); $t->timestamps(); });
 admin_setting(['app_name' => 'Original', 'subscribe_url' => 'https://subscription.fixture.invalid', 'email_password' => 'fixture-secret', 'advanced_fixture' => ['keep' => true]]);
 $same('Original', admin_setting('app_name'), 'initial settings cached');
