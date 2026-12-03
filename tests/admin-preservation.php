@@ -96,7 +96,7 @@ $same(0, admin_setting('stop_register'), 'zero config');
 
 // Real template save/get/reset and renderer; the mailer captures, never sends.
 $db->schema()->create('v2_mail_templates', function ($t) { $t->increments('id'); $t->string('name')->unique(); $t->string('subject'); $t->text('content'); $t->timestamps(); });
-$db->schema()->create('v2_mail_log', function ($t) { $t->increments('id'); foreach (['email','subject','template_name','error','config'] as $key) $t->text($key)->nullable(); $t->integer('created_at')->nullable(); $t->integer('updated_at')->nullable(); });
+$db->schema()->create('v2_mail_log', function ($t) { $t->increments('id'); foreach (['email','subject','template_name','error'] as $key) $t->text($key)->nullable(); $t->integer('created_at')->nullable(); $t->integer('updated_at')->nullable(); });
 $mailer = new class { public array $html = []; public function html($body, $callback) { $this->html[] = $body; } public function send($view, $vars, $callback) {} };
 $app->instance('mailer', $mailer);
 $app->instance('mail.manager', $mailer);
@@ -110,6 +110,7 @@ $same($content, $read['content'], 'template close/reopen content');
 $same(true, $read['customized'], 'template customized');
 $log = App\Services\MailService::sendEmail(['email' => 'fixture@fixture.invalid', 'subject' => 'fallback', 'template_name' => 'verify', 'template_value' => ['code' => '<fixture>', 'name' => 'Fixture']]);
 $same(null, $log['error'], 'captured renderer acknowledged');
+$same(false, array_key_exists('config', $log), 'SMTP configuration excluded from result and log attributes');
 $same(true, str_contains($mailer->html[0], '&lt;fixture&gt;'), 'rendered value HTML escaped');
 $same(true, str_contains($mailer->html[0], '<custom data-x="0">preserve</custom>'), 'custom HTML retained');
 $same(422, $templates->save(Request::create('/fixture/template/save', 'POST', ['name' => 'verify', 'subject' => 'bad', 'content' => '<p>missing variable</p>']))->getStatusCode(), 'required variable rejected');

@@ -6,6 +6,8 @@ on:
     paths:
       - app/Http/Requests/Admin/ServerSave.php
       - tests/admin-preservation.php
+      - app/Services/MailService.php
+      - tests/http-isolated/**
       - .github/workflows/admin-preservation.yml
 permissions:
   contents: read
@@ -54,3 +56,27 @@ jobs:
         env:
           PRESERVATION_DB: mysql
         run: php tests/admin-preservation.php
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Full application migrations and HTTP acceptance
+        env:
+          XBOARD_HTTP_ISOLATED: '1'
+          HTTP_ISOLATED_DB: mysql
+        run: |
+          php tests/http-isolated/setup.php
+          php -S 127.0.0.1:5193 tests/http-isolated/router.php > "$RUNNER_TEMP/isolated-http.log" 2>&1 &
+          http_pid=$!
+          trap 'kill "$http_pid"' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --output /dev/null http://127.0.0.1:5193/api/v2/http-fixture-v23/config/fetch; then break; fi
+            sleep 1
+          done
+          node tests/http-isolated/check.mjs
+          php tests/http-isolated/inspect.php
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-http-acceptance
+          path: storage/framework/testing/admin-http-v23/http-check.json
+          if-no-files-found: warn
