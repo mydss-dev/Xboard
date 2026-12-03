@@ -12,6 +12,24 @@ permissions:
 jobs:
   isolated:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-only-password
+          MYSQL_DATABASE: xboard_fixture_22
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pfixture-only-password"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s --health-timeout=5s --health-retries=5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,7 +37,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
-          extensions: mbstring, intl, bcmath, pdo_sqlite, sqlite3, redis, gd, zip
+          extensions: mbstring, intl, bcmath, pdo_sqlite, pdo_mysql, sqlite3, redis, gd, zip
           tools: composer:v2
           coverage: none
       - run: composer install --no-dev --no-scripts --prefer-dist --no-interaction --no-progress
@@ -31,4 +49,8 @@ jobs:
           git show b85bea16d0892decb4796352e92a431c173b6134:app/Http/Requests/Admin/ServerSave.php > "$BASELINE_SERVER_SAVE"
           php tests/admin-preservation.php --baseline
       - name: Verify persistence and cache contracts
+        run: php tests/admin-preservation.php
+      - name: Verify actual isolated MySQL and Redis contracts
+        env:
+          PRESERVATION_DB: mysql
         run: php tests/admin-preservation.php

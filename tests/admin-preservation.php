@@ -26,6 +26,7 @@ use App\Services\Plugin\HookManager;
 use Illuminate\Support\Facades\Cache;
 
 $baseline = in_array('--baseline', $argv, true);
+$mysqlRedis = getenv('PRESERVATION_DB') === 'mysql';
 if ($baseline) require getenv('BASELINE_SERVER_SAVE');
 $app = new Container;
 Container::setInstance($app);
@@ -33,7 +34,7 @@ Facade::setFacadeApplication($app);
 $app->instance('app', $app);
 $app->instance('config', new Repository([
     'app' => ['timezone' => 'UTC', 'api_only' => true],
-    'cache' => ['default' => 'array', 'stores' => ['array' => ['driver' => 'array'], 'redis' => ['driver' => 'array']]],
+    'cache' => ['default' => $mysqlRedis ? 'redis' : 'array', 'stores' => ['array' => ['driver' => 'array'], 'redis' => ['driver' => $mysqlRedis ? 'redis' : 'array', 'connection' => 'default']]],
     'mail' => ['host' => 'fixture.invalid', 'password' => 'fixture-only'],
 ]));
 $translator = new Translator(new ArrayLoader, 'en');
@@ -44,11 +45,12 @@ $app->instance('validator', $factory);
 Request::macro('validate', function ($rules) use ($factory) { return $factory->make($this->all(), $rules)->validate(); });
 $app->instance(Illuminate\Contracts\Routing\ResponseFactory::class, new class extends Illuminate\Routing\ResponseFactory { public function __construct() {} });
 $app->instance('cache', new CacheManager($app));
+if ($mysqlRedis) $app->instance('redis', new Illuminate\Redis\RedisManager($app, 'phpredis', ['default' => ['host' => '127.0.0.1', 'port' => 6379, 'database' => 14]]));
 $app->instance('events', new Dispatcher($app));
 $app->instance('log', new Psr\Log\NullLogger);
 $app->singleton(App\Support\Setting::class);
 $db = new Capsule($app);
-$db->addConnection(['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']);
+$db->addConnection($mysqlRedis ? ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 3306, 'database' => 'xboard_fixture_22', 'username' => 'root', 'password' => 'fixture-only-password', 'charset' => 'utf8mb4', 'collation' => 'utf8mb4_unicode_ci', 'prefix' => '', 'strict' => true] : ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']);
 $db->setEventDispatcher($app->make('events'));
 $db->setAsGlobal(); $db->bootEloquent();
 $app->instance('db', $db->getDatabaseManager());
@@ -137,4 +139,4 @@ $same('manual', $row->trigger_source, 'manual source'); $same('first_day_month',
 $same(3072, (int)$row->old_total, 'old use logged'); $same(0, (int)$row->new_total, 'new use logged'); $same(null, $row->metadata, 'reason metadata not persisted');
 $fresh->update(['banned' => true]);
 $same(false, $service->manualReset($fresh), 'banned user rejected'); $same(1, TrafficResetLog::count(), 'no extra rejected log');
-echo json_encode(['status' => 'passed', 'checks' => $checks, 'database' => 'sqlite-memory', 'cache' => 'array (including named redis store)', 'mail' => 'capture double, no delivery', 'hook' => 'synthetic callback through real HookManager', 'productionWrites' => 0]) . PHP_EOL;
+echo json_encode(['status' => 'passed', 'checks' => $checks, 'database' => $mysqlRedis ? 'ephemeral CI mysql xboard_fixture_22' : 'sqlite-memory', 'cache' => $mysqlRedis ? 'ephemeral CI Redis database 14' : 'array (including named redis store)', 'mail' => 'capture double, no delivery', 'hook' => 'synthetic callback through real HookManager', 'productionWrites' => 0]) . PHP_EOL;
