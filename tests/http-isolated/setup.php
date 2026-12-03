@@ -9,6 +9,11 @@ if (getenv('HTTP_ISOLATED_DB') === 'mysql') {
 $app = require __DIR__ . '/bootstrap.php';
 $kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
 $kernel->bootstrap();
+if (in_array('--restore-reset-fixture', $argv, true)) {
+    App\Models\User::where('email', 'reset@fixture.invalid')->update(['u' => 1024, 'd' => 2048]);
+    echo json_encode(['fixtureUsageRestored' => true]) . PHP_EOL;
+    exit;
+}
 $status = Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
 echo Illuminate\Support\Facades\Artisan::output();
 if ($status !== 0) exit($status);
@@ -34,7 +39,4 @@ App\Models\Server::firstOrCreate(['type' => 'vless', 'host' => 'fixture.invalid'
     'protocol_settings' => ['tls' => 1, 'network' => 'tcp', 'tls_settings' => ['server_name' => 'fixture.invalid',
         'ech' => ['enabled' => true, 'key_path' => '/fixture/ech.key', 'config_path' => '/fixture/ech.config']]],
 ]);
-if (in_array('--restore-reset-fixture', $argv, true)) {
-    App\Models\User::where('email', 'reset@fixture.invalid')->update(['u' => 1024, 'd' => 2048]);
-}
 echo json_encode(['migrations' => Illuminate\Support\Facades\DB::table('migrations')->count(), 'database' => config('database.default'), 'environment' => app()->environment(), 'users' => App\Models\User::count(), 'mailLogColumns' => Illuminate\Support\Facades\Schema::getColumnListing('v2_mail_log')]) . PHP_EOL;
