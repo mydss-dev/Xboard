@@ -1,0 +1,34 @@
+name: Admin preservation contracts
+on:
+  push:
+    branches: [codex/admin-preservation-contracts]
+  pull_request:
+    paths:
+      - app/Http/Requests/Admin/ServerSave.php
+      - tests/admin-preservation.php
+      - .github/workflows/admin-preservation.yml
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, intl, bcmath, pdo_sqlite, sqlite3, redis, gd, zip
+          tools: composer:v2
+          coverage: none
+      - run: composer install --no-dev --no-scripts --prefer-dist --no-interaction --no-progress
+      - run: php -l app/Http/Requests/Admin/ServerSave.php && php -l tests/admin-preservation.php
+      - name: Reproduce original path loss
+        env:
+          BASELINE_SERVER_SAVE: ${{ runner.temp }}/baseline-ServerSave.php
+        run: |
+          git show b85bea16d0892decb4796352e92a431c173b6134:app/Http/Requests/Admin/ServerSave.php > "$BASELINE_SERVER_SAVE"
+          php tests/admin-preservation.php --baseline
+      - name: Verify persistence and cache contracts
+        run: php tests/admin-preservation.php
