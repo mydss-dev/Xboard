@@ -1,6 +1,6 @@
 {
   "date": "2026-12-03",
-  "stage": "twenty-first independent preview: four operations connected; real external effects and full migration still unverified",
+  "stage": "22-candidate",
   "apiOrigin": "https://api-xiao.top",
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "upstreamCommit": "0b401cae16ef309cf79a1fe1638f46c4778f06fa",
@@ -11,8 +11,8 @@
     "admin": 132
   },
   "localChecks": {
-    "testsPassed": 474,
-    "testFiles": 33,
+    "testsPassed": 504,
+    "testFiles": 34,
     "failed": 0,
     "build": "TypeScript + Vite passed",
     "audit": {
@@ -8611,5 +8611,72 @@
       "ECH generation/download only simulated; no node autosave or activation. Existing ECH field-path readback issue and real handshake remain unverified.",
       "Backend monitoring draft stays P2, not merged or deployed. Financial, lifecycle, scale and concurrency checks still pending."
     ]
-  }
+  },
+  "phaseTwentyTwo": {
+    "date": "2026-12-03",
+    "stage": "22-candidate",
+    "status": "frontend code and unit contracts passed; new browser UI and target-host full HTTP integration pending manual login",
+    "tests": 504,
+    "testFiles": 34,
+    "build": "TypeScript + Vite passed",
+    "audit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "apiCoverage": {
+      "connected": 116,
+      "alternative": 13,
+      "not-connected": 0,
+      "backend-method-missing": 2,
+      "backend-range-uninitialized": 1
+    },
+    "newBehavior": [
+      "cross-page selected-user CSV with ID and email readback",
+      "disabled per-coupon batch creation with verified-subset and recovery CSV",
+      "original route per-row editor with lossless JSON mode"
+    ],
+    "browser": {
+      "newUIVerified": false,
+      "reason": "aaPanel session expired and TaskSpace handed to user for login; no browser operations while control pending",
+      "fixturePrepared": "work/v22-fixture-server.mjs",
+      "fixtureStarted": false,
+      "newScreenshots": 0
+    },
+    "backend": {
+      "pullRequest": "https://github.com/mydss-dev/Xboard/pull/3",
+      "branch": "codex/admin-preservation-contracts",
+      "baseline": "b85bea16d0892decb4796352e92a431c173b6134",
+      "reproducedChecks": 18,
+      "sqliteChecks": 108,
+      "mysqlRedisChecks": 108,
+      "provenCodeHead": "83bb4909d93b253dd420742f015a9954298b5092",
+      "sqliteRun": "https://github.com/mydss-dev/Xboard/actions/runs/47003035792",
+      "prRun": "https://github.com/mydss-dev/Xboard/actions/runs/47003041986",
+      "mailTransport": "capture double; no actual delivery",
+      "resetHook": "synthetic callback through actual HookManager",
+      "productionWrites": 0,
+      "knownWarning": "MailLog config array-to-string conversion, retained and documented",
+      "fullHttpAuthAndHostStartupVerified": false,
+      "deployed": false
+    },
+    "realActions": {
+      "userCsvDownloads": 0,
+      "couponCreates": 0,
+      "routeSaves": 0,
+      "userResets": 0,
+      "mailSends": 0,
+      "productionDeploys": 0
+    },
+    "limitations": [
+      "New browser workflows, mobile/dark layout and actual download readback remain unverified.",
+      "MySQL/Redis tests exercise actual Laravel components in fresh CI services, not a complete HTTP application or target-host deployment.",
+      "Captured rendering is not SMTP delivery; synthetic hook is not a production plugin.",
+      "Candidate ECH patch not deployed; current frontend must retain save readback protection."
+    ]
+  },
+  "status": "frontend code and unit contracts passed; new browser UI and target-host full HTTP integration pending manual login"
 }

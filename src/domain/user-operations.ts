@@ -35,9 +35,23 @@ export const userCsvHeaders = [
   '订阅计划',
   '订阅地址',
 ]
-export type UserExportScope = 'filtered' | 'all'
-export function userExportPayload(scope: UserExportScope, filters: RecordData[]): RecordData {
-  if (!['filtered', 'all'].includes(scope)) throw Error('导出范围无效')
+export type UserExportScope = 'filtered' | 'all' | 'selected'
+export function userExportPayload(
+  scope: UserExportScope,
+  filters: RecordData[],
+  selectedIds: number[] = [],
+): RecordData {
+  if (!['filtered', 'all', 'selected'].includes(scope)) throw Error('导出范围无效')
+  if (scope === 'selected') {
+    if (
+      !selectedIds.length ||
+      selectedIds.length > 500 ||
+      new Set(selectedIds).size !== selectedIds.length ||
+      selectedIds.some((id) => !Number.isSafeInteger(id) || id < 1)
+    )
+      throw Error('请选择1–500个不同的有效用户ID')
+    return { scope: 'selected', user_ids: [...selectedIds].sort((a, b) => a - b) }
+  }
   // Only applied list filters are allowed; never send pagination or selected IDs.
   const filter = filters.map((f) => {
     if (!['email', 'banned'].includes(String(f.id)) || typeof f.value !== 'string')
@@ -103,14 +117,27 @@ export function parseUserCsv(input: string): string[][] {
   return rows
 }
 
-export async function exportUserCsv(api: XboardApi, scope: UserExportScope, filters: RecordData[]) {
-  const payload = userExportPayload(scope, filters)
+export async function exportUserCsv(
+  api: XboardApi,
+  scope: UserExportScope,
+  filters: RecordData[],
+  selectedIds: number[] = [],
+) {
+  const payload = userExportPayload(scope, filters, selectedIds)
   // The controller can skip rows on conversion errors; compare actual returned count.
   const expected = await api.paged('user', {
     current: 1,
-    pageSize: 1,
-    filter: payload.filter ?? [],
+    pageSize: scope === 'selected' ? 500 : 1,
+    filter: scope === 'selected' ? [{ id: 'id', value: payload.user_ids }] : (payload.filter ?? []),
   })
+  if (
+    scope === 'selected' &&
+    (expected.total !== selectedIds.length ||
+      expected.data.length !== selectedIds.length ||
+      selectedIds.some((id) => !expected.data.some((r) => r.id === id)) ||
+      expected.data.some((r) => typeof r.email !== 'string'))
+  )
+    throw Error('选中用户已不存在或读取不完整，请重新选择')
   let file: Blob
   try {
     file = await api.csv('user/dumpCSV', payload)
@@ -126,6 +153,16 @@ export async function exportUserCsv(api: XboardApi, scope: UserExportScope, filt
     throw Error(
       `导出返回 ${count} 条，查询为 ${expected.total} 条。数据可能变化或导出遗漏，请刷新后重试`,
     )
+  if (scope === 'selected') {
+    const emails = expected.data.map((r) => String(r.email)),
+      actual = rows.slice(1).map((r) => r[0])
+    if (
+      new Set(actual).size !== actual.length ||
+      actual.some((email) => !emails.includes(email)) ||
+      emails.some((email) => !actual.includes(email))
+    )
+      throw Error('导出邮箱与选中用户不一致，未下载文件')
+  }
   const safe =
     rows
       .map((row) =>

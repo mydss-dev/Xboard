@@ -39,12 +39,15 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   const [sort, setSort] = useState('new')
   const [detailId, setDetailId] = useState<unknown>(null)
   const [creating, setCreating] = useState(false)
+  const [selected, setSelected] = useState<Set<number>>(new Set())
   const [mailDraft, setMailDraft] = useState<{ filters: RecordData[]; summary: string } | null>(
     null,
   )
-  const [exportDraft, setExportDraft] = useState<{ filters: RecordData[]; summary: string } | null>(
-    null,
-  )
+  const [exportDraft, setExportDraft] = useState<{
+    filters: RecordData[]
+    summary: string
+    ids: number[]
+  } | null>(null)
   const users = resource === 'user'
   const filter: RecordData[] = []
   if (search) filter.push({ id: users ? 'email' : 'trade_no', value: `like:${search}` })
@@ -66,6 +69,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   useEffect(() => {
     if (q.data && !q.error && page > q.data.last_page) setPage(q.data.last_page)
   }, [q.data, q.error, page])
+  useEffect(() => setSelected(new Set()), [search, status, sort, resource])
   function submit(e: FormEvent) {
     e.preventDefault()
     setPage(1)
@@ -108,6 +112,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                 onClick={() =>
                   setExportDraft({
                     filters: filter.map((f) => ({ ...f })),
+                    ids: [...selected],
                     summary:
                       (search ? '邮箱包含“' + search + '”；' : '邮箱不限；') +
                       (status === 'all'
@@ -136,6 +141,19 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
         />
       )}
       <section className="data-panel">
+        {users && selected.size > 0 && (
+          <div className="flex flex-wrap items-center gap-3 border-b p-3 text-sm">
+            <span>已选择 {selected.size} 位用户（跨页保留，最多500位）</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setSelected(new Set())}
+            >
+              清空选择
+            </Button>
+          </div>
+        )}
         <form className="toolbar" onSubmit={submit}>
           <SearchBox
             value={draft}
@@ -188,6 +206,25 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
           <Table>
             <TableHeader>
               <TableRow>
+                {users && (
+                  <TableHead>
+                    <input
+                      type="checkbox"
+                      aria-label="选择当前页用户"
+                      checked={!!rows.length && rows.every((r) => selected.has(Number(r.id)))}
+                      onChange={(e) =>
+                        setSelected((old) => {
+                          const next = new Set(old)
+                          for (const row of rows) {
+                            if (e.target.checked && next.size < 500) next.add(Number(row.id))
+                            else if (!e.target.checked) next.delete(Number(row.id))
+                          }
+                          return next
+                        })
+                      }
+                    />
+                  </TableHead>
+                )}
                 {(users
                   ? ['用户', '套餐', '状态', '已用 / 总流量', '余额（元）', '到期时间']
                   : ['订单号', '用户 ID', '套餐 / 周期', '金额（元）', '状态', '创建时间']
@@ -200,6 +237,24 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
             <TableBody>
               {rows.map((row) => (
                 <TableRow key={text(row.id ?? row.trade_no)}>
+                  {users && (
+                    <TableCell>
+                      <input
+                        type="checkbox"
+                        aria-label={'选择用户ID ' + row.id}
+                        checked={selected.has(Number(row.id))}
+                        disabled={!selected.has(Number(row.id)) && selected.size >= 500}
+                        onChange={(e) =>
+                          setSelected((old) => {
+                            const next = new Set(old)
+                            if (e.target.checked) next.add(Number(row.id))
+                            else next.delete(Number(row.id))
+                            return next
+                          })
+                        }
+                      />
+                    </TableCell>
+                  )}
                   {users ? (
                     <>
                       <TableCell>
@@ -295,6 +350,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
         <UserExportDialog
           filters={exportDraft.filters}
           summary={exportDraft.summary}
+          selectedIds={exportDraft.ids}
           onClose={() => setExportDraft(null)}
         />
       )}

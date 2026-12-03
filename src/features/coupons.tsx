@@ -16,6 +16,7 @@ import { money, date, text } from '@/domain/format'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
 import { CouponEditor } from '@/features/coupon-editor'
+import { CouponBatchDialog } from '@/features/coupon-batch'
 import { OperationFeedback } from '@/components/editor-dialog'
 import { ActionSelect } from '@/components/action-select'
 import {
@@ -50,6 +51,7 @@ export function Coupons() {
       state: 'all',
     }),
     [search, setSearch] = useState(''),
+    [batching, setBatching] = useState(false),
     [editing, setEditing] = useState<{ id: unknown | null } | null>(null),
     q = useQuery({
       queryKey: ['coupons', filters],
@@ -105,10 +107,14 @@ export function Coupons() {
               <Plus size={16} />
               新增优惠券
             </Button>
+            <Button variant="outline" disabled={blocked} onClick={() => setBatching(true)}>
+              批量生成 / CSV
+            </Button>
           </>
         }
       />
       <OperationFeedback operation={operation} />
+      {batching && <CouponBatchDialog onClose={() => setBatching(false)} onChanged={accept} />}
       <section className="data-panel">
         <form
           className="toolbar"

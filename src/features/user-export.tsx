@@ -8,15 +8,17 @@ import { ErrorBox, NativeSelect } from '@/components/common'
 export function UserExportDialog({
   filters,
   summary,
+  selectedIds = [],
   onClose,
 }: {
   filters: RecordData[]
   summary: string
+  selectedIds?: number[]
   onClose: () => void
 }) {
   const { api } = useSession(),
     running = useRef(false)
-  const [scope, setScope] = useState<UserExportScope>('filtered'),
+  const [scope, setScope] = useState<UserExportScope>(selectedIds.length ? 'selected' : 'filtered'),
     [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null),
     [count, setCount] = useState<number | null>(null)
@@ -27,7 +29,7 @@ export function UserExportDialog({
     setError(null)
     setCount(null)
     try {
-      const result = await exportUserCsv(api, scope, filters)
+      const result = await exportUserCsv(api, scope, filters, selectedIds)
       const url = URL.createObjectURL(result.blob),
         link = document.createElement('a')
       link.href = url
@@ -72,10 +74,18 @@ export function UserExportDialog({
         options={[
           ['filtered', '当前已应用筛选'],
           ['all', '全部用户'],
+          ...(selectedIds.length
+            ? [['selected', '仅选中用户（' + selectedIds.length + '位）'] as [string, string]]
+            : []),
         ]}
       />
       <p className="my-4 text-sm">
-        {scope === 'filtered' ? summary : '全部用户，忽略列表筛选。'}按用户 ID 升序导出。
+        {scope === 'selected'
+          ? '仅导出已选中的 ' + selectedIds.length + ' 位用户，忽略其他筛选。'
+          : scope === 'filtered'
+            ? summary
+            : '全部用户，忽略列表筛选。'}
+        按用户 ID 升序导出。
       </p>
       <p className="text-sm text-muted-foreground">
         文件含邮箱、余额、推广佣金、流量、到期时间、套餐和订阅地址。订阅地址可用于访问订阅，请妥善保管文件。

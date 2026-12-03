@@ -13,6 +13,7 @@ import { isRecord, type RecordData } from '@/api/client'
 import { type ResourceSpec, resourceSpecs } from '@/features/resource-specs'
 import { canonical, upsertRecord } from '@/domain/records'
 import { text } from '@/domain/format'
+import { RouteMatchEditor } from '@/features/route-match'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -113,17 +114,28 @@ function ResourceEditor({
       onReload={reload}
     >
       <div className="form-grid">
-        {fields.map((field) => (
-          <Field
-            key={field.key}
-            spec={field}
-            value={draft[field.key]}
-            onChange={(value) => {
-              setDraft({ ...draft, [field.key]: value })
-              operation.clearVerified()
-            }}
-          />
-        ))}
+        {fields.map((field) =>
+          spec.path === 'server/route/fetch' && field.key === 'match' ? (
+            <RouteMatchEditor
+              key={field.key}
+              value={draft.match}
+              onChange={(value) => {
+                setDraft({ ...draft, match: value })
+                operation.clearVerified()
+              }}
+            />
+          ) : (
+            <Field
+              key={field.key}
+              spec={field}
+              value={draft[field.key]}
+              onChange={(value) => {
+                setDraft({ ...draft, [field.key]: value })
+                operation.clearVerified()
+              }}
+            />
+          ),
+        )}
       </div>
       <OperationFeedback operation={operation} />
     </EditorDialog>
