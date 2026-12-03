@@ -1,0 +1,82 @@
+name: Admin preservation contracts
+on:
+  push:
+    branches: [codex/admin-preservation-contracts]
+  pull_request:
+    paths:
+      - app/Http/Requests/Admin/ServerSave.php
+      - tests/admin-preservation.php
+      - app/Services/MailService.php
+      - tests/http-isolated/**
+      - .github/workflows/admin-preservation.yml
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-only-password
+          MYSQL_DATABASE: xboard_fixture_22
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pfixture-only-password"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s --health-timeout=5s --health-retries=5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, intl, bcmath, pdo_sqlite, pdo_mysql, sqlite3, redis, gd, zip
+          tools: composer:v2
+          coverage: none
+      - run: composer install --no-dev --no-scripts --prefer-dist --no-interaction --no-progress
+      - run: php -l app/Http/Requests/Admin/ServerSave.php && php -l tests/admin-preservation.php
+      - name: Reproduce original path loss
+        env:
+          BASELINE_SERVER_SAVE: ${{ runner.temp }}/baseline-ServerSave.php
+        run: |
+          git show b85bea16d0892decb4796352e92a431c173b6134:app/Http/Requests/Admin/ServerSave.php > "$BASELINE_SERVER_SAVE"
+          php tests/admin-preservation.php --baseline
+      - name: Verify persistence and cache contracts
+        run: php tests/admin-preservation.php
+      - name: Verify actual isolated MySQL and Redis contracts
+        env:
+          PRESERVATION_DB: mysql
+        run: php tests/admin-preservation.php
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Full application migrations and HTTP acceptance
+        env:
+          XBOARD_HTTP_ISOLATED: '1'
+          HTTP_ISOLATED_DB: mysql
+        run: |
+          php tests/http-isolated/setup.php
+          php -S 127.0.0.1:5193 tests/http-isolated/router.php > "$RUNNER_TEMP/isolated-http.log" 2>&1 &
+          http_pid=$!
+          trap 'kill "$http_pid"' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --output /dev/null http://127.0.0.1:5193/api/v2/http-fixture-v23/config/fetch; then break; fi
+            sleep 1
+          done
+          node tests/http-isolated/check.mjs
+          php tests/http-isolated/inspect.php
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-http-acceptance
+          path: storage/framework/testing/admin-http-v23/http-check.json
+          if-no-files-found: warn

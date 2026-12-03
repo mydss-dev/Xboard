@@ -30,6 +30,8 @@ class ServerSave extends FormRequest
         'config' => 'nullable|string',
         'query_server_name' => 'nullable|string',
         'key' => 'nullable|string',
+        'key_path' => 'nullable|string',
+        'config_path' => 'nullable|string',
     ];
 
     private const REALITY_RULES = [
