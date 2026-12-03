@@ -42,12 +42,25 @@ export function nodePayload(original: RecordData, changes: RecordData): RecordDa
   if (!Number.isFinite(Number(result.rate)) || Number(result.rate) < 0)
     throw new Error('倍率必须是非负数')
   if (!isRecord(result.protocol_settings)) throw new Error('协议配置必须是 JSON 对象')
+  // The model emits an empty Mieru default, while the request middleware turns
+  // empty strings into null and its optional string rule rejects that null.
+  // Omit only this empty optional default; do not discard arbitrary fields.
+  if (result.type === 'mieru' && result.protocol_settings.traffic_pattern === '') {
+    result.protocol_settings = { ...result.protocol_settings }
+    delete (result.protocol_settings as RecordData).traffic_pattern
+  }
   if (result.transfer_enable != null && !Number.isSafeInteger(Number(result.transfer_enable)))
     throw Error('节点流量上限超出安全整数范围，已停止保存以避免精度丢失')
   return result
 }
 const normalized = (data: RecordData) => {
   const copy = { ...data }
+  if (
+    copy.type === 'mieru' &&
+    isRecord(copy.protocol_settings) &&
+    !Object.hasOwn(copy.protocol_settings, 'traffic_pattern')
+  )
+    copy.protocol_settings = { ...copy.protocol_settings, traffic_pattern: '' }
   for (const k of ['rate', 'transfer_enable', 'parent_id', 'machine_id'])
     if (copy[k] !== undefined && copy[k] !== null) copy[k] = Number(copy[k])
   for (const k of ['port', 'server_port'])

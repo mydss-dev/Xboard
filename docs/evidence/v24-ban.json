@@ -1,0 +1,18 @@
+{
+  "protectedCohortBlocked": true,
+  "maskedPreview": true,
+  "doubleClick": "first click completed; second click refused by disabled control",
+  "writes": [
+    {
+      "method": "POST",
+      "endpoint": "user/ban",
+      "status": 200
+    }
+  ],
+  "result": {
+    "success": true,
+    "width": 1908,
+    "documentWidth": 1908,
+    "confirmDisabled": true
+  }
+}

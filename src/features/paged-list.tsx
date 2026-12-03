@@ -29,6 +29,7 @@ import { orderStatuses as statuses, orderPeriods } from '@/domain/order'
 import { date, money, traffic, text } from '@/domain/format'
 import { UserExportDialog } from '@/features/user-export'
 import { BulkMailDialog } from '@/features/bulk-mail'
+import { UserBanDialog } from '@/features/user-ban'
 export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   const { api } = useSession()
   const [page, setPage] = useState(1)
@@ -40,6 +41,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   const [detailId, setDetailId] = useState<unknown>(null)
   const [creating, setCreating] = useState(false)
   const [selected, setSelected] = useState<Set<number>>(new Set())
+  const [banDraft, setBanDraft] = useState<{ filters: RecordData[]; ids: number[] } | null>(null)
   const [mailDraft, setMailDraft] = useState<{ filters: RecordData[]; summary: string } | null>(
     null,
   )
@@ -85,6 +87,17 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
         actions={
           <>
             <Refresh busy={q.isFetching} onClick={() => q.refetch()} />
+            {users && (
+              <Button
+                variant="outline"
+                disabled={q.isPending || !!q.error}
+                onClick={() =>
+                  setBanDraft({ filters: filter.map((f) => ({ ...f })), ids: [...selected] })
+                }
+              >
+                批量封禁
+              </Button>
+            )}
             {users && (
               <Button
                 variant="outline"
@@ -138,6 +151,17 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
           filters={mailDraft.filters}
           summary={mailDraft.summary}
           onClose={() => setMailDraft(null)}
+        />
+      )}
+      {banDraft && (
+        <UserBanDialog
+          filters={banDraft.filters}
+          ids={banDraft.ids}
+          onClose={() => setBanDraft(null)}
+          onBanned={() => {
+            setSelected(new Set())
+            void q.refetch()
+          }}
         />
       )}
       <section className="data-panel">

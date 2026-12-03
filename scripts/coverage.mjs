@@ -26,7 +26,7 @@ add(
   '/settings',
   ['src/features/settings.tsx', 'src/domain/config.ts'],
   'phase-eleven.md',
-  '10组设置；真实保存/缓存失效与SMTP/Webhook待专项，保存仅隔离实写。',
+  '10组设置代表字段完整Laravel实写/回读；模板首尾空白及singbox JSON按原API规范核对；SMTP/Webhook外部投递另行留档。',
 )
 add(
   'mail/template',
@@ -90,7 +90,7 @@ add(
   '/plans',
   ['src/domain/plan.ts', 'src/features/plans.tsx'],
   'phase-three.md',
-  '临时套餐与独立同步有历史验证；现有全量排序与大批量同步未实写。',
+  'v24完整Laravel105+用户跨页同步及全量排序通过；已用流量和到期保留，引用删除保护通过。',
 )
 add(
   'server/group',
@@ -114,7 +114,7 @@ add(
   '/nodes',
   ['src/domain/node.ts', 'src/domain/node-operations.ts', 'src/features/nodes.tsx'],
   'phase-two.md',
-  '保存承担创建/编辑/禁用复制；批量操作有临时记录验证；排序、非零重置及其他协议仍待验。',
+  'v24完整Laravel全部11协议创建/编辑/重开、批量显示/隐藏、非零节点流量重置及全量排序通过；实际Node握手另行留档。',
 )
 add(
   'server/machine',
@@ -130,7 +130,7 @@ add(
   '/orders',
   ['src/features/paged-list.tsx', 'src/domain/order.ts', 'src/api/client.ts'],
   'phase-two.md',
-  '临时待支付订单创建/取消有历史验证；人工收款与佣金写入仅实现/契约，未实写。',
+  'v24完整Laravel分元、创建/取消/人工收款、佣金状态与过期操作保护通过；真实财务/支付回调不属本轮写入。',
 )
 add(
   'user',
@@ -159,6 +159,14 @@ add(
   'phase-twenty-two.md',
   '筛选/全部/选中导出；8列含订阅地址，BOM/引号/公式文本化/行数核对。选中最多500，ID预查与CSV邮箱集合核对；跨页1/21、错人和401隔离验收通过。真实未下载，大数据/并发待验。',
 )
+add(
+  'user',
+  'ban',
+  '/users',
+  ['src/domain/user-ban.ts', 'src/features/user-ban.tsx', 'src/features/paged-list.tsx'],
+  'phase-twenty-four.md',
+  '选中/筛选/全部最多500；完整名单预览并冻结ID，禁止管理员/员工/自身；原Laravel封禁和令牌撤销回读，未知结果锁定。',
+)
 add('stat', 'getOverride', '/', ['src/features/dashboard.tsx'], 'phase-two.md', '概览读取。')
 add(
   'stat',
@@ -182,7 +190,7 @@ add(
   '/notices',
   ['src/domain/content.ts', 'src/features/content.tsx'],
   'phase-six.md',
-  '隐藏临时记录创建/编辑/删除；发布与现有全量排序未实写。',
+  '隐藏临时记录有历史验证；v24完整Laravel发布/隐藏及完整集合排序回读通过。',
 )
 add(
   'knowledge',
@@ -190,7 +198,7 @@ add(
   '/knowledge',
   ['src/domain/content.ts', 'src/features/content-editor.tsx', 'src/features/content.tsx'],
   'phase-six.md',
-  '分类/详情读取，隐藏临时内容写入；发布与现有排序未实写。',
+  '分类/详情和隐藏临时内容有历史验证；v24完整Laravel发布/隐藏及完整集合排序回读通过。',
 )
 add(
   'ticket',
@@ -211,7 +219,7 @@ add(
     'src/features/coupon-batch.tsx',
   ],
   'phase-twenty-two.md',
-  '单券有历史临时验证；批量逐张单券generate、保持禁用并回读，最多50，不走直接启用的原generate_count。成功/部分失败与CSV仅隔离页面验收；真实批量与核销待验。',
+  '单券和批量禁用生成/CSV在完整Laravel通过；最多50，逐张核对，部分失败恢复CSV保留；实际用户核销不作为前端迁移门槛。',
 )
 add(
   'gift-card',
@@ -219,7 +227,7 @@ add(
   '/gift-cards',
   ['src/domain/gift.ts', 'src/features/gift-cards.tsx'],
   'phase-nine.md',
-  '临时通用模板与零可兑换次数码验证；真实兑换/奖励、复杂模板与非空记录待验。',
+  'v24完整Laravel三类模板/嵌套奖励、生成3码/批次TXT、非空使用记录及统计通过；用户兑换奖励发放未执行。',
 )
 add(
   'payment',
@@ -227,7 +235,7 @@ add(
   '/payments',
   ['src/domain/payment.ts', 'src/features/payments.tsx'],
   'phase-five.md',
-  '临时禁用渠道写入验证；真实收款/回调和现有排序未实写。',
+  'v24完整Laravel EPay动态表单/保存/高级字段/分元、启停与全量排序通过；无真实收款/回调。',
 )
 add(
   'system',
@@ -282,7 +290,7 @@ add(
   '/plugins',
   ['src/domain/plugin.ts', 'src/features/plugins.tsx'],
   'phase-five.md',
-  '同config路径GET/POST分列。真实7核心只读；配置/生命周期不宣称真实实写。',
+  '同config路径GET/POST分列。v24完整Laravel合成插件配置/安装/启停/卸载通过；真实7核心只读。',
 )
 add(
   'plugin',
@@ -290,7 +298,7 @@ add(
   '/plugins',
   ['src/domain/plugin-lifecycle.ts', 'src/features/plugin-upload.tsx'],
   'phase-fifteen.md',
-  '仅隔离契约写入；已安装上传/升级自动启用，删除要求先卸载。',
+  'v24完整Laravel合成PHP插件上传1.0/升级2.0/状态配置核对/文件删除通过；不推定任意第三方钩子兼容。',
 )
 add(
   'traffic-reset',
@@ -336,12 +344,6 @@ for (const [p, n, s, page] of [
     '单条重置端点未调用；选中重置使用batchResetTraffic。',
     ['src/domain/node-operations.ts'],
     '/nodes',
-  ],
-  [
-    'user/ban',
-    '专用批量ban端点未调用；用户详情单人封禁字段使用user/update，不代表批量功能。',
-    ['src/domain/user.ts'],
-    '/users',
   ],
   [
     'stat/getServerLastRank',

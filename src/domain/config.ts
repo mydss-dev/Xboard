@@ -61,6 +61,19 @@ export function verifyConfig(expected: RecordData, saved: RecordData) {
   const mismatch = Object.keys(expected).filter((k) => {
     const a = expected[k],
       b = after[k]
+    // Original Laravel TrimStrings trims template boundaries, and fetch pretty-prints
+    // singbox JSON. Accept only these known server normalizations; keep the returned
+    // text as the next editor source and reject any content changes.
+    if (k.startsWith('subscribe_template_') && typeof a === 'string') {
+      if (k === 'subscribe_template_singbox' && a.trim() && typeof b === 'string') {
+        try {
+          return canonical(JSON.parse(a)) !== canonical(JSON.parse(b))
+        } catch {
+          return true
+        }
+      }
+      return a.trim() !== (b == null ? '' : String(b))
+    }
     if (a === '' && b === null) return false
     if (configField(k, b).kind === 'boolean')
       return (a === true || a === 1 || a === '1') !== (b === true || b === 1 || b === '1')

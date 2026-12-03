@@ -183,7 +183,7 @@ add('commission_withdraw_method', '允许的提现方式', 'json', {
 })
 for (const key of ['singbox', 'clash', 'clashmeta', 'stash', 'surge', 'surfboard'])
   add('subscribe_template_' + key, key + ' 订阅模板', 'textarea', {
-    hint: '保存原始文本，不做格式化或变量替换；singbox 修改后需为有效 JSON。',
+    hint: '按原文本提交，不替换变量；后端会去掉首尾空白，singbox 回读会格式化 JSON。保存后显示后端返回文本。',
   })
 const readonlyKeys = new Set([
   'secure_path',

@@ -213,6 +213,19 @@ it('stops all-record verification on excessive totals, incomplete pages or cross
     ),
   ).rejects.toThrow('重复')
 })
+it('reads all ten full pages at the supported 1000-record boundary', async () => {
+  const f = vi.fn<typeof fetch>(async (url) => {
+    const current = Number(new URL(String(url)).searchParams.get('current'))
+    return page(
+      Array.from({ length: 100 }, (_, i) => ({ ...row, id: (current - 1) * 100 + i + 1 })),
+      1000,
+    )
+  })
+  const rows = await extensionAll(api(f), context)
+  expect(rows).toHaveLength(1000)
+  expect(rows[999].id).toBe(1000)
+  expect(f).toHaveBeenCalledTimes(10)
+})
 it('validates create defaults and required fields while preserving numeric select types and JSON', () => {
   const draft = extensionDraft(context.schema)
   expect(() => extensionPayload(context.schema, null, draft)).toThrow('不能为空')

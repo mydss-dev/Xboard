@@ -1,0 +1,2608 @@
+{
+  "scans": [
+    {
+      "path": "/",
+      "mode": "light",
+      "title": "概览",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/stat/getOverride",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/stat/getOrder",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/users",
+      "mode": "light",
+      "title": "用户管理",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 3,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/{secure_path}/user/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/orders",
+      "mode": "light",
+      "title": "订单管理",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 2,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/{secure_path}/order/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/nodes",
+      "mode": "light",
+      "title": "节点管理",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 4,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/manage/getNodes",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/plans",
+      "mode": "light",
+      "title": "套餐管理",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 5,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plan/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/machines",
+      "mode": "light",
+      "title": "服务器",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 2,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/machine/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/groups",
+      "mode": "light",
+      "title": "权限组",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 1,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/routes",
+      "mode": "light",
+      "title": "路由规则",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 1,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/route/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/notices",
+      "mode": "light",
+      "title": "公告",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 2,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/notice/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/knowledge",
+      "mode": "light",
+      "title": "知识库",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 4,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/knowledge/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/tickets",
+      "mode": "light",
+      "title": "工单",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 6,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/{secure_path}/ticket/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/coupons",
+      "mode": "light",
+      "title": "优惠券",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/{secure_path}/coupon/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/gift-cards",
+      "mode": "light",
+      "title": "礼品卡",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 2,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/gift-card/templates",
+          "queryKeys": [
+            "page",
+            "per_page"
+          ],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/settings",
+      "mode": "light",
+      "title": "系统设置",
+      "width": 1440,
+      "documentWidth": 1425,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/config/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/mail-templates",
+      "mode": "light",
+      "title": "邮件模板",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 5,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/mail/template/list",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/themes",
+      "mode": "light",
+      "title": "后端内置主题",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/theme/getThemes",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/payments",
+      "mode": "light",
+      "title": "支付渠道",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 2,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/payment/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/plugins",
+      "mode": "light",
+      "title": "插件",
+      "width": 1440,
+      "documentWidth": 1425,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/plugin-extensions",
+      "mode": "light",
+      "title": "插件扩展",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/statistics",
+      "mode": "light",
+      "title": "详细统计",
+      "width": 1440,
+      "documentWidth": 1425,
+      "rows": 10,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/stat/getOrder",
+          "queryKeys": [
+            "start_date",
+            "end_date"
+          ],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/traffic-records",
+      "mode": "light",
+      "title": "流量记录",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/audit",
+      "mode": "light",
+      "title": "审计日志",
+      "width": 1440,
+      "documentWidth": 1425,
+      "rows": 20,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/system/getAuditLog",
+          "queryKeys": [
+            "current",
+            "page_size"
+          ],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/system",
+      "mode": "light",
+      "title": "运行状态",
+      "width": 1440,
+      "documentWidth": 1425,
+      "rows": 9,
+      "alerts": [
+        "当前管理会话有效，但没有 Horizon 进程查看权限重新查询"
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/system/getQueueMasters",
+          "queryKeys": [],
+          "status": 403
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/system/getHorizonFailedJobs",
+          "queryKeys": [
+            "current",
+            "page_size"
+          ],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/system/getSystemStatus",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/system/getQueueStats",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/system/getQueueWorkload",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": false
+    },
+    {
+      "path": "/",
+      "mode": "dark",
+      "title": "概览",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/stat/getOverride",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/stat/getOrder",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/users",
+      "mode": "dark",
+      "title": "用户管理",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 3,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/{secure_path}/user/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/orders",
+      "mode": "dark",
+      "title": "订单管理",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 2,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/{secure_path}/order/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/nodes",
+      "mode": "dark",
+      "title": "节点管理",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 4,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/manage/getNodes",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/plans",
+      "mode": "dark",
+      "title": "套餐管理",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 5,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plan/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/machines",
+      "mode": "dark",
+      "title": "服务器",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 2,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/machine/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/groups",
+      "mode": "dark",
+      "title": "权限组",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 1,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/routes",
+      "mode": "dark",
+      "title": "路由规则",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 1,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/route/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/notices",
+      "mode": "dark",
+      "title": "公告",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 2,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/notice/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/knowledge",
+      "mode": "dark",
+      "title": "知识库",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 4,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/knowledge/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/tickets",
+      "mode": "dark",
+      "title": "工单",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 6,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/{secure_path}/ticket/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/coupons",
+      "mode": "dark",
+      "title": "优惠券",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/{secure_path}/coupon/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/gift-cards",
+      "mode": "dark",
+      "title": "礼品卡",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 2,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/gift-card/templates",
+          "queryKeys": [
+            "page",
+            "per_page"
+          ],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/settings",
+      "mode": "dark",
+      "title": "系统设置",
+      "width": 1440,
+      "documentWidth": 1425,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/config/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/mail-templates",
+      "mode": "dark",
+      "title": "邮件模板",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 5,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/mail/template/list",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/themes",
+      "mode": "dark",
+      "title": "后端内置主题",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/theme/getThemes",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/payments",
+      "mode": "dark",
+      "title": "支付渠道",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 2,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/payment/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/plugins",
+      "mode": "dark",
+      "title": "插件",
+      "width": 1440,
+      "documentWidth": 1425,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/plugin-extensions",
+      "mode": "dark",
+      "title": "插件扩展",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/statistics",
+      "mode": "dark",
+      "title": "详细统计",
+      "width": 1440,
+      "documentWidth": 1425,
+      "rows": 10,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/stat/getOrder",
+          "queryKeys": [
+            "start_date",
+            "end_date"
+          ],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/traffic-records",
+      "mode": "dark",
+      "title": "流量记录",
+      "width": 1440,
+      "documentWidth": 1440,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/audit",
+      "mode": "dark",
+      "title": "审计日志",
+      "width": 1440,
+      "documentWidth": 1425,
+      "rows": 20,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/system/getAuditLog",
+          "queryKeys": [
+            "current",
+            "page_size"
+          ],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/system",
+      "mode": "dark",
+      "title": "运行状态",
+      "width": 1440,
+      "documentWidth": 1425,
+      "rows": 9,
+      "alerts": [
+        "当前管理会话有效，但没有 Horizon 进程查看权限重新查询"
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/system/getQueueMasters",
+          "queryKeys": [],
+          "status": 403
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/system/getHorizonFailedJobs",
+          "queryKeys": [
+            "current",
+            "page_size"
+          ],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/system/getSystemStatus",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/system/getQueueStats",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/system/getQueueWorkload",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/",
+      "mode": "mobile",
+      "title": "概览",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/stat/getOverride",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/stat/getOrder",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/users",
+      "mode": "mobile",
+      "title": "用户管理",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 3,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/{secure_path}/user/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/orders",
+      "mode": "mobile",
+      "title": "订单管理",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 2,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/{secure_path}/order/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/nodes",
+      "mode": "mobile",
+      "title": "节点管理",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 4,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/manage/getNodes",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/plans",
+      "mode": "mobile",
+      "title": "套餐管理",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 5,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plan/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/machines",
+      "mode": "mobile",
+      "title": "服务器",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 2,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/machine/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/groups",
+      "mode": "mobile",
+      "title": "权限组",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 1,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/routes",
+      "mode": "mobile",
+      "title": "路由规则",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 1,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/route/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/notices",
+      "mode": "mobile",
+      "title": "公告",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 2,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/notice/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/knowledge",
+      "mode": "mobile",
+      "title": "知识库",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 4,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/knowledge/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/tickets",
+      "mode": "mobile",
+      "title": "工单",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 6,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/{secure_path}/ticket/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/coupons",
+      "mode": "mobile",
+      "title": "优惠券",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/v2/{secure_path}/coupon/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/gift-cards",
+      "mode": "mobile",
+      "title": "礼品卡",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 2,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/gift-card/templates",
+          "queryKeys": [
+            "page",
+            "per_page"
+          ],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/settings",
+      "mode": "mobile",
+      "title": "系统设置",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/config/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/mail-templates",
+      "mode": "mobile",
+      "title": "邮件模板",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 5,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/mail/template/list",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/themes",
+      "mode": "mobile",
+      "title": "后端内置主题",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/theme/getThemes",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/payments",
+      "mode": "mobile",
+      "title": "支付渠道",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 2,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/payment/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/plugins",
+      "mode": "mobile",
+      "title": "插件",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/plugin-extensions",
+      "mode": "mobile",
+      "title": "插件扩展",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/plugin/getPlugins",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/statistics",
+      "mode": "mobile",
+      "title": "详细统计",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 10,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/stat/getOrder",
+          "queryKeys": [
+            "start_date",
+            "end_date"
+          ],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/traffic-records",
+      "mode": "mobile",
+      "title": "流量记录",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 0,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/audit",
+      "mode": "mobile",
+      "title": "审计日志",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 20,
+      "alerts": [],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/system/getAuditLog",
+          "queryKeys": [
+            "current",
+            "page_size"
+          ],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    },
+    {
+      "path": "/system",
+      "mode": "mobile",
+      "title": "运行状态",
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 9,
+      "alerts": [
+        "当前管理会话有效，但没有 Horizon 进程查看权限重新查询"
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/v2/user/info",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/system/getQueueMasters",
+          "queryKeys": [],
+          "status": 403
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/system/getHorizonFailedJobs",
+          "queryKeys": [
+            "current",
+            "page_size"
+          ],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/system/getSystemStatus",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/system/getQueueStats",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/system/getQueueWorkload",
+          "queryKeys": [],
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/{secure_path}/server/group/fetch",
+          "queryKeys": [],
+          "status": 200
+        }
+      ],
+      "blocked": [],
+      "errors": [],
+      "dark": true
+    }
+  ]
+}

@@ -2,8 +2,8 @@
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "note": "Explicit source/UI mapping, not inferred test coverage. Alternative means endpoint unused with related behavior elsewhere, not exact semantic parity. Historical reports are module evidence, not proof every write or branch was executed. Phase17 is read-only. Dynamic plugin schemas are outside core132 declarations.",
   "counts": {
-    "connected": 116,
-    "alternative": 13,
+    "connected": 117,
+    "alternative": 12,
     "not-connected": 0,
     "backend-method-missing": 2,
     "backend-range-uninitialized": 1
@@ -24,7 +24,7 @@
         "src/domain/config.ts"
       ],
       "report": "phase-eleven.md",
-      "note": "10组设置；真实保存/缓存失效与SMTP/Webhook待专项，保存仅隔离实写。",
+      "note": "10组设置代表字段完整Laravel实写/回读；模板首尾空白及singbox JSON按原API规范核对；SMTP/Webhook外部投递另行留档。",
       "controller": "app/Http/Controllers/V2/Admin/ConfigController.php",
       "handlerMethod": "fetch",
       "methodDeclaredDirectly": true,
@@ -46,7 +46,7 @@
         "src/domain/config.ts"
       ],
       "report": "phase-eleven.md",
-      "note": "10组设置；真实保存/缓存失效与SMTP/Webhook待专项，保存仅隔离实写。",
+      "note": "10组设置代表字段完整Laravel实写/回读；模板首尾空白及singbox JSON按原API规范核对；SMTP/Webhook外部投递另行留档。",
       "controller": "app/Http/Controllers/V2/Admin/ConfigController.php",
       "handlerMethod": "save",
       "methodDeclaredDirectly": true,
@@ -267,7 +267,7 @@
         "src/features/plans.tsx"
       ],
       "report": "phase-three.md",
-      "note": "临时套餐与独立同步有历史验证；现有全量排序与大批量同步未实写。",
+      "note": "v24完整Laravel105+用户跨页同步及全量排序通过；已用流量和到期保留，引用删除保护通过。",
       "controller": "app/Http/Controllers/V2/Admin/PlanController.php",
       "handlerMethod": "fetch",
       "methodDeclaredDirectly": true,
@@ -289,7 +289,7 @@
         "src/features/plans.tsx"
       ],
       "report": "phase-three.md",
-      "note": "临时套餐与独立同步有历史验证；现有全量排序与大批量同步未实写。",
+      "note": "v24完整Laravel105+用户跨页同步及全量排序通过；已用流量和到期保留，引用删除保护通过。",
       "controller": "app/Http/Controllers/V2/Admin/PlanController.php",
       "handlerMethod": "save",
       "methodDeclaredDirectly": true,
@@ -311,7 +311,7 @@
         "src/features/plans.tsx"
       ],
       "report": "phase-three.md",
-      "note": "临时套餐与独立同步有历史验证；现有全量排序与大批量同步未实写。",
+      "note": "v24完整Laravel105+用户跨页同步及全量排序通过；已用流量和到期保留，引用删除保护通过。",
       "controller": "app/Http/Controllers/V2/Admin/PlanController.php",
       "handlerMethod": "drop",
       "methodDeclaredDirectly": true,
@@ -333,7 +333,7 @@
         "src/features/plans.tsx"
       ],
       "report": "phase-three.md",
-      "note": "临时套餐与独立同步有历史验证；现有全量排序与大批量同步未实写。",
+      "note": "v24完整Laravel105+用户跨页同步及全量排序通过；已用流量和到期保留，引用删除保护通过。",
       "controller": "app/Http/Controllers/V2/Admin/PlanController.php",
       "handlerMethod": "update",
       "methodDeclaredDirectly": true,
@@ -355,7 +355,7 @@
         "src/features/plans.tsx"
       ],
       "report": "phase-three.md",
-      "note": "临时套餐与独立同步有历史验证；现有全量排序与大批量同步未实写。",
+      "note": "v24完整Laravel105+用户跨页同步及全量排序通过；已用流量和到期保留，引用删除保护通过。",
       "controller": "app/Http/Controllers/V2/Admin/PlanController.php",
       "handlerMethod": "sort",
       "methodDeclaredDirectly": true,
@@ -513,7 +513,7 @@
         "src/features/nodes.tsx"
       ],
       "report": "phase-two.md",
-      "note": "保存承担创建/编辑/禁用复制；批量操作有临时记录验证；排序、非零重置及其他协议仍待验。",
+      "note": "v24完整Laravel全部11协议创建/编辑/重开、批量显示/隐藏、非零节点流量重置及全量排序通过；实际Node握手另行留档。",
       "controller": "app/Http/Controllers/V2/Admin/Server/ManageController.php",
       "handlerMethod": "getNodes",
       "methodDeclaredDirectly": true,
@@ -558,7 +558,7 @@
         "src/features/nodes.tsx"
       ],
       "report": "phase-two.md",
-      "note": "保存承担创建/编辑/禁用复制；批量操作有临时记录验证；排序、非零重置及其他协议仍待验。",
+      "note": "v24完整Laravel全部11协议创建/编辑/重开、批量显示/隐藏、非零节点流量重置及全量排序通过；实际Node握手另行留档。",
       "controller": "app/Http/Controllers/V2/Admin/Server/ManageController.php",
       "handlerMethod": "save",
       "methodDeclaredDirectly": true,
@@ -623,7 +623,7 @@
         "src/features/nodes.tsx"
       ],
       "report": "phase-two.md",
-      "note": "保存承担创建/编辑/禁用复制；批量操作有临时记录验证；排序、非零重置及其他协议仍待验。",
+      "note": "v24完整Laravel全部11协议创建/编辑/重开、批量显示/隐藏、非零节点流量重置及全量排序通过；实际Node握手另行留档。",
       "controller": "app/Http/Controllers/V2/Admin/Server/ManageController.php",
       "handlerMethod": "sort",
       "methodDeclaredDirectly": true,
@@ -646,7 +646,7 @@
         "src/features/nodes.tsx"
       ],
       "report": "phase-two.md",
-      "note": "保存承担创建/编辑/禁用复制；批量操作有临时记录验证；排序、非零重置及其他协议仍待验。",
+      "note": "v24完整Laravel全部11协议创建/编辑/重开、批量显示/隐藏、非零节点流量重置及全量排序通过；实际Node握手另行留档。",
       "controller": "app/Http/Controllers/V2/Admin/Server/ManageController.php",
       "handlerMethod": "batchDelete",
       "methodDeclaredDirectly": true,
@@ -669,7 +669,7 @@
         "src/features/nodes.tsx"
       ],
       "report": "phase-two.md",
-      "note": "保存承担创建/编辑/禁用复制；批量操作有临时记录验证；排序、非零重置及其他协议仍待验。",
+      "note": "v24完整Laravel全部11协议创建/编辑/重开、批量显示/隐藏、非零节点流量重置及全量排序通过；实际Node握手另行留档。",
       "controller": "app/Http/Controllers/V2/Admin/Server/ManageController.php",
       "handlerMethod": "batchUpdate",
       "methodDeclaredDirectly": true,
@@ -713,7 +713,7 @@
         "src/features/nodes.tsx"
       ],
       "report": "phase-two.md",
-      "note": "保存承担创建/编辑/禁用复制；批量操作有临时记录验证；排序、非零重置及其他协议仍待验。",
+      "note": "v24完整Laravel全部11协议创建/编辑/重开、批量显示/隐藏、非零节点流量重置及全量排序通过；实际Node握手另行留档。",
       "controller": "app/Http/Controllers/V2/Admin/Server/ManageController.php",
       "handlerMethod": "batchResetTraffic",
       "methodDeclaredDirectly": true,
@@ -935,7 +935,7 @@
         "src/api/client.ts"
       ],
       "report": "phase-two.md",
-      "note": "临时待支付订单创建/取消有历史验证；人工收款与佣金写入仅实现/契约，未实写。",
+      "note": "v24完整Laravel分元、创建/取消/人工收款、佣金状态与过期操作保护通过；真实财务/支付回调不属本轮写入。",
       "controller": "app/Http/Controllers/V2/Admin/OrderController.php",
       "handlerMethod": "fetch",
       "methodDeclaredDirectly": true,
@@ -958,7 +958,7 @@
         "src/api/client.ts"
       ],
       "report": "phase-two.md",
-      "note": "临时待支付订单创建/取消有历史验证；人工收款与佣金写入仅实现/契约，未实写。",
+      "note": "v24完整Laravel分元、创建/取消/人工收款、佣金状态与过期操作保护通过；真实财务/支付回调不属本轮写入。",
       "controller": "app/Http/Controllers/V2/Admin/OrderController.php",
       "handlerMethod": "update",
       "methodDeclaredDirectly": true,
@@ -981,7 +981,7 @@
         "src/api/client.ts"
       ],
       "report": "phase-two.md",
-      "note": "临时待支付订单创建/取消有历史验证；人工收款与佣金写入仅实现/契约，未实写。",
+      "note": "v24完整Laravel分元、创建/取消/人工收款、佣金状态与过期操作保护通过；真实财务/支付回调不属本轮写入。",
       "controller": "app/Http/Controllers/V2/Admin/OrderController.php",
       "handlerMethod": "assign",
       "methodDeclaredDirectly": true,
@@ -1004,7 +1004,7 @@
         "src/api/client.ts"
       ],
       "report": "phase-two.md",
-      "note": "临时待支付订单创建/取消有历史验证；人工收款与佣金写入仅实现/契约，未实写。",
+      "note": "v24完整Laravel分元、创建/取消/人工收款、佣金状态与过期操作保护通过；真实财务/支付回调不属本轮写入。",
       "controller": "app/Http/Controllers/V2/Admin/OrderController.php",
       "handlerMethod": "paid",
       "methodDeclaredDirectly": true,
@@ -1027,7 +1027,7 @@
         "src/api/client.ts"
       ],
       "report": "phase-two.md",
-      "note": "临时待支付订单创建/取消有历史验证；人工收款与佣金写入仅实现/契约，未实写。",
+      "note": "v24完整Laravel分元、创建/取消/人工收款、佣金状态与过期操作保护通过；真实财务/支付回调不属本轮写入。",
       "controller": "app/Http/Controllers/V2/Admin/OrderController.php",
       "handlerMethod": "cancel",
       "methodDeclaredDirectly": true,
@@ -1050,7 +1050,7 @@
         "src/api/client.ts"
       ],
       "report": "phase-two.md",
-      "note": "临时待支付订单创建/取消有历史验证；人工收款与佣金写入仅实现/契约，未实写。",
+      "note": "v24完整Laravel分元、创建/取消/人工收款、佣金状态与过期操作保护通过；真实财务/支付回调不属本轮写入。",
       "controller": "app/Http/Controllers/V2/Admin/OrderController.php",
       "handlerMethod": "detail",
       "methodDeclaredDirectly": true,
@@ -1204,19 +1204,21 @@
       "source": "app/Http/Routes/V2/AdminRoute.php:135",
       "protected": "admin + log",
       "endpoint": "user/ban",
-      "implementation": "alternative",
+      "implementation": "connected",
       "page": "/users",
       "sources": [
-        "src/domain/user.ts"
+        "src/domain/user-ban.ts",
+        "src/features/user-ban.tsx",
+        "src/features/paged-list.tsx"
       ],
-      "report": null,
-      "note": "专用批量ban端点未调用；用户详情单人封禁字段使用user/update，不代表批量功能。",
+      "report": "phase-twenty-four.md",
+      "note": "选中/筛选/全部最多500；完整名单预览并冻结ID，禁止管理员/员工/自身；原Laravel封禁和令牌撤销回读，未知结果锁定。",
       "controller": "app/Http/Controllers/V2/Admin/UserController.php",
       "handlerMethod": "ban",
       "methodDeclaredDirectly": true,
       "currentReadRequests": 0,
       "validation": "not-executed-in-phase17",
-      "historicalEvidence": null
+      "historicalEvidence": "docs/phase-twenty-four.md"
     },
     {
       "method": "POST",
@@ -1493,7 +1495,7 @@
         "src/features/content.tsx"
       ],
       "report": "phase-six.md",
-      "note": "隐藏临时记录创建/编辑/删除；发布与现有全量排序未实写。",
+      "note": "隐藏临时记录有历史验证；v24完整Laravel发布/隐藏及完整集合排序回读通过。",
       "controller": "app/Http/Controllers/V2/Admin/NoticeController.php",
       "handlerMethod": "fetch",
       "methodDeclaredDirectly": true,
@@ -1515,7 +1517,7 @@
         "src/features/content.tsx"
       ],
       "report": "phase-six.md",
-      "note": "隐藏临时记录创建/编辑/删除；发布与现有全量排序未实写。",
+      "note": "隐藏临时记录有历史验证；v24完整Laravel发布/隐藏及完整集合排序回读通过。",
       "controller": "app/Http/Controllers/V2/Admin/NoticeController.php",
       "handlerMethod": "save",
       "methodDeclaredDirectly": true,
@@ -1558,7 +1560,7 @@
         "src/features/content.tsx"
       ],
       "report": "phase-six.md",
-      "note": "隐藏临时记录创建/编辑/删除；发布与现有全量排序未实写。",
+      "note": "隐藏临时记录有历史验证；v24完整Laravel发布/隐藏及完整集合排序回读通过。",
       "controller": "app/Http/Controllers/V2/Admin/NoticeController.php",
       "handlerMethod": "drop",
       "methodDeclaredDirectly": true,
@@ -1580,7 +1582,7 @@
         "src/features/content.tsx"
       ],
       "report": "phase-six.md",
-      "note": "隐藏临时记录创建/编辑/删除；发布与现有全量排序未实写。",
+      "note": "隐藏临时记录有历史验证；v24完整Laravel发布/隐藏及完整集合排序回读通过。",
       "controller": "app/Http/Controllers/V2/Admin/NoticeController.php",
       "handlerMethod": "show",
       "methodDeclaredDirectly": true,
@@ -1602,7 +1604,7 @@
         "src/features/content.tsx"
       ],
       "report": "phase-six.md",
-      "note": "隐藏临时记录创建/编辑/删除；发布与现有全量排序未实写。",
+      "note": "隐藏临时记录有历史验证；v24完整Laravel发布/隐藏及完整集合排序回读通过。",
       "controller": "app/Http/Controllers/V2/Admin/NoticeController.php",
       "handlerMethod": "sort",
       "methodDeclaredDirectly": true,
@@ -1692,7 +1694,7 @@
         "src/features/coupon-batch.tsx"
       ],
       "report": "phase-twenty-two.md",
-      "note": "单券有历史临时验证；批量逐张单券generate、保持禁用并回读，最多50，不走直接启用的原generate_count。成功/部分失败与CSV仅隔离页面验收；真实批量与核销待验。",
+      "note": "单券和批量禁用生成/CSV在完整Laravel通过；最多50，逐张核对，部分失败恢复CSV保留；实际用户核销不作为前端迁移门槛。",
       "controller": "app/Http/Controllers/V2/Admin/CouponController.php",
       "handlerMethod": "fetch",
       "methodDeclaredDirectly": true,
@@ -1716,7 +1718,7 @@
         "src/features/coupon-batch.tsx"
       ],
       "report": "phase-twenty-two.md",
-      "note": "单券有历史临时验证；批量逐张单券generate、保持禁用并回读，最多50，不走直接启用的原generate_count。成功/部分失败与CSV仅隔离页面验收；真实批量与核销待验。",
+      "note": "单券和批量禁用生成/CSV在完整Laravel通过；最多50，逐张核对，部分失败恢复CSV保留；实际用户核销不作为前端迁移门槛。",
       "controller": "app/Http/Controllers/V2/Admin/CouponController.php",
       "handlerMethod": "generate",
       "methodDeclaredDirectly": true,
@@ -1740,7 +1742,7 @@
         "src/features/coupon-batch.tsx"
       ],
       "report": "phase-twenty-two.md",
-      "note": "单券有历史临时验证；批量逐张单券generate、保持禁用并回读，最多50，不走直接启用的原generate_count。成功/部分失败与CSV仅隔离页面验收；真实批量与核销待验。",
+      "note": "单券和批量禁用生成/CSV在完整Laravel通过；最多50，逐张核对，部分失败恢复CSV保留；实际用户核销不作为前端迁移门槛。",
       "controller": "app/Http/Controllers/V2/Admin/CouponController.php",
       "handlerMethod": "drop",
       "methodDeclaredDirectly": true,
@@ -1764,7 +1766,7 @@
         "src/features/coupon-batch.tsx"
       ],
       "report": "phase-twenty-two.md",
-      "note": "单券有历史临时验证；批量逐张单券generate、保持禁用并回读，最多50，不走直接启用的原generate_count。成功/部分失败与CSV仅隔离页面验收；真实批量与核销待验。",
+      "note": "单券和批量禁用生成/CSV在完整Laravel通过；最多50，逐张核对，部分失败恢复CSV保留；实际用户核销不作为前端迁移门槛。",
       "controller": "app/Http/Controllers/V2/Admin/CouponController.php",
       "handlerMethod": "show",
       "methodDeclaredDirectly": true,
@@ -1807,7 +1809,7 @@
         "src/features/gift-cards.tsx"
       ],
       "report": "phase-nine.md",
-      "note": "临时通用模板与零可兑换次数码验证；真实兑换/奖励、复杂模板与非空记录待验。",
+      "note": "v24完整Laravel三类模板/嵌套奖励、生成3码/批次TXT、非空使用记录及统计通过；用户兑换奖励发放未执行。",
       "controller": "app/Http/Controllers/V2/Admin/GiftCardController.php",
       "handlerMethod": "templates",
       "methodDeclaredDirectly": true,
@@ -1829,7 +1831,7 @@
         "src/features/gift-cards.tsx"
       ],
       "report": "phase-nine.md",
-      "note": "临时通用模板与零可兑换次数码验证；真实兑换/奖励、复杂模板与非空记录待验。",
+      "note": "v24完整Laravel三类模板/嵌套奖励、生成3码/批次TXT、非空使用记录及统计通过；用户兑换奖励发放未执行。",
       "controller": "app/Http/Controllers/V2/Admin/GiftCardController.php",
       "handlerMethod": "createTemplate",
       "methodDeclaredDirectly": true,
@@ -1851,7 +1853,7 @@
         "src/features/gift-cards.tsx"
       ],
       "report": "phase-nine.md",
-      "note": "临时通用模板与零可兑换次数码验证；真实兑换/奖励、复杂模板与非空记录待验。",
+      "note": "v24完整Laravel三类模板/嵌套奖励、生成3码/批次TXT、非空使用记录及统计通过；用户兑换奖励发放未执行。",
       "controller": "app/Http/Controllers/V2/Admin/GiftCardController.php",
       "handlerMethod": "updateTemplate",
       "methodDeclaredDirectly": true,
@@ -1873,7 +1875,7 @@
         "src/features/gift-cards.tsx"
       ],
       "report": "phase-nine.md",
-      "note": "临时通用模板与零可兑换次数码验证；真实兑换/奖励、复杂模板与非空记录待验。",
+      "note": "v24完整Laravel三类模板/嵌套奖励、生成3码/批次TXT、非空使用记录及统计通过；用户兑换奖励发放未执行。",
       "controller": "app/Http/Controllers/V2/Admin/GiftCardController.php",
       "handlerMethod": "deleteTemplate",
       "methodDeclaredDirectly": true,
@@ -1895,7 +1897,7 @@
         "src/features/gift-cards.tsx"
       ],
       "report": "phase-nine.md",
-      "note": "临时通用模板与零可兑换次数码验证；真实兑换/奖励、复杂模板与非空记录待验。",
+      "note": "v24完整Laravel三类模板/嵌套奖励、生成3码/批次TXT、非空使用记录及统计通过；用户兑换奖励发放未执行。",
       "controller": "app/Http/Controllers/V2/Admin/GiftCardController.php",
       "handlerMethod": "generateCodes",
       "methodDeclaredDirectly": true,
@@ -1917,7 +1919,7 @@
         "src/features/gift-cards.tsx"
       ],
       "report": "phase-nine.md",
-      "note": "临时通用模板与零可兑换次数码验证；真实兑换/奖励、复杂模板与非空记录待验。",
+      "note": "v24完整Laravel三类模板/嵌套奖励、生成3码/批次TXT、非空使用记录及统计通过；用户兑换奖励发放未执行。",
       "controller": "app/Http/Controllers/V2/Admin/GiftCardController.php",
       "handlerMethod": "codes",
       "methodDeclaredDirectly": true,
@@ -1939,7 +1941,7 @@
         "src/features/gift-cards.tsx"
       ],
       "report": "phase-nine.md",
-      "note": "临时通用模板与零可兑换次数码验证；真实兑换/奖励、复杂模板与非空记录待验。",
+      "note": "v24完整Laravel三类模板/嵌套奖励、生成3码/批次TXT、非空使用记录及统计通过；用户兑换奖励发放未执行。",
       "controller": "app/Http/Controllers/V2/Admin/GiftCardController.php",
       "handlerMethod": "toggleCode",
       "methodDeclaredDirectly": true,
@@ -1982,7 +1984,7 @@
         "src/features/gift-cards.tsx"
       ],
       "report": "phase-nine.md",
-      "note": "临时通用模板与零可兑换次数码验证；真实兑换/奖励、复杂模板与非空记录待验。",
+      "note": "v24完整Laravel三类模板/嵌套奖励、生成3码/批次TXT、非空使用记录及统计通过；用户兑换奖励发放未执行。",
       "controller": "app/Http/Controllers/V2/Admin/GiftCardController.php",
       "handlerMethod": "updateCode",
       "methodDeclaredDirectly": true,
@@ -2004,7 +2006,7 @@
         "src/features/gift-cards.tsx"
       ],
       "report": "phase-nine.md",
-      "note": "临时通用模板与零可兑换次数码验证；真实兑换/奖励、复杂模板与非空记录待验。",
+      "note": "v24完整Laravel三类模板/嵌套奖励、生成3码/批次TXT、非空使用记录及统计通过；用户兑换奖励发放未执行。",
       "controller": "app/Http/Controllers/V2/Admin/GiftCardController.php",
       "handlerMethod": "deleteCode",
       "methodDeclaredDirectly": true,
@@ -2026,7 +2028,7 @@
         "src/features/gift-cards.tsx"
       ],
       "report": "phase-nine.md",
-      "note": "临时通用模板与零可兑换次数码验证；真实兑换/奖励、复杂模板与非空记录待验。",
+      "note": "v24完整Laravel三类模板/嵌套奖励、生成3码/批次TXT、非空使用记录及统计通过；用户兑换奖励发放未执行。",
       "controller": "app/Http/Controllers/V2/Admin/GiftCardController.php",
       "handlerMethod": "usages",
       "methodDeclaredDirectly": true,
@@ -2048,7 +2050,7 @@
         "src/features/gift-cards.tsx"
       ],
       "report": "phase-nine.md",
-      "note": "临时通用模板与零可兑换次数码验证；真实兑换/奖励、复杂模板与非空记录待验。",
+      "note": "v24完整Laravel三类模板/嵌套奖励、生成3码/批次TXT、非空使用记录及统计通过；用户兑换奖励发放未执行。",
       "controller": "app/Http/Controllers/V2/Admin/GiftCardController.php",
       "handlerMethod": "statistics",
       "methodDeclaredDirectly": true,
@@ -2092,7 +2094,7 @@
         "src/features/content.tsx"
       ],
       "report": "phase-six.md",
-      "note": "分类/详情读取，隐藏临时内容写入；发布与现有排序未实写。",
+      "note": "分类/详情和隐藏临时内容有历史验证；v24完整Laravel发布/隐藏及完整集合排序回读通过。",
       "controller": "app/Http/Controllers/V2/Admin/KnowledgeController.php",
       "handlerMethod": "fetch",
       "methodDeclaredDirectly": true,
@@ -2115,7 +2117,7 @@
         "src/features/content.tsx"
       ],
       "report": "phase-six.md",
-      "note": "分类/详情读取，隐藏临时内容写入；发布与现有排序未实写。",
+      "note": "分类/详情和隐藏临时内容有历史验证；v24完整Laravel发布/隐藏及完整集合排序回读通过。",
       "controller": "app/Http/Controllers/V2/Admin/KnowledgeController.php",
       "handlerMethod": "getCategory",
       "methodDeclaredDirectly": true,
@@ -2138,7 +2140,7 @@
         "src/features/content.tsx"
       ],
       "report": "phase-six.md",
-      "note": "分类/详情读取，隐藏临时内容写入；发布与现有排序未实写。",
+      "note": "分类/详情和隐藏临时内容有历史验证；v24完整Laravel发布/隐藏及完整集合排序回读通过。",
       "controller": "app/Http/Controllers/V2/Admin/KnowledgeController.php",
       "handlerMethod": "save",
       "methodDeclaredDirectly": true,
@@ -2161,7 +2163,7 @@
         "src/features/content.tsx"
       ],
       "report": "phase-six.md",
-      "note": "分类/详情读取，隐藏临时内容写入；发布与现有排序未实写。",
+      "note": "分类/详情和隐藏临时内容有历史验证；v24完整Laravel发布/隐藏及完整集合排序回读通过。",
       "controller": "app/Http/Controllers/V2/Admin/KnowledgeController.php",
       "handlerMethod": "show",
       "methodDeclaredDirectly": true,
@@ -2184,7 +2186,7 @@
         "src/features/content.tsx"
       ],
       "report": "phase-six.md",
-      "note": "分类/详情读取，隐藏临时内容写入；发布与现有排序未实写。",
+      "note": "分类/详情和隐藏临时内容有历史验证；v24完整Laravel发布/隐藏及完整集合排序回读通过。",
       "controller": "app/Http/Controllers/V2/Admin/KnowledgeController.php",
       "handlerMethod": "drop",
       "methodDeclaredDirectly": true,
@@ -2207,7 +2209,7 @@
         "src/features/content.tsx"
       ],
       "report": "phase-six.md",
-      "note": "分类/详情读取，隐藏临时内容写入；发布与现有排序未实写。",
+      "note": "分类/详情和隐藏临时内容有历史验证；v24完整Laravel发布/隐藏及完整集合排序回读通过。",
       "controller": "app/Http/Controllers/V2/Admin/KnowledgeController.php",
       "handlerMethod": "sort",
       "methodDeclaredDirectly": true,
@@ -2229,7 +2231,7 @@
         "src/features/payments.tsx"
       ],
       "report": "phase-five.md",
-      "note": "临时禁用渠道写入验证；真实收款/回调和现有排序未实写。",
+      "note": "v24完整Laravel EPay动态表单/保存/高级字段/分元、启停与全量排序通过；无真实收款/回调。",
       "controller": "app/Http/Controllers/V2/Admin/PaymentController.php",
       "handlerMethod": "fetch",
       "methodDeclaredDirectly": true,
@@ -2251,7 +2253,7 @@
         "src/features/payments.tsx"
       ],
       "report": "phase-five.md",
-      "note": "临时禁用渠道写入验证；真实收款/回调和现有排序未实写。",
+      "note": "v24完整Laravel EPay动态表单/保存/高级字段/分元、启停与全量排序通过；无真实收款/回调。",
       "controller": "app/Http/Controllers/V2/Admin/PaymentController.php",
       "handlerMethod": "getPaymentMethods",
       "methodDeclaredDirectly": true,
@@ -2273,7 +2275,7 @@
         "src/features/payments.tsx"
       ],
       "report": "phase-five.md",
-      "note": "临时禁用渠道写入验证；真实收款/回调和现有排序未实写。",
+      "note": "v24完整Laravel EPay动态表单/保存/高级字段/分元、启停与全量排序通过；无真实收款/回调。",
       "controller": "app/Http/Controllers/V2/Admin/PaymentController.php",
       "handlerMethod": "getPaymentForm",
       "methodDeclaredDirectly": true,
@@ -2295,7 +2297,7 @@
         "src/features/payments.tsx"
       ],
       "report": "phase-five.md",
-      "note": "临时禁用渠道写入验证；真实收款/回调和现有排序未实写。",
+      "note": "v24完整Laravel EPay动态表单/保存/高级字段/分元、启停与全量排序通过；无真实收款/回调。",
       "controller": "app/Http/Controllers/V2/Admin/PaymentController.php",
       "handlerMethod": "save",
       "methodDeclaredDirectly": true,
@@ -2317,7 +2319,7 @@
         "src/features/payments.tsx"
       ],
       "report": "phase-five.md",
-      "note": "临时禁用渠道写入验证；真实收款/回调和现有排序未实写。",
+      "note": "v24完整Laravel EPay动态表单/保存/高级字段/分元、启停与全量排序通过；无真实收款/回调。",
       "controller": "app/Http/Controllers/V2/Admin/PaymentController.php",
       "handlerMethod": "drop",
       "methodDeclaredDirectly": true,
@@ -2339,7 +2341,7 @@
         "src/features/payments.tsx"
       ],
       "report": "phase-five.md",
-      "note": "临时禁用渠道写入验证；真实收款/回调和现有排序未实写。",
+      "note": "v24完整Laravel EPay动态表单/保存/高级字段/分元、启停与全量排序通过；无真实收款/回调。",
       "controller": "app/Http/Controllers/V2/Admin/PaymentController.php",
       "handlerMethod": "show",
       "methodDeclaredDirectly": true,
@@ -2361,7 +2363,7 @@
         "src/features/payments.tsx"
       ],
       "report": "phase-five.md",
-      "note": "临时禁用渠道写入验证；真实收款/回调和现有排序未实写。",
+      "note": "v24完整Laravel EPay动态表单/保存/高级字段/分元、启停与全量排序通过；无真实收款/回调。",
       "controller": "app/Http/Controllers/V2/Admin/PaymentController.php",
       "handlerMethod": "sort",
       "methodDeclaredDirectly": true,
@@ -2648,7 +2650,7 @@
         "src/features/plugins.tsx"
       ],
       "report": "phase-five.md",
-      "note": "同config路径GET/POST分列。真实7核心只读；配置/生命周期不宣称真实实写。",
+      "note": "同config路径GET/POST分列。v24完整Laravel合成插件配置/安装/启停/卸载通过；真实7核心只读。",
       "controller": "app/Http/Controllers/V2/Admin/PluginController.php",
       "handlerMethod": "index",
       "methodDeclaredDirectly": true,
@@ -2670,7 +2672,7 @@
         "src/features/plugin-upload.tsx"
       ],
       "report": "phase-fifteen.md",
-      "note": "仅隔离契约写入；已安装上传/升级自动启用，删除要求先卸载。",
+      "note": "v24完整Laravel合成PHP插件上传1.0/升级2.0/状态配置核对/文件删除通过；不推定任意第三方钩子兼容。",
       "controller": "app/Http/Controllers/V2/Admin/PluginController.php",
       "handlerMethod": "upload",
       "methodDeclaredDirectly": true,
@@ -2692,7 +2694,7 @@
         "src/features/plugin-upload.tsx"
       ],
       "report": "phase-fifteen.md",
-      "note": "仅隔离契约写入；已安装上传/升级自动启用，删除要求先卸载。",
+      "note": "v24完整Laravel合成PHP插件上传1.0/升级2.0/状态配置核对/文件删除通过；不推定任意第三方钩子兼容。",
       "controller": "app/Http/Controllers/V2/Admin/PluginController.php",
       "handlerMethod": "delete",
       "methodDeclaredDirectly": true,
@@ -2714,7 +2716,7 @@
         "src/features/plugins.tsx"
       ],
       "report": "phase-five.md",
-      "note": "同config路径GET/POST分列。真实7核心只读；配置/生命周期不宣称真实实写。",
+      "note": "同config路径GET/POST分列。v24完整Laravel合成插件配置/安装/启停/卸载通过；真实7核心只读。",
       "controller": "app/Http/Controllers/V2/Admin/PluginController.php",
       "handlerMethod": "install",
       "methodDeclaredDirectly": true,
@@ -2736,7 +2738,7 @@
         "src/features/plugins.tsx"
       ],
       "report": "phase-five.md",
-      "note": "同config路径GET/POST分列。真实7核心只读；配置/生命周期不宣称真实实写。",
+      "note": "同config路径GET/POST分列。v24完整Laravel合成插件配置/安装/启停/卸载通过；真实7核心只读。",
       "controller": "app/Http/Controllers/V2/Admin/PluginController.php",
       "handlerMethod": "uninstall",
       "methodDeclaredDirectly": true,
@@ -2758,7 +2760,7 @@
         "src/features/plugins.tsx"
       ],
       "report": "phase-five.md",
-      "note": "同config路径GET/POST分列。真实7核心只读；配置/生命周期不宣称真实实写。",
+      "note": "同config路径GET/POST分列。v24完整Laravel合成插件配置/安装/启停/卸载通过；真实7核心只读。",
       "controller": "app/Http/Controllers/V2/Admin/PluginController.php",
       "handlerMethod": "enable",
       "methodDeclaredDirectly": true,
@@ -2780,7 +2782,7 @@
         "src/features/plugins.tsx"
       ],
       "report": "phase-five.md",
-      "note": "同config路径GET/POST分列。真实7核心只读；配置/生命周期不宣称真实实写。",
+      "note": "同config路径GET/POST分列。v24完整Laravel合成插件配置/安装/启停/卸载通过；真实7核心只读。",
       "controller": "app/Http/Controllers/V2/Admin/PluginController.php",
       "handlerMethod": "disable",
       "methodDeclaredDirectly": true,
@@ -2802,7 +2804,7 @@
         "src/features/plugins.tsx"
       ],
       "report": "phase-five.md",
-      "note": "同config路径GET/POST分列。真实7核心只读；配置/生命周期不宣称真实实写。",
+      "note": "同config路径GET/POST分列。v24完整Laravel合成插件配置/安装/启停/卸载通过；真实7核心只读。",
       "controller": "app/Http/Controllers/V2/Admin/PluginController.php",
       "handlerMethod": "getConfig",
       "methodDeclaredDirectly": true,
@@ -2824,7 +2826,7 @@
         "src/features/plugins.tsx"
       ],
       "report": "phase-five.md",
-      "note": "同config路径GET/POST分列。真实7核心只读；配置/生命周期不宣称真实实写。",
+      "note": "同config路径GET/POST分列。v24完整Laravel合成插件配置/安装/启停/卸载通过；真实7核心只读。",
       "controller": "app/Http/Controllers/V2/Admin/PluginController.php",
       "handlerMethod": "updateConfig",
       "methodDeclaredDirectly": true,
@@ -2846,7 +2848,7 @@
         "src/features/plugin-upload.tsx"
       ],
       "report": "phase-fifteen.md",
-      "note": "仅隔离契约写入；已安装上传/升级自动启用，删除要求先卸载。",
+      "note": "v24完整Laravel合成PHP插件上传1.0/升级2.0/状态配置核对/文件删除通过；不推定任意第三方钩子兼容。",
       "controller": "app/Http/Controllers/V2/Admin/PluginController.php",
       "handlerMethod": "upgrade",
       "methodDeclaredDirectly": true,

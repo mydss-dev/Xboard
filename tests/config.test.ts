@@ -1,5 +1,36 @@
 import { it, expect } from 'vitest'
 import { assertConfigFresh, configPayload, verifyConfig } from '../src/domain/config'
+
+it('accepts original API template trimming and singbox JSON formatting while rejecting changed content', () => {
+  expect(() =>
+    verifyConfig(
+      { subscribe_template_clash: 'proxies: []\n' },
+      { subscribe_template: { subscribe_template_clash: 'proxies: []' } },
+    ),
+  ).not.toThrow()
+  expect(() =>
+    verifyConfig(
+      { subscribe_template_singbox: '{"outbounds":[],"route":{}}' },
+      {
+        subscribe_template: {
+          subscribe_template_singbox: '{\n  "route": {},\n  "outbounds": []\n}',
+        },
+      },
+    ),
+  ).not.toThrow()
+  expect(() =>
+    verifyConfig(
+      { subscribe_template_clash: 'a\n  b' },
+      { subscribe_template: { subscribe_template_clash: 'a\nb' } },
+    ),
+  ).toThrow('回读')
+  expect(() =>
+    verifyConfig(
+      { subscribe_template_singbox: '{"outbounds":[]}' },
+      { subscribe_template: { subscribe_template_singbox: '{"outbounds":[{}]}' } },
+    ),
+  ).toThrow('回读')
+})
 const source = {
   site: {
     app_name: 'Original',

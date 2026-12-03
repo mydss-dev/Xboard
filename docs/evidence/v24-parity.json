@@ -1,0 +1,188 @@
+{
+  "oldAssetSha256": "0cfb12e1ec9afee9e439744671de2c14cb1af1b3118c291f0a87348492948666",
+  "oldBusinessRouteSegments": [
+    {
+      "old": "config",
+      "present": true,
+      "current": "/settings"
+    },
+    {
+      "old": "system",
+      "present": true,
+      "current": "/settings (original config/system settings container)"
+    },
+    {
+      "old": "safe",
+      "present": true,
+      "current": "/settings"
+    },
+    {
+      "old": "subscribe",
+      "present": true,
+      "current": "/settings"
+    },
+    {
+      "old": "invite",
+      "present": true,
+      "current": "/settings"
+    },
+    {
+      "old": "frontend",
+      "present": true,
+      "current": "/settings"
+    },
+    {
+      "old": "server",
+      "present": true,
+      "current": "/settings"
+    },
+    {
+      "old": "email",
+      "present": true,
+      "current": "/settings"
+    },
+    {
+      "old": "telegram",
+      "present": true,
+      "current": "/settings"
+    },
+    {
+      "old": "APP",
+      "present": true,
+      "current": "/settings"
+    },
+    {
+      "old": "subscribe-template",
+      "present": true,
+      "current": "/settings"
+    },
+    {
+      "old": "payment",
+      "present": true,
+      "current": "/payments"
+    },
+    {
+      "old": "plugin",
+      "present": true,
+      "current": "/plugins"
+    },
+    {
+      "old": "theme",
+      "present": true,
+      "current": "/themes"
+    },
+    {
+      "old": "notice",
+      "present": true,
+      "current": "/notices"
+    },
+    {
+      "old": "knowledge",
+      "present": true,
+      "current": "/knowledge"
+    },
+    {
+      "old": "plugins/:pluginCode/*",
+      "present": true,
+      "current": "/plugin-extensions and declared dynamic paths"
+    },
+    {
+      "old": "manage",
+      "present": true,
+      "current": "/nodes"
+    },
+    {
+      "old": "machine",
+      "present": true,
+      "current": "/machines"
+    },
+    {
+      "old": "group",
+      "present": true,
+      "current": "/groups"
+    },
+    {
+      "old": "route",
+      "present": true,
+      "current": "/routes"
+    },
+    {
+      "old": "plan",
+      "present": true,
+      "current": "/plans"
+    },
+    {
+      "old": "order",
+      "present": true,
+      "current": "/orders"
+    },
+    {
+      "old": "coupon",
+      "present": true,
+      "current": "/coupons"
+    },
+    {
+      "old": "gift-card",
+      "present": true,
+      "current": "/gift-cards"
+    },
+    {
+      "old": "user",
+      "present": true,
+      "current": "/users"
+    },
+    {
+      "old": "ticket",
+      "present": true,
+      "current": "/tickets"
+    },
+    {
+      "old": "traffic-reset-logs",
+      "present": true,
+      "current": "/traffic-records"
+    }
+  ],
+  "notInvokedInOldBundle": [
+    {
+      "term": "getServerLastRank",
+      "found": false
+    },
+    {
+      "term": "getServerYesterdayRank",
+      "found": false
+    },
+    {
+      "term": "getStatRecord",
+      "found": false
+    }
+  ],
+  "differences": [
+    "Node copy creates a disabled copy through save instead of original copy endpoint.",
+    "Coupons batch uses up to50 sequential disabled single coupons and explicit partial recovery CSV.",
+    "Gift export is exact one-batch TXT via paginated codes, up to10000 records.",
+    "Plugin extensions support declared version1 CRUD only; arbitrary PHP plugin pages require a dedicated adapter.",
+    "Horizon getQueueMasters may return403 with an otherwise valid admin session; scoped permission message retained.",
+    "Two original declared controllers have no referenced method; stat/getStatRecord remains unused with uninitialized backend range.",
+    "Theme lifecycle is optional in separated frontend deployment."
+  ],
+  "excludedRoutes": {
+    "parents": [
+      "config",
+      "finance"
+    ],
+    "localDemos": [
+      "plugin/menu-demo",
+      "plugin/crud-demo",
+      "overview",
+      "reports",
+      "/yourpath"
+    ],
+    "framework": [
+      "/sign-in",
+      "/500",
+      "/404",
+      "/503",
+      "*"
+    ]
+  }
+}

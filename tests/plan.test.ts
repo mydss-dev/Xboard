@@ -51,6 +51,23 @@ const user = {
   device_limit: null,
   expired_at: 123,
 }
+it.each([10000, 10001])(
+  'plan scope reads up to the 10000-user boundary and never silently truncates %s',
+  async (total) => {
+    const f = vi.fn<typeof fetch>(async (_url, init) => {
+      const current = JSON.parse(String(init?.body)).current
+      return page(
+        Array.from({ length: 100 }, (_, i) => ({ ...user, id: (current - 1) * 100 + i + 1 })),
+        total,
+        current,
+      )
+    })
+    if (total === 10000) expect(await planUsers(api(f), 91)).toHaveLength(10000)
+    else await expect(planUsers(api(f), 91)).rejects.toThrow('未完整读取')
+    expect(f).toHaveBeenCalledTimes(100)
+    expect(f.mock.calls.every(([url]) => String(url).endsWith('user/fetch'))).toBe(true)
+  },
+)
 it('matches backend reset enums with null as system and zero as monthly first day', () => {
   expect(resetMethods).toEqual([
     ['', '跟随系统'],

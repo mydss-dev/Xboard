@@ -19,6 +19,34 @@ import {
   giftStatistics,
 } from '../src/domain/gift'
 import { requiresReview } from '../src/domain/mutation'
+
+it.each([10000, 10001])('gift batch readback never silently truncates %s codes', async (total) => {
+  let requests = 0
+  const client = new XboardApi(
+    { apiOrigin: 'https://fixture.invalid', securePath: 'test' },
+    '',
+    async (url) => {
+      requests++
+      const current = Number(new URL(String(url)).searchParams.get('page'))
+      return new Response(
+        JSON.stringify({
+          data: Array.from({ length: 500 }, (_, i) => ({ id: (current - 1) * 500 + i + 1 })),
+          total,
+          current_page: current,
+          per_page: 500,
+          last_page: Math.ceil(total / 500),
+        }),
+      )
+    },
+  )
+  if (total === 10000) {
+    expect(await giftAll(client, 'codes', { batch_id: 'fixture-limit' })).toHaveLength(10000)
+    expect(requests).toBe(20)
+  } else {
+    await expect(giftAll(client, 'codes', { batch_id: 'fixture-limit' })).rejects.toThrow('上限')
+    expect(requests).toBe(1)
+  }
+})
 const api = (f: typeof fetch) =>
     new XboardApi({ apiOrigin: 'https://backend.invalid', securePath: 'test' }, '', f),
   json = (data: unknown) => new Response(JSON.stringify({ data })),

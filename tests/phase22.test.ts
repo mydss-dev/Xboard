@@ -120,6 +120,11 @@ it('coupon seeds preserve rules and integer cents with unique exact known codes'
 it.each([0, -1, 51, 1.5, NaN])('invalid coupon batch count %s makes no seeds', (count) =>
   expect(() => couponBatchSeeds(template, count)).toThrow(),
 )
+it('accepts the 50-coupon boundary with distinct codes and the same preserved rules', () => {
+  const seeds = couponBatchSeeds(template, 50, 'fixture-limit')
+  expect(new Set(seeds.map((s) => s.code)).size).toBe(50)
+  expect(seeds.every((s) => s.value === 123 && s.limit_use === 0)).toBe(true)
+})
 it('coupon batch creates sequentially and every verified row is disabled', async () => {
   const records: RecordData[] = [],
     bodies: RecordData[] = []

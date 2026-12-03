@@ -1,0 +1,14 @@
+{
+  "saved": true,
+  "reopened": true,
+  "name": "编辑节点 · V24 mieru UI verified",
+  "protocol": [
+    {
+      "label": "完整协议 JSON",
+      "value": "{\n  \"transport\": \"TCP\",\n  \"traffic_pattern\": \"\",\n  \"multiplex\": null\n}"
+    }
+  ],
+  "width": 390,
+  "documentWidth": 390,
+  "alerts": 0
+}

@@ -1,0 +1,1828 @@
+{
+  "completed": [
+    {
+      "id": "F01",
+      "case": "exact two users banned and their existing real Sanctum token rejected; all containing admin refused"
+    },
+    {
+      "id": "V01",
+      "case": "12.34->1234; assign/cancel/paid+readback; stale action refused; commission status readback"
+    },
+    {
+      "id": "V02",
+      "case": "single fixed/percentage save/reopen/toggle/delete; batch3 disabled readback and CSV amount"
+    },
+    {
+      "id": "V03",
+      "case": "3 template types real save/reopen and nested rewards; generated batch3 with exact TXT readback; usage/statistics shape"
+    },
+    {
+      "id": "V04",
+      "case": "synthetic PHP plugin actual lifecycle, typed false/zero/secret config, version1 CRUD, upgrade stale-schema block, uninstall and file deletion"
+    },
+    {
+      "id": "V05",
+      "case": "actual admin password API, new vs old login; credential reset; actual three-scope CSV parsed"
+    },
+    {
+      "id": "V06",
+      "case": "105+ users read across two pages and synced; used traffic/expiry unchanged; referenced group blocked"
+    },
+    {
+      "id": "V07",
+      "case": "11 protocols real create/save/reopen; batch show/hide and reset node traffic request/readback"
+    },
+    {
+      "id": "V08",
+      "case": "present typed config fields across groups roundtrip and preserved untargeted config; actual EPay dynamic form/save/cents/advanced config"
+    },
+    {
+      "id": "V09",
+      "case": "notice/knowledge publish-hide and complete sort; plan/payment/node whole-set reorder"
+    },
+    {
+      "id": "V10",
+      "case": "actual reply/close, original messages preserved and stale action refused"
+    }
+  ],
+  "trace": [
+    {
+      "endpoint": "user/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "user/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "user/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "user/ban",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "user/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "user/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "order/assign",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "order/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "order/detail",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "order/detail",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "order/cancel",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "order/detail",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "order/detail",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "order/assign",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "order/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "order/detail",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "order/detail",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "order/paid",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "order/detail",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "order/detail",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "order/detail",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "order/update",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "order/detail",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/generate",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/generate",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/show",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/show",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "order/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/drop",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/generate",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/generate",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/show",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/show",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "order/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/drop",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/generate",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/generate",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/generate",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "coupon/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "gift-card/create-template",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "gift-card/templates",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "gift-card/templates",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "gift-card/templates",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "gift-card/update-template",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "gift-card/templates",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "gift-card/templates",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "gift-card/generate-codes",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "gift-card/codes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "gift-card/codes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plan/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "gift-card/create-template",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "gift-card/templates",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "gift-card/templates",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "gift-card/create-template",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "gift-card/templates",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "gift-card/templates",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "gift-card/usages",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "gift-card/statistics",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/upload",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/install",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/config",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/config",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/config",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "plugin/config",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/config",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/enable",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/v24_fixture/records/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/v24_fixture/records/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/v24_fixture/records/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/v24_fixture/records/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/v24_fixture/records/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/v24_fixture/records/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/v24_fixture/records/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/v24_fixture/records/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/v24_fixture/records/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/v24_fixture/records/delete",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/v24_fixture/records/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/upload",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/disable",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/uninstall",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/delete",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plugin/getPlugins",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "user/getUserInfoById",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "user/getUserInfoById",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "user/update",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "user/getUserInfoById",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "user/resetSecret",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "user/getUserInfoById",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "user/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "user/dumpCSV",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "user/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "user/dumpCSV",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "user/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "user/dumpCSV",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "plan/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plan/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plan/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "plan/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plan/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "user/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "user/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "user/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "plan/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "user/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "user/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "plan/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "plan/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "user/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "user/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "user/getUserInfoById",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/group/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plan/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/batchUpdate",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/batchUpdate",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/batchResetTraffic",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "config/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "config/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "payment/getPaymentMethods",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "payment/getPaymentForm",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "payment/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "payment/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "payment/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "payment/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "payment/show",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "payment/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "payment/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "payment/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "payment/show",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "payment/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "notice/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "notice/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "notice/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "notice/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "notice/show",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "notice/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "notice/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "notice/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "notice/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "notice/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "notice/sort",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "notice/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "notice/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "notice/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "notice/show",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "notice/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "knowledge/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "knowledge/save",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "knowledge/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "knowledge/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "knowledge/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "knowledge/show",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "knowledge/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "knowledge/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "knowledge/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "knowledge/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "knowledge/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "knowledge/sort",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "knowledge/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "knowledge/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "knowledge/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "knowledge/show",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "knowledge/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plan/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plan/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "plan/sort",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "plan/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "payment/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "payment/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "payment/sort",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "payment/fetch",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "server/manage/sort",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "server/manage/getNodes",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "endpoint": "ticket/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "ticket/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "ticket/reply",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "ticket/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "ticket/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "ticket/close",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "ticket/fetch",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "endpoint": "ticket/fetch",
+      "status": 200,
+      "method": "POST"
+    }
+  ],
+  "productionWrites": 0,
+  "mailTransport": "array",
+  "apiOrigin": "http://127.0.0.1:5193"
+}
