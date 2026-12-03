@@ -94,6 +94,7 @@ $same(0, admin_setting('stop_register'), 'zero config');
 
 // Real template save/get/reset and renderer; the mailer captures, never sends.
 $db->schema()->create('v2_mail_templates', function ($t) { $t->increments('id'); $t->string('name')->unique(); $t->string('subject'); $t->text('content'); $t->timestamps(); });
+$db->schema()->create('v2_mail_log', function ($t) { $t->increments('id'); foreach (['email','subject','template_name','error','config'] as $key) $t->text($key)->nullable(); $t->integer('created_at')->nullable(); $t->integer('updated_at')->nullable(); });
 $mailer = new class { public array $html = []; public function html($body, $callback) { $this->html[] = $body; } public function send($view, $vars, $callback) {} };
 $app->instance('mailer', $mailer);
 $app->instance('mail.manager', $mailer);
