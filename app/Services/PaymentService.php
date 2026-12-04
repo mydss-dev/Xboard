@@ -98,6 +98,18 @@ class PaymentService
         ]);
     }
 
+    public function payRecharge(array $order, string $notifyUrl, string $returnUrl): array
+    {
+        if ($this->configuredMethod !== 'EPay' || !$this->config['enable']) {
+            throw new ApiException('recharge payment method unavailable');
+        }
+        return $this->payment->pay([
+            'notify_url' => $notifyUrl, 'return_url' => $returnUrl,
+            'trade_no' => $order['trade_no'], 'total_amount' => $order['total_amount'],
+            'user_id' => $order['user_id'], 'stripe_token' => null,
+        ]);
+    }
+
     public function form()
     {
         $form = $this->payment->form();

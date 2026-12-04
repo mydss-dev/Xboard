@@ -162,6 +162,12 @@ class Plugin extends AbstractPlugin
 
   public function handleStartCommand(object $msg): void
   {
+    if (!$this->checkPrivateChat($msg)) return;
+    if (str_starts_with($msg->args[0] ?? '', 'bind_')) {
+      app(\App\Services\TelegramBindingService::class)->consume(substr($msg->args[0], 5), (int) $msg->chat_id);
+      $this->sendMessage($msg, '绑定成功，可以返回网页刷新绑定状态。');
+      return;
+    }
     $welcomeTitle = $this->getConfig('start_welcome_title', '🎉 欢迎使用 XBoard Telegram Bot！');
     $botDescription = $this->getConfig('start_bot_description', '🤖 我是您的专属助手，可以帮助您：\\n• 绑定您的 XBoard 账号\\n• 查看流量使用情况\\n• 获取最新订阅链接\\n• 管理账号绑定状态');
     $footer = $this->getConfig('start_footer', '💡 提示：所有命令都需要在私聊中使用');
@@ -290,11 +296,15 @@ class Plugin extends AbstractPlugin
       return;
     }
 
-    $user->telegram_id = $msg->chat_id;
-    if (!$user->save()) {
-      $this->sendMessage($msg, '设置失败');
-      return;
-    }
+    \Illuminate\Support\Facades\DB::transaction(function () use ($user, $msg) {
+      $locked = User::lockForUpdate()->findOrFail($user->id);
+      if ($locked->telegram_id || User::where('telegram_id', $msg->chat_id)->exists()) {
+        throw new \App\Exceptions\ApiException('账户或 Telegram 已有绑定，请先解绑', 409);
+      }
+      $locked->telegram_id = $msg->chat_id;
+      $locked->saveOrFail();
+      \Illuminate\Support\Facades\DB::table('v2_telegram_binding_challenge')->where('user_id', $locked->id)->delete();
+    });
 
     HookManager::call('user.telegram.bind.after', [$user]);
     $this->sendMessage($msg, '绑定成功');
@@ -375,11 +385,7 @@ class Plugin extends AbstractPlugin
       return;
     }
 
-    $user->telegram_id = null;
-    if (!$user->save()) {
-      $this->sendMessage($msg, '解绑失败');
-      return;
-    }
+    app(\App\Services\TelegramBindingService::class)->unbind($user->id);
 
     $this->sendMessage($msg, '解绑成功');
   }

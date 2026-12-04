@@ -20,6 +20,7 @@ class GuestRoute
             $router->post('/telegram/webhook', [TelegramController::class, 'webhook']);
             // Payment
             $router->match(['get', 'post'], '/payment/notify/{method}/{uuid}', [PaymentController::class, 'notify']);
+            $router->match(['get', 'post'], '/recharge/notify/{method}/{uuid}', [\App\Http\Controllers\V1\Guest\BalanceRechargeController::class, 'notify']);
             // Comm
             $router->get('/comm/config', [CommController::class, 'config']);
         });
