@@ -56,15 +56,23 @@ function fixture(count = 3) {
     getRows: () => rows,
   }
 }
-it('freezes selected IDs, masks preview and reads back all statuses', async () => {
+it('freezes selected IDs, shows full preview emails and reads back all statuses', async () => {
   const f = fixture(),
     p = await previewUserBan(f.api, 'selected', [], [3, 1], 'admin@fixture.invalid')
-  expect(banPreviewRows(p)[0].email).not.toContain('member1@')
+  expect(banPreviewRows(p)[0].email).toBe('member1@fixture.invalid')
   expect(await banUsers(f.api, p, 'admin@fixture.invalid')).toBe(2)
   expect(f.calls.filter((c) => c.path === 'ban').map((c) => c.body)).toEqual([
     { scope: 'selected', user_ids: [1, 3] },
   ])
   expect(f.getRows()[1].banned).toBe(false)
+})
+it('an empty queried scope has zero eligible users and cannot write', async () => {
+  const f = fixture(0),
+    p = await previewUserBan(f.api, 'all', [], [], 'admin@fixture.invalid')
+  expect(p.count).toBe(0)
+  expect(p.eligible).toBe(0)
+  await expect(banUsers(f.api, p, 'admin@fixture.invalid')).rejects.toThrow('无需')
+  expect(f.calls.some((c) => c.path === 'ban')).toBe(false)
 })
 it('reads all five pages at the 500 limit and refuses 501', async () => {
   const f = fixture(500),
@@ -75,7 +83,7 @@ it('reads all five pages at the 500 limit and refuses 501', async () => {
     previewUserBan(fixture(501).api, 'all', [], [], 'admin@fixture.invalid'),
   ).rejects.toThrow('500')
 })
-it.each(['admin', 'staff', 'self', 'missing-role'])(
+it.each(['missing-role'])(
   'rejects protected or incomplete cohort %s without writing',
   async (mode) => {
     const f = fixture()
@@ -116,6 +124,32 @@ it('rejects state or permission change between preview and submit', async () => 
   await expect(banUsers(f.api, p, 'admin@fixture.invalid')).rejects.toThrow('变化')
   expect(f.calls.some((c) => c.path === 'ban')).toBe(false)
 })
+it.each(['admin', 'staff', 'self'])(
+  'retains the exact selected %s cohort allowed by the original endpoint',
+  async (mode) => {
+    const f = fixture()
+    f.change((rows) =>
+      rows.map((row, index) =>
+        index
+          ? row
+          : {
+              ...row,
+              ...(mode === 'admin'
+                ? { is_admin: true }
+                : mode === 'staff'
+                  ? { is_staff: true }
+                  : { email: 'admin@fixture.invalid' }),
+            },
+      ),
+    )
+    const preview = await previewUserBan(f.api, 'selected', [], [1], 'admin@fixture.invalid')
+    expect(preview.rows.map((row) => row.id)).toEqual([1])
+    await banUsers(f.api, preview, 'admin@fixture.invalid')
+    expect(f.calls.filter((call) => call.path === 'ban').map((call) => call.body)).toEqual([
+      { scope: 'selected', user_ids: [1] },
+    ])
+  },
+)
 it('filters before preview, but submits exact reviewed IDs', async () => {
   const f = fixture(),
     p = await previewUserBan(

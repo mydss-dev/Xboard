@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { type RecordData } from '@/api/client'
 import { useSession } from '@/app/session'
-import { couponDetail, newCoupon, couponView, saveCoupon, couponEnabled } from '@/domain/coupon'
-import { planPeriods } from '@/domain/plan'
+import { couponDetail, newCoupon, couponView, saveCoupon } from '@/domain/coupon'
+import { CouponScopeChoices } from '@/components/coupon-scope-choices'
 import { canonical } from '@/domain/records'
 import { fieldsToDraft, changedFields, type FieldSpec } from '@/domain/forms'
 import { useOperation } from '@/hooks/use-operation'
@@ -16,7 +16,7 @@ const basics: FieldSpec[] = [
       key: 'code',
       label: '优惠码',
       required: true,
-      hint: '新券自动提供随机码，也可自定义；创建后固定。',
+      hint: '可自定义优惠码。',
     },
     {
       key: 'type',
@@ -37,7 +37,7 @@ const basics: FieldSpec[] = [
       kind: 'number',
       integer: true,
       min: 0,
-      hint: '留空不限；0 为不可使用。使用优惠创建订单时会扣减，不是累计已用次数。',
+      hint: '留空不限，0 表示不可使用。',
     },
     {
       key: 'limit_use_with_user',
@@ -45,7 +45,7 @@ const basics: FieldSpec[] = [
       kind: 'number',
       integer: true,
       min: 0,
-      hint: '留空不限；0 会阻止用户使用。后端按非待支付/非取消订单计数。',
+      hint: '留空不限，0 表示不可使用。',
     },
   ],
   allFields = [...basics, ...counts]
@@ -85,6 +85,8 @@ export function CouponEditor({
   if (!loaded)
     return (
       <EditorDialog
+        stableLayout
+        size="wide"
         title="优惠券规则"
         description="读取完整规则与可选套餐。"
         dirty={false}
@@ -129,9 +131,8 @@ function CouponForm({
       Array.isArray(record.limit_period) ? record.limit_period : null,
     ),
     [loading, setLoading] = useState(false),
-    active = couponEnabled(source),
     busy = loading || operation.busy,
-    disabled = busy || active,
+    disabled = busy,
     dirty =
       canonical(draft) !== canonical(fieldsToDraft(couponView(source), allFields)) ||
       canonical(planIds) !== canonical(source.limit_plan_ids ?? null) ||
@@ -163,8 +164,7 @@ function CouponForm({
   }
   function change(key: string, value: unknown) {
     if (key === 'type' && Number(value) !== type) {
-      if (!window.confirm('切换类型会重置减免数值，请确认单位后重新填写。继续？')) return
-      setDraft((d) => ({ ...d, type: value, discount_input: Number(value) === 1 ? 1 : 10 }))
+      setDraft((d) => ({ ...d, type: value, discount_input: null }))
     } else setDraft((d) => ({ ...d, [key]: value }))
     operation.clearVerified()
   }
@@ -181,28 +181,28 @@ function CouponForm({
       },
       (r) => {
         accept(r)
-        toast.success('优惠规则已保存，回读一致且保持禁用')
+        onClose()
+        toast.success('已保存优惠规则')
       },
     )
   }
   return (
     <EditorDialog
+      stableLayout
+      size="wide"
       title={source.id == null ? '新增优惠券' : '优惠券 · ' + source.name}
-      description="单券默认禁用；保存核对规则后，在列表单独启用。"
+      description=""
       dirty={dirty || source.id == null}
       busy={busy}
-      blocked={operation.reviewRequired || active}
+      blocked={operation.reviewRequired}
       onClose={onClose}
+      reloadNeeded={operation.reviewRequired}
       onReload={reload}
-      onSave={active ? undefined : save}
+      onSave={save}
+      saveLabel="保存更改"
     >
-      {active && (
-        <p className="mb-5 rounded-md border p-3 text-sm">
-          当前优惠券已启用，仅查看规则。请先在列表禁用后再编辑。
-        </p>
-      )}
       <Tabs defaultValue="basic">
-        <TabsList className="mb-5">
+        <TabsList>
           <TabsTrigger value="basic">基本规则</TabsTrigger>
           <TabsTrigger value="limits">使用限制</TabsTrigger>
         </TabsList>
@@ -213,16 +213,13 @@ function CouponForm({
                 key={f.key}
                 spec={{
                   ...f,
-                  disabled: disabled || (f.key === 'code' && source.id != null),
+                  disabled,
                   ...(f.key === 'discount_input'
                     ? {
                         label: type === 1 ? '减免金额（元）' : '减免比例（%）',
                         step: type === 1 ? '0.01' : '1',
                         max: type === 2 ? 100 : undefined,
-                        hint:
-                          type === 1
-                            ? '按元填写，提交为整数分。'
-                            : '整数百分比；20 表示减免 20%，相当于八折。',
+                        hint: type === 1 ? undefined : '整数百分比；20 表示减免 20%，相当于八折。',
                       }
                     : {}),
                 }}
@@ -236,79 +233,42 @@ function CouponForm({
             {Number.isFinite(amount) && amount >= 0
               ? `减免 ${Math.min(100, amount).toFixed(2)} 元，应付 ${(100 - Math.min(100, amount)).toFixed(2)} 元。`
               : '请填写有效数值。'}
-            这只是本地示例，不创建或核销订单。时间使用浏览器本地时区（
-            {Intl.DateTimeFormat().resolvedOptions().timeZone}）。
           </p>
         </TabsContent>
         <TabsContent value="limits">
-          <div className="form-grid">
-            {counts.map((f) => (
-              <Field
-                key={f.key}
-                spec={{ ...f, disabled }}
-                value={draft[f.key]}
-                onChange={(v) => change(f.key, v)}
-              />
-            ))}
-          </div>
-          <fieldset className="mt-6 space-y-3" disabled={disabled}>
-            <legend className="mb-3 font-medium">限定套餐</legend>
-            <p className="text-xs text-muted-foreground">
-              不勾选为不限；已失效的原套餐限制会保留，除非主动移除。
-            </p>
-            {[
-              ...plans,
-              ...(planIds ?? [])
-                .filter((id) => !plans.some((p) => String(p.id) === String(id)))
-                .map((id) => ({ id, name: '已失效套餐 #' + id })),
-            ].map((p) => (
-              <label key={String(p.id)} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  aria-label={'限定套餐 ' + p.name}
-                  checked={(planIds ?? []).some((id) => String(id) === String(p.id))}
-                  onChange={(e) => {
-                    setPlanIds(
-                      e.target.checked
-                        ? [...(planIds ?? []), p.id]
-                        : (planIds ?? []).filter((id) => String(id) !== String(p.id)),
-                    )
-                    operation.clearVerified()
-                  }}
+          <section className="mb-4 rounded-xl border p-4" aria-label="使用次数限制">
+            <h3 className="mb-4 text-sm font-medium">使用次数</h3>
+            <div className="form-grid">
+              {counts.map((f) => (
+                <Field
+                  key={f.key}
+                  spec={{ ...f, disabled }}
+                  value={draft[f.key]}
+                  onChange={(v) => change(f.key, v)}
                 />
-                {String(p.name)} <span className="text-muted-foreground">#{String(p.id)}</span>
-              </label>
-            ))}
-          </fieldset>
-          <fieldset className="mt-6 space-y-3" disabled={disabled}>
-            <legend className="mb-3 font-medium">限定周期</legend>
-            <p className="text-xs text-muted-foreground">
-              不勾选为不限；周期使用后端返回的新格式键。
-            </p>
-            {[
-              ...planPeriods,
-              ...(periods ?? [])
-                .filter((v) => !planPeriods.some(([key]) => key === v))
-                .map((v) => [String(v), '未知周期 ' + v] as [string, string]),
-            ].map(([key, label]) => (
-              <label key={key} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  aria-label={'限定周期 ' + label}
-                  checked={(periods ?? []).includes(key)}
-                  onChange={(e) => {
-                    setPeriods(
-                      e.target.checked
-                        ? [...(periods ?? []), key]
-                        : (periods ?? []).filter((v) => v !== key),
-                    )
-                    operation.clearVerified()
-                  }}
-                />
-                {label}
-              </label>
-            ))}
-          </fieldset>
+              ))}
+            </div>
+            <details className="mt-3 text-xs text-muted-foreground">
+              <summary className="cursor-pointer">次数如何计算</summary>
+              <p className="mt-2 leading-5">
+                剩余总次数在使用优惠券下单时扣减；每用户次数按已支付订单计算。
+              </p>
+            </details>
+          </section>
+          <CouponScopeChoices
+            plans={plans}
+            planIds={planIds}
+            periods={periods}
+            disabled={disabled}
+            onPlans={(v) => {
+              setPlanIds(v)
+              operation.clearVerified()
+            }}
+            onPeriods={(v) => {
+              setPeriods(v)
+              operation.clearVerified()
+            }}
+          />
         </TabsContent>
       </Tabs>
       <OperationFeedback operation={operation} />

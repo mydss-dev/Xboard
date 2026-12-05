@@ -6,11 +6,13 @@ export function DynamicFields({
   draft,
   onChange,
   editSecrets,
+  plainSecrets = false,
 }: {
   schema: RecordData
   draft: RecordData
   onChange: (key: string, value: unknown) => void
   editSecrets: boolean
+  plainSecrets?: boolean
 }) {
   return (
     <div className="form-grid">
@@ -18,13 +20,14 @@ export function DynamicFields({
         spec.sensitive && !editSecrets ? (
           <div className="field" key={spec.key}>
             <p className="font-medium">{spec.label}</p>
-            <p>敏感值已载入并保留，开启敏感字段编辑后可修改。</p>
+            <p>••••••••</p>
           </div>
         ) : (
           <Field
             key={spec.key}
             spec={{
               ...spec,
+              ...(plainSecrets && spec.kind === 'password' ? { kind: 'text' as const } : {}),
               hint: spec.supported ? spec.hint : '暂不支持此字段类型，按原值保留。',
             }}
             value={draft[spec.key]}

@@ -1,15 +1,26 @@
+import { RowActions } from '@/components/row-actions'
+import { navigationLabel } from '@/app/navigation'
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { MessageSquare } from 'lucide-react'
+import { toast } from 'sonner'
+
 import { type RecordData } from '@/api/client'
 import { useSession } from '@/app/session'
-import { ticketList, ticketQuery, type TicketFilters } from '@/domain/ticket'
+import {
+  closeTicket,
+  ticketDetail,
+  ticketList,
+  ticketQuery,
+  type TicketFilters,
+} from '@/domain/ticket'
+import { useOperation } from '@/hooks/use-operation'
+import { OperationFeedback } from '@/components/editor-dialog'
+import { confirmAction } from '@/components/confirm-action'
 import { date, text } from '@/domain/format'
 import { TicketDialog } from '@/features/ticket-dialog'
 import {
   PageTitle,
   Refresh,
-  SearchBox,
   NativeSelect,
   Pager,
   Loading,
@@ -17,7 +28,7 @@ import {
   Empty,
 } from '@/components/common'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { SearchQuery } from '@/components/search-query'
 import { Badge } from '@/components/ui/badge'
 import {
   Table,
@@ -30,16 +41,18 @@ import {
 export function Tickets() {
   const { api } = useSession(),
     cache = useQueryClient(),
+    operation = useOperation(),
     [filters, setFilters] = useState<TicketFilters>({
       current: 1,
       pageSize: 20,
       status: 'all',
       reply: 'all',
+      level: 'all',
       subject: '',
       email: '',
     }),
-    [subject, setSubject] = useState(''),
-    [email, setEmail] = useState(''),
+    [searchField, setSearchField] = useState('subject'),
+    [keyword, setKeyword] = useState(''),
     [error, setError] = useState<unknown>(null),
     [id, setId] = useState<unknown | null>(null),
     q = useQuery({
@@ -54,7 +67,12 @@ export function Tickets() {
   function search(e: React.FormEvent) {
     e.preventDefault()
     try {
-      const next = { ...filters, current: 1, subject, email }
+      const next = {
+        ...filters,
+        current: 1,
+        subject: searchField === 'subject' ? keyword : '',
+        email: searchField === 'email' ? keyword : '',
+      }
       ticketQuery(next)
       setError(null)
       setFilters(next)
@@ -65,45 +83,72 @@ export function Tickets() {
   function accept(_row: RecordData) {
     void cache.invalidateQueries({ queryKey: ['tickets'] })
   }
+  async function finishTicket(row: RecordData) {
+    if (
+      !(await confirmAction({
+        title: '结束工单？',
+        description: `工单 #${row.id} · ${row.subject}`,
+        confirmLabel: '结束工单',
+        destructive: true,
+      }))
+    )
+      return
+    await operation.run(
+      async () => closeTicket(api, await ticketDetail(api, row.id)),
+      async () => {
+        await cache.invalidateQueries({ queryKey: ['tickets'] })
+        toast.success('已结束工单')
+      },
+    )
+  }
   return (
     <>
       <PageTitle
-        title="工单"
-        description="查看用户对话、处理回复并结束工单。"
+        title={navigationLabel('/tickets')}
+        description=""
         actions={
           <Refresh
-            busy={q.isFetching}
-            onClick={() => {
-              void q.refetch()
+            errors={[q.error, operation.error]}
+            busy={q.isFetching || operation.busy}
+            onClick={async () => {
+              const result = await q.refetch()
+              if (!result.error) operation.reset()
             }}
           />
         }
       />
       {error != null && <ErrorBox error={error} />}
+      <OperationFeedback operation={{ ...operation, verified: false }} />
       <section className="data-panel">
         <form className="toolbar" onSubmit={search}>
-          <SearchBox placeholder="搜索工单主题" value={subject} onChange={setSubject} />
-          <Input
-            className="max-w-xs"
-            type="email"
-            placeholder="发起人邮箱（精确）"
-            aria-label="发起人邮箱（精确）"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+          <SearchQuery
+            field={searchField}
+            onFieldChange={setSearchField}
+            options={[
+              ['subject', '主题'],
+              ['email', '发起人邮箱'],
+            ]}
+            value={keyword}
+            onChange={setKeyword}
+            placeholder={searchField === 'subject' ? '搜索工单主题' : '输入完整发起人邮箱'}
+            inputType={searchField === 'email' ? 'email' : 'text'}
           />
-          <Button type="submit">查询</Button>
+          <Button variant="outline" type="submit">
+            查询
+          </Button>
           <Button
             type="button"
             variant="ghost"
             onClick={() => {
-              setSubject('')
-              setEmail('')
+              setKeyword('')
+              setSearchField('subject')
               setError(null)
               setFilters({
                 ...filters,
                 current: 1,
                 status: 'all',
                 reply: 'all',
+                level: 'all',
                 subject: '',
                 email: '',
               })
@@ -135,11 +180,23 @@ export function Tickets() {
               ['1', '已回复'],
             ]}
           />
-          <p className="text-xs text-muted-foreground">服务端筛选与分页</p>
+          <NativeSelect
+            label="工单优先级"
+            value={filters.level ?? 'all'}
+            onChange={(level) =>
+              setFilters({ ...filters, current: 1, level: level as TicketFilters['level'] })
+            }
+            options={[
+              ['all', '全部优先级'],
+              ['0', '低'],
+              ['1', '中'],
+              ['2', '高'],
+            ]}
+          />
         </form>
         {q.isPending ? (
           <Loading />
-        ) : q.error ? (
+        ) : q.isLoadingError ? (
           <ErrorBox error={q.error} />
         ) : !q.data.data.length ? (
           <Empty
@@ -147,28 +204,32 @@ export function Tickets() {
               !!filters.subject ||
               !!filters.email ||
               filters.status !== 'all' ||
-              filters.reply !== 'all'
+              filters.reply !== 'all' ||
+              (filters.level != null && filters.level !== 'all')
             }
           />
         ) : (
-          <Table>
+          <Table
+            columns={['text', 'text', 'text', 'status', 'status', 'status', 'text', 'actions']}
+          >
             <TableHeader>
               <TableRow>
-                {['主题', '发起人', '优先级', '状态', '回复状态', '更新于', '操作'].map((t) => (
-                  <TableHead key={t}>{t}</TableHead>
-                ))}
+                {['ID', '主题', '用户邮箱', '优先级', '状态', '回复状态', '更新于', '操作'].map(
+                  (t) => (
+                    <TableHead key={t}>{t}</TableHead>
+                  ),
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
               {q.data.data.map((r) => (
                 <TableRow key={String(r.id)}>
+                  <TableCell className="w-20 text-muted-foreground">{text(r.id)}</TableCell>
                   <TableCell className="max-w-sm whitespace-normal">
                     <strong className="font-medium">{text(r.subject)}</strong>
-                    <span className="cell-meta">ID {text(r.id)}</span>
                   </TableCell>
                   <TableCell className="max-w-52 whitespace-normal break-all">
                     {text((r.user as RecordData | undefined)?.email)}
-                    <span className="cell-meta">用户 #{text(r.user_id)}</span>
                   </TableCell>
                   <TableCell>
                     {r.level == null ? '未提供' : (['低', '中', '高'][Number(r.level)] ?? '未提供')}
@@ -182,23 +243,24 @@ export function Tickets() {
                     {r.reply_status === 0 ? '待回复' : r.reply_status === 1 ? '已回复' : '未提供'}
                   </TableCell>
                   <TableCell>{date(r.updated_at)}</TableCell>
-                  <TableCell>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      aria-label={'查看工单 ' + r.id}
-                      onClick={() => setId(r.id)}
-                    >
-                      <MessageSquare size={14} />
-                      对话
-                    </Button>
+                  <TableCell className="row-actions-cell">
+                    <RowActions
+                      label={'查看工单 ' + r.id}
+                      disabled={q.isFetching || operation.busy || operation.reviewRequired}
+                      actions={[
+                        { label: '查看对话', run: () => setId(r.id) },
+                        ...(r.status === 0
+                          ? [{ label: '结束工单', run: () => finishTicket(r) }]
+                          : []),
+                      ]}
+                    />
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         )}
-        {q.data && !q.error && (
+        {q.data && !q.isLoadingError && (
           <Pager
             page={filters.current}
             size={filters.pageSize}

@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { XboardApi, type RecordData } from '../src/api/client'
 import {
   resetSnapshot,
+  resetContext,
   resetSingleUser,
   bulkMailScope,
   bulkMailPreview,
@@ -51,7 +52,7 @@ function fixture() {
           user: {
             id: 1,
             reset_count: user.reset_count,
-              last_reset_at: user.last_reset_at,
+            last_reset_at: user.last_reset_at,
             next_reset_at: user.next_reset_at,
           },
           history,
@@ -83,6 +84,11 @@ function fixture() {
       return json({
         data: mode === 'false' ? false : { user_id: 1, email: user.email, next_reset_at: null },
       })
+    }
+    if (p === 'user/fetch' && body?.filter?.some((f: RecordData) => f.id === 'id')) {
+      const ids = body.filter.find((f: RecordData) => f.id === 'id').value
+      const data = ids.includes(1) ? [user] : []
+      return json({ data, total: data.length, current_page: 1, per_page: 500, last_page: 1 })
     }
     if (p === 'user/fetch')
       return json({
@@ -171,6 +177,16 @@ it('dangling plan reference is rejected', async () => {
   f.setMode('missing-plan')
   await expect(resetSnapshot(f.api, '1')).rejects.toThrow('套餐不存在')
 })
+it('an ineligible user can still inspect reset history without exposing credentials or allowing a write', async () => {
+  const f = fixture()
+  f.user.banned = true
+  const context = await resetContext(f.api, '1')
+  expect(context.unavailable).toContain('未封禁')
+  expect(context.history).toHaveLength(1)
+  expect(context.snapshot.user.email).toBe('admin@fixture.invalid')
+  expect(JSON.stringify(context)).not.toContain(canary)
+  expect(f.events.some((e) => e.path === 'traffic-reset/reset-user')).toBe(false)
+})
 it('concurrent traffic changes require a new confirmation without writing', async () => {
   const f = fixture(),
     s = await resetSnapshot(f.api, '1')
@@ -210,15 +226,16 @@ it('mail scopes are explicit and do not inherit pagination or widen selected IDs
     filter: [{ id: 'banned', value: 'eq:0' }],
   })
 })
-it.each(['', '0', '1,1', '1x', '1,all', Array.from({ length: 51 }, (_, i) => i + 1).join(',')])(
+it.each(['', '0', '1,1', '1x', '1,all', Array.from({ length: 501 }, (_, i) => i + 1).join(',')])(
   'invalid selected IDs %# cannot fall back to all',
   (ids) => expect(() => bulkMailScope('selected', [], ids)).toThrow(),
 )
-it('mail preview redacts emails and credentials; queue sends exact scope and plain text', async () => {
+it('mail preview shows full recipient emails, discards credentials, and sends exact scope as plain text', async () => {
   const f = fixture(),
     scope = bulkMailScope('filtered', [{ id: 'banned', value: 'eq:0' }], ''),
     preview = await bulkMailPreview(f.api, scope)
-  expect(JSON.stringify(preview)).not.toContain('@fixture.invalid')
+  expect(preview.rows[0]).toEqual({ id: 1, email: 'user0@fixture.invalid' })
+  expect(f.events[0].body?.sort).toEqual([{ id: 'id', desc: false }])
   expect(JSON.stringify(preview)).not.toContain(canary)
   await queueBulkMail(f.api, scope, preview, 'Subject', '<b>plain text</b>')
   expect(f.events.filter((e) => e.path === 'user/sendMail')).toEqual([
@@ -233,13 +250,34 @@ it('mail preview redacts emails and credentials; queue sends exact scope and pla
     },
   ])
 })
-it('selected mail preview rechecks exact recipient identity even when masks are the same', async () => {
+it('selected mail preview rechecks exact recipient identity with one batched read', async () => {
   const f = fixture(),
     scope = bulkMailScope('selected', [], '1'),
     p = await bulkMailPreview(f.api, scope)
+  expect(p.rows).toEqual([{ id: 1, email: 'admin@fixture.invalid' }])
+  expect(f.events).toHaveLength(1)
+  expect(f.events[0]).toEqual({
+    path: 'user/fetch',
+    body: { current: 1, pageSize: 500, filter: [{ id: 'id', value: [1] }] },
+  })
   f.user.email = 'another@fixture.invalid'
   await expect(queueBulkMail(f.api, scope, p, 'Subject', 'Content')).rejects.toThrow('范围已变化')
   expect(f.events.some((e) => e.path === 'user/sendMail')).toBe(false)
+})
+it('missing selected recipients cannot silently widen scope or enqueue', async () => {
+  const f = fixture()
+  await expect(bulkMailPreview(f.api, bulkMailScope('selected', [], '1,9'))).rejects.toThrow(
+    '读取不完整',
+  )
+  expect(f.events.some((e) => e.path === 'user/sendMail')).toBe(false)
+})
+it('mail follows required-only backend validation without invented length caps', async () => {
+  const f = fixture(),
+    scope = bulkMailScope('all', [], ''),
+    p = await bulkMailPreview(f.api, scope)
+  await queueBulkMail(f.api, scope, p, 'S'.repeat(256), 'C'.repeat(100001))
+  expect(f.events.filter((e) => e.path === 'user/sendMail')).toHaveLength(1)
+  await expect(queueBulkMail(f.api, scope, p, ' ', 'body')).rejects.toThrow('请填写')
 })
 it('mail recipient count changes block enqueue', async () => {
   const f = fixture(),

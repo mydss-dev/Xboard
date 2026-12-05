@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
-import { Link, useParams } from '@tanstack/react-router'
+import { RowActions } from '@/components/row-actions'
+import { confirmAction } from '@/components/confirm-action'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link, Navigate, useParams } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/app/session'
 import { type RecordData } from '@/api/client'
@@ -31,75 +33,17 @@ import {
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
 import { DynamicFields } from '@/components/dynamic-fields'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import {
   Table,
+  type TableColumnKind,
   TableHeader,
   TableHead,
   TableBody,
   TableRow,
   TableCell,
 } from '@/components/ui/table'
-const href = (code: string, path: string) => '/plugin-extensions/' + code + '/' + path
 export function PluginExtensions() {
-  const { api } = useSession(),
-    q = useQuery({ queryKey: ['plugin-extension-catalog'], queryFn: () => extensionCatalog(api) })
-  return (
-    <>
-      <PageTitle
-        title="插件扩展"
-        description="仅展示插件实际声明的菜单与标准CRUD页面；启用状态和后端权限仍须逐次检查。"
-        actions={<Refresh busy={q.isFetching} onClick={() => void q.refetch()} />}
-      />
-      {q.isPending ? (
-        <Loading />
-      ) : q.error ? (
-        <ErrorBox error={q.error} retry={() => q.refetch()} />
-      ) : !q.data.length ? (
-        <div className="rounded-lg border p-10 text-center">
-          <p className="font-medium">当前插件未声明扩展页面</p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            可继续在插件管理中配置插件；不会创建演示菜单或虚构业务数据。
-          </p>
-        </div>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {q.data.map((e) => (
-            <section className="rounded-lg border p-5" key={e.code + '/' + e.path}>
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h2 className="font-semibold">{e.title}</h2>
-                <Badge variant="outline">
-                  {!e.installed || !e.enabled
-                    ? '未启用'
-                    : e.kind === 'crud'
-                      ? '标准CRUD'
-                      : e.kind === 'menu'
-                        ? '菜单说明'
-                        : '暂不兼容'}
-                </Badge>
-              </div>
-              <p className="mb-2 text-xs text-muted-foreground">
-                {e.pluginName} · {e.code} · {e.path}
-              </p>
-              <p className="mb-4 text-sm text-muted-foreground">{e.reason ?? e.description}</p>
-              {e.enabled && e.installed ? (
-                <Button asChild variant="outline">
-                  <Link to={href(e.code, e.path)}>打开扩展</Link>
-                </Button>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  启用并安装后才可访问；这里不改变插件状态。
-                </p>
-              )}
-            </section>
-          ))}
-        </div>
-      )}
-      <p className="mt-4 text-sm text-muted-foreground">
-        自定义菜单未附标准表单定义时只显示说明，不运行插件脚本或内嵌外站。声明不符合支持范围的页面停止API访问。
-      </p>
-    </>
-  )
+  return <Navigate to="/plugins" replace />
 }
 function cellValue(c: ExtensionColumn, value: unknown) {
   if (c.sensitive) return '[已隐藏]'
@@ -132,25 +76,26 @@ function ExtensionEditor({
   onSaved: () => void
 }) {
   const { api } = useSession(),
+    [editorContext, setEditorContext] = useState(context),
     [source, setSource] = useState<RecordData | null>(null),
     [draft, setDraft] = useState<RecordData>({}),
     [loaded, setLoaded] = useState(false),
     [error, setError] = useState<unknown>(null),
     [loading, setLoading] = useState(true),
-    [secrets, setSecrets] = useState(false),
     operation = useOperation()
-  async function load(signal?: AbortSignal) {
+  async function load(signal?: AbortSignal, refreshList = false) {
     setLoading(true)
     setError(null)
     try {
-      await loadExtension(api, context.entry.code, context.entry.path, context)
-      const row = id === null ? null : await extensionRecord(api, context, id)
+      const fresh = await loadExtension(api, context.entry.code, context.entry.path)
+      const row = id === null ? null : await extensionRecord(api, fresh, id)
       if (!signal?.aborted) {
+        setEditorContext(fresh)
         setSource(row)
-        setDraft(extensionDraft(context.schema, row ?? undefined))
+        setDraft(extensionDraft(fresh.schema, row ?? undefined))
         setLoaded(true)
-        setSecrets(false)
         operation.reset()
+        if (refreshList) onSaved()
       }
     } catch (e) {
       if (!signal?.aborted) setError(e)
@@ -166,25 +111,27 @@ function ExtensionEditor({
   const dirty =
     loaded &&
     (id === null ||
-      canonical(draft) !== canonical(extensionDraft(context.schema, source ?? undefined)))
+      canonical(draft) !== canonical(extensionDraft(editorContext.schema, source ?? undefined)))
   return (
     <EditorDialog
+      stableLayout
       title={id === null ? '新增插件记录' : '编辑插件记录 #' + id}
-      description="保存到插件提供的后端API。仅编辑已声明字段，关闭后卸载完整记录；高级字段通过回读检查保留。"
+      description=""
       dirty={dirty}
       busy={loading || operation.busy}
       blocked={!loaded || error !== null || operation.reviewRequired}
       onClose={onClose}
-      onReload={() => void load()}
-      onSave={() => {
-        if (window.confirm('保存此插件记录并回读核对？插件可能包含额外业务逻辑。'))
-          operation.run(
-            () => saveExtension(api, context, source, draft),
-            () => {
-              onSaved()
-              onClose()
-            },
-          )
+      reloadNeeded={operation.reviewRequired || !!operation.error || error !== null}
+      onReload={() => void load(undefined, true)}
+      saveLabel={id === null ? '创建记录' : '保存更改'}
+      onSave={async () => {
+        operation.run(
+          () => saveExtension(api, editorContext, source, draft),
+          () => {
+            onSaved()
+            onClose()
+          },
+        )
       }}
     >
       {loading ? (
@@ -194,29 +141,17 @@ function ExtensionEditor({
       ) : (
         loaded && (
           <>
-            <Button
-              type="button"
-              className="mb-5"
-              variant="outline"
-              disabled={operation.busy || operation.reviewRequired}
-              onClick={() => setSecrets(!secrets)}
-            >
-              {secrets ? '隐藏敏感字段' : '编辑敏感字段（含密钥）'}
-            </Button>
             <fieldset disabled={operation.busy || operation.reviewRequired}>
               <DynamicFields
-                schema={context.schema.form}
+                schema={editorContext.schema.form}
                 draft={draft}
                 onChange={(k, v) => {
                   operation.clearVerified()
                   setDraft((d) => ({ ...d, [k]: v }))
                 }}
-                editSecrets={secrets}
+                editSecrets={true}
               />
             </fieldset>
-            <p className="mt-4 text-sm text-muted-foreground">
-              查询结果不足以完整核对、超过1000条或插件定义变化时，会停止写入。窗口内的敏感字段不进入列表缓存。
-            </p>
             <OperationFeedback operation={operation} />
           </>
         )
@@ -224,7 +159,15 @@ function ExtensionEditor({
     </EditorDialog>
   )
 }
-function CrudPage({ context }: { context: ExtensionContext }) {
+function CrudPage({
+  context,
+  navigation,
+  reloadContext,
+}: {
+  context: ExtensionContext
+  navigation: ReactNode
+  reloadContext: () => void
+}) {
   const { api } = useSession(),
     cache = useQueryClient(),
     [query, setQuery] = useState<ExtensionQuery>({
@@ -235,7 +178,9 @@ function CrudPage({ context }: { context: ExtensionContext }) {
       order: 'asc',
     }),
     [search, setSearch] = useState(''),
-    [editing, setEditing] = useState<{ id: string | number | null } | null>(null),
+    [editing, setEditing] = useState<{
+      id: string | number | null
+    } | null>(null),
     operation = useOperation(),
     q = useQuery({
       queryKey: [
@@ -248,7 +193,7 @@ function CrudPage({ context }: { context: ExtensionContext }) {
       queryFn: ({ signal }) => extensionPage(api, context, query, signal),
     }),
     schema = context.schema,
-    blocked = operation.busy || operation.reviewRequired
+    blocked = operation.busy || operation.reviewRequired || q.isError
   useEffect(() => {
     if (q.data && query.page > q.data.lastPage) setQuery((v) => ({ ...v, page: q.data!.lastPage }))
   }, [q.data, query.page])
@@ -260,16 +205,24 @@ function CrudPage({ context }: { context: ExtensionContext }) {
     <>
       <PageTitle
         title={schema.title}
-        description={schema.description || context.entry.pluginName + ' · 标准扩展记录'}
+        description={
+          schema.description || context.entry.pluginName + ' · v' + context.entry.version
+        }
         actions={
           <>
             <Refresh
+              errors={[q.error]}
               busy={q.isFetching || operation.busy}
               onClick={async () => {
+                if (q.isError) {
+                  reloadContext()
+                  return
+                }
                 const r = await q.refetch()
                 if (!r.error) operation.reset()
               }}
             />
+            {navigation}
             {schema.actions.create && (
               <Button disabled={blocked || !!q.error} onClick={() => setEditing({ id: null })}>
                 新增记录
@@ -278,10 +231,6 @@ function CrudPage({ context }: { context: ExtensionContext }) {
           </>
         }
       />
-      <p className="mb-4 text-sm text-muted-foreground">
-        {context.entry.pluginName} · v{context.entry.version} ·
-        查询/保存/删除权限以后端为准。敏感列只展示遮蔽值。
-      </p>
       <OperationFeedback operation={operation} />
       <section className="data-panel">
         <form
@@ -294,7 +243,7 @@ function CrudPage({ context }: { context: ExtensionContext }) {
           {schema.columns.some((c) => c.searchable) && (
             <>
               <SearchBox value={search} onChange={setSearch} placeholder="搜索插件声明字段" />
-              <Button type="submit" disabled={q.isFetching || blocked}>
+              <Button variant="outline" type="submit" disabled={q.isFetching || blocked}>
                 查询
               </Button>
             </>
@@ -322,12 +271,27 @@ function CrudPage({ context }: { context: ExtensionContext }) {
         </form>
         {q.isPending ? (
           <Loading />
-        ) : q.error ? (
-          <ErrorBox error={q.error} retry={() => q.refetch()} />
+        ) : q.isError ? (
+          <ErrorBox error={q.error} retry={reloadContext} />
         ) : !q.data.rows.length ? (
           <Empty filtered={!!query.search} />
         ) : (
-          <Table className="min-w-[720px]">
+          <Table
+            columns={[
+              ...schema.columns.map(
+                (c): TableColumnKind =>
+                  c.key === schema.idField || /(?:^|_)id$/.test(c.key)
+                    ? 'text'
+                    : c.type === 'number'
+                      ? 'number'
+                      : ['boolean', 'tag'].includes(c.type)
+                        ? 'status'
+                        : 'text',
+              ),
+              ...(schema.actions.edit || schema.actions.delete ? ['actions' as const] : []),
+            ]}
+            className="min-w-[720px]"
+          >
             <TableHeader>
               <TableRow>
                 {schema.columns.map((c) => (
@@ -345,43 +309,46 @@ function CrudPage({ context }: { context: ExtensionContext }) {
                     </TableCell>
                   ))}
                   {(schema.actions.edit || schema.actions.delete) && (
-                    <TableCell>
-                      <div className="flex gap-2">
-                        {schema.actions.edit && (
-                          <Button
-                            aria-label={'编辑扩展记录 ' + r.id}
-                            size="sm"
-                            variant="outline"
-                            disabled={blocked}
-                            onClick={() => setEditing({ id: r.id })}
-                          >
-                            编辑
-                          </Button>
-                        )}
-                        {schema.actions.delete && (
-                          <Button
-                            aria-label={'删除扩展记录 ' + r.id}
-                            size="sm"
-                            variant="outline"
-                            disabled={blocked}
-                            onClick={() => {
-                              if (
-                                window.confirm(
-                                  '删除插件记录 #' +
-                                    r.id +
-                                    '？插件可能执行关联逻辑，此操作不可撤回。',
-                                )
-                              )
-                                operation.run(async () => {
-                                  const source = await extensionRecord(api, context, r.id)
-                                  return deleteExtension(api, context, source)
-                                }, refresh)
-                            }}
-                          >
-                            删除
-                          </Button>
-                        )}
-                      </div>
+                    <TableCell className="row-actions-cell">
+                      <RowActions
+                        label={'编辑扩展记录 ' + r.id}
+                        actions={[
+                          ...(schema.actions.edit
+                            ? [
+                                {
+                                  label: '编辑信息',
+                                  run: () => setEditing({ id: r.id }),
+                                  disabled: blocked,
+                                },
+                              ]
+                            : []),
+                          ...(schema.actions.delete
+                            ? [
+                                {
+                                  label: '删除',
+                                  run: async () => {
+                                    if (
+                                      await confirmAction({
+                                        title: '删除插件记录？',
+                                        description:
+                                          '删除插件记录 #' +
+                                          r.id +
+                                          '？插件可能执行关联逻辑，此操作不可撤回。',
+                                        confirmLabel: '删除插件记录',
+                                        destructive: true,
+                                      })
+                                    )
+                                      operation.run(async () => {
+                                        const source = await extensionRecord(api, context, r.id)
+                                        return deleteExtension(api, context, source)
+                                      }, refresh)
+                                  },
+                                  disabled: blocked,
+                                },
+                              ]
+                            : []),
+                        ]}
+                      />
                     </TableCell>
                   )}
                 </TableRow>
@@ -389,7 +356,7 @@ function CrudPage({ context }: { context: ExtensionContext }) {
             </TableBody>
           </Table>
         )}
-        {q.data && !q.error && (
+        {q.data && !q.isError && (
           <Pager
             page={query.page}
             size={query.size}
@@ -411,7 +378,10 @@ function CrudPage({ context }: { context: ExtensionContext }) {
   )
 }
 export function PluginExtensionPage() {
-  const params = useParams({ strict: false }) as { pluginCode?: string; _splat?: string },
+  const params = useParams({ strict: false }) as {
+      pluginCode?: string
+      _splat?: string
+    },
     code = params.pluginCode ?? '',
     path = params._splat ?? '',
     { api } = useSession(),
@@ -447,43 +417,34 @@ export function PluginExtensionPage() {
       active = false
     }
   }, [api, code, path, revision, entry?.kind])
+  const navigation = (
+    <>
+      <Button variant="outline" asChild>
+        <Link to="/plugins">返回插件管理</Link>
+      </Button>
+    </>
+  )
+  if (entry?.kind === 'menu') return <Navigate to="/plugins" replace />
   return (
     <>
-      <div className="mb-4 flex gap-3">
-        <Link to="/plugin-extensions" className="text-sm underline">
-          返回扩展目录
-        </Link>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            void catalog.refetch()
-            setRevision((v) => v + 1)
-          }}
-        >
-          重新读取插件定义
-        </Button>
-      </div>
+      {(loading || error || !context) && (
+        <PageTitle
+          title={entry?.title || '插件扩展'}
+          description={entry?.description || '查看插件提供的管理页面。'}
+          actions={navigation}
+        />
+      )}
       {loading ? (
         <Loading />
-      ) : entry?.kind === 'menu' ? (
-        <>
-          <PageTitle title={entry.title} description={entry.description || '插件菜单说明'} />
-          <div className="rounded-lg border p-6">
-            <p>
-              {entry.installed && entry.enabled
-                ? '该菜单未声明标准CRUD；需要单独实现专用页面。'
-                : '插件未安装或启用。'}
-            </p>
-            <p className="mt-3 text-sm text-muted-foreground">
-              不会执行自定义脚本、打开外站或发送未声明的请求。
-            </p>
-          </div>
-        </>
       ) : error ? (
         <ErrorBox error={error} retry={() => setRevision((v) => v + 1)} />
       ) : context ? (
-        <CrudPage key={code + '/' + path + '/' + revision} context={context} />
+        <CrudPage
+          key={code + '/' + path + '/' + revision}
+          context={context}
+          navigation={navigation}
+          reloadContext={() => setRevision((v) => v + 1)}
+        />
       ) : null}
     </>
   )

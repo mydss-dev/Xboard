@@ -1,12 +1,15 @@
+import { nodeCopy } from '@/domain/business-copy'
+import { RowActions } from '@/components/row-actions'
+import { confirmAction } from '@/components/confirm-action'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Server, Wifi, Users, Settings2 } from 'lucide-react'
+import { Plus, Server, Wifi, Users, Settings2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
 import { type RecordData } from '@/api/client'
 import {
   newNode,
-  copyNode,
+  duplicateNode,
   updateNodes,
   deleteNodes,
   resetNodeTraffic,
@@ -29,9 +32,13 @@ import {
   Field,
 } from '@/components/common'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
-import { ActionSelect } from '@/components/action-select'
+
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Checkbox } from '@/components/ui/checkbox'
+import { SelectionToolbar } from '@/components/selection-toolbar'
+import { pageSelection, updateSelection } from '@/domain/selection'
+import { ListOrderDialog } from '@/components/list-order-dialog'
 import {
   Table,
   TableBody,
@@ -55,6 +62,8 @@ export function Nodes() {
     [opening, setOpening] = useState(false),
     [batchMachine, setBatchMachine] = useState(false),
     [machineId, setMachineId] = useState<number | null>(null)
+  const [sorting, setSorting] = useState(false)
+  const [selectionAnchor, setSelectionAnchor] = useState<HTMLDivElement | null>(null)
   const q = useQuery({
     queryKey: ['nodes'],
     queryFn: ({ signal }) => api.list('server/manage/getNodes', signal),
@@ -88,36 +97,55 @@ export function Nodes() {
       setSelected(new Set())
     }
   }
-  async function open(row: RecordData, copy = false) {
+  async function open(row: RecordData) {
     setOpening(true)
     try {
       const rows = await api.list('server/manage/getNodes'),
         fresh = rows.find((n) => n.id === row.id)
       if (!fresh) throw Error('节点已不存在')
       cache.setQueryData(['nodes'], rows)
-      setEditing(copy ? copyNode(fresh) : fresh)
+      setEditing(fresh)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : '读取节点失败')
     } finally {
       setOpening(false)
     }
   }
-  function update(rows: RecordData[], changes: RecordData, label: string) {
+  async function update(rows: RecordData[], changes: RecordData, label: string) {
+    if (rows.length === 1) {
+      operation.run(() => updateNodes(api, rows, changes), accept)
+      return
+    }
     if (
-      window.confirm(`确定${label} ${rows.length} 个节点？\n${rows.map((n) => n.name).join('、')}`)
+      await confirmAction({
+        title: label + '？',
+        description: `将对 ${rows.length} 个节点执行“${label}”。\n${rows.map((n) => n.name).join('、')}`,
+        confirmLabel: label,
+        destructive: false,
+      })
     )
       operation.run(() => updateNodes(api, rows, changes), accept)
   }
-  function remove(rows: RecordData[]) {
+  async function remove(rows: RecordData[]) {
     if (
-      window.confirm(
-        `确定删除 ${rows.length} 个节点？此操作不可撤回。\n${rows.map((n) => n.name).join('、')}`,
-      )
+      await confirmAction({
+        title: '删除节点？',
+        description: `确定删除 ${rows.length} 个节点？此操作不可撤回。\n${rows.map((n) => n.name).join('、')}`,
+        confirmLabel: '删除节点',
+        destructive: true,
+      })
     )
       operation.run(() => deleteNodes(api, rows), accept)
   }
-  function reset(rows: RecordData[]) {
-    if (window.confirm(`确定清空 ${rows.length} 个节点的已用流量计数？计数无法恢复。`))
+  async function reset(rows: RecordData[]) {
+    if (
+      await confirmAction({
+        title: '清空流量？',
+        description: `确定清空 ${rows.length} 个节点的已用流量计数？计数无法恢复。`,
+        confirmLabel: '清空流量',
+        destructive: true,
+      })
+    )
       operation.run(
         () =>
           resetNodeTraffic(
@@ -127,13 +155,6 @@ export function Nodes() {
         accept,
       )
   }
-  function move(row: RecordData, delta: number) {
-    const ids = nodes.map((n) => n.id),
-      index = ids.indexOf(row.id)
-    if (index + delta < 0 || index + delta >= ids.length) return
-    ;[ids[index], ids[index + delta]] = [ids[index + delta], ids[index]]
-    operation.run(() => sortNodes(api, nodes, ids), accept)
-  }
   function clearSelection() {
     setSelected(new Set())
     setPage(1)
@@ -142,10 +163,10 @@ export function Nodes() {
     <>
       <PageTitle
         title="节点管理"
-        description="管理连接状态、协议配置、节点顺序与访问权限。"
+        description=""
         actions={
           <>
-            <Refresh busy={q.isFetching || busy} onClick={refresh} />
+            <Refresh errors={[q.error]} busy={q.isFetching || busy} onClick={refresh} />
             <Button disabled={blocked} onClick={() => setEditing(newNode())}>
               <Plus size={16} />
               新增节点
@@ -209,70 +230,118 @@ export function Nodes() {
               ['0', '离线'],
             ]}
           />
-          <span className="ml-auto text-xs text-muted-foreground">
-            全部结果内筛选；排序需清除筛选条件。
-          </span>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={
+              blocked ||
+              q.isFetching ||
+              !!search ||
+              type !== 'all' ||
+              status !== 'all' ||
+              nodes.length < 2
+            }
+            onClick={() => setSorting(true)}
+          >
+            调整顺序
+          </Button>
+          <div
+            ref={setSelectionAnchor}
+            className="ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
+          />
         </div>
-        {chosen.length > 0 && (
-          <div className="flex flex-wrap items-center gap-3 border-b bg-muted/40 px-4 py-3 text-sm">
-            <span>已选择 {chosen.length} 个节点</span>
-            <ActionSelect
-              label="批量节点操作"
-              disabled={blocked}
-              actions={[
-                { label: '显示所选节点', run: () => update(chosen, { show: true }, '显示') },
-                { label: '隐藏所选节点', run: () => update(chosen, { show: false }, '隐藏') },
-                { label: '启用所选节点', run: () => update(chosen, { enabled: true }, '启用') },
-                { label: '禁用所选节点', run: () => update(chosen, { enabled: false }, '禁用') },
-                {
-                  label: '关联机器',
-                  run: () => {
-                    setMachineId(null)
-                    setBatchMachine(true)
-                  },
+        <SelectionToolbar
+          anchor={selectionAnchor}
+          count={chosen.length}
+          noun="节点"
+          disabled={blocked || q.isFetching}
+          onClear={() => setSelected(new Set())}
+          actions={[
+            ...[
+              {
+                label: nodeCopy.addToSubscription + '（所选节点）',
+                run: () => update(chosen, { show: true }, nodeCopy.addToSubscription),
+              },
+              {
+                label: nodeCopy.removeFromSubscription + '（所选节点）',
+                run: () => update(chosen, { show: false }, nodeCopy.removeFromSubscription),
+              },
+              {
+                label: nodeCopy.allowExecution + '（所选节点）',
+                run: () => update(chosen, { enabled: true }, nodeCopy.allowExecution),
+              },
+              {
+                label: nodeCopy.pauseExecution + '（所选节点）',
+                run: () => update(chosen, { enabled: false }, nodeCopy.pauseExecution),
+              },
+              {
+                label: '关联机器',
+                run: () => {
+                  setMachineId(null)
+                  setBatchMachine(true)
                 },
-                { label: '清空已用流量', run: () => reset(chosen) },
-                { label: '删除所选节点', run: () => remove(chosen) },
-              ]}
-            />
-            <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
-              清除选择
-            </Button>
-          </div>
-        )}
+              },
+              { label: '清零已用流量', run: () => reset(chosen) },
+              { label: '删除所选节点', run: () => remove(chosen) },
+            ],
+          ]}
+        />
         {q.isPending ? (
           <Loading />
-        ) : q.error ? (
+        ) : q.isLoadingError ? (
           <ErrorBox error={q.error} retry={refresh} />
         ) : !filtered.length ? (
           <Empty filtered={!!search || type !== 'all' || status !== 'all'} />
         ) : (
-          <Table>
+          <Table
+            columns={[
+              'selection',
+              'text',
+              'text',
+              'text',
+              'text',
+              'text',
+              'status',
+              'metric',
+              'metric',
+              'metric',
+              'status',
+              'actions',
+            ]}
+          >
             <TableHeader>
               <TableRow>
-                <TableHead>
-                  <input
-                    type="checkbox"
+                <TableHead className="w-12 px-4">
+                  <Checkbox
                     aria-label="选择当前页节点"
-                    checked={visible.length > 0 && visible.every((n) => selected.has(String(n.id)))}
-                    onChange={(event) => {
-                      const next = new Set(selected)
-                      for (const n of visible) {
-                        if (event.target.checked) next.add(String(n.id))
-                        else next.delete(String(n.id))
-                      }
-                      setSelected(next)
-                    }}
+                    checked={pageSelection(
+                      visible.map((n) => String(n.id)),
+                      selected,
+                    )}
+                    disabled={blocked || q.isFetching}
+                    onCheckedChange={(checked) =>
+                      setSelected((old) =>
+                        updateSelection(
+                          old,
+                          visible.map((n) => String(n.id)),
+                          checked === true,
+                          500,
+                        ),
+                      )
+                    }
                   />
                 </TableHead>
                 {[
+                  'ID',
                   '节点',
                   '协议',
                   '连接地址',
+                  '端口',
                   '状态',
                   '在线用户',
-                  '倍率 / 已用流量',
-                  '显示',
+                  '倍率',
+                  '已用流量',
+                  '用户订阅',
                   '操作',
                 ].map((h) => (
                   <TableHead key={h}>{h}</TableHead>
@@ -281,99 +350,102 @@ export function Nodes() {
             </TableHeader>
             <TableBody>
               {visible.map((n) => (
-                <TableRow key={text(n.id)}>
-                  <TableCell>
-                    <input
-                      type="checkbox"
+                <TableRow
+                  key={text(n.id)}
+                  data-state={selected.has(String(n.id)) ? 'selected' : undefined}
+                >
+                  <TableCell className="w-12 px-4">
+                    <Checkbox
                       aria-label={`选择节点 ${n.name}`}
                       checked={selected.has(String(n.id))}
-                      onChange={(event) => {
-                        const next = new Set(selected)
-                        if (event.target.checked) next.add(String(n.id))
-                        else next.delete(String(n.id))
-                        setSelected(next)
-                      }}
+                      disabled={
+                        blocked ||
+                        q.isFetching ||
+                        (!selected.has(String(n.id)) && selected.size >= 500)
+                      }
+                      onCheckedChange={(checked) =>
+                        setSelected((old) =>
+                          updateSelection(old, [String(n.id)], checked === true, 500),
+                        )
+                      }
                     />
                   </TableCell>
+                  <TableCell className="w-20 text-muted-foreground">{text(n.id)}</TableCell>
                   <TableCell>
                     <strong className="font-medium">{text(n.name)}</strong>
-                    <span className="cell-meta">ID {text(n.id)}</span>
                   </TableCell>
                   <TableCell>
                     <Badge variant="outline">{text(n.type).toUpperCase()}</Badge>
                   </TableCell>
                   <TableCell>
                     <span className="font-mono text-xs">{text(n.host)}</span>
-                    <span className="cell-meta">端口 {text(n.port)}</span>
                   </TableCell>
+                  <TableCell>{text(n.port)}</TableCell>
                   <TableCell>
                     <Badge variant="secondary">
-                      {['离线', '在线未推送', '正常'][Number(n.available_status)] ?? '未知'}
+                      {!n.enabled
+                        ? '已关闭'
+                        : (['离线', '在线未推送', '正常'][Number(n.available_status)] ?? '未知')}
                     </Badge>
-                    {!n.enabled && <span className="cell-meta">已禁用</span>}
                   </TableCell>
                   <TableCell>{text(n.online)}</TableCell>
+                  <TableCell>{text(n.rate)}×</TableCell>
+                  <TableCell>{traffic(Number(n.u) + Number(n.d))}</TableCell>
                   <TableCell>
-                    {text(n.rate)}×
-                    <span className="cell-meta">{traffic(Number(n.u) + Number(n.d))}</span>
+                    {n.show ? nodeCopy.inSubscription : nodeCopy.outsideSubscription}
                   </TableCell>
-                  <TableCell>{n.show ? '显示' : '隐藏'}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={blocked}
-                        aria-label={`编辑节点 ${n.name}`}
-                        onClick={() => open(n)}
-                      >
-                        <Pencil size={14} />
-                        编辑
-                      </Button>
-                      <ActionSelect
-                        label={`节点 ${n.name} 更多操作`}
-                        disabled={blocked}
-                        actions={[
-                          { label: '复制为禁用节点', run: () => open(n, true) },
+                  <TableCell className="row-actions-cell">
+                    <RowActions
+                      label={`节点 ${n.name} 更多操作`}
+                      disabled={blocked}
+                      actions={[
+                        { label: '编辑信息', run: () => open(n), disabled: blocked },
+                        ...[
                           {
-                            label: n.show ? '隐藏' : '显示',
-                            run: () => update([n], { show: !n.show }, n.show ? '隐藏' : '显示'),
-                          },
-                          {
-                            label: n.enabled ? '禁用' : '启用',
+                            label: '复制节点',
                             run: () =>
-                              update([n], { enabled: !n.enabled }, n.enabled ? '禁用' : '启用'),
+                              operation.run(
+                                () => duplicateNode(api, n),
+                                (rows) => {
+                                  cache.setQueryData(['nodes'], rows)
+                                  toast.success('已复制节点')
+                                },
+                              ),
                           },
                           {
-                            label: '上移',
-                            disabled:
-                              !!search ||
-                              type !== 'all' ||
-                              status !== 'all' ||
-                              nodes[0]?.id === n.id,
-                            run: () => move(n, -1),
+                            label: n.show
+                              ? nodeCopy.removeFromSubscription
+                              : nodeCopy.addToSubscription,
+                            run: () =>
+                              update(
+                                [n],
+                                { show: !n.show },
+                                n.show
+                                  ? nodeCopy.removeFromSubscription
+                                  : nodeCopy.addToSubscription,
+                              ),
                           },
                           {
-                            label: '下移',
-                            disabled:
-                              !!search ||
-                              type !== 'all' ||
-                              status !== 'all' ||
-                              nodes.at(-1)?.id === n.id,
-                            run: () => move(n, 1),
+                            label: n.enabled ? nodeCopy.pauseExecution : nodeCopy.allowExecution,
+                            run: () =>
+                              update(
+                                [n],
+                                { enabled: !n.enabled },
+                                n.enabled ? nodeCopy.pauseExecution : nodeCopy.allowExecution,
+                              ),
                           },
-                          { label: '清空流量', run: () => reset([n]) },
+                          { label: '清零已用流量', run: () => reset([n]) },
                           { label: '删除节点', run: () => remove([n]) },
-                        ]}
-                      />
-                    </div>
+                        ],
+                      ]}
+                    />
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         )}
-        {!q.error && (
+        {!q.isLoadingError && (
           <Pager
             page={current}
             size={size}
@@ -386,6 +458,16 @@ export function Nodes() {
           />
         )}
       </section>
+      {sorting && (
+        <ListOrderDialog
+          title="调整节点顺序"
+          items={nodes}
+          load={() => api.list('server/manage/getNodes')}
+          save={(original, ids) => sortNodes(api, original, ids)}
+          onSaved={(rows) => cache.setQueryData(['nodes'], rows)}
+          onClose={() => setSorting(false)}
+        />
+      )}
       {editing && (
         <NodeEditor
           key={String(editing.id ?? 'new')}
@@ -410,9 +492,11 @@ export function Nodes() {
           }
           dirty
           busy={operation.busy}
-          blocked={operation.reviewRequired}
+          blocked={operation.reviewRequired || machines.isPending || !!machines.error}
           onClose={() => setBatchMachine(false)}
           onSave={() =>
+            !machines.isPending &&
+            !machines.error &&
             operation.run(() => updateNodes(api, chosen, { machine_id: machineId }), accept)
           }
         >
@@ -420,6 +504,7 @@ export function Nodes() {
             spec={{
               key: 'machine_id',
               label: '目标机器',
+              disabled: operation.busy || machines.isPending || !!machines.error,
               options: [
                 ['', '不关联机器'],
                 ...(machines.data ?? []).map(
@@ -430,7 +515,10 @@ export function Nodes() {
             value={machineId}
             onChange={(value) => setMachineId(value === '' ? null : Number(value))}
           />
-          {machines.error && <ErrorBox error={machines.error} />}
+          {machines.isPending && <Loading />}
+          {machines.error && (
+            <ErrorBox error={machines.error} retry={() => void machines.refetch()} />
+          )}
           <OperationFeedback operation={operation} />
         </EditorDialog>
       )}

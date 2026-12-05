@@ -1,11 +1,13 @@
 import { isRecord, records, type RecordData, type PageData, XboardApi } from '@/api/client'
 import { canonical, pick, ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
+import { matchesRequestText, requestText } from '@/domain/request-text'
 export interface TicketFilters {
   current: number
   pageSize: number
   status: 'all' | '0' | '1'
   reply: 'all' | '0' | '1'
+  level?: 'all' | '0' | '1' | '2'
   subject: string
   email: string
 }
@@ -19,17 +21,22 @@ export function ticketQuery(f: TicketFilters): RecordData {
     throw Error('分页参数无效')
   if (!['all', '0', '1'].includes(f.status) || !['all', '0', '1'].includes(f.reply))
     throw Error('工单筛选状态无效')
+  if (f.level != null && !['all', '0', '1', '2'].includes(f.level)) throw Error('工单优先级无效')
   const email = f.email.trim().toLowerCase(),
     subject = f.subject.trim()
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error('邮箱格式不正确')
   if (subject.length > 255) throw Error('主题关键词最多 255 个字符')
+  const filter = [
+    ...(subject ? [{ id: 'subject', value: subject }] : []),
+    ...(f.level != null && f.level !== 'all' ? [{ id: 'level', value: [Number(f.level)] }] : []),
+  ]
   return {
     current: f.current,
     pageSize: f.pageSize,
     ...(f.status !== 'all' ? { status: Number(f.status) } : {}),
     ...(f.reply !== 'all' ? { reply_status: [Number(f.reply)] } : {}),
     ...(email ? { email } : {}),
-    ...(subject ? { filter: [{ id: 'subject', value: subject }] } : {}),
+    ...(filter.length ? { filter } : {}),
   }
 }
 export function ticketSummary(raw: RecordData): RecordData {
@@ -94,9 +101,9 @@ export function ticketRecord(raw: unknown): RecordData {
   if (new Set(messages.map((m) => m.id)).size !== messages.length) throw Error('消息 ID 重复')
   return { ...summary, messages }
 }
-export async function ticketDetail(api: XboardApi, id: unknown) {
+export async function ticketDetail(api: XboardApi, id: unknown, signal?: AbortSignal) {
   const result = ticketRecord(
-    await api.admin('ticket/fetch', { id: idNumber(id) }, { mutating: false }),
+    await api.admin('ticket/fetch', { id: idNumber(id) }, { mutating: false, signal }),
   )
   if (result.id !== Number(id)) throw Error('工单详情身份不匹配')
   return result
@@ -145,13 +152,13 @@ export function matchingReply(
     (m) =>
       !messages(original).some((old) => old.id === m.id) &&
       m.user_id === actor &&
-      m.message === message,
+      matchesRequestText(message, m.message),
   )
 }
-async function freshOpen(api: XboardApi, original: RecordData) {
+async function freshTicket(api: XboardApi, original: RecordData, requireOpen = false) {
   const fresh = await ticketDetail(api, original.id)
   if (snapshot(original) !== snapshot(fresh)) throw Error('工单或对话已变化，请重新加载后核对')
-  if (fresh.status !== 0) throw Error('工单已关闭，不能继续回复或关闭')
+  if (requireOpen && fresh.status !== 0) throw Error('工单已关闭')
   return fresh
 }
 function sameIdentity(original: RecordData, fresh: RecordData) {
@@ -168,14 +175,14 @@ export async function replyTicket(
   actor: number,
   message: string,
 ) {
-  if (!message.trim()) throw Error('回复不能为空')
+  if (!requestText(message)) throw Error('回复不能为空')
   const actorId = idNumber(actor)
-  await freshOpen(api, original)
+  await freshTicket(api, original)
   return verifiedMutation({
     write: () => api.admin('ticket/reply', { id: original.id, message }),
     read: () => ticketDetail(api, original.id),
     verify: (fresh) => {
-      if (!sameIdentity(original, fresh) || fresh.status !== 0)
+      if (!sameIdentity(original, fresh) || fresh.status !== original.status)
         throw new ReadbackError(['工单身份或状态'])
       const added = matchingReply(original, fresh, actorId, message)
       if (
@@ -195,7 +202,7 @@ export async function replyTicket(
   })
 }
 export async function closeTicket(api: XboardApi, original: RecordData) {
-  await freshOpen(api, original)
+  await freshTicket(api, original, true)
   return verifiedMutation({
     write: () => api.admin('ticket/close', { id: original.id }),
     read: () => ticketDetail(api, original.id),

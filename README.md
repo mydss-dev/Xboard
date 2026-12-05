@@ -2,17 +2,22 @@
 
 基于 Shadcn Admin 的独立管理前端，沿用现有 XBoard API。保留黑白灰、细边框、统一圆角和响应式布局，新旧管理端并行。
 
-**当前任务：整理与打磨。** 原管理端迁移13项已收拢；本轮集中改善折叠侧栏、手机编辑体验、状态提示、奖励摘要与文档导航。539项测试/37文件、TypeScript/Vite构建及针对性交互复验通过。正式生产尚未切换。
+**当前版本：原版业务对照及界面修正后的发布版本。** 各组验证范围见[当前核查总览](docs/current-audit.md)。最近测试为61文件981项，历史v24结论不代表当前全站所有字段均已核验。真实后台业务验收使用只读查询，写流程使用隔离数据；当前发布流程见[Cloudflare发布说明](docs/production-deployment.md)。
+
+固定源码与静态站点交付包的校验、独立预览和源码复现方法见[交付说明](docs/delivery.md)。
 
 ## 从这里开始
+
+当前菜单见[侧栏分类](docs/sidebar-navigation.md)，按当前页面展开并保留手动偏好。
 
 - [文档导航](docs/README.md)：当前状态、维护约定与历史归档。
 - [本轮打磨记录](docs/polish-review.md)：Gemini设计审阅、工程取舍和验证结果。
 - [侧栏功能核对](docs/sidebar-audit.md)：23项用途、原位置和收拢方式。
-- [13项迁移完成清单](docs/remaining-work.md) / [v24验收报告](docs/phase-twenty-four.md)：迁移基线529项测试、11组隔离API与69次页面回归。
+- [当前核查总览](docs/current-audit.md) / [实页纠偏记录](docs/original-live-audit.md)：各组修复、当前证据与未覆盖范围。
+- [历史13项清单](docs/remaining-work.md) / [v24验收报告](docs/phase-twenty-four.md)：保留当时的迁移基线，不作为当前全站认证。
 - [接口与维护边界](docs/contracts.md) / [独立留档](docs/deferred-maintenance.md)：后端、Node、外部送达与正式部署事项。
 
-历史阶段完整保留在[文档归档索引](docs/README.md#历史阶段归档)，历史待验以当前完成清单为准。
+历史阶段完整保留在[文档归档索引](docs/README.md#历史阶段归档)，状态以当前核查总览及各组最新报告为准。
 
 ## 本地运行
 
@@ -31,7 +36,7 @@ npm run build
 npm run preview
 ```
 
-构建输出为 `dist/`，本地预览默认使用 `http://127.0.0.1:4173`。静态托管需要将非资源路径回退到 `index.html`。已有Pages项目的自动构建面向旧编译产物，本分支预览使用已核验的 `dist/` 直接上传；后续更新同样需要核对实际发布产物。全局构建配置和生产部署保持原状，具体提交、预览地址和归档哈希见该次交付manifest。
+构建输出为 `dist/`，本地预览默认使用 `http://127.0.0.1:4173`。Cloudflare Pages 使用 `npm run build:cloudflare`，输出目录 `dist`；生产分支为 `main`。构建会生成公开连接配置、原有API/monitor代理及版本标识，保留前端路径回退，并为缺失的哈希资源返回404。具体发布结果以Cloudflare部署记录和线上`build-info.json`为准，见[发布说明](docs/production-deployment.md)。
 
 ## 连接与保存约定
 
@@ -45,15 +50,15 @@ npm run preview
 
 ## 结构与维护
 
-| 目录 | 职责 |
-| --- | --- |
-| `src/api` | 连接校验、认证、响应解析、错误及分页 |
-| `src/app` | 会话生命周期、导航与布局 |
-| `src/domain` | 单位、字段保留、并发与读回核对 |
-| `src/features` | 业务页面与表单 |
-| `src/components/ui` | 上游基础组件，升级时人工核对差异 |
-| `tests` | 接口边界、单位及字段保留回归 |
-| `docs` | 当前入口、契约与历史证据 |
+| 目录                | 职责                                 |
+| ------------------- | ------------------------------------ |
+| `src/api`           | 连接校验、认证、响应解析、错误及分页 |
+| `src/app`           | 会话生命周期、导航与布局             |
+| `src/domain`        | 单位、字段保留、并发与读回核对       |
+| `src/features`      | 业务页面与表单                       |
+| `src/components/ui` | 上游基础组件，升级时人工核对差异     |
+| `tests`             | 接口边界、单位及字段保留回归         |
+| `docs`              | 当前入口、契约与历史证据             |
 
 依赖版本固定并提交lockfile，路由按模块分包。仓库CI运行测试与构建，Pages集成会另外触发分支发布；其成功状态不能代替托管文件核验。API失败不回退为演示数据。
 

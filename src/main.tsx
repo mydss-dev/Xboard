@@ -15,6 +15,8 @@ import { Shell } from '@/app/shell'
 import { Login } from '@/features/login'
 import { Button } from '@/components/ui/button'
 import { ErrorBox, Loading } from '@/components/common'
+import { ConfirmationHost } from '@/components/confirm-action'
+import { AutoRefreshHost } from '@/app/auto-refresh-host'
 import './styles/index.css'
 const Dashboard = lazyRouteComponent(() => import('@/features/dashboard'), 'Dashboard')
 const Nodes = lazyRouteComponent(() => import('@/features/nodes'), 'Nodes')
@@ -49,7 +51,7 @@ const GiftCards = lazyRouteComponent(() => import('@/features/gift-cards'), 'Gif
 function Root() {
   const s = useSession()
   if (s.state === 'signed-out') return <Login />
-  if (s.state === 'checking') return <Loading />
+  if (s.state === 'checking') return <Loading fullPage />
   if (s.state === 'error')
     return (
       <main className="mx-auto max-w-xl p-10">
@@ -67,11 +69,22 @@ function Root() {
 }
 const root = createRootRoute({
   component: Root,
-  errorComponent: ({ error }) => <ErrorBox error={error} />,
+  pendingComponent: () => <Loading fullPage />,
+  errorComponent: () => (
+    <div className="p-10">
+      <h1 className="mb-5 text-xl font-semibold">页面加载失败</h1>
+      <Button variant="outline" onClick={() => window.location.reload()}>
+        重新加载
+      </Button>
+      <a className="ml-4 text-sm underline" href="/">
+        返回仪表盘
+      </a>
+    </div>
+  ),
   notFoundComponent: () => (
     <div className="p-10">
       <h1>页面不存在</h1>
-      <a href="/">返回概览</a>
+      <a href="/">返回仪表盘</a>
     </div>
   ),
 })
@@ -99,13 +112,14 @@ const routes = [
   createRoute({
     getParentRoute: () => root,
     path: '/orders',
+    validateSearch: (search: Record<string, unknown>) => ({ user_id: Number.isSafeInteger(Number(search.user_id)) && Number(search.user_id) > 0 ? Number(search.user_id) : undefined }),
     component: () => <PagedList resource="order" />,
   }),
   createRoute({ getParentRoute: () => root, path: '/settings', component: Settings }),
   createRoute({ getParentRoute: () => root, path: '/mail-templates', component: MailTemplates }),
   createRoute({ getParentRoute: () => root, path: '/themes', component: Themes }),
   createRoute({ getParentRoute: () => root, path: '/statistics', component: Statistics }),
-  createRoute({ getParentRoute: () => root, path: '/traffic-records', component: TrafficRecords }),
+  createRoute({ getParentRoute: () => root, path: '/traffic-records', validateSearch: (search: Record<string, unknown>) => ({ user_id: Number.isSafeInteger(Number(search.user_id)) && Number(search.user_id) > 0 ? Number(search.user_id) : undefined }), component: TrafficRecords }),
   createRoute({ getParentRoute: () => root, path: '/plugins', component: Plugins }),
   createRoute({
     getParentRoute: () => root,
@@ -130,18 +144,31 @@ const routes = [
   createRoute({ getParentRoute: () => root, path: '/audit', component: Audit }),
   createRoute({ getParentRoute: () => root, path: '/system', component: System }),
 ]
-const router = createRouter({ routeTree: root.addChildren(routes), defaultPreload: 'intent' })
+const router = createRouter({
+  routeTree: root.addChildren(routes),
+  defaultPreload: 'intent',
+  defaultPendingComponent: Loading,
+  defaultPendingMs: 150,
+  defaultPendingMinMs: 0,
+})
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: false, refetchOnWindowFocus: false, staleTime: 10000 },
+    queries: {
+      retry: false,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+      staleTime: 10000,
+    },
     mutations: { retry: false },
   },
 })
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
+      <AutoRefreshHost />
       <SessionProvider>
         <RouterProvider router={router} />
+        <ConfirmationHost />
         <Toaster richColors closeButton position="top-right" />
       </SessionProvider>
     </QueryClientProvider>

@@ -35,12 +35,13 @@ export function dayRange(start: string, end: string) {
 export function localDay(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
-export const defaultDays = () => {
-  const now = new Date(),
-    start = new Date(now)
-  start.setDate(now.getDate() - 29)
+export function recentDays(days: number, now = new Date()) {
+  if (!Number.isSafeInteger(days) || days < 1) throw Error('统计天数无效')
+  const start = new Date(now)
+  start.setDate(now.getDate() - days + 1)
   return { start: localDay(start), end: localDay(now) }
 }
+export const defaultDays = () => recentDays(30)
 export function positiveId(value: string) {
   if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value)))
     throw Error('用户 ID 必须是正整数')
@@ -169,8 +170,7 @@ export async function trafficRanking(
       throw Error('排行流量无效')
     return {
       id,
-      name:
-        type === 'user' ? maskedUser(r.name) : typeof r.name === 'string' ? r.name : `Node ${id}`,
+      name: typeof r.name === 'string' ? r.name : `${type === 'user' ? '用户' : '节点'} ${id}`,
       value,
       previousValue,
       change: previousValue === 0 ? null : metric(r.change),

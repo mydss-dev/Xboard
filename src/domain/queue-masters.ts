@@ -1,7 +1,6 @@
 import { ApiError, isRecord, type XboardApi } from '@/api/client'
-const hidden = '[未提供或已隐藏]'
-const symbol = (v: unknown) =>
-  typeof v === 'string' && /^[A-Za-z0-9_.:-]{1,200}$/.test(v) ? v : hidden
+import { monitorName as symbol } from '@/domain/monitor-name'
+const hidden = '—'
 function integer(v: unknown): number {
   const n = typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : v
   if (typeof n !== 'number' || !Number.isSafeInteger(n) || n < 0) throw Error('进程数量格式不匹配')
@@ -48,7 +47,10 @@ export function parseQueueMasters(value: unknown) {
         processCount,
         queues:
           typeof options.queue === 'string'
-            ? options.queue.split(',').map(symbol).join(', ')
+            ? options.queue
+                .split(',')
+                .map((value) => symbol(value.trim()))
+                .join(', ')
             : hidden,
       }
     })

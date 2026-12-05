@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
-function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
+function Input({ className, type, onWheel, ...props }: React.ComponentProps<'input'>) {
   return (
     <input
       type={type}
@@ -13,6 +13,11 @@ function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
         className,
       )}
       {...props}
+      onWheel={(event) => {
+        if (type === 'number' && event.currentTarget === document.activeElement)
+          event.currentTarget.blur()
+        onWheel?.(event)
+      }}
     />
   )
 }

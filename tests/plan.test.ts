@@ -92,7 +92,14 @@ it('changes only touched yuan prices and retains original null and zero', () => 
     yearly: 0,
     onetime: null,
   })
-  expect(() => changedPrices(plan, { monthly: '0', yearly: '0', onetime: '' })).toThrow('大于 0')
+  expect(changedPrices(plan, { monthly: '0', yearly: '0', onetime: '' })).toEqual({
+    monthly: 0,
+    yearly: 0,
+    onetime: null,
+  })
+  expect(() => changedPrices(plan, { monthly: '-1', yearly: '0', onetime: '' })).toThrow(
+    '不能为负数',
+  )
 })
 it('rejects fractional quotas, unsafe byte amounts, wrong tag shapes and unsupported periods', () => {
   for (const changes of [
@@ -105,30 +112,78 @@ it('rejects fractional quotas, unsafe byte amounts, wrong tag shapes and unsuppo
     expect(() => planPayload(plan, changes)).toThrow()
   expect(planPayload(plan, { reset_traffic_method: 0 })).toMatchObject({ reset_traffic_method: 0 })
 })
-it('ordinary saves never transmit force_update or sales state', async () => {
+it('normal edit save sends the original force_update checkbox without mixing in sales state', async () => {
   const f = vi
     .fn()
     .mockResolvedValueOnce(json([plan]))
+    .mockResolvedValueOnce(page([user]))
     .mockResolvedValueOnce(json(true))
     .mockResolvedValueOnce(json([{ ...plan, name: 'changed' }]))
+    .mockResolvedValueOnce(
+      page([
+        { ...user, group_id: 3, transfer_enable: 21474836480, speed_limit: 10, device_limit: 2 },
+      ]),
+    )
   await savePlan(api(f), plan, { name: 'changed', force_update: true, show: true })
-  const payload = JSON.parse(f.mock.calls[1][1].body)
-  expect(payload).not.toHaveProperty('force_update')
+  const payload = JSON.parse(f.mock.calls[2][1].body)
+  expect(payload.force_update).toBe(true)
   expect(payload).not.toHaveProperty('show')
   expect(payload.prices).toEqual(plan.prices)
 })
+it.each(['quota-not-synced', 'expiry-changed', 'cohort-changed'])(
+  'ordinary save with sync cannot claim success for %s',
+  async (mode) => {
+    const savedUser = {
+      ...user,
+      group_id: 3,
+      transfer_enable: 21474836480,
+      speed_limit: 10,
+      device_limit: 2,
+      ...(mode === 'quota-not-synced'
+        ? { transfer_enable: user.transfer_enable }
+        : mode === 'expiry-changed'
+          ? { expired_at: 456 }
+          : { id: 73 }),
+    }
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce(json([plan]))
+      .mockResolvedValueOnce(page([user]))
+      .mockResolvedValueOnce(json(true))
+      .mockResolvedValueOnce(json([plan]))
+      .mockResolvedValueOnce(page([savedUser]))
+    await expect(savePlan(api(f), plan, { force_update: true })).rejects.toThrow('回读')
+    expect(f.mock.calls.filter(([url]) => String(url).endsWith('/plan/save'))).toHaveLength(1)
+  },
+)
 it('blocks stale plan data before writing', async () => {
   const f = vi.fn().mockResolvedValue(json([{ ...plan, transfer_enable: 30 }]))
   await expect(savePlan(api(f), plan, { name: 'changed' })).rejects.toThrow('配置已变化')
   expect(f).toHaveBeenCalledOnce()
 })
-it('checks new plan is hidden and not for sale', async () => {
+it('accepts server-owned initial sale defaults without inventing a frontend requirement', async () => {
   const f = vi
     .fn()
     .mockResolvedValueOnce(json([]))
     .mockResolvedValueOnce(json(true))
     .mockResolvedValueOnce(json([{ ...plan, show: true }]))
-  await expect(savePlan(api(f), { ...plan, id: undefined }, {})).rejects.toThrow('隐藏停售')
+  await expect(savePlan(api(f), { ...plan, id: undefined }, {})).resolves.toMatchObject({
+    show: true,
+  })
+  const payload = JSON.parse(f.mock.calls[1][1].body)
+  expect(payload).not.toHaveProperty('show')
+  expect(payload).not.toHaveProperty('sell')
+})
+it('accepts a zero-price period normalized away by the backend while checking paid prices', async () => {
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(json([plan]))
+    .mockResolvedValueOnce(json(true))
+    .mockResolvedValueOnce(json([{ ...plan, prices: { quarterly: 35.8 } }]))
+  await expect(
+    savePlan(api(f), plan, { prices: { monthly: 0, quarterly: 35.8 } }),
+  ).resolves.toMatchObject({ prices: { quarterly: 35.8 } })
+  expect(JSON.parse(f.mock.calls[1][1].body).prices.monthly).toBe(0)
 })
 it('updates dedicated boolean states using update instead of save', async () => {
   const f = vi

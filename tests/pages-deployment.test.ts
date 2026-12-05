@@ -1,0 +1,129 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import proxy from '../scripts/pages-proxy.mjs'
+import { packagePages } from '../scripts/build-pages.mjs'
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('Pages production packaging', () => {
+  it('retains same-origin API/monitor routes and keeps unrelated bindings out of public settings', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'xboard-pages-'))
+    try {
+      await writeFile(join(directory, 'index.html'), '<main>admin</main>')
+      await packagePages(directory, {
+        XBOARD_API_BASE: 'https://backend.fixture.test/',
+        XBOARD_FRONTEND_CONFIG: JSON.stringify({
+          settings: { base_url: '/', secure_path: 'admin-test' },
+        }),
+        CF_PAGES_COMMIT_SHA: 'fixture-commit',
+        PRIVATE_TEST_BINDING: 'must-not-be-published',
+      })
+      const settings = await readFile(join(directory, 'settings.js'), 'utf8')
+      expect(settings).toContain('apiOrigin: window.location.origin')
+      expect(settings).toContain('securePath: "admin-test"')
+      expect(settings).not.toContain('must-not-be-published')
+      expect(JSON.parse(await readFile(join(directory, '_routes.json'), 'utf8')).include).toEqual([
+        '/api/v2',
+        '/api/v2/*',
+        '/monitor',
+        '/monitor/*',
+      ])
+      expect(await readFile(join(directory, '_worker.js'), 'utf8')).toContain(
+        "incoming.pathname !== '/api/v2'",
+      )
+      expect(JSON.parse(await readFile(join(directory, 'build-info.json'), 'utf8'))).toEqual({
+        commit: 'fixture-commit',
+      })
+      expect(await readFile(join(directory, 'assets/404.html'), 'utf8')).toContain(
+        'Asset not found',
+      )
+      await expect(readFile(join(directory, '404.html'))).rejects.toMatchObject({ code: 'ENOENT' })
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('rejects missing admin settings before touching the build', async () => {
+    await expect(
+      packagePages('not-a-build', { XBOARD_API_BASE: 'https://backend.fixture.test/' }),
+    ).rejects.toThrow('Invalid Pages admin connection settings')
+  })
+
+  it('rejects credential-bearing upstream configuration', async () => {
+    await expect(
+      packagePages('not-a-build', {
+        XBOARD_FRONTEND_CONFIG: '{"settings":{"base_url":"/","secure_path":"admin-test"}}',
+        XBOARD_API_BASE: 'https://user:password@backend.fixture.test/',
+      }),
+    ).rejects.toThrow('HTTPS origin')
+  })
+})
+
+describe('existing Pages proxy behavior', () => {
+  it('preserves API write payload, authentication, query and backend error without SPA fallback', async () => {
+    const fetchMock = vi.fn(
+      async () =>
+        new Response('{"message":"invalid"}', {
+          status: 422,
+          headers: { 'Content-Type': 'application/json', 'X-Backend': 'fixture' },
+        }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const assets = vi.fn()
+    const result = await proxy.fetch(
+      new Request('https://admin.fixture.test/api/v2/admin-test/user/update?check=1', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer fixture-only', 'Content-Type': 'application/json' },
+        body: '{"id":7,"enabled":false}',
+      }),
+      { XBOARD_API_BASE: 'https://backend.fixture.test/', ASSETS: { fetch: assets } },
+    )
+    const upstream = fetchMock.mock.calls[0][0] as Request
+    expect(upstream.url).toBe('https://backend.fixture.test/api/v2/admin-test/user/update?check=1')
+    expect(upstream.method).toBe('POST')
+    expect(upstream.headers.get('Authorization')).toBe('Bearer fixture-only')
+    expect(await upstream.text()).toBe('{"id":7,"enabled":false}')
+    expect(result.status).toBe(422)
+    expect(await result.json()).toEqual({ message: 'invalid' })
+    expect(result.headers.get('Cache-Control')).toBe('private, no-store')
+    expect(result.headers.get('X-Backend')).toBe('fixture')
+    expect(assets).not.toHaveBeenCalled()
+  })
+
+  it('preserves monitor routing and redirect status', async () => {
+    const fetchMock = vi.fn(
+      async () => new Response(null, { status: 302, headers: { Location: '/monitor/login' } }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const result = await proxy.fetch(
+      new Request('https://admin.fixture.test/monitor/jobs?limit=5'),
+      {
+        XBOARD_API_BASE: 'https://backend.fixture.test/',
+      },
+    )
+    expect((fetchMock.mock.calls[0][0] as Request).url).toBe(
+      'https://backend.fixture.test/monitor/jobs?limit=5',
+    )
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({
+      redirect: 'manual',
+      cf: { cacheEverything: false, cacheTtl: 0 },
+    })
+    expect(result.status).toBe(302)
+    expect(result.headers.get('Location')).toBe('/monitor/login')
+  })
+
+  it('leaves frontend and user subscription paths to static assets', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const assets = vi.fn(async () => new Response('static'))
+    for (const path of ['/orders', '/api/v1/client/subscribe', '/monitoring', '/api/v20/example']) {
+      await proxy.fetch(new Request('https://admin.fixture.test' + path), {
+        ASSETS: { fetch: assets },
+      })
+    }
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(assets).toHaveBeenCalledTimes(4)
+  })
+})

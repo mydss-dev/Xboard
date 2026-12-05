@@ -1,7 +1,10 @@
+import { navigationLabel } from '@/app/navigation'
 import { type ReactNode } from 'react'
+import { type TableColumnKind } from '@/components/ui/table'
 import { type RecordData } from '@/api/client'
 import { type FieldSpec } from '@/domain/forms'
 import { text } from '@/domain/format'
+import { routeActions } from '@/domain/route-match'
 export interface ResourceSpec {
   title: string
   description: string
@@ -10,15 +13,19 @@ export interface ResourceSpec {
   drop?: string
   fields?: FieldSpec[]
   defaults?: RecordData
-  columns: { label: string; render: (r: RecordData) => ReactNode }[]
+  columns: { label: string; kind?: TableColumnKind; render: (r: RecordData) => ReactNode }[]
   detail?: string
   create?: boolean
 }
-const simple = (key: string, label: string) => ({ label, render: (r: RecordData) => text(r[key]) })
+const simple = (key: string, label: string) => ({
+  label,
+  kind: ['users_count', 'server_count'].includes(key) ? ('metric' as const) : ('text' as const),
+  render: (r: RecordData) => text(r[key]),
+})
 const name = simple('name', '名称')
 export const resourceSpecs: Record<string, ResourceSpec> = {
   groups: {
-    title: '权限组',
+    title: navigationLabel('/groups'),
     description: '管理用户可访问的节点分组。',
     path: 'server/group/fetch',
     save: 'server/group/save',
@@ -46,23 +53,18 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
         key: 'match',
         label: '匹配规则',
         kind: 'json',
-        hint: 'JSON 字符串数组，例如 ["domain:example.com"]',
+        hint: '每行一条域名、IP或匹配规则。',
         required: true,
       },
       {
         key: 'action',
         label: '动作',
-        options: [
-          ['block', '阻断'],
-          ['direct', '直连'],
-          ['dns', 'DNS'],
-          ['proxy', '转发到标签'],
-        ],
+        options: routeActions,
         required: true,
       },
       { key: 'action_value', label: '动作值 / 出站标签' },
     ],
-    defaults: { remarks: '', match: [], action: 'direct', action_value: null },
+    defaults: { remarks: '', match: [], action: 'block', action_value: null },
     columns: [
       simple('id', 'ID'),
       simple('remarks', '备注'),
@@ -70,7 +72,10 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
         label: '匹配规则',
         render: (r) => (Array.isArray(r.match) ? r.match.map(String).join('、') : '—'),
       },
-      simple('action', '动作'),
+      {
+        label: '动作',
+        render: (r) => routeActions.find(([key]) => key === r.action)?.[1] ?? text(r.action),
+      },
       simple('action_value', '动作值'),
     ],
   },

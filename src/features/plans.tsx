@@ -1,6 +1,8 @@
+import { planCopy } from '@/domain/business-copy'
+import { RowActions } from '@/components/row-actions'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Pencil } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
 import { isRecord, type RecordData } from '@/api/client'
@@ -16,7 +18,7 @@ import {
 import { upsertRecord } from '@/domain/records'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
-import { PlanEditor, PlanSyncDialog } from '@/features/plan-editor'
+import { PlanEditor } from '@/features/plan-editor'
 import {
   PageTitle,
   Refresh,
@@ -28,9 +30,11 @@ import {
   Empty,
 } from '@/components/common'
 import { OperationFeedback } from '@/components/editor-dialog'
-import { ActionSelect } from '@/components/action-select'
+
 import { Button } from '@/components/ui/button'
+import { confirmAction } from '@/components/confirm-action'
 import { Badge } from '@/components/ui/badge'
+import { ListOrderDialog } from '@/components/list-order-dialog'
 import {
   Table,
   TableHeader,
@@ -40,6 +44,8 @@ import {
   TableCell,
 } from '@/components/ui/table'
 import { money, text } from '@/domain/format'
+import { useRecordSelection } from '@/hooks/use-record-selection'
+import { ListSelectionActions } from '@/components/list-selection-actions'
 const truth = (value: unknown) => value === true || value === 1 || value === '1'
 export function Plans() {
   const { api } = useSession(),
@@ -50,7 +56,6 @@ export function Plans() {
     [page, setPage] = useState(1),
     [size, setSize] = useState(20),
     [editing, setEditing] = useState<RecordData | null>(null),
-    [sync, setSync] = useState<RecordData | null>(null),
     [opening, setOpening] = useState(false)
   const q = useQuery({
       queryKey: ['resource', 'plans'],
@@ -65,6 +70,14 @@ export function Plans() {
   const current = Math.min(page, Math.max(1, Math.ceil(rows.length / size))),
     blocked = operation.busy || operation.reviewRequired || opening
   useUnsaved(false, operation.busy)
+  const [sorting, setSorting] = useState(false)
+  const [selectionAnchor, setSelectionAnchor] = useState<HTMLDivElement | null>(null)
+  const selection = useRecordSelection(
+    JSON.stringify([search, state]),
+    rows.slice((current - 1) * size, current * size),
+    '套餐',
+    blocked || q.isFetching,
+  )
   function accept(saved: RecordData) {
     cache.setQueryData<RecordData[]>(['resource', 'plans'], (old) => upsertRecord(old, saved))
   }
@@ -72,45 +85,39 @@ export function Plans() {
     const result = await q.refetch()
     if (result.error) throw result.error
     operation.reset()
+    selection.clear()
   }
-  async function open(row: RecordData, kind = 'edit') {
+  async function open(row: RecordData) {
     setOpening(true)
     try {
       const rows = await planList(api),
         fresh = rows.find((p) => p.id === row.id)
       if (!fresh) throw Error('套餐已不存在')
       cache.setQueryData(['resource', 'plans'], rows)
-      if (kind === 'sync') setSync(fresh)
-      else setEditing(fresh)
+      setEditing(fresh)
     } catch (e) {
       toast.error(e instanceof Error ? e.message : '读取失败')
     } finally {
       setOpening(false)
     }
   }
-  function stateChange(row: RecordData, key: string, label: string) {
-    if (window.confirm(`确认${label}「${row.name}」？`))
-      operation.run(() => updatePlanState(api, row, { [key]: !truth(row[key]) }), accept)
+  async function stateChange(row: RecordData, key: string, _label: string) {
+    operation.run(() => updatePlanState(api, row, { [key]: !truth(row[key]) }), accept)
   }
-  function move(row: RecordData, delta: number) {
-    const ids = plans.map((p) => p.id),
-      index = ids.indexOf(row.id)
-    if (index + delta < 0 || index + delta >= ids.length) return
-    ;[ids[index], ids[index + delta]] = [ids[index + delta], ids[index]]
-    operation.run(
-      () => sortPlans(api, plans, ids),
-      (rows) => {
-        cache.setQueryData(['resource', 'plans'], rows)
-      },
+  async function drop(row: RecordData) {
+    if (
+      await confirmAction({
+        title: '删除套餐？',
+        description: `将删除「${row.name}」，无法恢复。有用户或订单引用时不可删除。`,
+        confirmLabel: '删除套餐',
+        destructive: true,
+      })
     )
-  }
-  function drop(row: RecordData) {
-    if (window.confirm(`删除套餐「${row.name}」？存在用户或订单时将拒绝删除。`))
       operation.run(
         () => removePlan(api, row),
         (rows) => {
           cache.setQueryData(['resource', 'plans'], rows)
-          toast.success('套餐删除已回读确认')
+          toast.success('已删除套餐')
         },
       )
   }
@@ -118,10 +125,11 @@ export function Plans() {
     <>
       <PageTitle
         title="套餐管理"
-        description="管理套餐周期价格、销售状态及用户额度同步。"
+        description=""
         actions={
           <>
             <Refresh
+              errors={[q.error]}
               busy={q.isFetching || operation.busy || opening}
               onClick={() => {
                 refresh().catch((e) => toast.error(e.message))
@@ -146,7 +154,7 @@ export function Plans() {
             }}
           />
           <NativeSelect
-            label="销售状态"
+            label="购买设置"
             value={state}
             onChange={(v) => {
               setState(v)
@@ -154,30 +162,98 @@ export function Plans() {
             }}
             options={[
               ['all', '全部状态'],
-              ['selling', '可购买'],
-              ['stopped', '停售'],
+              ['selling', planCopy.allowPurchase],
+              ['stopped', planCopy.pausePurchase],
             ]}
           />
-          <p className="ml-auto text-xs text-muted-foreground">
-            全部结果内筛选；排序需清除筛选条件。
-          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={blocked || q.isFetching || !!search || state !== 'all' || plans.length < 2}
+            onClick={() => setSorting(true)}
+          >
+            调整顺序
+          </Button>
+          <div
+            ref={setSelectionAnchor}
+            className="ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
+          />
         </div>
+        <ListSelectionActions
+          anchor={selectionAnchor}
+          selection={selection}
+          noun="套餐"
+          disabled={blocked || q.isFetching}
+          columns={[
+            ['id', 'ID'],
+            ['name', '套餐'],
+            ['show', planCopy.visibility],
+            ['sell', planCopy.allowPurchase],
+            ['renew', planCopy.allowRenewal],
+            ['transfer_enable', '流量GiB'],
+          ]}
+          load={() => planList(api)}
+          onChanged={() => q.refetch()}
+          actions={[
+            {
+              label: planCopy.addToShop + '（所选套餐）',
+              eligible: (r) => !truth(r.show),
+              run: (r) => updatePlanState(api, r, { show: true }),
+            },
+            {
+              label: planCopy.removeFromShop + '（所选套餐）',
+              eligible: (r) => truth(r.show),
+              run: (r) => updatePlanState(api, r, { show: false }),
+            },
+            {
+              label: planCopy.allowPurchase + '（所选套餐）',
+              eligible: (r) => !truth(r.sell),
+              run: (r) => updatePlanState(api, r, { sell: true }),
+            },
+            {
+              label: planCopy.pausePurchase + '（所选套餐）',
+              eligible: (r) => truth(r.sell),
+              run: (r) => updatePlanState(api, r, { sell: false }),
+            },
+            {
+              label: '删除所选套餐',
+              run: (r) => removePlan(api, r),
+              warning: '永久删除所选套餐。存在用户或订单时会停止；已删除记录无法恢复。',
+            },
+          ]}
+        />
         {q.isPending ? (
           <Loading />
-        ) : q.error ? (
+        ) : q.isLoadingError ? (
           <ErrorBox error={q.error} />
         ) : !rows.length ? (
           <Empty filtered={!!search || state !== 'all'} />
         ) : (
-          <Table>
+          <Table
+            columns={[
+              'text',
+              'text',
+              'metric',
+              'text',
+              'text',
+              'number',
+              'status',
+              'metric',
+              'actions',
+            ]}
+            selection={selection.table}
+          >
             <TableHeader>
               <TableRow>
                 {[
+                  'ID',
                   '套餐',
-                  '额度与权限',
+                  '流量额度',
+                  '权限组',
+                  '重置方式',
                   '周期价格（元）',
-                  '显示 / 销售 / 续费',
-                  '用户数',
+                  '购买设置',
+                  '用户（有效/总数）',
                   '操作',
                 ].map((h) => (
                   <TableHead key={h}>{h}</TableHead>
@@ -186,98 +262,96 @@ export function Plans() {
             </TableHeader>
             <TableBody>
               {rows.slice((current - 1) * size, current * size).map((row) => (
-                <TableRow key={String(row.id)}>
+                <TableRow key={String(row.id)} selectionKey={String(row.id)}>
+                  <TableCell className="w-20 text-muted-foreground">{text(row.id)}</TableCell>
                   <TableCell>
                     <strong className="font-medium">{text(row.name)}</strong>
-                    <span className="cell-meta">ID {text(row.id)}</span>
                   </TableCell>
+                  <TableCell>{text(row.transfer_enable)} GiB</TableCell>
+                  <TableCell>{isRecord(row.group) ? text(row.group.name) : '无权限组'}</TableCell>
                   <TableCell>
-                    {text(row.transfer_enable)} GiB
-                    <span className="cell-meta">
-                      {isRecord(row.group) ? text(row.group.name) : '无权限组'} ·{' '}
-                      {resetMethods.find(
-                        ([k]) =>
-                          k ===
-                          (row.reset_traffic_method == null
-                            ? ''
-                            : String(row.reset_traffic_method)),
-                      )?.[1] ?? '未知重置方式'}
-                    </span>
+                    {resetMethods.find(
+                      ([key]) =>
+                        key ===
+                        (row.reset_traffic_method == null ? '' : String(row.reset_traffic_method)),
+                    )?.[1] ?? '未知重置方式'}
                   </TableCell>
                   <TableCell className="whitespace-normal">
-                    <div className="flex max-w-sm flex-wrap gap-x-3 gap-y-1 text-xs">
-                      {isRecord(row.prices) &&
-                        Object.entries(row.prices).map(([key, value]) => (
-                          <span key={key}>
-                            {planPeriods.find(([k]) => k === key)?.[1] ?? key}：
-                            {value == null ? '未启用' : money(value, 'yuan')}
-                          </span>
-                        ))}
-                    </div>
+                    {(() => {
+                      const prices = isRecord(row.prices)
+                        ? Object.entries(row.prices).filter(([, v]) => v != null)
+                        : []
+                      const primary = prices.find(([key]) => key === 'monthly') ?? prices[0]
+                      return primary ? (
+                        <span>
+                          {planPeriods.find(([key]) => key === primary[0])?.[1] ?? primary[0]}{' '}
+                          {money(primary[1], 'yuan')}
+                          {prices.length > 1 && (
+                            <span className="ml-2 text-xs text-muted-foreground">
+                              共{prices.length}个周期
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">未设置价格</span>
+                      )
+                    })()}
                   </TableCell>
                   <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      <Badge variant="outline">{truth(row.show) ? '显示' : '隐藏'}</Badge>
-                      <Badge variant="secondary">{truth(row.sell) ? '可购买' : '停售'}</Badge>
-                      <Badge variant="outline">{truth(row.renew) ? '可续费' : '停续费'}</Badge>
-                    </div>
+                    <Badge variant={truth(row.sell) ? 'secondary' : 'outline'}>
+                      {truth(row.sell) ? planCopy.allowPurchase : planCopy.pausePurchase}
+                    </Badge>
                   </TableCell>
                   <TableCell>
-                    {text(row.active_users_count)} 有效
-                    <span className="cell-meta">共 {text(row.users_count)} 个</span>
+                    {text(row.active_users_count)} / {text(row.users_count)}
                   </TableCell>
-                  <TableCell>
-                    <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={blocked}
-                        aria-label={'编辑套餐 ' + row.name}
-                        onClick={() => open(row)}
-                      >
-                        <Pencil size={14} />
-                        编辑
-                      </Button>
-                      <ActionSelect
-                        label={'套餐 ' + row.name + ' 更多操作'}
-                        disabled={blocked}
-                        actions={[
+                  <TableCell className="row-actions-cell">
+                    <RowActions
+                      label={'套餐 ' + row.name + ' 更多操作'}
+                      disabled={blocked}
+                      actions={[
+                        { label: '编辑信息', run: () => open(row), disabled: blocked },
+                        ...[
                           {
-                            label: truth(row.show) ? '隐藏套餐' : '显示套餐',
-                            run: () => stateChange(row, 'show', truth(row.show) ? '隐藏' : '显示'),
-                          },
-                          {
-                            label: truth(row.sell) ? '停售' : '允许购买',
+                            label: truth(row.sell)
+                              ? planCopy.pausePurchase
+                              : planCopy.allowPurchase,
                             run: () =>
-                              stateChange(row, 'sell', truth(row.sell) ? '停售' : '允许购买'),
+                              stateChange(
+                                row,
+                                'sell',
+                                truth(row.sell) ? planCopy.pausePurchase : planCopy.allowPurchase,
+                              ),
                           },
                           {
-                            label: truth(row.renew) ? '停止续费' : '允许续费',
+                            label: truth(row.show) ? planCopy.removeFromShop : planCopy.addToShop,
                             run: () =>
-                              stateChange(row, 'renew', truth(row.renew) ? '停止续费' : '允许续费'),
+                              stateChange(
+                                row,
+                                'show',
+                                truth(row.show) ? planCopy.removeFromShop : planCopy.addToShop,
+                              ),
                           },
                           {
-                            label: '上移',
-                            disabled: !!search || state !== 'all' || row.id === plans[0]?.id,
-                            run: () => move(row, -1),
+                            label: truth(row.renew) ? planCopy.pauseRenewal : planCopy.allowRenewal,
+                            run: () =>
+                              stateChange(
+                                row,
+                                'renew',
+                                truth(row.renew) ? planCopy.pauseRenewal : planCopy.allowRenewal,
+                              ),
                           },
-                          {
-                            label: '下移',
-                            disabled: !!search || state !== 'all' || row.id === plans.at(-1)?.id,
-                            run: () => move(row, 1),
-                          },
-                          { label: '同步到全部套餐用户', run: () => open(row, 'sync') },
                           { label: '删除套餐', run: () => drop(row) },
-                        ]}
-                      />
-                    </div>
+                        ],
+                      ]}
+                    />
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         )}
-        {!q.error && (
+        {!q.isLoadingError && (
           <Pager
             page={current}
             size={size}
@@ -298,7 +372,19 @@ export function Plans() {
           onReloadList={refresh}
         />
       )}{' '}
-      {sync && <PlanSyncDialog record={sync} onClose={() => setSync(null)} onSaved={accept} />}
+      {sorting && (
+        <ListOrderDialog
+          title="调整套餐顺序"
+          items={plans}
+          load={() => planList(api)}
+          save={(original, ids) => sortPlans(api, original, ids)}
+          onSaved={(rows) => {
+            cache.setQueryData(['resource', 'plans'], rows)
+            selection.clear()
+          }}
+          onClose={() => setSorting(false)}
+        />
+      )}
     </>
   )
 }

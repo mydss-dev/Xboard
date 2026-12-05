@@ -2,7 +2,7 @@ name: Check independent admin preview
 on:
   pull_request:
   push:
-    branches: [codex/shadcn-admin-migration]
+    branches: [main, codex/shadcn-admin-migration]
 permissions:
   contents: read
 jobs:

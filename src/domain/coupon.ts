@@ -1,3 +1,4 @@
+import { couponCopy } from '@/domain/business-copy'
 import { isRecord, pagination, type RecordData, type PageData, XboardApi } from '@/api/client'
 import { equivalent, pick, canonical, ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
@@ -21,6 +22,7 @@ export interface CouponFilters {
   field: 'name' | 'code'
   search: string
   state: 'all' | '0' | '1'
+  type?: 'all' | '1' | '2'
 }
 export const couponEnabled = (r: RecordData) => r.show === true || r.show === 1 || r.show === '1'
 export function couponQuery(f: CouponFilters) {
@@ -29,7 +31,8 @@ export function couponQuery(f: CouponFilters) {
     f.current < 1 ||
     ![10, 20, 50, 100].includes(f.pageSize) ||
     !['name', 'code'].includes(f.field) ||
-    !['all', '0', '1'].includes(f.state)
+    !['all', '0', '1'].includes(f.state) ||
+    (f.type != null && !['all', '1', '2'].includes(f.type))
   )
     throw Error('优惠券查询参数无效')
   return {
@@ -38,6 +41,7 @@ export function couponQuery(f: CouponFilters) {
     filter: [
       ...(f.search.trim() ? [{ id: f.field, value: f.search.trim() }] : []),
       ...(f.state !== 'all' ? [{ id: 'show', value: [Number(f.state)] }] : []),
+      ...(f.type && f.type !== 'all' ? [{ id: 'type', value: [Number(f.type)] }] : []),
     ],
   }
 }
@@ -82,10 +86,10 @@ export function newCoupon(): RecordData {
     name: '',
     code: 'CPN_' + crypto.randomUUID().replaceAll('-', '').slice(0, 20).toUpperCase(),
     type: 1,
-    value: 100,
+    value: 0,
     started_at: start,
     ended_at: start + 7 * 86400,
-    limit_use: 0,
+    limit_use: null,
     limit_use_with_user: null,
     limit_plan_ids: null,
     limit_period: [],
@@ -100,10 +104,9 @@ export function couponPayload(original: RecordData, changes: RecordData) {
   if (typeof p.name !== 'string' || !p.name.trim() || p.name.length > 255)
     throw Error('名称需要 1 至 255 个字符')
   p.name = p.name.trim()
-  if (typeof p.code !== 'string' || (original.id == null && !/^[A-Za-z0-9_-]{4,64}$/.test(p.code)))
-    throw Error('新优惠码需为 4 至 64 位字母、数字、下划线或连字符')
-  if (original.id != null && p.code !== original.code)
-    throw Error('已有优惠码不可更改，请另建优惠券')
+  if (typeof p.code !== 'string' || !p.code.trim() || p.code.length > 255)
+    throw Error('优惠码需要 1 至 255 个字符')
+  if (p.code !== original.code || original.id == null) p.code = p.code.trim()
   if (![1, 2].includes(p.type as number)) throw Error('优惠类型无效')
   if (Number(original.type) !== p.type && !Object.hasOwn(changes, 'discount_input'))
     throw Error('切换优惠类型后请重新填写减免数值')
@@ -146,11 +149,10 @@ export function couponPayload(original: RecordData, changes: RecordData) {
   return p
 }
 const snapshot = (r: RecordData) => pick(r, [...couponKeys, 'id', 'show', 'updated_at'])
-async function freshDisabled(api: XboardApi, original: RecordData) {
+async function freshCoupon(api: XboardApi, original: RecordData) {
   const fresh = await couponDetail(api, original.id)
   if (equivalent(snapshot(original), fresh).length)
     throw Error('优惠规则、剩余次数或状态已变化，请重新加载')
-  if (couponEnabled(fresh)) throw Error('请先禁用优惠券再修改或删除')
   return fresh
 }
 function verify(p: RecordData, row: RecordData) {
@@ -161,7 +163,7 @@ function verify(p: RecordData, row: RecordData) {
 }
 export async function saveCoupon(api: XboardApi, original: RecordData, changes: RecordData) {
   const p = couponPayload(original, changes)
-  if (original.id != null) await freshDisabled(api, original)
+  if (original.id != null) await freshCoupon(api, original)
   else if ((await byCode(api, String(p.code))).total)
     throw Error('优惠码已存在，请重新填写；不要重复创建')
   const newRefs = (Array.isArray(p.limit_plan_ids) ? p.limit_plan_ids : []).filter(
@@ -188,7 +190,8 @@ export async function saveCoupon(api: XboardApi, original: RecordData, changes: 
     },
     verify: (row) => {
       verify(p, row)
-      if (couponEnabled(row)) throw new ReadbackError(['保存后优惠券并非禁用状态'])
+      if (original.id != null && couponEnabled(row) !== couponEnabled(original))
+        throw new ReadbackError(['优惠券状态意外改变'])
     },
   })
 }
@@ -210,13 +213,7 @@ export async function toggleCoupon(api: XboardApi, original: RecordData) {
   })
 }
 export async function removeCoupon(api: XboardApi, original: RecordData) {
-  await freshDisabled(api, original)
-  const orders = await api.paged('order', {
-    current: 1,
-    pageSize: 1,
-    filter: [{ id: 'coupon_id', value: 'eq:' + original.id }],
-  })
-  if (orders.total) throw Error('优惠券有关联订单，已停止删除')
+  await freshCoupon(api, original)
   return verifiedMutation({
     write: () => api.admin('coupon/drop', { id: original.id }),
     read: () =>
@@ -227,10 +224,18 @@ export async function removeCoupon(api: XboardApi, original: RecordData) {
   })
 }
 export function couponAvailability(r: RecordData, now = Math.floor(Date.now() / 1000)) {
-  if (!couponEnabled(r)) return '已禁用'
+  if (!couponEnabled(r)) return couponCopy.inactive
   if (now < Number(r.started_at)) return '尚未开始'
   if (now > Number(r.ended_at)) return '已过期'
   if (r.limit_use != null && Number(r.limit_use) <= 0) return '剩余次数为 0'
   if (r.limit_use_with_user != null && Number(r.limit_use_with_user) <= 0) return '每用户次数为 0'
   return '可用（仍需符合限制）'
+}
+export function couponStatusLabel(r: RecordData, now = Math.floor(Date.now() / 1000)) {
+  const state = couponAvailability(r, now)
+  if (state === '可用（仍需符合限制）') return '可用'
+  if (state === '尚未开始') return '未开始'
+  if (state === '剩余次数为 0') return '次数用完'
+  if (state === '每用户次数为 0') return '不可用'
+  return state
 }

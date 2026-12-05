@@ -13,19 +13,13 @@ import {
 } from '@/domain/statistics'
 import { money, traffic, text } from '@/domain/format'
 import { localDateTime } from '@/domain/forms'
-import {
-  PageTitle,
-  Refresh,
-  ErrorBox,
-  Loading,
-  Empty,
-  Pager,
-  NativeSelect,
-} from '@/components/common'
+import { Refresh, ErrorBox, Loading, Empty, Pager, NativeSelect } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { PageLayout, PageActions } from '@/components/page-layout'
+import { MetricTrend } from '@/components/metric-trend'
 import {
   Table,
   TableHeader,
@@ -36,7 +30,7 @@ import {
 } from '@/components/ui/table'
 export function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <Card>
+    <Card className="py-0">
       <CardContent className="metric">
         <span>{label}</span>
         <strong className="block break-all">{value}</strong>
@@ -66,15 +60,21 @@ function DailyStats() {
     s = q.data?.summary ?? {},
     rows = q.data?.rows ?? [],
     values = rows.map((r) => r[measure]),
-    max = Math.max(1, ...values),
     amount = measure.endsWith('total')
   useEffect(() => {
     setPage(1)
   }, [range])
+  useEffect(() => {
+    if (q.data && !q.isError)
+      setPage((current) => Math.min(current, Math.max(1, Math.ceil(q.data.rows.length / size))))
+  }, [q.data, q.isError, size])
   return (
     <>
+      <PageActions>
+        <Refresh errors={[q.error]} busy={q.isFetching} onClick={() => void q.refetch()} />
+      </PageActions>
       <form
-        className="toolbar rounded-lg border"
+        className="grid grid-cols-2 items-end gap-3 rounded-lg border p-4"
         onSubmit={(e) => {
           e.preventDefault()
           try {
@@ -87,48 +87,53 @@ function DailyStats() {
           }
         }}
       >
-        <Input
-          className="max-w-60"
-          type="date"
-          aria-label="财务开始日期"
-          value={draft.start}
-          onChange={(e) => setDraft({ ...draft, start: e.target.value })}
-        />
-        <Input
-          className="max-w-60"
-          type="date"
-          aria-label="财务结束日期"
-          value={draft.end}
-          onChange={(e) => setDraft({ ...draft, end: e.target.value })}
-        />
-        <Button type="submit" disabled={q.isFetching}>
-          查询财务
+        <label className="grid min-w-0 gap-2 text-sm">
+          开始日期
+          <Input
+            type="date"
+            aria-label="财务开始日期"
+            value={draft.start}
+            onChange={(e) => setDraft({ ...draft, start: e.target.value })}
+          />
+        </label>
+        <label className="grid min-w-0 gap-2 text-sm">
+          结束日期
+          <Input
+            type="date"
+            aria-label="财务结束日期"
+            value={draft.end}
+            onChange={(e) => setDraft({ ...draft, end: e.target.value })}
+          />
+        </label>
+        <Button
+          className="col-span-2 justify-self-end"
+          variant="outline"
+          type="submit"
+          disabled={q.isFetching}
+        >
+          查询
         </Button>
-        <Refresh busy={q.isFetching} onClick={() => void q.refetch()} />
       </form>
       <p className="my-4 text-sm text-muted-foreground">
-        按后端时区的自然日，含结束日期。金额以站点主货币单位显示；来自每日汇总快照，可能落后于实时订单。不补造缺失日期。
+        统计区间：{range.start} 至 {range.end}
       </p>
       {error !== null && <ErrorBox error={error} />}
       {q.isPending ? (
         <Loading />
-      ) : q.error ? (
+      ) : q.isError ? (
         <ErrorBox error={q.error} retry={() => q.refetch()} />
       ) : (
         <>
           <div className="metric-grid">
-            <StatCard label="区间收款金额" value={money(s.paid_total, 'cent')} />
+            <StatCard label="区间收款金额" value={'¥' + money(s.paid_total, 'cent')} />
             <StatCard label="区间收款笔数" value={text(s.paid_count)} />
-            <StatCard label="区间已发佣金" value={money(s.commission_total, 'cent')} />
+            <StatCard label="区间已发佣金" value={'¥' + money(s.commission_total, 'cent')} />
             <StatCard label="区间佣金笔数" value={text(s.commission_count)} />
           </div>
           <div className="my-4 flex flex-wrap gap-5 rounded-lg border p-4 text-sm">
-            <span>平均收款：{money(s.avg_paid_amount, 'cent')}</span>
-            <span>平均佣金：{money(s.avg_commission_amount, 'cent')}</span>
+            <span>平均收款：{money(s.avg_paid_amount, 'cent')} 元</span>
+            <span>平均佣金：{money(s.avg_commission_amount, 'cent')} 元</span>
             <span>佣金/收款：{s.commission_rate == null ? '—' : s.commission_rate + '%'}</span>
-            <span>
-              已应用：{range.start} 至 {range.end}
-            </span>
           </div>
           <section className="mb-5 rounded-lg border p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -144,32 +149,7 @@ function DailyStats() {
               <Empty />
             ) : (
               <>
-                <svg
-                  viewBox="0 0 800 180"
-                  role="img"
-                  aria-label="每日统计趋势，精确数值见下方表格"
-                  className="h-44 w-full"
-                >
-                  <line x1="8" y1="168" x2="792" y2="168" stroke="currentColor" opacity=".2" />
-                  <polyline
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    points={values
-                      .map(
-                        (v, i) =>
-                          `${rows.length === 1 ? 400 : 8 + (i * 784) / (rows.length - 1)},${168 - (v / max) * 150}`,
-                      )
-                      .join(' ')}
-                  />
-                  {values.length === 1 && (
-                    <circle cx="400" cy={168 - (values[0] / max) * 150} r="3" fill="currentColor" />
-                  )}
-                </svg>
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>{rows[0]?.date}</span>
-                  <span>{rows.at(-1)?.date}</span>
-                </div>
+                <MetricTrend dates={rows.map((r) => r.date)} values={values} amount={amount} />
               </>
             )}
           </section>
@@ -177,17 +157,17 @@ function DailyStats() {
             {!rows.length ? (
               <Empty />
             ) : (
-              <Table>
+              <Table columns={['text', 'number', 'metric', 'number', 'metric', 'number', 'number']}>
                 <TableHeader>
                   <TableRow>
                     {[
                       '日期',
-                      '收款金额',
+                      '收款金额（元）',
                       '收款笔数',
-                      '已发佣金',
+                      '已发佣金（元）',
                       '佣金笔数',
-                      '平均收款',
-                      '平均佣金',
+                      '平均收款（元）',
+                      '平均佣金（元）',
                     ].map((l) => (
                       <TableHead key={l}>{l}</TableHead>
                     ))}
@@ -219,9 +199,6 @@ function DailyStats() {
               }}
             />
           </section>
-          <p className="mt-3 text-sm text-muted-foreground">
-            表格在已返回记录中分页，上方汇总覆盖整个查询区间。
-          </p>
         </>
       )}
     </>
@@ -242,8 +219,11 @@ function Ranking() {
     })
   return (
     <>
+      <PageActions>
+        <Refresh errors={[q.error]} busy={q.isFetching} onClick={() => void q.refetch()} />
+      </PageActions>
       <form
-        className="toolbar rounded-lg border"
+        className="grid items-end gap-3 rounded-lg border p-4 sm:grid-cols-2 xl:grid-cols-4"
         onSubmit={(e) => {
           e.preventDefault()
           try {
@@ -255,54 +235,65 @@ function Ranking() {
           }
         }}
       >
-        <NativeSelect
-          label="排行对象"
-          value={draft.type}
-          onChange={(v) => setDraft({ ...draft, type: v as 'user' | 'node' })}
-          options={[
-            ['node', '节点'],
-            ['user', '用户'],
-          ]}
-        />
-        <Input
-          className="max-w-60"
-          type="datetime-local"
-          aria-label="排行开始时间"
-          value={draft.start}
-          onChange={(e) => setDraft({ ...draft, start: e.target.value })}
-        />
-        <Input
-          className="max-w-60"
-          type="datetime-local"
-          aria-label="排行结束时间"
-          value={draft.end}
-          onChange={(e) => setDraft({ ...draft, end: e.target.value })}
-        />
-        <Button type="submit" disabled={q.isFetching}>
-          查询排行
+        <div className="grid gap-2 text-sm [&_select]:w-full">
+          <span>排行对象</span>
+          <NativeSelect
+            label="排行对象"
+            value={draft.type}
+            onChange={(v) => setDraft({ ...draft, type: v as 'user' | 'node' })}
+            options={[
+              ['node', '节点'],
+              ['user', '用户'],
+            ]}
+          />
+        </div>
+        <label className="grid min-w-0 gap-2 text-sm">
+          开始时间
+          <Input
+            type="datetime-local"
+            aria-label="排行开始时间"
+            value={draft.start}
+            onChange={(e) => setDraft({ ...draft, start: e.target.value })}
+          />
+        </label>
+        <label className="grid min-w-0 gap-2 text-sm">
+          结束时间
+          <Input
+            type="datetime-local"
+            aria-label="排行结束时间"
+            value={draft.end}
+            onChange={(e) => setDraft({ ...draft, end: e.target.value })}
+          />
+        </label>
+        <Button
+          className="justify-self-end"
+          variant="outline"
+          type="submit"
+          disabled={q.isFetching}
+        >
+          查询
         </Button>
-        <Refresh busy={q.isFetching} onClick={() => void q.refetch()} />
       </form>
-      <p className="my-4 text-sm text-muted-foreground">
-        时间按浏览器时区转换。后端最多返回前10名；对比上一个等长区间。上期为0时增长率无基数，显示“—”；用户名邮箱已遮蔽。
-      </p>
-      <p className="mb-4 text-sm">
-        已应用：{filter.type === 'node' ? '节点' : '用户'} · {filter.start.replace('T', ' ')} 至{' '}
-        {filter.end.replace('T', ' ')}
-      </p>
+      <p className="my-4 text-sm text-muted-foreground">前10名 · 对比上一等长区间</p>
       {error !== null && <ErrorBox error={error} />}
       <section className="data-panel">
         {q.isPending ? (
           <Loading />
-        ) : q.error ? (
+        ) : q.isError ? (
           <ErrorBox error={q.error} retry={() => q.refetch()} />
         ) : !q.data.length ? (
           <Empty />
         ) : (
-          <Table>
+          <Table columns={['metric', 'text', 'metric', 'metric', 'metric']}>
             <TableHeader>
               <TableRow>
-                {['名次', 'ID / 名称', '区间流量', '上期流量', '变化'].map((l) => (
+                {[
+                  '名次',
+                  filter.type === 'user' ? '用户邮箱' : '节点名称',
+                  '区间流量',
+                  '上期流量',
+                  '变化',
+                ].map((l) => (
                   <TableHead key={l}>{l}</TableHead>
                 ))}
               </TableRow>
@@ -311,10 +302,7 @@ function Ranking() {
               {q.data.map((r, i) => (
                 <TableRow key={r.id}>
                   <TableCell>{i + 1}</TableCell>
-                  <TableCell>
-                    <p>#{r.id}</p>
-                    <p className="text-xs text-muted-foreground">{r.name}</p>
-                  </TableCell>
+                  <TableCell>{r.name}</TableCell>
                   <TableCell>{traffic(r.value)}</TableCell>
                   <TableCell>{traffic(r.previousValue)}</TableCell>
                   <TableCell>
@@ -338,12 +326,12 @@ function Overview() {
     d = q.data ?? {}
   return (
     <>
-      <div className="mb-4 flex justify-end">
-        <Refresh busy={q.isFetching} onClick={() => void q.refetch()} />
-      </div>
+      <PageActions>
+        <Refresh errors={[q.error]} busy={q.isFetching} onClick={() => void q.refetch()} />
+      </PageActions>
       {q.isPending ? (
         <Loading />
-      ) : q.error ? (
+      ) : q.isError ? (
         <ErrorBox error={q.error} retry={() => q.refetch()} />
       ) : (
         <>
@@ -355,12 +343,12 @@ function Overview() {
               ['本月佣金发放', 'currentMonthCommissionPayout'],
               ['上月佣金发放', 'lastMonthCommissionPayout'],
             ].map(([label, key]) => (
-              <StatCard key={key} label={label} value={money(d[key], 'cent')} />
+              <StatCard key={key} label={label} value={'¥' + money(d[key], 'cent')} />
             ))}
             {[
               ['本月新增用户', 'currentMonthNewUsers'],
               ['总用户', 'totalUsers'],
-              ['未过期/无期限用户', 'activeUsers'],
+              ['未到期用户', 'activeUsers'],
               ['在线用户', 'onlineUsers'],
               ['在线设备', 'onlineDevices'],
               ['在线节点', 'onlineNodes'],
@@ -370,7 +358,7 @@ function Overview() {
             ))}
           </div>
           <section className="data-panel mt-5">
-            <Table>
+            <Table columns={['text', 'metric', 'metric', 'metric']}>
               <TableHeader>
                 <TableRow>
                   <TableHead>流量区间</TableHead>
@@ -398,9 +386,6 @@ function Overview() {
               </TableBody>
             </Table>
           </section>
-          <p className="mt-4 text-sm text-muted-foreground">
-            固定今日/本月/上月口径，以后端时区和查询时间为准，不随其他标签的日期筛选变化。收入按订单创建时间且排除待支付/取消；未过期用户统计未额外排除封禁账号。
-          </p>
         </>
       )}
     </>
@@ -409,17 +394,15 @@ function Overview() {
 export function Statistics() {
   const [tab, setTab] = useState('daily')
   return (
-    <>
-      <PageTitle
-        title="详细统计"
-        description="查看每日收款、已发佣金、用户与节点流量排行，以及固定区间概况。"
-      />
+    <PageLayout
+      title="详细统计"
+      description="查看每日收款、已发佣金、用户与节点流量排行，以及固定区间概况。"
+    >
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="mb-5">
+        <TabsList>
           <TabsTrigger value="daily">收款与佣金</TabsTrigger>
           <TabsTrigger value="ranking">流量排行</TabsTrigger>
           <TabsTrigger value="overview">统计概况</TabsTrigger>
-          <TabsTrigger value="records">历史记录</TabsTrigger>
         </TabsList>
         <TabsContent value="daily">
           <DailyStats />
@@ -430,26 +413,7 @@ export function Statistics() {
         <TabsContent value="overview">
           <Overview />
         </TabsContent>
-        <TabsContent value="records">
-          <section className="rounded-lg border p-5" aria-label="历史统计记录">
-            <h2 className="font-semibold">历史统计记录尚未启用</h2>
-            <p className="my-4 text-sm text-muted-foreground">
-              参考后端的历史记录接口尚未提供可靠的日期范围。此处暂不读取，避免把范围不明确的数据当作完整统计。
-            </p>
-            <p className="mb-4 text-sm">
-              收款与佣金可继续按日期查询；新增用户数量可在统计概况查看。
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Button variant="outline" onClick={() => setTab('daily')}>
-                查看收款与佣金
-              </Button>
-              <Button variant="outline" onClick={() => setTab('overview')}>
-                查看统计概况
-              </Button>
-            </div>
-          </section>
-        </TabsContent>
       </Tabs>
-    </>
+    </PageLayout>
   )
 }

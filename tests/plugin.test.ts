@@ -42,11 +42,15 @@ it('refuses a stale plugin lifecycle action before writing', async () => {
   await expect(changePluginState(makeApi(f), plugin, 'enable')).rejects.toThrow('状态或版本已变化')
   expect(f).toHaveBeenCalledOnce()
 })
-it('blocks core-plugin uninstall and refuses saving config after uninstall', async () => {
+it('allows disabled core-plugin uninstall through the original API and refuses saving after uninstall', async () => {
   const core = { ...plugin, is_protected: true },
-    f = vi.fn().mockResolvedValue(response([core]))
-  await expect(changePluginState(makeApi(f), core, 'uninstall')).rejects.toThrow('核心插件')
-  expect(f).toHaveBeenCalledOnce()
+    f = vi
+      .fn()
+      .mockResolvedValueOnce(response([core]))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ message: 'uninstalled' })))
+      .mockResolvedValueOnce(response([{ ...core, is_installed: false }]))
+  expect((await changePluginState(makeApi(f), core, 'uninstall'))[0].is_installed).toBe(false)
+  expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({ code: core.code })
   const removed = vi.fn().mockResolvedValue(response([{ ...plugin, is_installed: false }]))
   await expect(
     savePluginConfig(makeApi(removed), 'fixture', source, { key: 'changed' }),
@@ -85,6 +89,30 @@ it('treats plugin lifecycle controller400 as potentially partial and never repea
     requiresReview(await changePluginState(makeApi(f), plugin, 'uninstall').catch((e) => e)),
   ).toBe(true)
   expect(f).toHaveBeenCalledTimes(2)
+})
+it('accepts normalized nested request strings without losing false, zero, null or internal text', async () => {
+  const changes = {
+      key: ' fixture-key ',
+      advanced: { nested: [0, false, null, ' spaced '], text: 'first\n  indent\nlast' },
+    },
+    saved = {
+      ...source,
+      key: { ...source.key, value: 'fixture-key' },
+      advanced: {
+        ...source.advanced,
+        value: { nested: [0, false, null, 'spaced'], text: 'first\n  indent\nlast' },
+      },
+    },
+    f = vi
+      .fn()
+      .mockResolvedValueOnce(response([plugin]))
+      .mockResolvedValueOnce(response(source))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ message: 'success' })))
+      .mockResolvedValueOnce(response(saved))
+  expect(
+    pluginValues(await savePluginConfig(makeApi(f), 'fixture', source, changes)).advanced,
+  ).toEqual(saved.advanced.value)
+  expect(JSON.parse(f.mock.calls[2][1].body).config.key).toBe(' fixture-key ')
 })
 it('verifies a message-only write receipt by loading the complete configuration again', async () => {
   const next = { ...source, key: { ...source.key, value: 'updated' } }

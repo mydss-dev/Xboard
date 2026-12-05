@@ -10,6 +10,8 @@ import {
 } from '@/components/ui/dialog'
 import { ErrorBox } from '@/components/common'
 import { useUnsaved } from '@/hooks/use-unsaved'
+import { confirmAction } from '@/components/confirm-action'
+import { FormActions } from '@/components/form-actions'
 export function OperationFeedback({
   operation,
 }: {
@@ -17,7 +19,7 @@ export function OperationFeedback({
 }) {
   const feedback = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (!operation.error && !operation.reviewRequired && !operation.verified) return
+    if (!operation.error && !operation.reviewRequired) return
     // Keep feedback visible inside long editors without moving list pages or focus.
     const node = feedback.current
     if (!node?.closest('.editor-scroll')) return
@@ -32,11 +34,6 @@ export function OperationFeedback({
           操作可能已经生效。请重新加载核对后再继续，避免重复提交。新增记录请先在列表中查找，勿再次创建。
         </p>
       )}
-      {operation.verified && (
-        <p role="status" className="mt-4 rounded-md border p-3 text-sm">
-          操作已完成，并已重新查询核对。
-        </p>
-      )}
     </div>
   )
 }
@@ -49,11 +46,19 @@ export function EditorDialog({
   onClose,
   onSave,
   onReload,
+  reloadNeeded = false,
+  reloadPreservesDraft = false,
   children,
-  saveLabel = '保存并核对',
-  busyLabel = '处理并核对中…',
-  confirmDiscard = true,
+  saveLabel = '保存更改',
+  busyLabel = '处理中…',
+  confirmDiscard = false,
   navigationDirty,
+  auxiliaryActions,
+  scrollClassName = '',
+  stableLayout = false,
+  className = '',
+  backLabel,
+  size = 'default',
 }: {
   title: string
   description: string
@@ -63,16 +68,34 @@ export function EditorDialog({
   onClose: () => void
   onSave?: () => void
   onReload?: () => void
+  reloadNeeded?: boolean
+  reloadPreservesDraft?: boolean
   children: ReactNode
   saveLabel?: string
   busyLabel?: string
   confirmDiscard?: boolean
   navigationDirty?: boolean
+  auxiliaryActions?: ReactNode
+  scrollClassName?: string
+  stableLayout?: boolean
+  className?: string
+  backLabel?: string
+  size?: 'compact' | 'default' | 'wide'
 }) {
-  useUnsaved((navigationDirty ?? dirty) && confirmDiscard, busy)
-  function close() {
+  useUnsaved(navigationDirty ?? dirty, busy)
+  async function close() {
     if (busy) return
-    if (dirty && confirmDiscard && !window.confirm('有未保存的修改，确定关闭？')) return
+    if (
+      dirty &&
+      confirmDiscard &&
+      !(await confirmAction({
+        title: '放弃更改？',
+        description: '未保存的更改将丢失。',
+        confirmLabel: '放弃更改',
+        destructive: true,
+      }))
+    )
+      return
     onClose()
   }
   return (
@@ -83,7 +106,8 @@ export function EditorDialog({
       }}
     >
       <DialogContent
-        className="editor-dialog"
+        className={`editor-dialog editor-dialog-${size}${stableLayout ? ' editor-dialog-stable' : ''} ${className}`}
+        animate={!stableLayout}
         closeButtonDisabled={busy}
         onInteractOutside={(e) => e.preventDefault()}
       >
@@ -96,31 +120,48 @@ export function EditorDialog({
         >
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>{description}</DialogDescription>
+            <DialogDescription className={description ? undefined : 'sr-only'}>
+              {description || title}
+            </DialogDescription>
           </DialogHeader>
-          <div className="editor-scroll">{children}</div>
+          <div className={`editor-scroll ${scrollClassName}`}>
+            <fieldset disabled={busy} className="min-w-0">
+              {children}
+            </fieldset>
+          </div>
           <DialogFooter>
-            {onReload && (
-              <Button
-                type="button"
-                variant="outline"
-                className="editor-reload"
-                disabled={busy}
-                onClick={() => {
-                  if (!dirty || window.confirm('重新加载将丢弃未保存的修改，继续？')) onReload()
-                }}
-              >
-                重新加载
+            <FormActions auxiliary={auxiliaryActions}>
+              {onReload && reloadNeeded && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="editor-reload"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (
+                      !dirty ||
+                      reloadPreservesDraft ||
+                      (await confirmAction({
+                        title: '重新加载？',
+                        description: '未保存的更改将丢失。',
+                        confirmLabel: '重新加载',
+                      }))
+                    )
+                      onReload()
+                  }}
+                >
+                  重新加载核对
+                </Button>
+              )}
+              <Button type="button" variant="outline" onClick={close} disabled={busy}>
+                {backLabel ?? (onSave ? '取消' : '关闭')}
               </Button>
-            )}
-            <Button type="button" variant="outline" onClick={close} disabled={busy}>
-              关闭
-            </Button>
-            {onSave && (
-              <Button type="submit" disabled={busy || blocked || !dirty}>
-                {busy ? busyLabel : saveLabel}
-              </Button>
-            )}
+              {onSave && (
+                <Button type="submit" disabled={busy || blocked || !dirty}>
+                  {busy ? busyLabel : saveLabel}
+                </Button>
+              )}
+            </FormActions>
           </DialogFooter>
         </form>
       </DialogContent>

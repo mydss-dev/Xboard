@@ -1,8 +1,19 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
-import { LayoutDashboard, ChevronRight, Blocks, LogOut, Moon, Sun, Layers } from 'lucide-react'
+import {
+  LayoutDashboard,
+  ChevronRight,
+  Blocks,
+  LogOut,
+  Moon,
+  Sun,
+  Layers,
+  Search,
+  X,
+} from 'lucide-react'
 import {
   navigation,
+  navigationAliases,
   menuTarget,
   sectionForPath,
   sectionPreferences,
@@ -16,6 +27,7 @@ import { useSession } from '@/app/session'
 import { useQuery } from '@tanstack/react-query'
 import { extensionCatalog } from '@/domain/plugin-extensions'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import {
   Sidebar,
   SidebarContent,
@@ -49,7 +61,7 @@ function Menu() {
   })
   const pluginGroups: NavigationSection[] = []
   for (const entry of extensions.data ?? []) {
-    if (!entry.installed || !entry.enabled) continue
+    if (!entry.installed || !entry.enabled || entry.kind !== 'crud') continue
     const id = 'plugin:' + entry.code
     let group = pluginGroups.find((g) => g.id === id)
     if (!group) {
@@ -68,9 +80,31 @@ function Menu() {
     setExpanded((previous) => expandSection(previous, owner))
   }, [pathname, owner])
   const iconOnly = sidebar.state === 'collapsed' && !sidebar.isMobile
+  const [search, setSearch] = useState('')
+  const searchInput = useRef<HTMLInputElement>(null)
+  const focusSearch = useRef(false)
+  useEffect(() => {
+    if (!iconOnly && focusSearch.current) {
+      focusSearch.current = false
+      searchInput.current?.focus({ preventScroll: true })
+    }
+  }, [iconOnly])
+  const needle = search.trim().toLowerCase()
+  const searching = !!needle && !iconOnly
+  const overview: NavigationItem = ['/', navigationLabel('/'), LayoutDashboard]
+  const matches = [
+    ...(overview[1].includes(needle) || overview[0] === needle ? [overview] : []),
+    ...[...navigation, ...pluginGroups].flatMap((group) =>
+      group.items.filter(([path, label]) =>
+        [group.label, path, label, ...(navigationAliases[path] ?? [])].some((text) =>
+          text.toLowerCase().includes(needle),
+        ),
+      ),
+    ),
+  ]
   function toggle(id: string) {
     setExpanded((previous) => {
-      const next = { ...previous, [id]: !sectionExpanded(previous, id, sidebar.isMobile) }
+      const next = { ...previous, [id]: !sectionExpanded(previous, id) }
       // Persist manual choices only; automatic route expansion does not reset them.
       try {
         const preferences = storedSections()
@@ -91,7 +125,10 @@ function Menu() {
             to={to}
             aria-label={label}
             aria-current={active ? 'page' : undefined}
-            onClick={() => sidebar.setOpenMobile(false)}
+            onClick={() => {
+              setSearch('')
+              sidebar.setOpenMobile(false)
+            }}
           >
             <Icon />
             <span>{label}</span>
@@ -101,45 +138,121 @@ function Menu() {
     )
   }
   return (
-    <nav aria-label="管理导航">
-      <SidebarGroup>
-        <SidebarMenu>{item(['/', '概览', LayoutDashboard])}</SidebarMenu>
-      </SidebarGroup>
-      {[...navigation, ...pluginGroups].map((group) => {
-        const open = iconOnly || sectionExpanded(expanded, group.id, sidebar.isMobile),
-          current = owner === group.id,
-          menuId = 'nav-' + group.id,
-          GroupIcon = group.icon
-        return (
-          <SidebarGroup key={group.id} className="nav-section" data-current={current}>
-            {!iconOnly && (
-              <SidebarMenuButton
+    <>
+      <div className="nav-search">
+        {iconOnly ? (
+          <SidebarMenuButton
+            type="button"
+            className="nav-leaf"
+            aria-label="搜索菜单"
+            tooltip="搜索菜单"
+            onClick={() => {
+              focusSearch.current = true
+              sidebar.setOpen(true)
+            }}
+          >
+            <Search />
+            <span>搜索菜单</span>
+          </SidebarMenuButton>
+        ) : (
+          <div className="relative">
+            <Search
+              aria-hidden="true"
+              size={15}
+              className="pointer-events-none absolute left-2.5 top-2.5 text-muted-foreground"
+            />
+            <Input
+              ref={searchInput}
+              type="text"
+              role="searchbox"
+              aria-label="搜索菜单"
+              placeholder="搜索菜单或页面"
+              autoComplete="off"
+              className="pl-8 pr-9"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape' && search) {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  setSearch('')
+                }
+              }}
+            />
+            {!!search && (
+              <Button
                 type="button"
-                className="nav-section-toggle"
-                isActive={current && !open}
-                aria-label={group.label}
-                aria-expanded={open}
-                aria-controls={menuId}
-                aria-current={current && !open ? 'true' : undefined}
-                data-current={current}
-                onClick={() => toggle(group.id)}
+                size="icon"
+                variant="ghost"
+                className="absolute right-1 top-1 h-7 w-7"
+                aria-label="清除菜单搜索"
+                onClick={() => {
+                  setSearch('')
+                  searchInput.current?.focus()
+                }}
               >
-                <GroupIcon />
-                <span className="min-w-0 flex-1 truncate">{group.label}</span>
-                <ChevronRight size={14} className={'nav-chevron ' + (open ? 'rotate-90' : '')} />
-              </SidebarMenuButton>
+                <X size={14} />
+              </Button>
             )}
-            <SidebarMenu
-              id={menuId}
-              style={{ display: open ? undefined : 'none' }}
-              className={iconOnly ? '' : 'nav-section-items'}
-            >
-              {group.items.map(item)}
-            </SidebarMenu>
+          </div>
+        )}
+      </div>
+      <nav aria-label="管理导航">
+        {searching ? (
+          <SidebarGroup>
+            <SidebarMenu>{matches.map(item)}</SidebarMenu>
+            {!matches.length && (
+              <p role="status" className="px-2 py-4 text-sm text-muted-foreground">
+                没有找到匹配的菜单
+              </p>
+            )}
           </SidebarGroup>
-        )
-      })}
-    </nav>
+        ) : (
+          <>
+            <SidebarGroup>
+              <SidebarMenu>{item(overview)}</SidebarMenu>
+            </SidebarGroup>
+            {[...navigation, ...pluginGroups].map((group) => {
+              const open = iconOnly || sectionExpanded(expanded, group.id),
+                current = owner === group.id,
+                menuId = 'nav-' + group.id,
+                GroupIcon = group.icon
+              return (
+                <SidebarGroup key={group.id} className="nav-section" data-current={current}>
+                  {!iconOnly && (
+                    <SidebarMenuButton
+                      type="button"
+                      className="nav-section-toggle"
+                      isActive={current && !open}
+                      aria-label={group.label}
+                      aria-expanded={open}
+                      aria-controls={menuId}
+                      aria-current={current && !open ? 'true' : undefined}
+                      data-current={current}
+                      onClick={() => toggle(group.id)}
+                    >
+                      <GroupIcon />
+                      <span className="min-w-0 flex-1 truncate">{group.label}</span>
+                      <ChevronRight
+                        size={14}
+                        className={'nav-chevron ' + (open ? 'rotate-90' : '')}
+                      />
+                    </SidebarMenuButton>
+                  )}
+                  <SidebarMenu
+                    id={menuId}
+                    style={{ display: open ? undefined : 'none' }}
+                    className={iconOnly ? '' : 'nav-section-items'}
+                  >
+                    {group.items.map(item)}
+                  </SidebarMenu>
+                </SidebarGroup>
+              )
+            })}
+          </>
+        )}
+      </nav>
+    </>
   )
 }
 export function Shell({ children }: { children: ReactNode }) {
@@ -173,19 +286,15 @@ export function Shell({ children }: { children: ReactNode }) {
             <Menu />
           </SidebarContent>
           <SidebarFooter>
-            <div className="sidebar-environment">
-              <span className="text-xs text-muted-foreground">当前后端</span>
-              <p title={session.config.apiOrigin}>{new URL(session.config.apiOrigin).host}</p>
-            </div>
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton
                   onClick={session.logout}
-                  tooltip="退出当前会话"
-                  aria-label="退出当前会话"
+                  tooltip="退出登录"
+                  aria-label="退出登录"
                 >
                   <LogOut />
-                  <span>退出当前会话</span>
+                  <span>退出登录</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -201,7 +310,6 @@ export function Shell({ children }: { children: ReactNode }) {
               <span className="text-sm font-medium">{label}</span>
             </div>
             <div className="flex items-center gap-4">
-              <span className="hidden text-xs text-muted-foreground md:block">独立预览</span>
               <Button
                 size="icon"
                 variant="ghost"
@@ -218,10 +326,6 @@ export function Shell({ children }: { children: ReactNode }) {
           <main id="main" className="main-content">
             {children}
           </main>
-          <footer className="main-footer">
-            <span>XBoard 管理控制台</span>
-            <span>Shadcn Admin · 独立预览</span>
-          </footer>
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>

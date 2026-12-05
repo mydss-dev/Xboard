@@ -1,0 +1,247 @@
+{
+  "date": "2026-12-03",
+  "environment": "local UI with intercepted fixture API",
+  "productionWrites": 0,
+  "productionDeployment": false,
+  "stats": {
+    "tabs": [
+      "优惠券",
+      "使用记录",
+      "统计"
+    ],
+    "cards": [
+      "已支付用券订单\n63",
+      "使用人数\n3",
+      "用券订单减免\n315.00",
+      "订单实付（含余额）\n7,875.00"
+    ],
+    "rows": [
+      "续费优惠\nRENEW\n\t3\t32\t160.00\t4,000.00\t使用记录",
+      "欢迎优惠\nWELCOME\n\t3\t31\t155.00\t3,875.00\t使用记录"
+    ],
+    "requests": [
+      {
+        "endpoint": "info",
+        "body": {}
+      },
+      {
+        "endpoint": "server/group/fetch",
+        "body": {}
+      },
+      {
+        "endpoint": "plugin/getPlugins",
+        "body": {}
+      },
+      {
+        "endpoint": "coupon/fetch",
+        "body": {
+          "current": 1,
+          "pageSize": 20,
+          "filter": []
+        }
+      },
+      {
+        "endpoint": "order/fetch",
+        "body": {
+          "current": 1,
+          "pageSize": 100,
+          "filter": [
+            {
+              "id": "coupon_id",
+              "value": "gt:0"
+            },
+            {
+              "id": "created_at",
+              "value": "gte:1793721600"
+            },
+            {
+              "id": "created_at",
+              "value": "lt:1796313600"
+            }
+          ],
+          "sort": [
+            {
+              "id": "id",
+              "desc": true
+            }
+          ]
+        }
+      },
+      {
+        "endpoint": "order/fetch",
+        "body": {
+          "current": 2,
+          "pageSize": 100,
+          "filter": [
+            {
+              "id": "coupon_id",
+              "value": "gt:0"
+            },
+            {
+              "id": "created_at",
+              "value": "gte:1793721600"
+            },
+            {
+              "id": "created_at",
+              "value": "lt:1796313600"
+            },
+            {
+              "id": "id",
+              "value": "lte:105"
+            }
+          ],
+          "sort": [
+            {
+              "id": "id",
+              "desc": true
+            }
+          ]
+        }
+      },
+      {
+        "endpoint": "coupon/fetch",
+        "body": {
+          "current": 1,
+          "pageSize": 100,
+          "filter": [
+            {
+              "id": "id",
+              "value": [
+                7,
+                8
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "unexpected": [],
+    "errors": [],
+    "width": 1422,
+    "documentWidth": 1407
+  },
+  "interactions": {
+    "filtered": {
+      "cards": [
+        "18",
+        "3",
+        "90.00",
+        "2,250.00"
+      ],
+      "start": "2026-12-01",
+      "rows": [
+        "欢迎优惠\nWELCOME\n\t3\t18\t90.00\t2,250.00\t使用记录"
+      ]
+    },
+    "drill": {
+      "selected": "使用记录",
+      "start": "2026-12-01",
+      "coupon": "7",
+      "rows": 20,
+      "first": "欢迎优惠\nWELCOME\n\t用户 #9\tREPORT-QA-105\t待支付\t5.00\t125.00\t2026/12/3 12:00:00"
+    },
+    "second": {
+      "rows": 10,
+      "first": "欢迎优惠\nWELCOME\n\t用户 #10\tREPORT-QA-65\t待支付\t5.00\t125.00\t2026/12/1 12:00:00"
+    },
+    "cancelled": {
+      "rows": 6,
+      "statuses": [
+        "已取消",
+        "已取消",
+        "已取消",
+        "已取消",
+        "已取消",
+        "已取消"
+      ]
+    },
+    "mobileUsage": {
+      "width": 390,
+      "documentWidth": 390,
+      "rows": 20
+    },
+    "mobileStats": {
+      "width": 390,
+      "documentWidth": 390,
+      "cards": [
+        "63",
+        "3",
+        "315.00",
+        "7,875.00"
+      ]
+    }
+  },
+  "errors": {
+    "results": [
+      {
+        "mode": "empty",
+        "cards": [
+          "0",
+          "0",
+          "0.00",
+          "0.00"
+        ],
+        "alerts": [],
+        "pending": 0
+      },
+      {
+        "mode": "error",
+        "cards": [],
+        "alerts": [
+          "隔离测试：订单查询失败重新查询"
+        ],
+        "pending": 0
+      },
+      {
+        "mode": "limit",
+        "cards": [],
+        "alerts": [
+          "区间用券订单超过10,000条，请缩小日期范围或指定优惠券后重试重新查询"
+        ],
+        "pending": 0
+      }
+    ],
+    "invalid": {
+      "requests": 25,
+      "alerts": [
+        "优惠券 ID必须是正整数"
+      ]
+    },
+    "fromList": {
+      "selected": "使用记录",
+      "coupon": "8",
+      "rows": [
+        "续费优惠RENEW",
+        "续费优惠RENEW",
+        "续费优惠RENEW",
+        "续费优惠RENEW",
+        "续费优惠RENEW",
+        "续费优惠RENEW",
+        "续费优惠RENEW",
+        "续费优惠RENEW",
+        "续费优惠RENEW",
+        "续费优惠RENEW",
+        "续费优惠RENEW",
+        "续费优惠RENEW",
+        "续费优惠RENEW",
+        "续费优惠RENEW",
+        "续费优惠RENEW",
+        "续费优惠RENEW",
+        "续费优惠RENEW",
+        "续费优惠RENEW",
+        "续费优惠RENEW",
+        "续费优惠RENEW"
+      ],
+      "errors": [],
+      "unexpected": []
+    }
+  },
+  "fixtureUnexpectedRequests": [],
+  "fixtureRuntimeErrors": [],
+  "screenshots": [
+    "C:/Users/Mydss/Documents/ChatGPT/XB项目/work/coupon-reports-20261203/stats-desktop.png",
+    "C:/Users/Mydss/Documents/ChatGPT/XB项目/work/coupon-reports-20261203/stats-mobile.png",
+    "C:/Users/Mydss/Documents/ChatGPT/XB项目/work/coupon-reports-20261203/usages-mobile.png",
+    "C:/Users/Mydss/Documents/ChatGPT/XB项目/work/coupon-reports-20261203/stats-dark.png"
+  ]
+}

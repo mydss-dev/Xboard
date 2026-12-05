@@ -1,6 +1,7 @@
 import { isRecord, type RecordData, XboardApi } from '@/api/client'
 import { canonical, equivalent, pick, ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
+import { matchesRequestText, requestValue } from '@/domain/request-text'
 export type ContentKind = 'notice' | 'knowledge'
 export const contentKeys = (kind: ContentKind) =>
   kind === 'notice'
@@ -108,14 +109,16 @@ export async function saveContent(
             : rows.filter(
                 (r) =>
                   !before.some((b) => b.id === r.id) &&
-                  r.title === payload.title &&
-                  (kind === 'notice' || r.category === payload.category),
+                  matchesRequestText(String(payload.title), r.title) &&
+                  (kind === 'notice' || matchesRequestText(String(payload.category), r.category)),
               )
       if (candidates.length !== 1) throw new ReadbackError(['无法唯一确认内容记录'])
       return fromRow(api, kind, candidates[0])
     },
     verify: (saved) => {
-      const diff = equivalent(payload, saved)
+      const diff = equivalent(payload, saved).filter(
+        (key) => canonical(requestValue(payload[key])) !== canonical(saved[key]),
+      )
       if (diff.length) throw new ReadbackError(diff)
     },
   })
@@ -140,7 +143,6 @@ export async function toggleContent(api: XboardApi, kind: ContentKind, original:
 export async function removeContent(api: XboardApi, kind: ContentKind, original: RecordData) {
   const fresh = (await contentList(api, kind)).find((r) => r.id === original.id)
   unchangedSummary(original, fresh)
-  if (shown(fresh!.show)) throw Error('请先隐藏内容后再删除')
   return verifiedMutation({
     write: () => api.admin(kind + '/drop', { id: original.id }),
     read: () => contentList(api, kind),

@@ -6,6 +6,7 @@ import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog } from '@/components/editor-dialog'
 import { ErrorBox } from '@/components/common'
 import { Input } from '@/components/ui/input'
+import { toast } from 'sonner'
 
 export function UserPasswordDialog({
   record,
@@ -27,13 +28,21 @@ export function UserPasswordDialog({
       return
     }
     const value = password
-    setPassword('')
-    setConfirm('')
     setValidation(null)
-    await operation.run(() => changeUserPassword(api, record, value))
+    await operation.run(
+      () => changeUserPassword(api, record, value),
+      () => {
+        setPassword('')
+        setConfirm('')
+        toast.success('已修改密码')
+        onClose()
+      },
+    )
   }
   return (
     <EditorDialog
+      stableLayout
+      size="compact"
       title="修改用户密码"
       description={String(record.email)}
       dirty={!!password || !!confirm}
@@ -41,6 +50,7 @@ export function UserPasswordDialog({
       busy={operation.busy}
       blocked={operation.reviewRequired}
       onClose={onClose}
+      backLabel="取消"
       onSave={submit}
       saveLabel="修改密码"
       busyLabel="提交中…"
@@ -48,7 +58,7 @@ export function UserPasswordDialog({
       <p className="mb-5 text-sm text-muted-foreground">
         单独修改登录密码，不提交其他资料草稿。已有登录会话不会因此自动退出。
       </p>
-      <div className="form-grid">
+      <div className="grid gap-5">
         <label className="field">
           新密码
           <Input
@@ -89,7 +99,7 @@ export function UserPasswordDialog({
       )}
       {operation.verified && (
         <p role="status" className="mt-4 rounded-md border p-3 text-sm">
-          后端已确认密码修改，输入已清空。可请用户用新密码登录确认。
+          已修改密码。
         </p>
       )}
     </EditorDialog>

@@ -1,4 +1,7 @@
+import { RowActions } from '@/components/row-actions'
+import { confirmAction } from '@/components/confirm-action'
 import { useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/app/session'
 import {
@@ -43,7 +46,6 @@ function MailEditor({
     [loading, setLoading] = useState(true),
     [error, setError] = useState<unknown>(null),
     [tab, setTab] = useState('source'),
-    [testing, setTesting] = useState(false),
     bodyRef = useRef<HTMLTextAreaElement>(null)
   const accept = (d: MailDetail) => {
     setSource(d)
@@ -72,32 +74,60 @@ function MailEditor({
   const dirty =
       source !== null && (source.subject !== draft.subject || source.content !== draft.content),
     busy = loading || operation.busy
-  if (testing && source)
-    return (
-      <MailTestDialog
-        kind="template"
-        name={source.name}
-        label={source.label}
-        pendingDraft={dirty}
-        onClose={() => setTesting(false)}
-      />
-    )
   return (
     <EditorDialog
+      stableLayout
+      size="wide"
       title={source?.label ?? '邮件模板'}
-      description="修改保存后会影响此类型的真实邮件。预览只使用示例变量，不发送邮件。"
+      description=""
       dirty={dirty}
       busy={busy}
       blocked={!source || error !== null || operation.reviewRequired}
       onClose={onClose}
+      reloadNeeded={operation.reviewRequired || !!operation.error || error !== null}
       onReload={() => void load()}
-      onSave={() => {
-        if (source && window.confirm('保存此邮件模板？后续该类型邮件会使用新主题与正文。'))
+      auxiliaryActions={
+        source?.customized &&
+        !loading &&
+        error === null && (
+          <div className="flex flex-wrap gap-2">
+            {' '}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={operation.busy || operation.reviewRequired}
+              onClick={async () => {
+                if (
+                  await confirmAction({
+                    title: '恢复默认模板？',
+                    description: '重置为默认模板？已保存的自定义内容和当前草稿将被替换。',
+                    confirmLabel: '恢复默认模板',
+                    destructive: false,
+                  })
+                )
+                  operation.run(
+                    () => resetMail(api, source),
+                    (d) => {
+                      accept(d)
+                      onSaved()
+                    },
+                  )
+              }}
+            >
+              重置为默认
+            </Button>
+          </div>
+        )
+      }
+      onSave={async () => {
+        if (source)
           operation.run(
             () => saveMail(api, source, draft),
             (d) => {
               accept(d)
               onSaved()
+              onClose()
+              toast.success('已保存邮件模板')
             },
           )
       }}
@@ -111,31 +141,6 @@ function MailEditor({
           <>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <Badge variant="outline">{source.customized ? '自定义模板' : '默认模板'}</Badge>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={operation.busy || operation.reviewRequired}
-                onClick={() => setTesting(true)}
-              >
-                测试发送
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={!source.customized || operation.busy || operation.reviewRequired}
-                onClick={() => {
-                  if (window.confirm('重置为默认模板？已保存的自定义内容和当前草稿将被替换。'))
-                    operation.run(
-                      () => resetMail(api, source),
-                      (d) => {
-                        accept(d)
-                        onSaved()
-                      },
-                    )
-                }}
-              >
-                重置为默认
-              </Button>
             </div>
             <div className="field mb-5">
               <label htmlFor="mail-subject">邮件主题</label>
@@ -150,11 +155,11 @@ function MailEditor({
             <Tabs value={tab} onValueChange={setTab}>
               <TabsList>
                 <TabsTrigger value="source">HTML 源码</TabsTrigger>
-                <TabsTrigger value="preview">隔离预览</TabsTrigger>
+                <TabsTrigger value="preview">预览</TabsTrigger>
               </TabsList>
               <TabsContent value="source">
-                <div className="my-3 rounded-md border p-3 text-sm">
-                  <p className="mb-2 font-medium">变量（点击插入正文）</p>
+                <div className="mail-variable-toolbar">
+                  <span className="text-sm text-muted-foreground">插入变量</span>
                   <div className="flex flex-wrap gap-2">
                     {[...source.required, ...source.optional].map((v) => (
                       <Button
@@ -184,9 +189,6 @@ function MailEditor({
                       </Button>
                     ))}
                   </div>
-                  <p className="mt-2 text-muted-foreground">
-                    必需变量需原样包含在正文中；保留 HTML 与未知标记，不会用预览内容覆盖源码。
-                  </p>
                 </div>
                 <label htmlFor="mail-content" className="sr-only">
                   邮件 HTML 源码
@@ -194,7 +196,8 @@ function MailEditor({
                 <textarea
                   ref={bodyRef}
                   id="mail-content"
-                  className="text-area min-h-80 w-full font-mono text-xs"
+                  className="text-area mail-source w-full font-mono text-xs"
+                  style={{ minHeight: 'clamp(16rem, 38dvh, 24rem)' }}
                   spellCheck={false}
                   value={draft.content}
                   disabled={operation.busy}
@@ -228,27 +231,32 @@ export function MailTemplates() {
   const { api } = useSession(),
     cache = useQueryClient(),
     [editing, setEditing] = useState<string | null>(null),
-    [testing, setTesting] = useState<{ name: string; label: string } | null>(null),
+    [testing, setTesting] = useState<{
+      name: string
+      label: string
+    } | null>(null),
     q = useQuery({ queryKey: ['mail-templates'], queryFn: ({ signal }) => mailList(api, signal) })
   return (
     <>
       <PageTitle
         title="邮件模板"
-        description="管理验证码、通知、到期、流量与邮件登录模板。正文只在编辑窗口加载。"
-        actions={<Refresh busy={q.isFetching} onClick={() => void q.refetch()} />}
+        description=""
+        actions={
+          <Refresh errors={[q.error]} busy={q.isFetching} onClick={() => void q.refetch()} />
+        }
       />
       <section className="data-panel">
         {q.isPending ? (
           <Loading />
-        ) : q.error ? (
+        ) : q.isLoadingError ? (
           <ErrorBox error={q.error} retry={() => q.refetch()} />
         ) : !q.data.length ? (
           <Empty />
         ) : (
-          <Table>
+          <Table columns={['text', 'text', 'status', 'text', 'actions']}>
             <TableHeader>
               <TableRow>
-                {['模板', '状态', '更新时间', '操作'].map((v) => (
+                {['模板名称', '标识', '状态', '更新时间', '操作'].map((v) => (
                   <TableHead key={v}>{v}</TableHead>
                 ))}
               </TableRow>
@@ -257,31 +265,24 @@ export function MailTemplates() {
               {q.data.map((row) => (
                 <TableRow key={row.name}>
                   <TableCell>
-                    <p className="font-medium">{row.label}</p>
-                    <p className="text-xs text-muted-foreground">{row.name}</p>
+                    <span className="font-medium">{row.label}</span>
                   </TableCell>
+                  <TableCell className="font-mono text-xs">{row.name}</TableCell>
                   <TableCell>
                     <Badge variant="outline">{row.customized ? '自定义' : '默认'}</Badge>
                   </TableCell>
                   <TableCell>{date(row.updatedAt)}</TableCell>
-                  <TableCell>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setEditing(row.name)}
-                      aria-label={'编辑模板 ' + row.name}
-                    >
-                      编辑
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setTesting({ name: row.name, label: row.label })}
-                      aria-label={'测试模板 ' + row.name}
-                    >
-                      测试发送
-                    </Button>
+                  <TableCell className="row-actions-cell">
+                    <RowActions
+                      label={'编辑模板 ' + row.name}
+                      actions={[
+                        { label: '编辑信息', run: () => setEditing(row.name) },
+                        {
+                          label: '测试发送',
+                          run: () => setTesting({ name: row.name, label: row.label }),
+                        },
+                      ]}
+                    />
                   </TableCell>
                 </TableRow>
               ))}
@@ -289,9 +290,6 @@ export function MailTemplates() {
           </Table>
         )}
       </section>
-      <p className="mt-4 text-sm text-muted-foreground">
-        重置会删除自定义覆盖并回退默认模板。测试发送使用已保存的模板及后端示例变量。
-      </p>
       {editing && (
         <MailEditor
           key={editing}

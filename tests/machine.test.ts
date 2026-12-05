@@ -113,6 +113,30 @@ it('loads install information with read-only GET and rejects a command from a di
     .mockResolvedValueOnce(json({ command: 'old-token --machine-id 3' }))
   await expect(machineCredentials(api(other), 3)).rejects.toThrow('不一致')
 })
+it.each([
+  '--token fixture-token-extra --machine-id 3',
+  '--token fixture-token --machine-id 30',
+  '--panel https://fixture.invalid/fixture-token --token other --machine-id 3',
+  '--token fixture-token --token other --machine-id 3',
+  '--token fixture-token --machine-id 3 --machine-id 30',
+])('rejects an install command with mismatched or ambiguous credentials: %s', async (command) => {
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(json({ token: 'fixture-token' }))
+    .mockResolvedValueOnce(json({ command }))
+  await expect(machineCredentials(api(f), 3)).rejects.toThrow('不一致')
+})
+it.each(["'fixture-token'", '"fixture-token"', 'fixture-token'])(
+  'accepts the backend install arguments with token %s',
+  async (value) => {
+    const command = 'curl fixture | bash -- --token ' + value + ' --machine-id 3'
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce(json({ token: 'fixture-token' }))
+      .mockResolvedValueOnce(json({ command }))
+    expect((await machineCredentials(api(f), 3)).command).toBe(command)
+  },
+)
 it('bounds history windows and uses the actual machine_id / range_hours / limit contract', async () => {
   const f = vi.fn().mockResolvedValue(json([]))
   await machineHistory(api(f), 3, 24)

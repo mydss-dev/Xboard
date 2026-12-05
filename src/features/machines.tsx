@@ -1,6 +1,12 @@
+import { useNavigate } from '@tanstack/react-router'
+import { NodeEditor } from '@/features/node-editor'
+import { newNode, updateNodes } from '@/domain/node-operations'
+import { RowActions } from '@/components/row-actions'
+import { confirmAction } from '@/components/confirm-action'
+import { navigationLabel } from '@/app/navigation'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Pencil, Server } from 'lucide-react'
+import { Copy, Plus, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
 import { isRecord, type RecordData } from '@/api/client'
@@ -14,7 +20,6 @@ import {
   changeMachineNodes,
   removeMachine,
   machineToken,
-  installationPanel,
 } from '@/domain/machine'
 import { canonical, upsertRecord } from '@/domain/records'
 import { fieldsToDraft, parseDraft, type FieldSpec } from '@/domain/forms'
@@ -35,7 +40,7 @@ import {
 import { IdChoices } from '@/components/id-choices'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+
 import { Badge } from '@/components/ui/badge'
 import {
   Table,
@@ -49,12 +54,11 @@ import { date, text, traffic } from '@/domain/format'
 const cpuPercent = (v: unknown) =>
   v != null && Number.isFinite(Number(v)) ? Number(v).toFixed(2) + '%' : '—'
 const fields: FieldSpec[] = [
-  { key: 'name', label: '机器名称', required: true },
+  { key: 'name', label: '主机名称', required: true },
   {
     key: 'is_active',
-    label: '允许机器认证',
+    label: '开启主机',
     kind: 'boolean',
-    hint: '禁用后机器的新认证请求将被拒绝，关联节点仍保留。',
   },
   { key: 'notes', label: '备注', kind: 'textarea' },
 ]
@@ -81,26 +85,25 @@ function MachineEditor({
   }
   return (
     <EditorDialog
-      title={source.id == null ? '新增服务器' : '编辑服务器 · ' + source.name}
-      description={
-        source.id == null
-          ? '新机器默认禁用。创建后可在详情中读取令牌和安装命令。'
-          : '更新名称、备注和机器认证开关。'
-      }
+      size="compact"
+      title={source.id == null ? '新增主机' : '编辑主机 · ' + source.name}
+      description=""
       dirty={dirty}
       busy={operation.busy}
       blocked={operation.reviewRequired}
       onClose={onClose}
-      saveLabel={source.id == null ? '创建并核对' : '保存并核对'}
+      saveLabel={source.id == null ? '创建主机' : '保存更改'}
       onSave={() =>
         operation.run(
           () => saveMachine(api, source, parseDraft(draft, fields)),
           (saved) => {
             accept(saved)
-            toast.success('机器已保存，回读一致')
+            onClose()
+            toast.success('已保存主机')
           },
         )
       }
+      reloadNeeded={operation.reviewRequired}
       onReload={async () => {
         try {
           if (source.id == null) {
@@ -109,7 +112,7 @@ function MachineEditor({
             return
           }
           const r = (await machines(api)).find((m) => m.id === source.id)
-          if (!r) throw Error('机器已不存在')
+          if (!r) throw Error('主机已不存在')
           accept(r)
           operation.reset()
         } catch (e) {
@@ -184,7 +187,7 @@ function CpuChart({ rows }: { rows: RecordData[] }) {
           </div>
         </>
       ) : (
-        <p className="text-sm text-muted-foreground">暂无负载采样；机器上报后显示。</p>
+        <p className="text-sm text-muted-foreground">暂无负载采样；主机上报后显示。</p>
       )}
     </div>
   )
@@ -201,17 +204,21 @@ function MachineDetail({
   const { api } = useSession(),
     cache = useQueryClient(),
     operation = useOperation(),
+    navigate = useNavigate(),
     [source, setSource] = useState(record),
     [hours, setHours] = useState('1'),
-    [secret, setSecret] = useState<{ token: string; command: string } | null>(null),
-    [revealed, setRevealed] = useState(false),
+    [secret, setSecret] = useState<{
+      token: string
+      command: string
+    } | null>(null),
+    [activeTab, setActiveTab] = useState('nodes'),
+    [addingNode, setAddingNode] = useState<{ node: RecordData; nodes: RecordData[] } | null>(null),
     [loadingSecret, setLoadingSecret] = useState(false),
     [resetPending, setResetPending] = useState(false),
     [reloading, setReloading] = useState(false),
     [secretError, setSecretError] = useState<unknown>(null),
     [selection, setSelection] = useState<unknown[]>([]),
-    [linking, setLinking] = useState(false),
-    [deleteName, setDeleteName] = useState('')
+    [linking, setLinking] = useState(false)
   const nodes = useQuery({
       queryKey: ['machine-nodes', source.id],
       queryFn: () => machineNodes(api, source.id),
@@ -230,10 +237,8 @@ function MachineDetail({
   async function reload() {
     setReloading(true)
     setSecret(null)
-    setRevealed(false)
     setSecretError(null)
     setSelection([])
-    setDeleteName('')
     try {
       const rows = await machines(api),
         r = rows.find((m) => m.id === source.id)
@@ -241,7 +246,7 @@ function MachineDetail({
         cache.setQueryData(['resource', 'machines'], rows)
         cache.setQueryData(['nodes'], await api.list('server/manage/getNodes'))
         onClose()
-        toast.success('机器列表已确认该记录不存在，请核对节点列表')
+        toast.success('主机列表已确认该记录不存在，请核对节点列表')
         return
       }
       setSource(r)
@@ -264,7 +269,6 @@ function MachineDetail({
     setLoadingSecret(true)
     setSecretError(null)
     setSecret(null)
-    setRevealed(false)
     try {
       setSecret(await machineCredentials(api, source.id))
     } catch (e) {
@@ -288,63 +292,159 @@ function MachineDetail({
     ),
     busy = operation.busy || loadingSecret || reloading,
     blocked = busy || operation.reviewRequired
-  function attach() {
-    if (!selected.length) return
-    if (
-      window.confirm(
-        `将 ${selected.length} 个节点关联到「${source.name}」？\n${selected.map((n) => n.name).join('、')}\n已有机器关联会被替换，启用节点的进程归属可能改变。`,
-      )
-    )
-      operation.run(() => changeMachineNodes(api, source, selected), afterNodes)
+  async function attach() {
+    if (!selected.length || all.isFetching || all.error) return
+    operation.run(() => changeMachineNodes(api, source, selected), afterNodes)
   }
-  function detach(n: RecordData) {
+  async function addNode() {
+    setReloading(true)
+    try {
+      const rows = await api.list('server/manage/getNodes')
+      setAddingNode({ node: { ...newNode(), machine_id: source.id }, nodes: rows })
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '无法读取节点')
+    } finally {
+      setReloading(false)
+    }
+  }
+  async function editNode(row: RecordData) {
+    setReloading(true)
+    try {
+      const rows = await api.list('server/manage/getNodes'),
+        node = rows.find((n) => Number(n.id) === Number(row.id))
+      if (!node) throw Error('节点已不存在，请重新读取')
+      setAddingNode({ node, nodes: rows })
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '无法读取节点')
+    } finally {
+      setReloading(false)
+    }
+  }
+  async function resetToken() {
     if (
-      window.confirm(
-        '解除节点「' + n.name + '」与此机器的关联？节点配置保留，原机器进程可能停止加载它。',
-      )
+      !(await confirmAction({
+        title: '重置主机令牌？',
+        description: '旧令牌将失效，请更新此主机的进程配置。',
+        confirmLabel: '重置主机令牌',
+        destructive: true,
+      }))
+    )
+      return
+    setSecret(null)
+    setResetPending(true)
+    operation.run(
+      () => resetMachineToken(api, source),
+      () => {
+        setResetPending(false)
+        toast.success('已重置令牌，请更新主机配置')
+        void readSecret()
+      },
+    )
+  }
+  async function copySecret(value: string) {
+    try {
+      await navigator.clipboard.writeText(value)
+      toast.success('已复制')
+    } catch {
+      toast.error('复制失败，请手动选择复制')
+    }
+  }
+  async function detach(n: RecordData) {
+    if (
+      await confirmAction({
+        title: '解除节点关联？',
+        description:
+          '解除节点「' + n.name + '」与此主机的关联？节点配置保留，原主机进程可能停止加载它。',
+        confirmLabel: '解除节点关联',
+        destructive: false,
+      })
     )
       operation.run(
         () => changeMachineNodes(api, source, [{ ...n, machine_id: source.id }], true),
         afterNodes,
       )
   }
+  if (addingNode)
+    return (
+      <NodeEditor
+        node={addingNode.node}
+        nodes={addingNode.nodes}
+        onClose={() => setAddingNode(null)}
+        onReloadList={async () => {
+          setAddingNode(null)
+          await nodes.refetch()
+        }}
+        onSaved={(saved) => {
+          cache.setQueryData<RecordData[]>(['nodes'], (old) => upsertRecord(old, saved))
+          setAddingNode(null)
+          void api
+            .list('server/manage/getNodes')
+            .then(afterNodes)
+            .catch((error) =>
+              toast.error(error instanceof Error ? error.message : '关联节点刷新失败'),
+            )
+        }}
+      />
+    )
   return (
     <EditorDialog
-      title={'服务器详情 · ' + source.name}
+      stableLayout
+      size="wide"
+      title={'主机详情 · ' + source.name}
       description={
-        'ID ' +
-        source.id +
-        ' · 最近心跳 ' +
-        date(source.last_seen_at) +
-        ' · ' +
-        (source.is_active ? '允许认证' : '已禁用认证')
+        '最近心跳 ' + date(source.last_seen_at) + ' · ' + (source.is_active ? '已开启' : '已关闭')
       }
-      dirty={!!deleteName}
+      dirty={false}
       busy={busy}
       onClose={onClose}
+      reloadNeeded={
+        operation.reviewRequired ||
+        resetPending ||
+        !!nodes.error ||
+        !!history.error ||
+        (linking && !!all.error)
+      }
       onReload={reload}
     >
-      <Tabs defaultValue="nodes">
-        <TabsList className="mb-5">
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          setActiveTab(value)
+          if (value === 'credentials' && !secret && !loadingSecret) void readSecret()
+        }}
+      >
+        <TabsList>
           <TabsTrigger value="nodes">关联节点</TabsTrigger>
           <TabsTrigger value="history">负载历史</TabsTrigger>
           <TabsTrigger value="credentials">令牌与安装</TabsTrigger>
-          <TabsTrigger value="delete">删除机器</TabsTrigger>
         </TabsList>
         <TabsContent value="nodes">
+          <div className="mb-5 flex flex-wrap gap-2">
+            <Button type="button" variant="outline" disabled={blocked} onClick={addNode}>
+              新增节点到此主机
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={blocked}
+              onClick={() => navigate({ to: '/nodes' })}
+            >
+              前往节点管理
+            </Button>
+          </div>
           {nodes.isPending ? (
             <Loading />
           ) : nodes.error ? (
-            <ErrorBox error={nodes.error} />
+            <ErrorBox error={nodes.error} retry={() => void nodes.refetch()} />
           ) : (
             <>
               {!(nodes.data ?? []).length ? (
                 <p className="text-sm text-muted-foreground">暂无关联节点。</p>
               ) : (
-                <Table>
+                <Table columns={['text', 'text', 'text', 'text', 'status', 'actions']}>
                   <TableHeader>
                     <TableRow>
-                      {['节点', '协议 / 端口', '启用', '操作'].map((t) => (
+                      {['ID', '节点', '协议', '端口', '节点状态', '操作'].map((t) => (
                         <TableHead key={t}>{t}</TableHead>
                       ))}
                     </TableRow>
@@ -352,23 +452,28 @@ function MachineDetail({
                   <TableBody>
                     {nodes.data!.map((n) => (
                       <TableRow key={String(n.id)}>
-                        <TableCell>
-                          {text(n.name)}
-                          <span className="cell-meta">#{text(n.id)}</span>
-                        </TableCell>
-                        <TableCell>
-                          {text(n.type)} · {text(n.port)}
-                        </TableCell>
-                        <TableCell>{n.enabled ? '启用' : '禁用'}</TableCell>
-                        <TableCell>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            disabled={blocked}
-                            onClick={() => detach(n)}
-                          >
-                            解除关联
-                          </Button>
+                        <TableCell>{text(n.id)}</TableCell>
+                        <TableCell>{text(n.name)}</TableCell>
+                        <TableCell>{text(n.type)}</TableCell>
+                        <TableCell>{text(n.port)}</TableCell>
+                        <TableCell>{n.enabled ? '已开启' : '已关闭'}</TableCell>
+                        <TableCell className="row-actions-cell">
+                          <RowActions
+                            label={'节点 ' + n.name + ' 更多操作'}
+                            actions={[
+                              { label: '编辑信息', run: () => editNode(n), disabled: blocked },
+                              {
+                                label: n.enabled ? '关闭节点' : '开启节点',
+                                run: () =>
+                                  operation.run(
+                                    () => updateNodes(api, [n], { enabled: !n.enabled }),
+                                    afterNodes,
+                                  ),
+                                disabled: blocked,
+                              },
+                              { label: '解除关联', run: () => detach(n), disabled: blocked },
+                            ]}
+                          />
                         </TableCell>
                       </TableRow>
                     ))}
@@ -394,7 +499,7 @@ function MachineDetail({
               {all.isPending ? (
                 <Loading />
               ) : all.error ? (
-                <ErrorBox error={all.error} />
+                <ErrorBox error={all.error} retry={() => void all.refetch()} />
               ) : (
                 <IdChoices
                   label="选择要关联的节点"
@@ -405,13 +510,17 @@ function MachineDetail({
                       ...n,
                       name:
                         String(n.name) +
-                        (n.machine_id != null ? ' · 当前机器 #' + n.machine_id : ' · 未关联机器'),
+                        (n.machine_id != null ? ' · 当前主机 #' + n.machine_id : ' · 未关联主机'),
                     }))}
                   onChange={setSelection}
                 />
               )}
-              <Button type="button" disabled={blocked || !selected.length} onClick={attach}>
-                关联所选并核对
+              <Button
+                type="button"
+                disabled={blocked || all.isFetching || !!all.error || !selected.length}
+                onClick={attach}
+              >
+                关联所选节点
               </Button>
             </div>
           )}
@@ -424,18 +533,19 @@ function MachineDetail({
             options={[
               ['1', '最近 1 小时'],
               ['6', '最近 6 小时'],
+              ['12', '最近 12 小时'],
               ['24', '最近 24 小时'],
             ]}
           />
           {history.isPending ? (
             <Loading />
           ) : history.error ? (
-            <ErrorBox error={history.error} />
+            <ErrorBox error={history.error} retry={() => void history.refetch()} />
           ) : (
             <div className="mt-5 space-y-5">
               <CpuChart rows={history.data ?? []} />
               {!!history.data?.length && (
-                <Table>
+                <Table columns={['text', 'metric', 'metric', 'metric', 'metric']}>
                   <TableHeader>
                     <TableRow>
                       {['采样时间', 'CPU', '内存已用 / 总量', '磁盘已用 / 总量', '入站 / 出站'].map(
@@ -469,153 +579,68 @@ function MachineDetail({
                 </Table>
               )}
               <p className="text-xs text-muted-foreground">
-                最多读取 1440 点；表格显示最新 60 点。数据来自机器上报，离线不等于没有历史。
+                最多读取 1440 点；表格显示最新 60 点。数据来自主机上报，离线不等于没有历史。
               </p>
             </div>
           )}
         </TabsContent>
         <TabsContent value="credentials">
-          <p className="mb-4 text-sm text-muted-foreground">
-            令牌和安装命令仅保存在此窗口内存，关闭后清除。安装命令由后端生成；执行前确认其中的面板地址可由服务器访问。
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" disabled={blocked} onClick={readSecret}>
-              读取安装信息
-            </Button>
-            {secret && (
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={blocked}
-                onClick={() => {
-                  setSecret(null)
-                  setRevealed(false)
-                }}
-              >
-                清除已读取信息
-              </Button>
-            )}
-          </div>
-          {secretError != null && <ErrorBox error={secretError} />}{' '}
-          {secret && (
-            <p className="mt-4 rounded-md border p-3 text-sm break-all">
-              安装命令面板地址：{installationPanel(secret.command) ?? '未能识别，请在命令中确认'}
-              。当前管理 API：{api.config.apiOrigin}
-              。两者不同的情况下，请确认面板地址的机器接口转发可用。
-            </p>
-          )}
-          {secret && (
-            <div className="mt-5 space-y-4">
-              <label className="text-sm" htmlFor="machine-secret">
-                机器令牌
-              </label>
-              <Input
-                id="machine-secret"
-                type={revealed ? 'text' : 'password'}
-                value={secret.token}
-                readOnly
-                autoComplete="off"
-              />
-              <Button type="button" variant="outline" onClick={() => setRevealed(!revealed)}>
-                {revealed ? '隐藏敏感信息' : '显示敏感信息'}
-              </Button>
-              {revealed && (
-                <div>
-                  <label htmlFor="machine-command" className="text-sm">
-                    后端安装命令
-                  </label>
+          {loadingSecret ? (
+            <Loading />
+          ) : secretError ? (
+            <ErrorBox error={secretError} retry={() => void readSecret()} />
+          ) : (
+            secret && (
+              <div className="space-y-5">
+                <div className="field">
+                  <span>主机令牌</span>
+                  <div className="flex min-w-0 items-start gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      aria-label="复制主机令牌"
+                      title="点击复制主机令牌"
+                      disabled={blocked}
+                      onClick={() => copySecret(secret.token)}
+                      className="group h-auto min-h-10 min-w-0 flex-1 justify-between gap-3 bg-muted/30 px-3 py-2 text-left hover:bg-muted max-sm:min-h-11"
+                    >
+                      <code className="min-w-0 whitespace-normal break-all font-mono text-xs font-normal leading-5">
+                        {secret.token}
+                      </code>
+                      <Copy
+                        aria-hidden="true"
+                        className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground"
+                      />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      aria-label="重置主机令牌"
+                      disabled={blocked}
+                      onClick={resetToken}
+                      className="h-10 shrink-0 max-sm:min-h-11"
+                    >
+                      <RotateCcw aria-hidden="true" className="size-3.5" />
+                      重置
+                    </Button>
+                  </div>
+                </div>
+                <label className="field">
+                  安装命令
                   <textarea
-                    id="machine-command"
-                    className="text-area mt-2 font-mono"
-                    rows={5}
+                    aria-label="安装命令"
+                    className="text-area min-h-36 font-mono text-xs"
                     value={secret.command}
                     readOnly
                   />
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    包含完整令牌。此页面不会执行安装命令。
-                  </p>
-                </div>
-              )}
-            </div>
+                </label>
+                <Button type="button" variant="outline" onClick={() => copySecret(secret.command)}>
+                  复制安装命令
+                </Button>
+              </div>
+            )
           )}
-          <div className="mt-6 border-t pt-5">
-            <p className="mb-3 text-sm text-muted-foreground">
-              重置令牌后，机器后续认证需使用新令牌；需更新该机器的进程配置。
-            </p>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={blocked}
-              onClick={() => {
-                if (
-                  window.confirm(
-                    '确认重置「' + source.name + '」的机器令牌？请准备更新机器进程配置。',
-                  )
-                ) {
-                  setSecret(null)
-                  setRevealed(false)
-                  setResetPending(true)
-                  operation.run(
-                    () => resetMachineToken(api, source),
-                    () => {
-                      setResetPending(false)
-                      toast.success('令牌已更新并回读确认；请重新读取安装信息')
-                    },
-                  )
-                }
-              }}
-            >
-              重置机器令牌
-            </Button>
-          </div>
-        </TabsContent>
-        <TabsContent value="delete">
-          <p className="mb-5 text-sm">
-            删除机器会解除全部关联节点，节点配置仍保留。当前已读取 {(nodes.data ?? []).length}{' '}
-            个节点；机器进程可能停止加载这些节点。
-          </p>
-          <Field
-            spec={{ key: 'deleteName', label: '输入完整机器名称确认删除' }}
-            value={deleteName}
-            onChange={(v) => setDeleteName(String(v))}
-          />
-          <Button
-            className="mt-5"
-            type="button"
-            variant="destructive"
-            disabled={
-              blocked ||
-              !!nodes.error ||
-              nodes.isFetching ||
-              !nodes.data ||
-              deleteName !== source.name
-            }
-            onClick={() => {
-              if (
-                window.confirm(
-                  '删除「' + source.name + '」并解除 ' + nodes.data!.length + ' 个节点关联？',
-                )
-              )
-                operation.run(
-                  () =>
-                    removeMachine(
-                      api,
-                      source,
-                      nodes.data!.map((n) => n.id),
-                    ),
-                  (result) => {
-                    setSecret(null)
-                    cache.setQueryData(['resource', 'machines'], result.machines)
-                    cache.setQueryData(['nodes'], result.nodes)
-                    onClose()
-                    toast.success('机器已删除，节点解除关联已回读')
-                  },
-                )
-            }}
-          >
-            删除并核对关联
-          </Button>
-        </TabsContent>
+        </TabsContent>{' '}
       </Tabs>
       <OperationFeedback operation={operation} />
     </EditorDialog>
@@ -624,13 +649,14 @@ function MachineDetail({
 export function Machines() {
   const { api } = useSession(),
     cache = useQueryClient(),
+    operation = useOperation(),
     [search, setSearch] = useState(''),
     [page, setPage] = useState(1),
     [size, setSize] = useState(20),
     [editing, setEditing] = useState<RecordData | null>(null),
     [detail, setDetail] = useState<RecordData | null>(null),
     [opening, setOpening] = useState(false)
-  useUnsaved(false, false)
+  useUnsaved(false, operation.busy)
   const q = useQuery({
       queryKey: ['resource', 'machines'],
       queryFn: ({ signal }) => api.list('server/machine/fetch', signal),
@@ -646,7 +672,7 @@ export function Machines() {
     try {
       const all = await machines(api),
         fresh = all.find((m) => m.id === row.id)
-      if (!fresh) throw Error('机器已不存在')
+      if (!fresh) throw Error('主机已不存在')
       cache.setQueryData(['resource', 'machines'], all)
       if (edit) setEditing(fresh)
       else setDetail(fresh)
@@ -656,24 +682,71 @@ export function Machines() {
       setOpening(false)
     }
   }
+  async function drop(row: RecordData) {
+    setOpening(true)
+    try {
+      const fresh = (await machines(api)).find((machine) => machine.id === row.id)
+      if (!fresh) throw Error('主机已不存在')
+      const linked = await machineNodes(api, fresh.id)
+      if (
+        !(await confirmAction({
+          title: '删除主机？',
+          description:
+            '将删除「' +
+            fresh.name +
+            '」并解除 ' +
+            linked.length +
+            ' 个节点关联。节点配置保留，删除无法恢复。',
+          confirmLabel: '删除主机',
+          destructive: true,
+        }))
+      )
+        return
+      await operation.run(
+        () =>
+          removeMachine(
+            api,
+            fresh,
+            linked.map((node) => node.id),
+          ),
+        (result) => {
+          cache.setQueryData(['resource', 'machines'], result.machines)
+          cache.setQueryData(['nodes'], result.nodes)
+          toast.success('已删除主机')
+        },
+      )
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '读取失败')
+    } finally {
+      setOpening(false)
+    }
+  }
   return (
     <>
       <PageTitle
-        title="服务器"
-        description="管理机器认证、安装信息、关联节点与负载历史。"
+        title={navigationLabel('/machines')}
+        description=""
         actions={
           <>
-            <Refresh busy={q.isFetching || opening} onClick={() => q.refetch()} />
+            <Refresh
+              errors={[q.error]}
+              busy={q.isFetching || opening || operation.busy}
+              onClick={async () => {
+                const result = await q.refetch()
+                if (!result.error) operation.reset()
+              }}
+            />
             <Button
-              disabled={opening}
-              onClick={() => setEditing({ name: '', notes: null, is_active: false })}
+              disabled={opening || operation.busy || operation.reviewRequired}
+              onClick={() => setEditing({ name: '', notes: null, is_active: true })}
             >
               <Plus size={16} />
-              新增服务器
+              新增主机
             </Button>
           </>
         }
       />
+      <OperationFeedback operation={operation} />
       <section className="data-panel">
         <div className="toolbar">
           <SearchBox
@@ -682,21 +755,31 @@ export function Machines() {
               setSearch(v)
               setPage(1)
             }}
-            placeholder="搜索机器名称、备注或 ID"
+            placeholder="搜索主机名称、备注或 ID"
           />
-          <p className="ml-auto text-xs text-muted-foreground">全部结果内筛选</p>
         </div>
         {q.isPending ? (
           <Loading />
-        ) : q.error ? (
+        ) : q.isLoadingError ? (
           <ErrorBox error={q.error} />
         ) : !rows.length ? (
           <Empty filtered={!!search} />
         ) : (
-          <Table>
+          <Table
+            columns={['text', 'text', 'status', 'metric', 'text', 'metric', 'text', 'actions']}
+          >
             <TableHeader>
               <TableRow>
-                {['机器', '认证状态', '关联节点', '最近心跳', '负载摘要', '操作'].map((t) => (
+                {[
+                  '主机',
+                  '备注',
+                  '后台接入',
+                  '关联节点',
+                  '最近心跳',
+                  '负载摘要',
+                  '上报时间',
+                  '操作',
+                ].map((t) => (
                   <TableHead key={t}>{t}</TableHead>
                 ))}
               </TableRow>
@@ -706,12 +789,10 @@ export function Machines() {
                 <TableRow key={String(r.id)}>
                   <TableCell>
                     <strong className="font-medium">{text(r.name)}</strong>
-                    <span className="cell-meta">
-                      #{text(r.id)} · {text(r.notes)}
-                    </span>
                   </TableCell>
+                  <TableCell className="max-w-56 whitespace-normal">{text(r.notes)}</TableCell>
                   <TableCell>
-                    <Badge variant="outline">{r.is_active ? '允许认证' : '已禁用'}</Badge>
+                    <Badge variant="outline">{r.is_active ? '已开启' : '已关闭'}</Badge>
                   </TableCell>
                   <TableCell>{text(r.servers_count)}</TableCell>
                   <TableCell>{date(r.last_seen_at)}</TableCell>
@@ -719,40 +800,35 @@ export function Machines() {
                     {isRecord(r.load_status) && r.load_status.cpu != null
                       ? 'CPU ' + cpuPercent(r.load_status.cpu)
                       : '尚无上报'}
-                    {isRecord(r.load_status) && (
-                      <span className="cell-meta">上报于 {date(r.load_status.updated_at)}</span>
-                    )}
                   </TableCell>
                   <TableCell>
-                    <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={opening}
-                        aria-label={'编辑机器 ' + r.name}
-                        onClick={() => open(r, true)}
-                      >
-                        <Pencil size={14} />
-                        编辑
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={opening}
-                        aria-label={'查看机器 ' + r.name}
-                        onClick={() => open(r)}
-                      >
-                        <Server size={14} />
-                        详情
-                      </Button>
-                    </div>
+                    {isRecord(r.load_status) ? date(r.load_status.updated_at) : '—'}
+                  </TableCell>
+                  <TableCell className="row-actions-cell">
+                    <RowActions
+                      label={'主机 ' + r.name + ' 更多操作'}
+                      disabled={opening || operation.busy || operation.reviewRequired}
+                      actions={[
+                        {
+                          label: '编辑信息',
+                          run: () => open(r, true),
+                          disabled: opening || operation.busy || operation.reviewRequired,
+                        },
+                        {
+                          label: '查看详情',
+                          run: () => open(r),
+                          disabled: opening || operation.busy || operation.reviewRequired,
+                        },
+                        ...[{ label: '删除主机', run: () => drop(r) }],
+                      ]}
+                    />
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         )}
-        {!q.error && (
+        {!q.isLoadingError && (
           <Pager
             page={current}
             size={size}

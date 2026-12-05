@@ -108,7 +108,7 @@ it('inspects root/nested stored/deflated archives without retaining source confi
       expect(p).not.toHaveProperty('readme')
     }
 })
-it('rejects backend-incompatible metadata, missing main, deep roots and unsafe archive paths', async () => {
+it('rejects backend-incompatible metadata and unsafe archive paths without inventing a main-file upload requirement', async () => {
   for (const change of [
     { code: '../qa' },
     { code: 'qa-test' },
@@ -119,7 +119,8 @@ it('rejects backend-incompatible metadata, missing main, deep roots and unsafe a
   ])
     await expect(inspectPluginPackage(zip({ ...meta, ...change }))).rejects.toThrow()
   await expect(inspectPluginPackage(zip(meta, [], 0, 'a/b/'))).rejects.toThrow('一层')
-  await expect(inspectPluginPackage(zip(meta, [], 0, 'root/', false))).rejects.toThrow('Plugin.php')
+  expect((await inspectPluginPackage(zip(meta, [], 0, 'root/', false))).entryCount).toBe(1)
+  expect((await inspectPluginPackage(zip({ ...meta, code: '1_qa__demo' }))).code).toBe('1_qa__demo')
   for (const e of [
     { name: '../escape', text: '' },
     { name: 'root/CON.txt', text: '' },
@@ -240,13 +241,21 @@ it('refuses missing/stale/nonpending upgrade without writes, and rejects incompl
     f = vi.fn(async () => envelope(seq.shift()))
   expect(requiresReview(await upgradePlugin(api(f), pending).catch((e) => e))).toBe(true)
 })
-it('deletes only uninstalled nonprotected files, sends only code and confirms absence with other data preserved', async () => {
+it('deletes nonprotected plugins through the original API, including installed plugins', async () => {
   const row = { ...plugin, is_installed: false },
     seq = [{ data: [row, other] }, { message: 'deleted' }, { data: [other] }],
     f = vi.fn(async () => envelope(seq.shift()))
   await expect(removePlugin(api(f), row)).resolves.toHaveLength(1)
   expect(JSON.parse(String(f.mock.calls[1][1]?.body))).toEqual({ code: 'qa' })
-  for (const p of [plugin, { ...row, is_protected: true }, { ...row, can_be_deleted: false }]) {
+  const active = { ...plugin, is_enabled: true },
+    activeSeq = [{ data: [active, other] }, { message: 'deleted' }, { data: [other] }],
+    activeFetch = vi.fn(async () => envelope(activeSeq.shift()))
+  await expect(removePlugin(api(activeFetch), active)).resolves.toHaveLength(1)
+  expect(String(activeFetch.mock.calls[1][0])).toContain('/plugin/delete')
+  for (const p of [
+    { ...row, is_protected: true },
+    { ...row, can_be_deleted: false },
+  ]) {
     const f = vi.fn(async () => response([p]))
     await expect(removePlugin(api(f), p)).rejects.toThrow()
     expect(f).toHaveBeenCalledOnce()

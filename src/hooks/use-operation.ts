@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { requiresReview } from '@/domain/mutation'
+import { useRefreshHold } from '@/hooks/use-refresh-hold'
 export function useOperation() {
   const running = useRef(false),
     blocked = useRef(false)
@@ -7,6 +8,7 @@ export function useOperation() {
     [error, setError] = useState<unknown>(null),
     [reviewRequired, setReview] = useState(false),
     [verified, setVerified] = useState(false)
+  useRefreshHold(busy || reviewRequired, reviewRequired)
   async function run<T>(
     action: () => Promise<T>,
     onSuccess?: (value: T) => void | Promise<void>,

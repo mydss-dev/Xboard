@@ -1,9 +1,10 @@
 import { ApiError, isRecord, type RecordData, type XboardApi } from '@/api/client'
 import { ReviewRequiredError } from '@/domain/mutation'
 import { canonical, pick } from '@/domain/records'
-import { positiveId, maskedUser } from '@/domain/statistics'
+import { positiveId } from '@/domain/statistics'
 import { userDetail } from '@/domain/user'
 import { userExportPayload } from '@/domain/user-operations'
+import { parseResetHistory } from '@/domain/traffic-records'
 
 export function actionFailure(error: unknown, message: string): never {
   const status = error instanceof ApiError ? error.status : 0
@@ -46,9 +47,25 @@ async function safeActionRead<T>(read: () => Promise<T>): Promise<T> {
   }
 }
 export function resetSnapshot(api: XboardApi, id: string) {
-  return safeActionRead(() => loadResetSnapshot(api, id))
+  return safeActionRead(async () => {
+    const result = await loadResetContext(api, id)
+    if (result.unavailable) throw Error(result.unavailable)
+    return result.snapshot
+  })
 }
-async function loadResetSnapshot(api: XboardApi, id: string) {
+export function resetContext(api: XboardApi, id: string) {
+  return safeActionRead(() => loadResetContext(api, id))
+}
+function resetHistoryIds(value: unknown) {
+  if (!Array.isArray(value) || value.length > 50) throw Error('重置历史格式或范围不匹配')
+  const ids = value.map((row) => {
+    if (!isRecord(row)) throw Error('重置历史格式无效')
+    return positiveId(String(row.id))
+  })
+  if (new Set(ids).size !== ids.length) throw Error('重置历史记录重复，请重新查询')
+  return ids
+}
+async function loadResetContext(api: XboardApi, id: string) {
   positiveId(id)
   const user = pick(await userDetail(api, id), resetFields)
   for (const key of ['id', 'u', 'd', 'transfer_enable', 'reset_count'])
@@ -56,6 +73,7 @@ async function loadResetSnapshot(api: XboardApi, id: string) {
   if (!Number.isSafeInteger(Number(user.u) + Number(user.d)) || typeof user.email !== 'string')
     throw Error('用户资料格式无效')
   if (![0, 1, false, true].includes(user.banned as never)) throw Error('账号状态格式无效')
+  let unavailable: string | null = null
   if (
     user.banned ||
     user.plan_id == null ||
@@ -64,10 +82,13 @@ async function loadResetSnapshot(api: XboardApi, id: string) {
     (user.expired_at !== null &&
       (!Number.isFinite(Number(user.expired_at)) || Number(user.expired_at) <= Date.now() / 1000))
   )
-    throw Error('只能重置未封禁、未到期且有套餐的用户；最终资格由后端校验')
+    unavailable = '仅未封禁、未到期且有套餐的用户可重置流量。'
   // Verify that the referenced plan still exists; a dangling plan_id is not eligibility.
-  if (!(await api.list('plan/fetch')).some((p) => Number(p.id) === Number(user.plan_id)))
-    throw Error('用户套餐不存在，不能重置')
+  if (
+    !unavailable &&
+    !(await api.list('plan/fetch')).some((p) => Number(p.id) === Number(user.plan_id))
+  )
+    unavailable = '用户套餐不存在，不能重置'
   const history = await api.admin(`traffic-reset/user/${id}/history?limit=50`)
   if (
     !isRecord(history) ||
@@ -77,11 +98,8 @@ async function loadResetSnapshot(api: XboardApi, id: string) {
     !Array.isArray(history.history)
   )
     throw Error('用户重置历史不匹配')
-  const ids = history.history.map((r) => {
-    if (!isRecord(r)) throw Error('重置历史格式无效')
-    return positiveId(String(r.id))
-  })
-  return { user, ids }
+  const ids = resetHistoryIds(history.history)
+  return { snapshot: { user, ids }, history: parseResetHistory(history).rows, unavailable }
 }
 export type ResetSnapshot = Awaited<ReturnType<typeof resetSnapshot>>
 export async function resetSingleUser(api: XboardApi, before: ResetSnapshot) {
@@ -104,6 +122,7 @@ export async function resetSingleUser(api: XboardApi, before: ResetSnapshot) {
       !Array.isArray(raw.history)
     )
       throw Error('history')
+    resetHistoryIds(raw.history)
     const matching = raw.history.filter(
       (r) =>
         isRecord(r) &&
@@ -149,7 +168,7 @@ export function bulkMailScope(scope: MailScope, filters: RecordData[], ids: stri
     .trim()
     .split(/[\s,，]+/)
     .filter(Boolean)
-  if (!parts.length || parts.length > 50) throw Error('请填写1–50个用户ID')
+  if (!parts.length || parts.length > 500) throw Error('请选择1–500个用户')
   const user_ids = parts.map(positiveId)
   if (new Set(user_ids).size !== user_ids.length) throw Error('用户ID不能重复')
   return { scope: 'selected', user_ids }
@@ -161,30 +180,52 @@ async function loadBulkMailPreview(api: XboardApi, payload: RecordData) {
   if (!['filtered', 'all', 'selected'].includes(String(payload.scope))) throw Error('邮件范围无效')
   if (payload.scope === 'selected') {
     const ids = payload.user_ids as number[]
-    if (!Array.isArray(ids) || !ids.length || ids.length > 50 || new Set(ids).size !== ids.length)
+    if (!Array.isArray(ids) || !ids.length || ids.length > 500 || new Set(ids).size !== ids.length)
       throw Error('用户ID范围无效')
-    const rows: { id: number; email: string }[] = [],
-      identities: string[] = []
-    // Bound requests; do not load full user details into a query cache.
-    for (const id of ids) {
-      positiveId(String(id))
-      const row = await userDetail(api, id)
-      if (typeof row.email !== 'string') throw Error('用户邮箱格式无效')
-      rows.push({ id, email: maskedUser(row.email) })
-      identities.push(id + ':' + row.email)
-    }
+    ids.forEach((id) => positiveId(String(id)))
+    const page = await api.paged('user', {
+      current: 1,
+      pageSize: 500,
+      filter: [{ id: 'id', value: ids }],
+    })
+    const rows = page.data.map(recipient).sort((a, b) => a.id - b.id)
+    if (
+      page.total !== ids.length ||
+      rows.length !== ids.length ||
+      new Set(rows.map((r) => r.id)).size !== ids.length ||
+      ids.some((id) => !rows.some((r) => r.id === id))
+    )
+      throw Error('选中用户已不存在或读取不完整，请重新选择')
+    const identities = rows.map((row) => row.id + ':' + row.email)
     return { count: rows.length, rows, signature: await recipientSignature(identities) }
   }
   const checked = userExportPayload(
     payload.scope as 'all' | 'filtered',
     (payload.filter ?? []) as RecordData[],
   )
-  const page = await api.paged('user', { current: 1, pageSize: 20, filter: checked.filter ?? [] })
+  const page = await api.paged('user', {
+    current: 1,
+    pageSize: 20,
+    filter: checked.filter ?? [],
+    sort: [{ id: 'id', desc: false }],
+  })
+  const rows = page.data.map(recipient)
+  if (
+    page.current_page !== 1 ||
+    rows.length !== Math.min(page.total, 20) ||
+    new Set(rows.map((r) => r.id)).size !== rows.length ||
+    rows.some((r, index) => index > 0 && r.id <= rows[index - 1].id)
+  )
+    throw Error('收件范围返回不完整或顺序不匹配，请重新读取')
   return {
     count: page.total,
-    rows: page.data.map((r) => ({ id: positiveId(String(r.id)), email: maskedUser(r.email) })),
-    signature: await recipientSignature(page.data.map((r) => r.id + ':' + r.email)),
+    rows,
+    signature: await recipientSignature(rows.map((r) => r.id + ':' + r.email)),
   }
+}
+function recipient(row: RecordData) {
+  if (typeof row.email !== 'string' || !row.email.trim()) throw Error('用户邮箱格式无效')
+  return { id: positiveId(String(row.id)), email: row.email }
 }
 async function recipientSignature(values: string[]) {
   const bytes = await crypto.subtle.digest(
@@ -200,11 +241,10 @@ export async function queueBulkMail(
   subject: string,
   content: string,
 ) {
-  if (!subject.trim() || subject.length > 255 || !content.trim() || content.length > 100000)
-    throw Error('主题须为1–255字，正文须为1–100000字')
+  if (!subject.trim() || !content.trim()) throw Error('请填写邮件主题和正文')
   const fresh = await bulkMailPreview(api, scope)
   if (expected.count < 1 || canonical(fresh) !== canonical(expected))
-    throw Error('收件范围已变化，请重新预览并确认')
+    throw Error('收件范围已变化，请核对最新人数后再次发送')
   try {
     if ((await api.admin('user/sendMail', { ...scope, subject, content })) !== true)
       throw Error('ack')

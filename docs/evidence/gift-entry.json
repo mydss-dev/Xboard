@@ -1,0 +1,237 @@
+{
+  "date": "2026-12-03",
+  "environment": "local preview, simulated API",
+  "generation": {
+    "layout": {
+      "width": 1422,
+      "left": 286,
+      "right": 1136,
+      "scroll": 1422
+    },
+    "result": {
+      "batch": "ENTRY_QA_BATCH",
+      "rows": 3,
+      "writes": [
+        {
+          "suffix": "gift-card/generate-codes",
+          "body": {
+            "template_id": 1,
+            "count": 3,
+            "prefix": "GC",
+            "max_usage": 1,
+            "expires_hours": 24
+          }
+        }
+      ],
+      "errors": [],
+      "unexpected": []
+    }
+  },
+  "actions": {
+    "rounds": [
+      {
+        "label": "禁用所选兑换码",
+        "state": [
+          {
+            "id": 27,
+            "status": 3
+          },
+          {
+            "id": 28,
+            "status": 3
+          },
+          {
+            "id": 29,
+            "status": 0
+          }
+        ]
+      },
+      {
+        "label": "启用所选兑换码",
+        "state": [
+          {
+            "id": 27,
+            "status": 0
+          },
+          {
+            "id": 28,
+            "status": 0
+          },
+          {
+            "id": 29,
+            "status": 0
+          }
+        ]
+      },
+      {
+        "label": "再次禁用",
+        "state": [
+          {
+            "id": 27,
+            "status": 3
+          },
+          {
+            "id": 28,
+            "status": 3
+          },
+          {
+            "id": 29,
+            "status": 0
+          }
+        ]
+      },
+      {
+        "label": "删除所选兑换码",
+        "state": [
+          {
+            "id": 29,
+            "status": 0
+          }
+        ]
+      }
+    ],
+    "rowActions": [
+      "更多操作",
+      "启用兑换码",
+      "删除兑换码"
+    ],
+    "qa": {
+      "generation": [
+        {
+          "suffix": "gift-card/generate-codes",
+          "body": {
+            "template_id": 1,
+            "count": 3,
+            "prefix": "GC",
+            "max_usage": 1,
+            "expires_hours": 24
+          }
+        },
+        {
+          "suffix": "gift-card/delete-code",
+          "body": {
+            "id": 27
+          }
+        },
+        {
+          "suffix": "gift-card/delete-code",
+          "body": {
+            "id": 28
+          }
+        }
+      ],
+      "updates": [
+        {
+          "suffix": "gift-card/toggle-code",
+          "body": {
+            "id": 27,
+            "action": "disable"
+          }
+        },
+        {
+          "suffix": "gift-card/toggle-code",
+          "body": {
+            "id": 28,
+            "action": "disable"
+          }
+        },
+        {
+          "suffix": "gift-card/toggle-code",
+          "body": {
+            "id": 27,
+            "action": "enable"
+          }
+        },
+        {
+          "suffix": "gift-card/toggle-code",
+          "body": {
+            "id": 28,
+            "action": "enable"
+          }
+        },
+        {
+          "suffix": "gift-card/toggle-code",
+          "body": {
+            "id": 27,
+            "action": "disable"
+          }
+        },
+        {
+          "suffix": "gift-card/toggle-code",
+          "body": {
+            "id": 28,
+            "action": "disable"
+          }
+        }
+      ],
+      "errors": [],
+      "unexpected": []
+    }
+  },
+  "paths": {
+    "createTitle": "新增礼品卡模板",
+    "rowTitle": "生成兑换码 · 可用金额礼品卡",
+    "empty": {
+      "disabled": true,
+      "options": 1,
+      "text": "生成兑换码新码立即处于未使用状态，可按启用模板的规则兑换。礼品卡模板 *请选择已启用的模板暂无已启用的模板，请先在“模板”页新增并启用，再生成兑换码。生成数量 *兑换码前缀0–10 位大写字母和数字。有效小时数留空长期；生成后开始计时。每码最大使用次数 * 关闭生成兑换码关闭"
+    },
+    "headers": [
+      {
+        "tab": "兑换码",
+        "header": "刷新生成兑换码"
+      },
+      {
+        "tab": "模板",
+        "header": "刷新新增模板"
+      },
+      {
+        "tab": "使用记录",
+        "header": "刷新"
+      },
+      {
+        "tab": "统计",
+        "header": "刷新"
+      }
+    ]
+  },
+  "validation": {
+    "productionWrites": 0,
+    "focusedTests": 41,
+    "deployment": "none"
+  },
+  "finalLayout": [
+    {
+      "width": 1920,
+      "dark": false,
+      "left": 535,
+      "right": 1385,
+      "text": "生成兑换码新码立即处于未使用状态，可按启用模板的规则兑换。礼品卡模板 *请选择已启用的模板可用金额礼品卡通用礼品卡 · 按模板的奖励与限制生成生成数量 *兑换码前缀0–10 位大写字母和数字。有效小时数留空长期；生成后开始计时。每码最大使用次数 * 关闭生成兑换码关闭",
+      "scroll": 1920
+    },
+    {
+      "width": 1920,
+      "dark": true,
+      "left": 535,
+      "right": 1385,
+      "text": "生成兑换码新码立即处于未使用状态，可按启用模板的规则兑换。礼品卡模板 *请选择已启用的模板可用金额礼品卡通用礼品卡 · 按模板的奖励与限制生成生成数量 *兑换码前缀0–10 位大写字母和数字。有效小时数留空长期；生成后开始计时。每码最大使用次数 * 关闭生成兑换码关闭",
+      "scroll": 1920
+    },
+    {
+      "width": 390,
+      "dark": false,
+      "left": 12,
+      "right": 378,
+      "text": "生成兑换码新码立即处于未使用状态，可按启用模板的规则兑换。礼品卡模板 *请选择已启用的模板可用金额礼品卡通用礼品卡 · 按模板的奖励与限制生成生成数量 *兑换码前缀0–10 位大写字母和数字。有效小时数留空长期；生成后开始计时。每码最大使用次数 * 关闭生成兑换码关闭",
+      "scroll": 390
+    },
+    {
+      "width": 390,
+      "dark": true,
+      "left": 12,
+      "right": 378,
+      "text": "生成兑换码新码立即处于未使用状态，可按启用模板的规则兑换。礼品卡模板 *请选择已启用的模板可用金额礼品卡通用礼品卡 · 按模板的奖励与限制生成生成数量 *兑换码前缀0–10 位大写字母和数字。有效小时数留空长期；生成后开始计时。每码最大使用次数 * 关闭生成兑换码关闭",
+      "scroll": 390
+    }
+  ]
+}

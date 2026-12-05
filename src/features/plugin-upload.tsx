@@ -28,20 +28,14 @@ export function PluginUpload({
   return (
     <EditorDialog
       title="上传插件包"
-      description="插件包包含服务端代码，请选择可信来源；文件检查不代表代码审计。已安装插件会自动升级并启用。"
+      description=""
       dirty={!!file}
       busy={checking || operation.busy}
       blocked={!file || !plan || operation.reviewRequired}
       onClose={onClose}
-      saveLabel={plan?.kind === 'upgrade' ? '上传升级并核对（自动启用）' : label + '并核对'}
-      onSave={() => {
-        if (
-          file &&
-          plan &&
-          window.confirm(
-            `${label}「${plan.pack.name}」至 ${plan.pack.version}？${plan.kind === 'upgrade' ? '后端将运行迁移/升级钩子并启用插件，可能立即影响业务。' : plan.kind === 'replace' ? '现有文件将被覆盖，插件仍未安装。' : '只上传文件，不自动安装或启用。'}`,
-          )
-        )
+      saveLabel={plan?.kind === 'upgrade' ? '上传升级（自动启用）' : label}
+      onSave={async () => {
+        if (file && plan)
           operation.run(
             () => uploadPlugin(api, file, plan),
             (rows) => {
@@ -77,7 +71,7 @@ export function PluginUpload({
         }}
       />
       <p className="mt-3 text-sm text-muted-foreground">
-        ZIP不超过10MiB；config.json在根目录或一层目录内，需有Plugin.php。已有插件须更高的三段数字版本；受保护插件不能覆盖。
+        ZIP 不超过 10MiB。覆盖已安装插件时会升级并开启插件。
       </p>
       {checking && (
         <p className="mt-4" role="status">
@@ -107,13 +101,6 @@ export function PluginUpload({
                 : plan.kind === 'replace'
                   ? '替换未安装插件的文件，不安装、不启用'
                   : '新增未安装插件，不安装、不启用'}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">包信息</dt>
-            <dd>
-              {plan.pack.type} · {plan.pack.entryCount}项 · 解压约
-              {(plan.pack.expandedBytes / 1024).toFixed(1)}KiB
             </dd>
           </div>
         </dl>

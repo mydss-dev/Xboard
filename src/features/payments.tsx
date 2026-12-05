@@ -1,6 +1,9 @@
+import { paymentCopy } from '@/domain/business-copy'
+import { RowActions } from '@/components/row-actions'
+import { confirmAction } from '@/components/confirm-action'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Pencil } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
 import { type RecordData } from '@/api/client'
@@ -10,7 +13,7 @@ import { PaymentEditor } from '@/features/payment-editor'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
 import { OperationFeedback } from '@/components/editor-dialog'
-import { ActionSelect } from '@/components/action-select'
+
 import {
   PageTitle,
   Refresh,
@@ -22,6 +25,7 @@ import {
   Empty,
 } from '@/components/common'
 import { Button } from '@/components/ui/button'
+import { ListOrderDialog } from '@/components/list-order-dialog'
 import { Badge } from '@/components/ui/badge'
 import {
   Table,
@@ -32,6 +36,8 @@ import {
   TableCell,
 } from '@/components/ui/table'
 import { money, text } from '@/domain/format'
+import { useRecordSelection } from '@/hooks/use-record-selection'
+import { ListSelectionActions } from '@/components/list-selection-actions'
 export function Payments() {
   const { api } = useSession(),
     cache = useQueryClient(),
@@ -40,7 +46,10 @@ export function Payments() {
     [state, setState] = useState('all'),
     [page, setPage] = useState(1),
     [size, setSize] = useState(20),
-    [editing, setEditing] = useState<{ id: unknown | null } | null>(null)
+    [sorting, setSorting] = useState(false),
+    [editing, setEditing] = useState<{
+      id: unknown | null
+    } | null>(null)
   useUnsaved(false, operation.busy)
   const q = useQuery({ queryKey: ['payment-summaries'], queryFn: () => paymentList(api) }),
     all = q.data ?? [],
@@ -52,6 +61,13 @@ export function Payments() {
     ),
     current = Math.min(page, Math.max(1, Math.ceil(rows.length / size))),
     blocked = operation.busy || operation.reviewRequired
+  const [selectionAnchor, setSelectionAnchor] = useState<HTMLDivElement | null>(null)
+  const selection = useRecordSelection(
+    JSON.stringify([search, state]),
+    rows.slice((current - 1) * size, current * size),
+    '支付渠道',
+    blocked || q.isFetching,
+  )
   const accept = (r: RecordData) => {
     cache.setQueryData<RecordData[]>(['payment-summaries'], (old) => upsertRecord(old, r))
   }
@@ -59,45 +75,37 @@ export function Payments() {
     const result = await q.refetch()
     if (result.error) throw result.error
     operation.reset()
+    selection.clear()
   }
-  function toggle(row: RecordData) {
+  async function toggle(row: RecordData) {
+    operation.run(() => togglePayment(api, row), accept)
+  }
+  async function drop(row: RecordData) {
     if (
-      window.confirm(
-        `${flag(row.enable) ? '禁用' : '启用'}渠道「${row.name}」？启用后会出现在可用支付渠道中。`,
-      )
+      await confirmAction({
+        title: '删除支付渠道？',
+        description: '删除「' + row.name + '」？删除后无法恢复。',
+        confirmLabel: '删除支付渠道',
+        destructive: true,
+      })
     )
-      operation.run(() => togglePayment(api, row), accept)
-  }
-  function drop(row: RecordData) {
-    if (window.confirm('删除「' + row.name + '」？已启用或存在关联订单时会停止删除。'))
       operation.run(
         () => removePayment(api, row),
         (rows) => {
           cache.setQueryData(['payment-summaries'], rows)
-          toast.success('渠道删除已回读确认')
+          toast.success('已删除渠道')
         },
       )
-  }
-  function move(row: RecordData, delta: number) {
-    const ids = all.map((p) => p.id),
-      i = ids.indexOf(row.id)
-    if (i + delta < 0 || i + delta >= ids.length) return
-    ;[ids[i], ids[i + delta]] = [ids[i + delta], ids[i]]
-    operation.run(
-      () => sortPayments(api, all, ids),
-      (rows) => {
-        cache.setQueryData(['payment-summaries'], rows)
-      },
-    )
   }
   return (
     <>
       <PageTitle
         title="支付渠道"
-        description="管理支付网关、配置、手续费及启用状态。"
+        description=""
         actions={
           <>
             <Refresh
+              errors={[q.error]}
               busy={q.isFetching || operation.busy}
               onClick={() => {
                 refresh().catch((e) => toast.error(e.message))
@@ -122,7 +130,7 @@ export function Payments() {
             placeholder="搜索渠道名称、网关或 ID"
           />
           <NativeSelect
-            label="渠道状态"
+            label="收款状态"
             value={state}
             onChange={(v) => {
               setState(v)
@@ -130,85 +138,122 @@ export function Payments() {
             }}
             options={[
               ['all', '全部状态'],
-              ['on', '已启用'],
-              ['off', '已禁用'],
+              ['on', paymentCopy.active],
+              ['off', paymentCopy.inactive],
             ]}
           />
-          <p className="ml-auto text-xs text-muted-foreground">
-            全部结果内筛选；排序需清除筛选条件。
-          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={blocked || q.isFetching || !!search || state !== 'all' || all.length < 2}
+            onClick={() => setSorting(true)}
+          >
+            调整顺序
+          </Button>
+          <div
+            ref={setSelectionAnchor}
+            className="ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
+          />
         </div>
+        <ListSelectionActions
+          anchor={selectionAnchor}
+          selection={selection}
+          noun="支付渠道"
+          disabled={blocked || q.isFetching}
+          columns={[
+            ['id', 'ID'],
+            ['name', '渠道'],
+            ['payment', '网关'],
+            ['enable', '收款状态'],
+          ]}
+          load={() => paymentList(api)}
+          onChanged={() => q.refetch()}
+          actions={[
+            {
+              label: paymentCopy.allow + '（所选渠道）',
+              eligible: (r) => !flag(r.enable),
+              run: (r) => togglePayment(api, r),
+              warning: '开放后用户结算时可以选择这些支付方式。',
+            },
+            {
+              label: paymentCopy.pause + '（所选渠道）',
+              eligible: (r) => flag(r.enable),
+              run: (r) => togglePayment(api, r),
+            },
+            {
+              label: '删除所选渠道',
+              run: (r) => removePayment(api, r),
+              warning: '删除所选支付渠道，此操作无法恢复。',
+            },
+          ]}
+        />
         {q.isPending ? (
           <Loading />
-        ) : q.error ? (
+        ) : q.isLoadingError ? (
           <ErrorBox error={q.error} />
         ) : !rows.length ? (
           <Empty filtered={!!search || state !== 'all'} />
         ) : (
-          <Table>
+          <Table
+            columns={['text', 'text', 'text', 'status', 'number', 'text', 'actions']}
+            selection={selection.table}
+          >
             <TableHeader>
               <TableRow>
-                {['渠道', '支付网关', '启用状态', '手续费', '通知地址', '操作'].map((t) => (
+                {['ID', '渠道', '支付网关', '收款状态', '手续费', '通知地址', '操作'].map((t) => (
                   <TableHead key={t}>{t}</TableHead>
                 ))}
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.slice((current - 1) * size, current * size).map((r) => (
-                <TableRow key={String(r.id)}>
+                <TableRow key={String(r.id)} selectionKey={String(r.id)}>
+                  <TableCell className="w-20 text-muted-foreground">{text(r.id)}</TableCell>
                   <TableCell>
                     <strong className="font-medium">{text(r.name)}</strong>
-                    <span className="cell-meta">ID {text(r.id)}</span>
                   </TableCell>
                   <TableCell>
                     <Badge variant="outline">{text(r.payment)}</Badge>
                   </TableCell>
-                  <TableCell>{flag(r.enable) ? '已启用' : '已禁用'}</TableCell>
                   <TableCell>
-                    {money(r.handling_fee_fixed, 'cent')} 元
-                    <span className="cell-meta">{text(r.handling_fee_percent)}%</span>
-                  </TableCell>
-                  <TableCell className="max-w-64 whitespace-normal break-all text-xs">
-                    {text(r.notify_url)}
+                    <Badge variant={flag(r.enable) ? 'secondary' : 'outline'}>
+                      {flag(r.enable) ? paymentCopy.active : paymentCopy.inactive}
+                    </Badge>
                   </TableCell>
                   <TableCell>
-                    <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={blocked}
-                        aria-label={'编辑渠道 ' + r.name}
-                        onClick={() => setEditing({ id: r.id })}
-                      >
-                        <Pencil size={14} />
-                        编辑
-                      </Button>
-                      <ActionSelect
-                        label={'渠道 ' + r.name + ' 更多操作'}
-                        disabled={blocked}
-                        actions={[
-                          { label: flag(r.enable) ? '禁用渠道' : '启用渠道', run: () => toggle(r) },
+                    {money(r.handling_fee_fixed, 'cent')} 元 + {text(r.handling_fee_percent)}%
+                  </TableCell>
+                  <TableCell className="min-w-64 max-w-80 whitespace-normal">
+                    <span className="block font-mono text-xs break-all text-muted-foreground">
+                      {text(r.notify_url)}
+                    </span>
+                  </TableCell>
+                  <TableCell className="row-actions-cell">
+                    <RowActions
+                      label={'渠道 ' + r.name + ' 更多操作'}
+                      disabled={blocked}
+                      actions={[
+                        {
+                          label: '编辑信息',
+                          run: () => setEditing({ id: r.id }),
+                          disabled: blocked,
+                        },
+                        ...[
                           {
-                            label: '上移',
-                            disabled: !!search || state !== 'all' || r.id === all[0]?.id,
-                            run: () => move(r, -1),
+                            label: flag(r.enable) ? paymentCopy.pause : paymentCopy.allow,
+                            run: () => toggle(r),
                           },
-                          {
-                            label: '下移',
-                            disabled: !!search || state !== 'all' || r.id === all.at(-1)?.id,
-                            run: () => move(r, 1),
-                          },
-                          { label: '删除渠道', disabled: flag(r.enable), run: () => drop(r) },
-                        ]}
-                      />
-                    </div>
+                          { label: '删除渠道', run: () => drop(r) },
+                        ],
+                      ]}
+                    />
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         )}
-        {!q.error && (
+        {!q.isLoadingError && (
           <Pager
             page={current}
             size={size}
@@ -221,6 +266,19 @@ export function Payments() {
           />
         )}
       </section>
+      {sorting && (
+        <ListOrderDialog
+          title="调整支付渠道顺序"
+          items={all}
+          load={() => paymentList(api)}
+          save={(original, ids) => sortPayments(api, original, ids)}
+          onSaved={(rows) => {
+            cache.setQueryData(['payment-summaries'], rows)
+            selection.clear()
+          }}
+          onClose={() => setSorting(false)}
+        />
+      )}
       {editing && (
         <PaymentEditor
           id={editing.id}

@@ -1,4 +1,5 @@
 import { ApiError, isRecord, type XboardApi } from '@/api/client'
+import { monitorName } from '@/domain/monitor-name'
 
 // The locked Horizon repository returns at most 50 references. The controller
 // slices that window again, so fetch it once and paginate only returned rows.
@@ -14,10 +15,9 @@ function jobId(value: unknown) {
   throw Error('失败任务ID格式不匹配，已停止显示')
 }
 function symbol(value: unknown, qualified = false) {
+  if (!qualified) return monitorName(value, '[未提供或已隐藏]')
   if (typeof value !== 'string' || value.length > 200) return '[未提供或已隐藏]'
-  const pattern = qualified
-    ? /^[A-Za-z_][A-Za-z0-9_]*(?:\\[A-Za-z_][A-Za-z0-9_]*)*$/
-    : /^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,79}$/
+  const pattern = /^[A-Za-z_][A-Za-z0-9_]*(?:\\[A-Za-z_][A-Za-z0-9_]*)*$/
   return pattern.test(value) ? value : '[未提供或已隐藏]'
 }
 function timestamp(value: unknown): number | null {

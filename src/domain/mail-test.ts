@@ -11,7 +11,8 @@ export function mailTestEmail(value: string) {
   return email
 }
 export async function sendMailTest(api: XboardApi, target: MailTestTarget): Promise<void> {
-  const email = mailTestEmail(target.email)
+  const email =
+    target.kind === 'template' && !target.email.trim() ? '' : mailTestEmail(target.email)
   if (target.kind === 'template' && !templates.includes(target.name))
     throw Error('邮件模板名称无效')
   let data: unknown
@@ -19,7 +20,7 @@ export async function sendMailTest(api: XboardApi, target: MailTestTarget): Prom
     data =
       target.kind === 'smtp'
         ? await api.admin('config/testSendMail', {})
-        : await api.admin('mail/template/test', { name: target.name, email })
+        : await api.admin('mail/template/test', { name: target.name, ...(email ? { email } : {}) })
   } catch (error) {
     // SMTP exceptions and error fields can contain passwords, hosts and raw mail bodies.
     // Never retain the backend Error or its fields inside operation feedback.

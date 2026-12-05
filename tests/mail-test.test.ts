@@ -46,8 +46,13 @@ it.each(['verify', 'notify', 'remindExpire', 'remindTraffic', 'mailLogin'])(
     expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toEqual({ name, email })
   },
 )
+it('uses the original authenticated-account default when a template recipient is blank', async () => {
+  const { api, fetcher } = fixture({ data: true })
+  await sendMailTest(api, { kind: 'template', name: 'verify', email: '  ' })
+  expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toEqual({ name: 'verify' })
+  expect(() => mailTestEmail('')).toThrow('邮箱')
+})
 it.each([
-  '',
   'bad',
   'a@b',
   'a@b.test,c@d.test',

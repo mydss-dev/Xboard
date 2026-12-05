@@ -1,6 +1,7 @@
 import { isRecord, type RecordData, XboardApi } from '@/api/client'
 import { equivalent, pick, ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
+import { matchesRequestText } from '@/domain/request-text'
 interface ResourceContract {
   path: string
   save: string
@@ -41,7 +42,14 @@ export async function saveResource(
       return detail(candidates[0])
     },
     verify: (saved) => {
-      const diff = equivalent(values, saved)
+      const expected = { ...values }
+      if (
+        contract.path === 'server/group/fetch' &&
+        typeof values.name === 'string' &&
+        matchesRequestText(values.name, saved.name)
+      )
+        expected.name = saved.name
+      const diff = equivalent(expected, saved)
       if (diff.length) throw new ReadbackError(diff)
     },
   })

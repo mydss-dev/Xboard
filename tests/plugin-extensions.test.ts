@@ -15,6 +15,7 @@ import {
   type ExtensionContext,
 } from '../src/domain/plugin-extensions'
 import { requiresReview } from '../src/domain/mutation'
+import { requestValue } from '../src/domain/request-text'
 const schema = {
     version: 1,
     title: 'Records',
@@ -267,6 +268,8 @@ function fixture(
     errorAfter?: boolean
     falseAck?: boolean
     duplicateCreate?: boolean
+    normalize?: boolean
+    alterText?: boolean
   } = {},
 ) {
   let rows = [structuredClone(row)],
@@ -276,8 +279,10 @@ function fixture(
     const p = String(url)
     if (p.includes('getPlugins')) return json([plugin])
     if (p.includes('/fetch')) return page(rows)
-    const payload = JSON.parse(String(init?.body))
-    writes.push(payload)
+    const submitted = JSON.parse(String(init?.body))
+    writes.push(submitted)
+    const payload = options.normalize ? requestValue(submitted) : submitted
+    if (options.alterText) payload.name = String(payload.name).replace('  ', ' ')
     if (p.endsWith('/save')) {
       if (payload.id) {
         rows = rows.map((r) =>
@@ -313,6 +318,25 @@ it('updates and confirms preserved advanced fields after message-only acknowledg
     name: 'edited',
   })
   expect(f.rows()[0].advanced).toEqual(row.advanced)
+  expect(f.writes).toHaveLength(1)
+})
+it('accepts backend boundary normalization without modifying the submitted text or advanced fields', async () => {
+  const f = fixture({ normalize: true })
+  await saveExtension(f.api, context, row, {
+    ...extensionDraft(context.schema, row),
+    name: '  two  words  ',
+  })
+  expect(f.writes[0]).toMatchObject({ name: '  two  words  ' })
+  expect(f.rows()[0].name).toBe('two  words')
+  expect(f.rows()[0].advanced).toEqual(row.advanced)
+})
+it('requires review when readback changes internal text despite boundary normalization', async () => {
+  const f = fixture({ normalize: true, alterText: true })
+  const error = await saveExtension(f.api, context, row, {
+    ...extensionDraft(context.schema, row),
+    name: '  two  words  ',
+  }).catch((e) => e)
+  expect(requiresReview(error)).toBe(true)
   expect(f.writes).toHaveLength(1)
 })
 it('blocks stale records before write and detects lost advanced config after write', async () => {

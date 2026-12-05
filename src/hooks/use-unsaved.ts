@@ -1,12 +1,24 @@
 import { useBlocker } from '@tanstack/react-router'
+import { toast } from 'sonner'
+import { confirmAction } from '@/components/confirm-action'
+import { useRefreshHold } from '@/hooks/use-refresh-hold'
 export function useUnsaved(dirty: boolean, busy = false) {
+  useRefreshHold(dirty || busy)
   useBlocker({
-    shouldBlockFn: () => {
+    shouldBlockFn: async () => {
       if (busy) {
-        window.alert('正在处理并核对结果，请稍候再离开。')
+        toast.info('正在处理中，请稍候再离开')
         return true
       }
-      return dirty && !window.confirm('有未保存的修改，确定离开此页面？')
+      return (
+        dirty &&
+        !(await confirmAction({
+          title: '离开页面？',
+          description: '未保存的更改将丢失。',
+          confirmLabel: '放弃更改并离开',
+          destructive: true,
+        }))
+      )
     },
     enableBeforeUnload: dirty || busy,
     disabled: !dirty && !busy,

@@ -1,6 +1,9 @@
+import { RowActions } from '@/components/row-actions'
+import { confirmAction } from '@/components/confirm-action'
+import { navigationLabel } from '@/app/navigation'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Pencil } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { type RecordData } from '@/api/client'
 import { useSession } from '@/app/session'
@@ -28,10 +31,13 @@ import {
   ErrorBox,
   Empty,
 } from '@/components/common'
-import { ActionSelect } from '@/components/action-select'
+import { ListOrderDialog } from '@/components/list-order-dialog'
+
 import { OperationFeedback } from '@/components/editor-dialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { useRecordSelection } from '@/hooks/use-record-selection'
+import { ListSelectionActions } from '@/components/list-selection-actions'
 import {
   Table,
   TableHeader,
@@ -49,7 +55,9 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
     [category, setCategory] = useState('all'),
     [page, setPage] = useState(1),
     [size, setSize] = useState(20),
-    [editing, setEditing] = useState<{ id: unknown | null } | null>(null),
+    [editing, setEditing] = useState<{
+      id: unknown | null
+    } | null>(null),
     key = ['content', kind]
   useUnsaved(false, operation.busy)
   const q = useQuery({ queryKey: key, queryFn: () => contentList(api, kind) }),
@@ -65,11 +73,21 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
     blocked = operation.busy || operation.reviewRequired,
     popupSupported = all.some((r) => Object.hasOwn(r, 'popup')),
     filtered = !!search || state !== 'all' || category !== 'all',
-    title = kind === 'notice' ? '公告' : '知识库'
+    title = navigationLabel(kind === 'notice' ? '/notices' : '/knowledge'),
+    noun = kind === 'notice' ? '公告' : '文档'
+  const [sorting, setSorting] = useState(false)
+  const [selectionAnchor, setSelectionAnchor] = useState<HTMLDivElement | null>(null)
+  const selection = useRecordSelection(
+    JSON.stringify([kind, search, state, category]),
+    rows.slice((current - 1) * size, current * size),
+    kind === 'notice' ? '公告' : '文档',
+    blocked || q.isFetching,
+  )
   async function refresh() {
     const r = await q.refetch()
     if (r.error) throw r.error
     operation.reset()
+    selection.clear()
   }
   const accept = (row: RecordData) => {
     cache.setQueryData<RecordData[]>(key, (old) => upsertRecord(old, contentSummary(row)))
@@ -78,50 +96,41 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
   const acceptRows = (data: RecordData[]) => {
     cache.setQueryData(key, data)
   }
-  function toggle(row: RecordData) {
-    if (
-      window.confirm(
-        `${shown(row.show) ? '隐藏' : '发布'}「${row.title}」？${shown(row.show) ? '用户端将不再显示。' : '内容将对用户可见，请先核对正文。'}`,
-      )
-    )
-      operation.run(() => toggleContent(api, kind, row), acceptRows)
+  async function toggle(row: RecordData) {
+    operation.run(() => toggleContent(api, kind, row), acceptRows)
   }
-  function drop(row: RecordData) {
-    if (window.confirm(`永久删除「${row.title}」？此操作不可撤回。`))
+  async function drop(row: RecordData) {
+    if (
+      await confirmAction({
+        title: '删除' + noun + '？',
+        description: `永久删除「${row.title}」？${shown(row.show) ? '该内容正在用户端展示，删除后会立即撤下。' : ''}此操作不可撤回。`,
+        confirmLabel: '删除' + noun,
+        destructive: true,
+      })
+    )
       operation.run(
         () => removeContent(api, kind, row),
         (data) => {
           acceptRows(data)
-          toast.success('内容删除已回读确认')
+          toast.success('已删除内容')
         },
       )
-  }
-  function move(row: RecordData, delta: number) {
-    const ids = all.map((r) => r.id),
-      i = ids.indexOf(row.id)
-    if (i + delta < 0 || i + delta >= ids.length) return
-    ;[ids[i], ids[i + delta]] = [ids[i + delta], ids[i]]
-    if (window.confirm('保存完整内容列表的顺序？这会影响用户端展示顺序。'))
-      operation.run(() => sortContent(api, kind, all, ids), acceptRows)
   }
   return (
     <>
       <PageTitle
         title={title}
-        description={
-          kind === 'notice'
-            ? '管理公告正文、封面、标签与发布状态。'
-            : '管理完整文章、分类、语言与发布状态。'
-        }
+        description=""
         actions={
           <>
             <Refresh
+              errors={[q.error]}
               busy={q.isFetching || operation.busy}
               onClick={() => refresh().catch((e) => toast.error(e.message))}
             />
             <Button disabled={blocked} onClick={() => setEditing({ id: null })}>
               <Plus size={16} />
-              新增{kind === 'notice' ? '公告' : '文章'}
+              新增{kind === 'notice' ? '公告' : '文档'}
             </Button>
           </>
         }
@@ -147,12 +156,12 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
             options={[
               ['all', '全部状态'],
               ['shown', '已发布'],
-              ['hidden', '已隐藏'],
+              ['hidden', '未发布'],
             ]}
           />
           {kind === 'knowledge' && (
             <NativeSelect
-              label="文章分类"
+              label="文档分类"
               value={category}
               onChange={(v) => {
                 setCategory(v)
@@ -166,19 +175,66 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
               ]}
             />
           )}
-          <p className="ml-auto text-xs text-muted-foreground">全部结果内筛选；排序需清除筛选。</p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={blocked || q.isFetching || filtered || all.length < 2}
+            onClick={() => setSorting(true)}
+          >
+            调整顺序
+          </Button>
+          <div
+            ref={setSelectionAnchor}
+            className="ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
+          />
         </div>
+        <ListSelectionActions
+          anchor={selectionAnchor}
+          selection={selection}
+          noun={kind === 'notice' ? '公告' : '文档'}
+          disabled={blocked || q.isFetching}
+          columns={[
+            ['id', 'ID'],
+            ['title', '标题'],
+            ['category', '分类'],
+            ['tags', '标签'],
+            ['show', '发布状态'],
+          ]}
+          load={() => contentList(api, kind)}
+          onChanged={() => q.refetch()}
+          actions={[
+            {
+              label: '发布所选' + noun,
+              eligible: (r) => !shown(r.show),
+              run: (r) => toggleContent(api, kind, r),
+              warning: '将发布所选内容，用户端可见。请先确认正文和发布范围。',
+            },
+            {
+              label: '撤下所选' + noun,
+              eligible: (r) => shown(r.show),
+              run: (r) => toggleContent(api, kind, r),
+            },
+            {
+              label: '删除所选' + noun,
+              run: (r) => removeContent(api, kind, r),
+              warning: '永久删除所选内容，用户端将不再显示，删除无法恢复。',
+            },
+          ]}
+        />
         {q.isPending ? (
           <Loading />
-        ) : q.error ? (
+        ) : q.isLoadingError ? (
           <ErrorBox error={q.error} />
         ) : !rows.length ? (
           <Empty filtered={!!search || state !== 'all' || category !== 'all'} />
         ) : (
-          <Table>
+          <Table
+            columns={['text', 'text', 'text', 'status', 'text', 'actions']}
+            selection={selection.table}
+          >
             <TableHeader>
               <TableRow>
-                {['标题', kind === 'notice' ? '标签' : '分类', '状态', '更新于', '操作'].map(
+                {['ID', '标题', kind === 'notice' ? '标签' : '分类', '状态', '更新于', '操作'].map(
                   (t) => (
                     <TableHead key={t}>{t}</TableHead>
                   ),
@@ -187,10 +243,10 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
             </TableHeader>
             <TableBody>
               {rows.slice((current - 1) * size, current * size).map((r) => (
-                <TableRow key={String(r.id)}>
+                <TableRow key={String(r.id)} selectionKey={String(r.id)}>
+                  <TableCell className="w-20 text-muted-foreground">{text(r.id)}</TableCell>
                   <TableCell className="max-w-sm whitespace-normal">
                     <strong className="font-medium">{text(r.title)}</strong>
-                    <span className="cell-meta">ID {text(r.id)}</span>
                   </TableCell>
                   <TableCell className="max-w-48 whitespace-normal">
                     {kind === 'notice'
@@ -201,48 +257,36 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
                   </TableCell>
                   <TableCell>
                     <Badge variant={shown(r.show) ? 'secondary' : 'outline'}>
-                      {shown(r.show) ? '已发布' : '已隐藏'}
+                      {shown(r.show) ? '已发布' : '未发布'}
                     </Badge>
                   </TableCell>
                   <TableCell>{date(r.updated_at)}</TableCell>
-                  <TableCell>
-                    <div className="flex gap-1">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={blocked}
-                        aria-label={'编辑内容 ' + r.title}
-                        onClick={() => setEditing({ id: r.id })}
-                      >
-                        <Pencil size={14} />
-                        编辑
-                      </Button>
-                      <ActionSelect
-                        label={'内容 ' + r.title + ' 更多操作'}
-                        disabled={blocked}
-                        actions={[
-                          { label: shown(r.show) ? '隐藏内容' : '发布内容', run: () => toggle(r) },
+                  <TableCell className="row-actions-cell">
+                    <RowActions
+                      label={'内容 ' + r.title + ' 更多操作'}
+                      disabled={blocked}
+                      actions={[
+                        {
+                          label: '编辑信息',
+                          run: () => setEditing({ id: r.id }),
+                          disabled: blocked,
+                        },
+                        ...[
+                          { label: (shown(r.show) ? '撤下' : '发布') + noun, run: () => toggle(r) },
                           {
-                            label: '上移',
-                            disabled: filtered || r.id === all[0]?.id,
-                            run: () => move(r, -1),
+                            label: kind === 'notice' ? '删除公告' : '删除文档',
+                            run: () => drop(r),
                           },
-                          {
-                            label: '下移',
-                            disabled: filtered || r.id === all.at(-1)?.id,
-                            run: () => move(r, 1),
-                          },
-                          { label: '删除内容', disabled: shown(r.show), run: () => drop(r) },
-                        ]}
-                      />
-                    </div>
+                        ],
+                      ]}
+                    />
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         )}
-        {!q.error && (
+        {!q.isLoadingError && (
           <Pager
             page={current}
             size={size}
@@ -255,6 +299,19 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
           />
         )}
       </section>
+      {sorting && (
+        <ListOrderDialog
+          title="调整显示顺序"
+          items={all}
+          load={() => contentList(api, kind)}
+          save={(original, ids) => sortContent(api, kind, original, ids)}
+          onSaved={(rows) => {
+            acceptRows(rows)
+            selection.updateRows(rows)
+          }}
+          onClose={() => setSorting(false)}
+        />
+      )}
       {editing && (
         <ContentEditor
           kind={kind}

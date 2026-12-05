@@ -1,7 +1,8 @@
 import { isRecord, type RecordData } from '@/api/client'
 import { Field } from '@/components/common'
 import { type FieldSpec } from '@/domain/forms'
-import { changeProtocolPath } from '@/domain/protocol'
+import { changeProtocolField } from '@/domain/protocol'
+import { protocolAdvancedSections } from '@/domain/node-advanced-fields'
 function readPath(record: RecordData, path: string): unknown {
   return path
     .split('.')
@@ -134,19 +135,36 @@ export function ProtocolFields({
       ],
     })
   return (
-    <div className="form-grid">
-      {fields.map((spec) => (
-        <Field
-          key={spec.key}
-          spec={spec}
-          value={readPath(settings, spec.key)}
-          onChange={(value) => {
-            const next = changeProtocolPath(settings, spec.key, value)
-            if (type === 'trojan' && spec.key === 'tls_settings.server_name')
-              next.server_name = value
-            onChange(next)
-          }}
-        />
+    <div className="space-y-5">
+      <div className="form-grid">
+        {fields.map((spec) => (
+          <Field
+            key={spec.key}
+            spec={spec}
+            value={readPath(settings, spec.key)}
+            onChange={(value) => {
+              const next = changeProtocolField(settings, spec, value)
+              if (type === 'trojan' && spec.key === 'tls_settings.server_name')
+                next.server_name = value
+              onChange(next)
+            }}
+          />
+        ))}
+      </div>
+      {protocolAdvancedSections(type).map((section) => (
+        <details key={section.label} className="rounded-lg border p-4">
+          <summary className="cursor-pointer text-sm font-medium">{section.label}</summary>
+          <div className="form-grid mt-4">
+            {section.fields.map((spec) => (
+              <Field
+                key={spec.key}
+                spec={spec}
+                value={readPath(settings, spec.key)}
+                onChange={(value) => onChange(changeProtocolField(settings, spec, value))}
+              />
+            ))}
+          </div>
+        </details>
       ))}
     </div>
   )

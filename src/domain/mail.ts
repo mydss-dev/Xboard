@@ -1,6 +1,7 @@
 import { isRecord, records, type XboardApi } from '@/api/client'
 import { canonical, ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
+import { matchesRequestText } from '@/domain/request-text'
 const names = ['verify', 'notify', 'remindExpire', 'remindTraffic', 'mailLogin']
 const nameOf = (name: unknown) => {
   if (typeof name !== 'string' || !names.includes(name)) throw Error('邮件模板名称无效')
@@ -42,16 +43,17 @@ export function parseMail(d: unknown) {
 }
 export type MailDetail = ReturnType<typeof parseMail>
 export async function mailDetail(api: XboardApi, name: string, signal?: AbortSignal) {
-  return parseMail(
+  const detail = parseMail(
     await api.admin('mail/template/get?name=' + encodeURIComponent(nameOf(name)), undefined, {
       signal,
     }),
   )
+  if (detail.name !== name) throw Error('邮件模板身份不匹配')
+  return detail
 }
 export function mailPayload(source: MailDetail, draft: { subject: string; content: string }) {
   if (!draft.subject.trim() || draft.subject.length > 255) throw Error('邮件主题需要 1–255 个字符')
   if (!draft.content.trim()) throw Error('邮件正文不能为空')
-  if (draft.content.length > 2_000_000) throw Error('正文过大，请缩小至 200 万字符以内')
   const missing = source.required.filter((v) => !draft.content.includes('{{' + v + '}}'))
   if (missing.length)
     throw Error('正文缺少必要占位符：' + missing.map((v) => '{{' + v + '}}').join('、'))
@@ -76,8 +78,8 @@ export async function saveMail(
     verify: (saved) => {
       if (
         !saved.customized ||
-        saved.subject !== payload.subject ||
-        saved.content !== payload.content ||
+        !matchesRequestText(payload.subject, saved.subject) ||
+        !matchesRequestText(payload.content, saved.content) ||
         canonical(saved.required) !== canonical(source.required) ||
         canonical(saved.optional) !== canonical(source.optional)
       )

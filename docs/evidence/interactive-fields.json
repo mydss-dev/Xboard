@@ -1,0 +1,282 @@
+{
+  "date": "2026-12-03",
+  "environment": "local frontend with intercepted in-memory fixture API; no production writes",
+  "productionWrites": 0,
+  "productionDeployment": false,
+  "checks": {
+    "batch": {
+      "before": {
+        "textareas": 0,
+        "plan": true,
+        "period": true
+      },
+      "result": {
+        "count": 50,
+        "uniqueCodes": 50,
+        "allRules": true,
+        "alerts": [],
+        "errors": [],
+        "unexpected": []
+      }
+    },
+    "batch-reopen": {
+      "plan": true,
+      "period": true,
+      "alerts": []
+    },
+    "plan": {
+      "values": [
+        "交互标签",
+        "已有标签"
+      ],
+      "typePickers": 0,
+      "unknown": {
+        "zero": 0,
+        "off": false,
+        "empty": null
+      },
+      "errors": [],
+      "unexpected": []
+    },
+    "gift": {
+      "before": {
+        "balance": "1.23",
+        "traffic": "1",
+        "invite": "20",
+        "visibleRaw": []
+      },
+      "stored": {
+        "id": 1,
+        "name": "交互礼品卡",
+        "description": null,
+        "type": 1,
+        "status": false,
+        "conditions": {
+          "new_user_only": false,
+          "extra": {
+            "zero": 0,
+            "off": false,
+            "empty": null
+          },
+          "allowed_plans": [
+            1
+          ]
+        },
+        "rewards": {
+          "extra": {
+            "zero": 0,
+            "off": false,
+            "empty": null
+          },
+          "balance": 29,
+          "transfer_enable": 1610612736,
+          "invite_reward_rate": 0.25,
+          "plan_id": 1
+        },
+        "limits": {
+          "max_use_per_user": 1,
+          "extra": []
+        },
+        "special_config": null,
+        "icon": null,
+        "background_image": null,
+        "theme_color": "#6b7280",
+        "sort": 0,
+        "created_at": 1796200000,
+        "updated_at": 1796200000
+      },
+      "reopened": {
+        "balance": "0.29",
+        "traffic": "1.5",
+        "invite": "25",
+        "plan": "1",
+        "allowed": true
+      }
+    },
+    "node": {
+      "display": [
+        {
+          "label": "标签原始配置",
+          "visible": false,
+          "detailsOpen": false
+        },
+        {
+          "label": "分时倍率区间原始配置",
+          "visible": false,
+          "detailsOpen": false
+        },
+        {
+          "label": "自定义出站原始配置",
+          "visible": false,
+          "detailsOpen": false
+        },
+        {
+          "label": "自定义规则原始配置",
+          "visible": false,
+          "detailsOpen": false
+        },
+        {
+          "label": "证书配置原始配置",
+          "visible": false,
+          "detailsOpen": false
+        }
+      ],
+      "value": "0.75",
+      "node": {
+        "id": 1,
+        "type": "shadowsocks",
+        "name": "交互节点",
+        "host": "fixture.invalid",
+        "port": "443",
+        "server_port": "443",
+        "rate": 1,
+        "show": false,
+        "enabled": false,
+        "group_ids": [
+          "1"
+        ],
+        "route_ids": [],
+        "parent_id": null,
+        "machine_id": null,
+        "tags": [
+          "原标签"
+        ],
+        "transfer_enable": null,
+        "rate_time_enable": true,
+        "rate_time_ranges": [
+          {
+            "start": "01:00",
+            "end": "05:00",
+            "extension": {
+              "zero": 0,
+              "off": false,
+              "empty": null
+            },
+            "rate": 0.75
+          }
+        ],
+        "custom_outbounds": null,
+        "custom_routes": [],
+        "cert_config": null,
+        "protocol_settings": {
+          "cipher": "aes-128-gcm",
+          "plugin": null,
+          "extension": {
+            "zero": 0,
+            "off": false,
+            "empty": null
+          }
+        }
+      },
+      "errors": [],
+      "unexpected": []
+    },
+    "settings": {
+      "config": {
+        "site": {
+          "app_name": "交互测试站点",
+          "future": {
+            "zero": 0,
+            "off": false,
+            "empty": null
+          }
+        },
+        "safe": {
+          "email_whitelist_suffix": [
+            "old.test",
+            "example.com"
+          ]
+        },
+        "invite": {
+          "commission_withdraw_method": [
+            "USDT",
+            "支付宝"
+          ]
+        }
+      },
+      "values": [
+        "old.test",
+        "example.com"
+      ],
+      "errors": [],
+      "unexpected": []
+    },
+    "notice": {
+      "tag": "维护公告",
+      "notice": {
+        "id": 1,
+        "title": "交互公告",
+        "content": "<p>fixture notice</p>",
+        "img_url": null,
+        "tags": [
+          "维护公告"
+        ],
+        "show": false,
+        "popup": false,
+        "created_at": 1796200000,
+        "updated_at": 1796200000
+      },
+      "errors": [],
+      "unexpected": []
+    },
+    "mobile": {
+      "results": [
+        {
+          "name": "coupon-batch",
+          "width": 390,
+          "documentWidth": 390,
+          "dialogWidth": 364,
+          "dialogScroll": 364,
+          "visibleRaw": [],
+          "errors": [],
+          "unexpected": []
+        },
+        {
+          "name": "gift-template",
+          "width": 390,
+          "documentWidth": 390,
+          "dialogWidth": 364,
+          "dialogScroll": 364,
+          "visibleRaw": [],
+          "errors": [],
+          "unexpected": []
+        },
+        {
+          "name": "node",
+          "width": 390,
+          "documentWidth": 390,
+          "dialogWidth": 364,
+          "dialogScroll": 364,
+          "visibleRaw": [],
+          "errors": [],
+          "unexpected": []
+        },
+        {
+          "name": "settings",
+          "width": 390,
+          "documentWidth": 390,
+          "visibleRaw": [],
+          "errors": [],
+          "unexpected": []
+        }
+      ],
+      "unlimited": {
+        "plans": null,
+        "extra": {
+          "zero": 0,
+          "off": false,
+          "empty": null
+        }
+      }
+    }
+  },
+  "screenshots": [
+    "C:/Users/Mydss/Documents/ChatGPT/XB项目/work/interactive-forms-20261203/batch-desktop.png",
+    "C:/Users/Mydss/Documents/ChatGPT/XB项目/work/interactive-forms-20261203/batch-mobile.png",
+    "C:/Users/Mydss/Documents/ChatGPT/XB项目/work/interactive-forms-20261203/plan-tags.png",
+    "C:/Users/Mydss/Documents/ChatGPT/XB项目/work/interactive-forms-20261203/gift-rewards.png",
+    "C:/Users/Mydss/Documents/ChatGPT/XB项目/work/interactive-forms-20261203/gift-mobile.png",
+    "C:/Users/Mydss/Documents/ChatGPT/XB项目/work/interactive-forms-20261203/node-ranges.png",
+    "C:/Users/Mydss/Documents/ChatGPT/XB项目/work/interactive-forms-20261203/settings-mobile-dark.png"
+  ]
+}

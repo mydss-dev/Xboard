@@ -1,7 +1,8 @@
 import { type RecordData, XboardApi } from '@/api/client'
-import { nodePayload, nodeKeys } from '@/domain/node'
+import { nodePayload, nodeKeys, nodeRequestDefaults } from '@/domain/node'
 import { canonical, pick, equivalent, ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
+import { requestValue } from '@/domain/request-text'
 export const nodeTypes = [
   'shadowsocks',
   'vless',
@@ -41,7 +42,7 @@ export function newNode(type = 'vless'): RecordData {
     server_port: '443',
     rate: 1,
     show: false,
-    enabled: false,
+    enabled: true,
     group_ids: [],
     route_ids: [],
     parent_id: null,
@@ -56,17 +57,28 @@ export function newNode(type = 'vless'): RecordData {
     protocol_settings: protocolDefaults(type),
   }
 }
-export function copyNode(source: RecordData): RecordData {
-  const result = structuredClone(pick(source, nodeKeys))
-  delete result.id
-  return {
-    ...result,
-    name: source.name + ' 副本',
-    show: false,
-    enabled: false,
-    machine_id: null,
-    code: null,
-  }
+export async function duplicateNode(api: XboardApi, original: RecordData) {
+  const before = await api.list('server/manage/getNodes')
+  const source = before.find((row) => row.id === original.id)
+  if (!source) throw Error('节点已不存在')
+  return verifiedMutation({
+    write: () => api.admin('server/manage/copy', { id: original.id }),
+    read: () => api.list('server/manage/getNodes'),
+    verify: (rows) => {
+      const added = rows.filter((row) => !before.some((old) => old.id === row.id))
+      if (added.length !== 1) throw new ReadbackError(['无法唯一确认复制的节点'])
+      const expected: RecordData = {
+        ...pick(source, nodeKeys),
+        show: false,
+        code: null,
+        u: 0,
+        d: 0,
+      }
+      delete expected.id
+      const diff = subset(expected, added[0])
+      if (diff.length) throw new ReadbackError(diff)
+    },
+  })
 }
 function subset(expected: unknown, actual: unknown, path = ''): string[] {
   if (
@@ -112,7 +124,13 @@ export async function createNode(api: XboardApi, input: RecordData) {
     },
     verify: (saved) => {
       const diff = subset(payload, saved)
-      if (diff.length) throw new ReadbackError(diff)
+      if (diff.length) {
+        const request = requestValue(payload) as RecordData
+        if (subset(request, saved).length) {
+          const normalizedDiff = subset(nodeRequestDefaults(request), saved)
+          if (normalizedDiff.length) throw new ReadbackError(normalizedDiff)
+        }
+      }
     },
   })
 }

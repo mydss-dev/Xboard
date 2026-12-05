@@ -1,4 +1,13 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ApiError, connection, XboardApi, type Connection } from '@/api/client'
 const CONFIG = 'xboard-admin:connection:v1',
@@ -25,6 +34,7 @@ interface Session {
   connect: (c: Connection, email: string, password: string) => Promise<void>
   logout: () => void
   retry: () => void
+  acceptSecurePath: (path: string) => void
 }
 const Context = createContext<Session | null>(null)
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -34,7 +44,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(token ? 'checking' : 'signed-out')
   const [error, setError] = useState('')
   const [profile, setProfile] = useState<{ email: string } | null>(null)
+  const [connectionRevision, setConnectionRevision] = useState(0)
+  const currentApi = useRef<XboardApi | null>(null)
   const logout = () => {
+    currentApi.current = null
     sessionStorage.removeItem(SESSION)
     setToken('')
     setState('signed-out')
@@ -42,12 +55,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     cache.clear()
   }
   const api = useMemo(
-    () =>
-      new XboardApi(config, token, fetch, () => {
-        if (sessionStorage.getItem(SESSION) === token) logout()
-      }),
-    [config, token],
+    () => {
+      const client = new XboardApi(config, token, fetch, () => {
+        if (currentApi.current === client && sessionStorage.getItem(SESSION) === token) logout()
+      })
+      return client
+    },
+    // A verified secure-path edit retargets this client in place to retain open drafts.
+    // Origin changes, login and an explicit retry create a new authenticated client.
+    [config.apiOrigin, token, connectionRevision],
   )
+  useLayoutEffect(() => {
+    currentApi.current = api
+    return () => {
+      if (currentApi.current === api) currentApi.current = null
+    }
+  }, [api])
   useEffect(() => {
     if (!token) return
     let active = true
@@ -55,13 +78,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     api
       .authorize()
       .then((profile) => {
-        if (active) {
+        if (active && currentApi.current === api) {
           setProfile(profile)
           setState('ready')
         }
       })
       .catch((e) => {
-        if (active) {
+        if (active && currentApi.current === api) {
           setError(e.message)
           if (e instanceof ApiError && [401, 403].includes(e.status)) logout()
           else setState('error')
@@ -74,11 +97,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   async function connect(raw: Connection, email: string, password: string) {
     const next = connection(raw)
     const nextToken = await new XboardApi(next).login(email, password)
+    currentApi.current = null
     cache.clear()
     localStorage.setItem(CONFIG, JSON.stringify(next))
     sessionStorage.setItem(SESSION, nextToken)
     setConfig(next)
     setToken(nextToken)
+    setConnectionRevision((revision) => revision + 1)
     setError('')
   }
   return (
@@ -91,7 +116,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         profile,
         connect,
         logout,
-        retry: () => setConfig({ ...config }),
+        retry: () => {
+          currentApi.current = null
+          setConnectionRevision((revision) => revision + 1)
+        },
+        acceptSecurePath: (path) => {
+          const next = connection({ ...config, securePath: path })
+          api.config = next
+          localStorage.setItem(CONFIG, JSON.stringify(next))
+          setConfig(next)
+        },
       }}
     >
       {children}

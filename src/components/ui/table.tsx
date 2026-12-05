@@ -1,20 +1,86 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { Checkbox } from '@/components/ui/checkbox'
+import { pageSelection } from '@/domain/selection'
+import { selectionLimit } from '@/domain/list-selection'
 
-function Table({ className, ...props }: React.ComponentProps<'table'>) {
+export interface TableSelection {
+  label: string
+  keys: string[]
+  selected: Set<string>
+  disabled: boolean
+  toggle: (keys: string[], checked: boolean) => void
+}
+const Selection = React.createContext<TableSelection | undefined>(undefined)
+const Header = React.createContext(false)
+export type TableColumnKind = 'text' | 'number' | 'metric' | 'status' | 'selection' | 'actions'
+const Columns = React.createContext<readonly TableColumnKind[]>([])
+type CellProps = React.ComponentProps<'td'> & { columnKind?: TableColumnKind }
+
+function columnStyle(kind: TableColumnKind): React.CSSProperties {
+  return {
+    textAlign: kind === 'text' ? 'left' : 'center',
+    ...(kind === 'actions'
+      ? { width: 140, minWidth: 140 }
+      : kind === 'selection'
+        ? { width: 48 }
+        : {}),
+  }
+}
+
+function alignCells(
+  children: React.ReactNode,
+  columns: readonly TableColumnKind[],
+  offset: number,
+) {
+  let index = 0
+  const visit = (nodes: React.ReactNode): React.ReactNode =>
+    React.Children.map(nodes, (node) => {
+      if (!React.isValidElement<CellProps>(node)) return node
+      if (node.type === React.Fragment)
+        return React.cloneElement(node, undefined, visit(node.props.children))
+      if (node.type !== TableHead && node.type !== TableCell) return node
+      const column = index
+      index += Math.max(1, Number(node.props.colSpan) || 1)
+      return React.cloneElement(node, {
+        columnKind: columns[column] ?? 'text',
+        'data-column-index': column + offset,
+      } as CellProps)
+    })
+  return visit(children)
+}
+
+function Table({
+  className,
+  selection,
+  columns,
+  ...props
+}: React.ComponentProps<'table'> & {
+  selection?: TableSelection
+  columns: readonly TableColumnKind[]
+}) {
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
-      <table
-        data-slot="table"
-        className={cn('w-full caption-bottom text-sm', className)}
-        {...props}
-      />
-    </div>
+    <Columns.Provider value={columns}>
+      <Selection.Provider value={selection}>
+        <div data-slot="table-container" className="relative w-full overflow-x-auto">
+          <table
+            data-slot="table"
+            data-column-layout={(selection ? ['selection', ...columns] : columns).join(',')}
+            className={cn('w-full min-w-[760px] caption-bottom text-sm', className)}
+            {...props}
+          />
+        </div>
+      </Selection.Provider>
+    </Columns.Provider>
   )
 }
 
 function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {
-  return <thead data-slot="table-header" className={cn('[&_tr]:border-b', className)} {...props} />
+  return (
+    <Header.Provider value>
+      <thead data-slot="table-header" className={cn('[&_tr]:border-b', className)} {...props} />
+    </Header.Provider>
+  )
 }
 
 function TableBody({ className, ...props }: React.ComponentProps<'tbody'>) {
@@ -37,7 +103,17 @@ function TableFooter({ className, ...props }: React.ComponentProps<'tfoot'>) {
   )
 }
 
-function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
+function TableRow({
+  className,
+  selectionKey,
+  children,
+  ...props
+}: React.ComponentProps<'tr'> & { selectionKey?: string; 'data-state'?: string }) {
+  const selection = React.useContext(Selection),
+    header = React.useContext(Header),
+    columns = React.useContext(Columns)
+  const selected = selectionKey != null && selection?.selected.has(selectionKey)
+  const Cell = header ? TableHead : TableCell
   return (
     <tr
       data-slot="table-row"
@@ -46,16 +122,43 @@ function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
         className,
       )}
       {...props}
-    />
+      data-state={selected ? 'selected' : props['data-state']}
+    >
+      {selection && (header || selectionKey != null) && (
+        <Cell className="w-12 px-4" columnKind="selection" data-column-index={0}>
+          <Checkbox
+            aria-label={
+              header ? `选择当前页${selection.label}` : `选择${selection.label} #${selectionKey}`
+            }
+            checked={header ? pageSelection(selection.keys, selection.selected) : !!selected}
+            disabled={
+              selection.disabled ||
+              (!header && !selected && selection.selected.size >= selectionLimit)
+            }
+            onCheckedChange={(checked) =>
+              selection.toggle(header ? selection.keys : [selectionKey!], checked === true)
+            }
+          />
+        </Cell>
+      )}
+      {alignCells(children, columns, selection && (header || selectionKey != null) ? 1 : 0)}
+    </tr>
   )
 }
 
-function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
+function TableHead({
+  className,
+  columnKind = 'text',
+  style,
+  ...props
+}: React.ComponentProps<'th'> & { columnKind?: TableColumnKind }) {
   return (
     <th
       data-slot="table-head"
+      data-column-kind={columnKind}
+      style={{ ...style, ...columnStyle(columnKind) }}
       className={cn(
-        'h-10 px-2 text-start align-middle font-medium whitespace-nowrap text-foreground *:[[role=checkbox]]:translate-y-0.5',
+        'h-10 px-4 text-start align-middle font-medium whitespace-nowrap text-foreground *:[[role=checkbox]]:translate-y-0.5',
         className,
       )}
       {...props}
@@ -63,13 +166,18 @@ function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
   )
 }
 
-function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
+function TableCell({ className, columnKind = 'text', style, ...props }: CellProps) {
   return (
     <td
       data-slot="table-cell"
+      data-column-kind={columnKind}
+      style={{ ...style, ...columnStyle(columnKind) }}
       className={cn(
-        'p-2 align-middle whitespace-nowrap *:[[role=checkbox]]:translate-y-0.5',
+        'px-4 py-2 align-middle whitespace-nowrap *:[[role=checkbox]]:translate-y-0.5',
+        // Wrapped titles and notes need a readable column even on narrow screens.
+        className?.split(/\s+/).includes('whitespace-normal') && 'min-w-40',
         className,
+        (columnKind === 'number' || columnKind === 'metric') && 'tabular-nums',
       )}
       {...props}
     />

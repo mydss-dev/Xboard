@@ -1,7 +1,8 @@
 {
-  "date": "2026-12-03",
-  "version": 3,
-  "frontendBaseline": "v24 candidate on codex/shadcn-admin-migration (exact commit in delivery manifest)",
+  "date": "2026-12-04",
+  "version": 4,
+  "frontendBaseline": "current audited worktree; table column layout source/build and QA in table-alignment-20261205; prior archives remain historical",
+  "itemsBasis": "13 migration items below retain historical v24 acceptance status; currentAudit and docs/current-audit.md govern current verification scope",
   "backendDraftBaseline": "a8ae3c387208e8dc869c39ec704702482551cf4c",
   "basis": [
     "current source",
@@ -14,7 +15,7 @@
     "verification-v24.json"
   ],
   "counts": {
-    "migrationOpen": 0,
+    "migrationOpen": null,
     "migrationCompleted": 13,
     "separatelyRecorded": 8,
     "totalRecorded": 21
@@ -28,7 +29,7 @@
       "status": "迁移范围内验收通过",
       "priority": "P1",
       "scope": "原管理端前端迁移",
-      "current": "已实现三范围预览/人数确认/精确ID提交及逐人读回；原Laravel撤销令牌、保护账号阻止、手机重复点击和500未知结果保护通过。",
+      "current": "按实际选择/筛选范围预览并普通确认，精确ID提交回读；撤销手输人数、管理员/员工/自身前置禁用，以原后端权限为准。",
       "done": "对照旧端和现有user/ban，补前端范围选择、预览/确认、正确请求和回读，覆盖误操作及错误提示。权限与封禁规则沿用现有后端。",
       "evidence": "docs/phase-twenty-four.md；docs/verification-v24.json；scripts/acceptance/README.md；src/features/paged-list.tsx；src/domain/user.ts；后端UserController::ban；docs/api-coverage.json",
       "migrationRequired": true,
@@ -338,14 +339,42 @@
     "Inventing absent retry/purge/restart/ticket-reopen/delete/audit-filter APIs"
   ],
   "knownLimits": [
-    "Failure history returns at most50 references; plugin readback1000, gift export10000, selected users500, coupon batch50.",
+    "Failure history returns at most50 references; plugin readback1000, gift export10000, selected users500, coupon batch500.",
     "stat/getRanking missing method; notice/update missing but editing usesnotice/save, so it is not a missing notice editor.",
-    "12 alternative API declarations retain documented replacement semantics; bulk user/ban now has a dedicated verified frontend."
+    "11 alternative API declarations retain documented replacement semantics; bulk user/ban has a dedicated verified frontend. API coverage is not workflow certification."
   ],
   "workflow": [
     "按照原管理端页面/功能对照迁移，适配现有API，修复新前端问题并统一回归。",
     "普通迁移/隔离验收按现有授权连续推进；后端具体阻塞单独报告，不主动扩展后端优化。",
     "另行留档项不纳入迁移完成门槛，不据此不断增加阶段。"
   ],
-  "scopeClarification": "用户明确本任务为原管理端迁移到Shadcn Admin，继续使用原后端API；后端维护、Node、外部送达和生产启动/部署不作为迁移完成条件。"
+  "scopeClarification": "用户明确本任务为原管理端迁移到Shadcn Admin，继续使用原后端API；后端维护、Node、外部送达和生产启动/部署不作为迁移完成条件。",
+  "historicalCounts": {
+    "migrationOpen": 0,
+    "migrationCompleted": 13,
+    "separatelyRecorded": 8,
+    "totalRecorded": 21
+  },
+  "currentAudit": {
+    "date": "2026-12-05",
+    "report": "docs/original-live-audit.md",
+    "status": "live audit corrections verified with mock writes; full field and workflow parity not certified",
+    "supersedes": "v24 zero-open conclusion",
+    "pending": [
+      "field and workflow branches beyond explicitly listed scenarios remain uncertified",
+      "formal release of the current uncommitted worktree and target deployment verification not performed",
+      "real external side effects remain separately recorded, not automatic frontend scope"
+    ],
+    "latestReport": "docs/table-alignment.md",
+    "overview": "docs/current-audit.md",
+    "lastVerifiedGroup": {
+      "pages": ["32 table declarations across admin lists, statistics and dialogs"],
+      "basis": "explicit shared column metadata and TableRow rendering; browser computed alignment, padding and menu geometry",
+      "verification": "52 isolated states / 58 table instances; 14 real lists read-only; selection smoke; 60 files and 975 tests passed; final build passed",
+      "allFieldsCertified": false
+    },
+    "resolved": ["original online-device filter semantics"],
+    "nextGroup": [],
+    "nextAction": "Use current-audit.md for explicit unverified branches and actual feedback; no automatic new feature stage, release, backend work or production deployment"
+  }
 }

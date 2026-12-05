@@ -1,10 +1,13 @@
+import { RowActions } from '@/components/row-actions'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '@/app/session'
-import { queueMasters } from '@/domain/queue-masters'
+import { queueMasters, type QueueMaster } from '@/domain/queue-masters'
 import { Refresh, Loading, ErrorBox, Empty, Pager } from '@/components/common'
 import { EditorDialog } from '@/components/editor-dialog'
-import { Button } from '@/components/ui/button'
+import { PageActions } from '@/components/page-layout'
+import { date } from '@/domain/format'
+
 import { Badge } from '@/components/ui/badge'
 import {
   Table,
@@ -30,7 +33,7 @@ export function QueueMasters() {
   const { api } = useSession(),
     [page, setPage] = useState(1),
     [size, setSize] = useState(10),
-    [selected, setSelected] = useState<string | null>(null)
+    [selected, setSelected] = useState<{ row: QueueMaster; readAt: number } | null>(null)
   const q = useQuery({
     queryKey: ['system', 'masters'],
     queryFn: ({ signal }) => queueMasters(api, signal),
@@ -38,33 +41,32 @@ export function QueueMasters() {
   })
   const rows = q.data ?? [],
     last = Math.max(1, Math.ceil(rows.length / size)),
-    detail = !q.error ? rows.find((r) => r.name === selected) : null
+    detail = selected?.row
   useEffect(() => {
     if (!q.error && page > last) setPage(last)
   }, [last, page, q.error])
   return (
-    <section className="data-panel mt-6" aria-label="队列主进程">
+    <section className="data-panel" aria-label="队列主进程">
+      <PageActions>
+        {q.error && <Refresh manual busy={q.isFetching} onClick={() => void q.refetch()} />}
+      </PageActions>
       <div className="flex flex-wrap items-start justify-between gap-3 p-5">
         <div>
           <h2 className="font-semibold">队列主进程</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Horizon 最近心跳中的主进程与监督进程。未返回记录不等于历史上没有运行过。
-          </p>
         </div>
-        <Refresh busy={q.isFetching} onClick={() => void q.refetch()} />
       </div>
       {q.isPending ? (
         <Loading />
       ) : q.error ? (
-        <ErrorBox error={q.error} retry={() => q.refetch()} />
+        <ErrorBox error={q.error} />
       ) : !rows.length ? (
         <Empty />
       ) : (
         <>
-          <Table>
+          <Table columns={['text', 'text', 'text', 'status', 'metric', 'metric', 'actions']}>
             <TableHeader>
               <TableRow>
-                {['主进程', '环境', 'PID', '状态', '监督进程', '工作进程', '详情'].map((s) => (
+                {['主进程', '环境', '进程ID', '状态', '管理进程', '工作进程', '操作'].map((s) => (
                   <TableHead key={s}>{s}</TableHead>
                 ))}
               </TableRow>
@@ -80,15 +82,16 @@ export function QueueMasters() {
                   </TableCell>
                   <TableCell>{row.supervisors.length}</TableCell>
                   <TableCell>{row.processCount}</TableCell>
-                  <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label={'查看主进程 ' + row.name}
-                      onClick={() => setSelected(row.name)}
-                    >
-                      详情
-                    </Button>
+                  <TableCell className="row-actions-cell">
+                    <RowActions
+                      label={'查看主进程 ' + row.name}
+                      actions={[
+                        {
+                          label: '查看详情',
+                          run: () => setSelected({ row, readAt: q.dataUpdatedAt }),
+                        },
+                      ]}
+                    />
                   </TableCell>
                 </TableRow>
               ))}
@@ -106,30 +109,25 @@ export function QueueMasters() {
           />
         </>
       )}
-      {!q.error && q.dataUpdatedAt > 0 && (
-        <p className="p-5 text-xs text-muted-foreground">
-          查询于 {new Date(q.dataUpdatedAt).toLocaleString('zh-CN', { hour12: false })}
-          。仅在返回的主进程中分页；暂停不代表进程已退出，未启动可能来自预设配置。
-        </p>
-      )}
       {detail && (
         <EditorDialog
           title="主进程详情"
-          description={detail.name}
+          description={detail.name + ' · ' + date(selected!.readAt / 1000)}
           dirty={false}
           busy={false}
           onClose={() => setSelected(null)}
         >
           <p className="mb-4 text-sm">
-            环境：{detail.environment} · PID：{detail.pid ?? '—'} · <Status value={detail.status} />
+            环境：{detail.environment} · 进程ID：{detail.pid ?? '—'} ·{' '}
+            <Status value={detail.status} />
           </p>
           {!detail.supervisors.length ? (
             <Empty />
           ) : (
-            <Table>
+            <Table columns={['text', 'status', 'text', 'text', 'metric']}>
               <TableHeader>
                 <TableRow>
-                  {['监督进程', '状态', 'PID', '配置队列', '工作进程分布'].map((s) => (
+                  {['管理进程', '状态', '进程ID', '配置队列', '工作进程分布'].map((s) => (
                     <TableHead key={s}>{s}</TableHead>
                   ))}
                 </TableRow>

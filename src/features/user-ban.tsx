@@ -1,15 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/app/session'
 import { type RecordData } from '@/api/client'
 import { previewUserBan, banUsers, banPreviewRows, type BanPreview } from '@/domain/user-ban'
+import { canonical } from '@/domain/records'
+import { requiresReview } from '@/domain/mutation'
 import { type UserExportScope } from '@/domain/user-operations'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog } from '@/components/editor-dialog'
-import { NativeSelect, ErrorBox } from '@/components/common'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
+import { NativeSelect, ErrorBox, Loading } from '@/components/common'
 import { ActionFeedback } from '@/features/admin-action-feedback'
+import { toast } from 'sonner'
 export function UserBanDialog({
   filters,
   ids,
@@ -24,95 +25,123 @@ export function UserBanDialog({
   const { api, profile } = useSession(),
     cache = useQueryClient(),
     operation = useOperation()
-  const [scope, setScope] = useState<UserExportScope>(ids.length ? 'selected' : 'filtered'),
-    [preview, setPreview] = useState<BanPreview | null>(null),
-    [confirmation, setConfirmation] = useState('')
+  const [scope, setScope] = useState<UserExportScope>(
+    ids.length ? 'selected' : filters.length ? 'filtered' : 'all',
+  )
+  const [loaded, setLoaded] = useState<{ key: string; preview: BanPreview } | null>(null)
+  const [loading, setLoading] = useState(true),
+    [error, setError] = useState<unknown>(null)
+  const version = useRef(0)
+  const key = canonical({ scope, filters, ids, actor: profile?.email ?? '' })
+  const preview = loaded?.key === key ? loaded.preview : null
   const frozen = operation.busy || operation.reviewRequired || operation.verified
-  const ready = !!preview && preview.eligible > 0 && confirmation === String(preview.count)
+  async function load() {
+    const request = ++version.current
+    setLoading(true)
+    setError(null)
+    setLoaded(null)
+    try {
+      const result = await previewUserBan(api, scope, filters, ids, profile?.email ?? '')
+      if (version.current === request) setLoaded({ key, preview: result })
+    } catch (e) {
+      if (version.current === request) setError(e)
+    } finally {
+      if (version.current === request) setLoading(false)
+    }
+  }
+  useEffect(() => {
+    void load()
+    return () => {
+      version.current++
+    }
+  }, [api, key])
   return (
     <EditorDialog
+      stableLayout
+      size="compact"
       title="批量封禁用户"
-      description="封禁普通用户并撤销其登录令牌；解封需在用户详情单独处理。"
-      dirty={ready}
+      description=""
+      dirty={!!preview && preview.eligible > 0 && !loading && !error}
+      navigationDirty={false}
       busy={operation.busy}
-      blocked={operation.reviewRequired || operation.verified}
+      blocked={frozen}
       onClose={onClose}
-      saveLabel="确认封禁本批用户"
+      saveLabel="确认封禁"
       onSave={async () => {
-        if (!ready || !preview || frozen) return
-        setConfirmation('')
-        const result = await operation.run(() => banUsers(api, preview, profile?.email ?? ''))
-        if (result) {
+        if (!preview || loading || error || frozen) return
+        const result = await operation.run(async () => {
+          try {
+            return await banUsers(api, preview, profile?.email ?? '')
+          } catch (e) {
+            if (!requiresReview(e)) await load()
+            throw e
+          }
+        })
+        if (result != null) {
           onBanned()
           void cache.invalidateQueries({ queryKey: ['user'] })
+          toast.success('已封禁所选范围用户')
+          onClose()
         }
       }}
     >
       <fieldset disabled={frozen} className="min-w-0 space-y-4">
-        <NativeSelect
-          label="封禁范围"
-          value={scope}
-          onChange={(v) => {
-            setScope(v as UserExportScope)
-            setPreview(null)
-            setConfirmation('')
-            operation.reset()
-          }}
-          options={[
-            ['filtered', '当前已应用筛选'],
-            ...(ids.length
-              ? [['selected', '仅选中用户（' + ids.length + '位）'] as [string, string]]
-              : []),
-            ['all', '全部用户'],
-          ]}
-        />
-        <p className="text-sm">
-          最多500位；会读取完整范围并逐项核对。包含管理员、员工或当前账号时停止，不会自动排除后继续执行。无筛选时范围等于全部用户。
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={async () => {
-            setPreview(null)
-            setConfirmation('')
-            await operation.run(async () => {
-              setPreview(await previewUserBan(api, scope, filters, ids, profile?.email ?? ''))
-            })
-            operation.clearVerified()
-          }}
-        >
-          预览封禁范围
-        </Button>
-        {preview && (
-          <div className="rounded-md border p-3 text-sm">
-            <p>
-              本批 {preview.count} 位，新增封禁 {preview.eligible} 位；已封禁{' '}
-              {preview.count - preview.eligible} 位。
-            </p>
-            <p className="mt-2 break-words">
-              {banPreviewRows(preview)
-                .slice(0, 20)
-                .map((r) => '#' + r.id + ' ' + r.email)
-                .join('；')}
-              {preview.count > 20 ? '；仅展示前20位，核对覆盖全部' : ''}
-            </p>
-          </div>
-        )}
-        <label className="field">
-          输入本批人数确认
-          <Input
-            aria-label="封禁确认人数"
-            value={confirmation}
-            disabled={!preview}
-            onChange={(e) => setConfirmation(e.target.value)}
+        {!ids.length && filters.length > 0 && (
+          <NativeSelect
+            label="封禁范围"
+            value={scope}
+            onChange={(v) => setScope(v as UserExportScope)}
+            options={[
+              ['filtered', '当前筛选用户'],
+              ['all', '全部用户'],
+            ]}
           />
-        </label>
+        )}
+        <div className="rounded-md border p-3 text-sm" aria-live="polite">
+          <p>
+            {scope === 'selected'
+              ? `已选 ${ids.length} 位用户`
+              : scope === 'filtered'
+                ? '当前筛选用户'
+                : '全部用户'}
+          </p>
+          {loading ? (
+            <Loading />
+          ) : error ? (
+            <ErrorBox error={error} retry={() => void load()} />
+          ) : (
+            preview && (
+              <>
+                <p className="mt-2 text-muted-foreground">
+                  共 {preview.count} 位，待封禁 {preview.eligible} 位，已封禁{' '}
+                  {preview.count - preview.eligible} 位。
+                </p>
+                {preview.count > 0 && (
+                  <details className="mt-2">
+                    <summary className="cursor-pointer text-muted-foreground">
+                      查看用户{preview.count > 20 ? '（前20位）' : ''}
+                    </summary>
+                    <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto">
+                      {banPreviewRows(preview)
+                        .slice(0, 20)
+                        .map((row) => (
+                          <li key={row.id} className="break-all">
+                            {row.email}
+                          </li>
+                        ))}
+                    </ul>
+                  </details>
+                )}
+              </>
+            )
+          )}
+        </div>
+        <p className="text-sm">封禁后将撤销用户的登录令牌。</p>
+        {preview?.rows.some((row) => row.email === profile?.email) && (
+          <p className="text-sm">本批包含当前管理员，封禁后当前登录会失效。</p>
+        )}
       </fieldset>
-      {operation.error != null && <ErrorBox error={operation.error} />}
-      <ActionFeedback
-        operation={{ ...operation, error: null }}
-        success="已逐项回读确认本批用户均已封禁。后端按原规则撤销登录令牌；此处不承诺现有节点连接立即断开。"
-      />
+      <ActionFeedback operation={operation} success="已封禁用户。" />
     </EditorDialog>
   )
 }

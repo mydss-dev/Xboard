@@ -13,6 +13,7 @@ const order = {
   commission_status: 0,
   total_amount: 1234,
   plan_id: 3,
+  period: 'month_price',
 }
 const json = (data: unknown) => new Response(JSON.stringify({ data }))
 const api = (fetcher: typeof fetch) =>
@@ -75,7 +76,7 @@ it('distinguishes paid-but-provisioning from a completed order', async () => {
 it('does not allow a settled commission to be sent for payout again', async () => {
   const settled = { ...order, status: 3, commission_status: 2 }
   const f = vi.fn(async () => json(settled))
-  await expect(updateCommission(api(f), settled, 1)).rejects.toThrow('已结算')
+  await expect(updateCommission(api(f), settled, 1)).rejects.toThrow('待确认')
   expect(f).toHaveBeenCalledOnce()
 })
 it('rejects commission approval on unpaid or zero-commission orders', async () => {

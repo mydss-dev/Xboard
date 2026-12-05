@@ -32,6 +32,7 @@ export function EchGenerator({
   }
   return (
     <EditorDialog
+      size="compact"
       title="生成 ECH 密钥与配置"
       description="仅生成材料，不保存或启用节点。"
       dirty={!!name && !result}

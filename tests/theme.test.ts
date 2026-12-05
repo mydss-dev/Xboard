@@ -291,10 +291,78 @@ it('uploads multipart without manually setting boundary/JSON headers and verifie
   expect(calls[1].headers).toMatchObject({ Authorization: 'Bearer fixture-only' })
   expect((calls[1].body as FormData).get('file')).toBeInstanceOf(File)
 })
-it('refuses existing-name uploads before any installation request', async () => {
+it('refuses system theme uploads before any installation request', async () => {
   const file = zip(entries()),
     pack = await inspectThemePackage(file),
-    f = vi.fn(async () => json(list))
-  await expect(uploadTheme(api(f), file, pack)).rejects.toThrow('覆盖升级')
+    f = vi.fn(async () => json({ ...list, themes: { Fixture: { ...meta, is_system: true } } }))
+  await expect(uploadTheme(api(f), file, pack)).rejects.toThrow('系统主题')
   expect(f).toHaveBeenCalledTimes(1)
+})
+it('uploads an existing active theme and verifies preserved config plus new defaults', async () => {
+  const upgraded = {
+    ...meta,
+    version: '2.0.0',
+    configs: [
+      ...meta.configs,
+      { field_name: 'new_option', field_type: 'switch', default_value: false },
+    ],
+  }
+  const file = zip([
+      { name: 'config.json', text: JSON.stringify(upgraded) },
+      { name: 'dashboard.blade.php', text: '<p>v2</p>' },
+    ]),
+    pack = await inspectThemePackage(file)
+  const seq = [
+      { ...list, active: 'Fixture' },
+      values,
+      true,
+      { active: 'Fixture', themes: { Fixture: upgraded } },
+      { ...values, new_option: false },
+    ],
+    calls: RequestInit[] = []
+  const f = vi.fn(async (_u: RequestInfo | URL, init?: RequestInit) => {
+    calls.push(init!)
+    return json(seq.shift())
+  })
+  const saved = await uploadTheme(api(f), file, pack)
+  expect(saved.active).toBe('Fixture')
+  expect(saved.rows[0].version).toBe('2.0.0')
+  expect(calls[2].body).toBeInstanceOf(FormData)
+  expect(f).toHaveBeenCalledTimes(5)
+})
+it('reports unknown upgrade outcome when old advanced config disappears', async () => {
+  const upgraded = { ...meta, version: '2.0.0' },
+    file = zip([
+      { name: 'config.json', text: JSON.stringify(upgraded) },
+      { name: 'dashboard.blade.php', text: 'v2' },
+    ]),
+    pack = await inspectThemePackage(file)
+  const seq = [
+    list,
+    values,
+    true,
+    { ...list, themes: { Fixture: upgraded } },
+    { ...values, advanced: null },
+  ]
+  const error = await uploadTheme(
+    api(async () => json(seq.shift())),
+    file,
+    pack,
+  ).catch((e) => e)
+  expect(requiresReview(error)).toBe(true)
+})
+it('leaves same or older version rejection to the upload API without retrying', async () => {
+  const file = zip(entries()),
+    pack = await inspectThemePackage(file)
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(json(list))
+    .mockResolvedValueOnce(json(values))
+    .mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: 'Theme exists and not a newer version' }), {
+        status: 422,
+      }),
+    )
+  await expect(uploadTheme(api(f), file, pack)).rejects.toThrow('not a newer version')
+  expect(f).toHaveBeenCalledTimes(3)
 })

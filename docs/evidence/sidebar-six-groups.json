@@ -1,0 +1,126 @@
+{
+  "date": "2026-12-03",
+  "scope": "User-approved six collapsible groups, local preview only",
+  "tests": {
+    "navigationPassed": 3,
+    "typeScript": true,
+    "viteBuild": true
+  },
+  "initial": {
+    "groups": [
+      {
+        "label": "用户服务",
+        "open": "false"
+      },
+      {
+        "label": "订阅营销",
+        "open": "false"
+      },
+      {
+        "label": "节点网络",
+        "open": "false"
+      },
+      {
+        "label": "内容管理",
+        "open": "false"
+      },
+      {
+        "label": "系统配置",
+        "open": "false"
+      },
+      {
+        "label": "数据运维",
+        "open": "false"
+      }
+    ],
+    "roots": 7,
+    "errors": [],
+    "blocked": []
+  },
+  "interactions": {
+    "deep": {
+      "用户服务": false,
+      "订阅营销": false,
+      "节点网络": false,
+      "内容管理": true,
+      "系统配置": false,
+      "数据运维": false
+    },
+    "collapsed": {
+      "open": "false",
+      "active": "true"
+    },
+    "multi": {
+      "用户服务": true,
+      "订阅营销": false,
+      "节点网络": false,
+      "内容管理": true,
+      "系统配置": true,
+      "数据运维": false
+    },
+    "refreshed": {
+      "用户服务": true,
+      "订阅营销": false,
+      "节点网络": false,
+      "内容管理": false,
+      "系统配置": true,
+      "数据运维": false
+    },
+    "search": [
+      "/system",
+      "/statistics",
+      "/audit"
+    ],
+    "aliases": [
+      {
+        "path": "/themes",
+        "active": "/settings"
+      },
+      {
+        "path": "/plugin-extensions",
+        "active": "/plugins"
+      }
+    ],
+    "legacy": {
+      "用户服务": false,
+      "订阅营销": false,
+      "节点网络": false,
+      "内容管理": false,
+      "系统配置": true,
+      "数据运维": false
+    },
+    "compact": {
+      "width": 64,
+      "links": 21,
+      "dividers": 6,
+      "scrollbar": "none",
+      "errors": [],
+      "blocked": []
+    },
+    "mobileInitial": {
+      "用户服务": false,
+      "订阅营销": false,
+      "节点网络": false,
+      "内容管理": false,
+      "系统配置": false,
+      "数据运维": false
+    },
+    "mobileRows": [
+      44,
+      44,
+      44,
+      44,
+      44,
+      44,
+      44
+    ],
+    "mobile": {
+      "path": "/notices",
+      "closed": true,
+      "overflow": false,
+      "errors": [],
+      "blocked": []
+    }
+  },
+  "productionChanged": false
+}

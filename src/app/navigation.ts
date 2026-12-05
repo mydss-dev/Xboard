@@ -33,17 +33,24 @@ export const navigation: NavigationSection[] = [
     icon: Users,
     items: [
       ['/users', '用户管理', Users],
-      ['/tickets', '工单', Ticket],
+      ['/tickets', '工单管理', Ticket],
       ['/traffic-records', '流量记录', FileText],
     ],
   },
   {
     id: 'subscriptions',
-    label: '订阅营销',
+    label: '订阅销售',
     icon: Package,
     items: [
       ['/plans', '套餐管理', Package],
       ['/orders', '订单管理', ReceiptText],
+    ],
+  },
+  {
+    id: 'marketing',
+    label: '优惠营销',
+    icon: Tag,
+    items: [
       ['/coupons', '优惠券', Tag],
       ['/gift-cards', '礼品卡', Gift],
     ],
@@ -54,27 +61,34 @@ export const navigation: NavigationSection[] = [
     icon: Network,
     items: [
       ['/nodes', '节点管理', Network],
-      ['/machines', '服务器', Server],
-      ['/groups', '权限组', Shield],
+      ['/machines', '主机管理', Server],
+      ['/groups', '权限分组', Shield],
       ['/routes', '路由规则', Route],
     ],
   },
   {
+    id: 'content',
+    label: '内容管理',
+    icon: BookOpen,
+    items: [
+      ['/notices', '公告管理', Bell],
+      ['/knowledge', '知识文档', BookOpen],
+      ['/mail-templates', '邮件模板', FileText],
+    ],
+  },
+  {
     id: 'system',
-    label: '系统管理',
+    label: '系统配置',
     icon: Settings2,
     items: [
       ['/settings', '系统设置', Settings2],
       ['/payments', '支付渠道', CreditCard],
-      ['/mail-templates', '邮件模板', FileText],
-      ['/notices', '公告', Bell],
-      ['/knowledge', '知识库', BookOpen],
-      ['/plugins', '插件', Blocks],
+      ['/plugins', '插件管理', Blocks],
     ],
   },
   {
     id: 'operations',
-    label: '运行诊断',
+    label: '数据运维',
     icon: Activity,
     items: [
       ['/system', '运行状态', Activity],
@@ -83,6 +97,11 @@ export const navigation: NavigationSection[] = [
     ],
   },
 ]
+export const navigationAliases: Record<string, string[]> = {
+  '/machines': ['服务器', '机器'],
+  '/groups': ['权限组'],
+  '/knowledge': ['知识库'],
+}
 export function menuTarget(path: string) {
   if (path === '/themes') return '/settings'
   if (path === '/plugin-extensions' || path.startsWith('/plugin-extensions/')) return '/plugins'
@@ -105,15 +124,12 @@ export function sectionPreferences(value: unknown): Record<string, boolean> {
 export function expandSection(previous: Record<string, boolean>, owner?: string) {
   return owner && !previous[owner] ? { ...previous, [owner]: true } : previous
 }
-export function sectionExpanded(preferences: Record<string, boolean>, id: string, mobile: boolean) {
-  return (
-    preferences[id] ??
-    (!mobile && navigation.some((group) => group.id === id && id !== 'operations'))
-  )
+export function sectionExpanded(preferences: Record<string, boolean>, id: string) {
+  return preferences[id] ?? false
 }
 export function navigationLabel(path: string) {
-  if (path === '/') return '概览'
+  if (path === '/') return '仪表盘'
   if (path === '/themes') return '内置主题'
   if (path === '/plugin-extensions' || path.startsWith('/plugin-extensions/')) return '插件扩展'
-  return navigation.flatMap((group) => group.items).find(([to]) => to === path)?.[1] ?? '控制台'
+  return navigation.flatMap((group) => group.items).find(([to]) => to === path)?.[1] ?? '管理后台'
 }

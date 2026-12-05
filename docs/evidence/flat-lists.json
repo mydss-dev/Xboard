@@ -1,0 +1,2354 @@
+{
+  "date": "2026-12-03",
+  "scope": "local admin frontend flat list fields, full codes, fixed batch label and coupon derived status",
+  "businessApi": "mocked",
+  "productionDeployed": false,
+  "build": "passed",
+  "tests": {
+    "files": 43,
+    "passed": 603
+  },
+  "checks": {
+    "layouts": [
+      {
+        "path": "/users",
+        "width": 1920,
+        "theme": "light",
+        "heading": "用户管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 9,
+        "rowCells": 9,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/tickets",
+        "width": 1920,
+        "theme": "light",
+        "heading": "工单管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 9,
+        "rowCells": 9,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/coupons",
+        "width": 1920,
+        "theme": "light",
+        "heading": "优惠券",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 11,
+        "rowCells": 11,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/traffic-records",
+        "width": 1920,
+        "theme": "light",
+        "heading": "流量记录",
+        "overflow": false,
+        "errors": [],
+        "headerCells": null,
+        "rowCells": null,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/plans",
+        "width": 1920,
+        "theme": "light",
+        "heading": "套餐管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 10,
+        "rowCells": 10,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/notices",
+        "width": 1920,
+        "theme": "light",
+        "heading": "公告管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 7,
+        "rowCells": 7,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/knowledge",
+        "width": 1920,
+        "theme": "light",
+        "heading": "知识文档",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 7,
+        "rowCells": 7,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/machines",
+        "width": 1920,
+        "theme": "light",
+        "heading": "主机管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 9,
+        "rowCells": 9,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/groups",
+        "width": 1920,
+        "theme": "light",
+        "heading": "权限分组",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 5,
+        "rowCells": 5,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/routes",
+        "width": 1920,
+        "theme": "light",
+        "heading": "路由规则",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 6,
+        "rowCells": 6,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/mail-templates",
+        "width": 1920,
+        "theme": "light",
+        "heading": "邮件模板",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 5,
+        "rowCells": 5,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/payments",
+        "width": 1920,
+        "theme": "light",
+        "heading": "支付渠道",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 8,
+        "rowCells": 8,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/plugins",
+        "width": 1920,
+        "theme": "light",
+        "heading": "插件管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": null,
+        "rowCells": null,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/settings",
+        "width": 1920,
+        "theme": "light",
+        "heading": "系统设置",
+        "overflow": false,
+        "errors": [],
+        "headerCells": null,
+        "rowCells": null,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/gift-cards",
+        "width": 1920,
+        "theme": "light",
+        "heading": "礼品卡",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 9,
+        "rowCells": 9,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/nodes",
+        "width": 1920,
+        "theme": "light",
+        "heading": "节点管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 12,
+        "rowCells": 12,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/plugin-extensions/qa/records",
+        "width": 1920,
+        "theme": "light",
+        "heading": "业务记录",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 3,
+        "rowCells": 3,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/users",
+        "width": 1920,
+        "theme": "dark",
+        "heading": "用户管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 9,
+        "rowCells": 9,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/tickets",
+        "width": 1920,
+        "theme": "dark",
+        "heading": "工单管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 9,
+        "rowCells": 9,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/coupons",
+        "width": 1920,
+        "theme": "dark",
+        "heading": "优惠券",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 11,
+        "rowCells": 11,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/traffic-records",
+        "width": 1920,
+        "theme": "dark",
+        "heading": "流量记录",
+        "overflow": false,
+        "errors": [],
+        "headerCells": null,
+        "rowCells": null,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/plans",
+        "width": 1920,
+        "theme": "dark",
+        "heading": "套餐管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 10,
+        "rowCells": 10,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/notices",
+        "width": 1920,
+        "theme": "dark",
+        "heading": "公告管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 7,
+        "rowCells": 7,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/knowledge",
+        "width": 1920,
+        "theme": "dark",
+        "heading": "知识文档",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 7,
+        "rowCells": 7,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/machines",
+        "width": 1920,
+        "theme": "dark",
+        "heading": "主机管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 9,
+        "rowCells": 9,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/groups",
+        "width": 1920,
+        "theme": "dark",
+        "heading": "权限分组",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 5,
+        "rowCells": 5,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/routes",
+        "width": 1920,
+        "theme": "dark",
+        "heading": "路由规则",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 6,
+        "rowCells": 6,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/mail-templates",
+        "width": 1920,
+        "theme": "dark",
+        "heading": "邮件模板",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 5,
+        "rowCells": 5,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/payments",
+        "width": 1920,
+        "theme": "dark",
+        "heading": "支付渠道",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 8,
+        "rowCells": 8,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/plugins",
+        "width": 1920,
+        "theme": "dark",
+        "heading": "插件管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": null,
+        "rowCells": null,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/settings",
+        "width": 1920,
+        "theme": "dark",
+        "heading": "系统设置",
+        "overflow": false,
+        "errors": [],
+        "headerCells": null,
+        "rowCells": null,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/gift-cards",
+        "width": 1920,
+        "theme": "dark",
+        "heading": "礼品卡",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 9,
+        "rowCells": 9,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/nodes",
+        "width": 1920,
+        "theme": "dark",
+        "heading": "节点管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 12,
+        "rowCells": 12,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/plugin-extensions/qa/records",
+        "width": 1920,
+        "theme": "dark",
+        "heading": "业务记录",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 3,
+        "rowCells": 3,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/users",
+        "width": 390,
+        "theme": "light",
+        "heading": "用户管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 9,
+        "rowCells": 9,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/tickets",
+        "width": 390,
+        "theme": "light",
+        "heading": "工单管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 9,
+        "rowCells": 9,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/coupons",
+        "width": 390,
+        "theme": "light",
+        "heading": "优惠券",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 11,
+        "rowCells": 11,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/traffic-records",
+        "width": 390,
+        "theme": "light",
+        "heading": "流量记录",
+        "overflow": false,
+        "errors": [],
+        "headerCells": null,
+        "rowCells": null,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/plans",
+        "width": 390,
+        "theme": "light",
+        "heading": "套餐管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 10,
+        "rowCells": 10,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/notices",
+        "width": 390,
+        "theme": "light",
+        "heading": "公告管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 7,
+        "rowCells": 7,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/knowledge",
+        "width": 390,
+        "theme": "light",
+        "heading": "知识文档",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 7,
+        "rowCells": 7,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/machines",
+        "width": 390,
+        "theme": "light",
+        "heading": "主机管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 9,
+        "rowCells": 9,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/groups",
+        "width": 390,
+        "theme": "light",
+        "heading": "权限分组",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 5,
+        "rowCells": 5,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/routes",
+        "width": 390,
+        "theme": "light",
+        "heading": "路由规则",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 6,
+        "rowCells": 6,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/mail-templates",
+        "width": 390,
+        "theme": "light",
+        "heading": "邮件模板",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 5,
+        "rowCells": 5,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/payments",
+        "width": 390,
+        "theme": "light",
+        "heading": "支付渠道",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 8,
+        "rowCells": 8,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/plugins",
+        "width": 390,
+        "theme": "light",
+        "heading": "插件管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": null,
+        "rowCells": null,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/settings",
+        "width": 390,
+        "theme": "light",
+        "heading": "系统设置",
+        "overflow": false,
+        "errors": [],
+        "headerCells": null,
+        "rowCells": null,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/gift-cards",
+        "width": 390,
+        "theme": "light",
+        "heading": "礼品卡",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 9,
+        "rowCells": 9,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/nodes",
+        "width": 390,
+        "theme": "light",
+        "heading": "节点管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 12,
+        "rowCells": 12,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/plugin-extensions/qa/records",
+        "width": 390,
+        "theme": "light",
+        "heading": "业务记录",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 3,
+        "rowCells": 3,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/users",
+        "width": 390,
+        "theme": "dark",
+        "heading": "用户管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 9,
+        "rowCells": 9,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/tickets",
+        "width": 390,
+        "theme": "dark",
+        "heading": "工单管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 9,
+        "rowCells": 9,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/coupons",
+        "width": 390,
+        "theme": "dark",
+        "heading": "优惠券",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 11,
+        "rowCells": 11,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/traffic-records",
+        "width": 390,
+        "theme": "dark",
+        "heading": "流量记录",
+        "overflow": false,
+        "errors": [],
+        "headerCells": null,
+        "rowCells": null,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/plans",
+        "width": 390,
+        "theme": "dark",
+        "heading": "套餐管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 10,
+        "rowCells": 10,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/notices",
+        "width": 390,
+        "theme": "dark",
+        "heading": "公告管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 7,
+        "rowCells": 7,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/knowledge",
+        "width": 390,
+        "theme": "dark",
+        "heading": "知识文档",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 7,
+        "rowCells": 7,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/machines",
+        "width": 390,
+        "theme": "dark",
+        "heading": "主机管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 9,
+        "rowCells": 9,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/groups",
+        "width": 390,
+        "theme": "dark",
+        "heading": "权限分组",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 5,
+        "rowCells": 5,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/routes",
+        "width": 390,
+        "theme": "dark",
+        "heading": "路由规则",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 6,
+        "rowCells": 6,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/mail-templates",
+        "width": 390,
+        "theme": "dark",
+        "heading": "邮件模板",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 5,
+        "rowCells": 5,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/payments",
+        "width": 390,
+        "theme": "dark",
+        "heading": "支付渠道",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 8,
+        "rowCells": 8,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/plugins",
+        "width": 390,
+        "theme": "dark",
+        "heading": "插件管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": null,
+        "rowCells": null,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/settings",
+        "width": 390,
+        "theme": "dark",
+        "heading": "系统设置",
+        "overflow": false,
+        "errors": [],
+        "headerCells": null,
+        "rowCells": null,
+        "selectionAnchors": []
+      },
+      {
+        "path": "/gift-cards",
+        "width": 390,
+        "theme": "dark",
+        "heading": "礼品卡",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 9,
+        "rowCells": 9,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/nodes",
+        "width": 390,
+        "theme": "dark",
+        "heading": "节点管理",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 12,
+        "rowCells": 12,
+        "selectionAnchors": [
+          {
+            "inToolbar": true,
+            "text": "批量操作"
+          }
+        ]
+      },
+      {
+        "path": "/plugin-extensions/qa/records",
+        "width": 390,
+        "theme": "dark",
+        "heading": "业务记录",
+        "overflow": false,
+        "errors": [],
+        "headerCells": 3,
+        "rowCells": 3,
+        "selectionAnchors": []
+      }
+    ],
+    "selection": [
+      {
+        "path": "/users",
+        "noun": "用户",
+        "width": 1920,
+        "before": {
+          "right": 1856,
+          "top": 178,
+          "inToolbar": true,
+          "disabled": false,
+          "text": "批量操作"
+        },
+        "selected": {
+          "right": 1856,
+          "top": 178,
+          "paused": "true"
+        },
+        "labels": [
+          "导出所选用户",
+          "封禁所选用户",
+          "向所选用户发送邮件"
+        ],
+        "pass": true
+      },
+      {
+        "path": "/plans",
+        "noun": "套餐",
+        "width": 1920,
+        "before": {
+          "right": 1871,
+          "top": 178,
+          "inToolbar": true,
+          "disabled": true,
+          "text": "批量操作"
+        },
+        "selected": {
+          "right": 1871,
+          "top": 178,
+          "paused": "true"
+        },
+        "labels": [
+          "导出所选",
+          "显示所选套餐",
+          "隐藏所选套餐",
+          "上架所选套餐",
+          "停售所选套餐",
+          "删除所选套餐"
+        ],
+        "pass": true
+      },
+      {
+        "path": "/coupons",
+        "noun": "优惠券",
+        "width": 1920,
+        "before": {
+          "right": 1871,
+          "top": 240,
+          "inToolbar": true,
+          "disabled": true,
+          "text": "批量操作"
+        },
+        "selected": {
+          "right": 1871,
+          "top": 240,
+          "paused": "true"
+        },
+        "labels": [
+          "导出所选优惠券",
+          "启用所选优惠券",
+          "禁用所选优惠券",
+          "删除所选优惠券"
+        ],
+        "pass": true
+      },
+      {
+        "path": "/nodes",
+        "noun": "节点",
+        "width": 1920,
+        "before": {
+          "right": 1871,
+          "top": 277,
+          "inToolbar": true,
+          "disabled": true,
+          "text": "批量操作"
+        },
+        "selected": {
+          "right": 1871,
+          "top": 277,
+          "paused": "true"
+        },
+        "labels": [
+          "导出所选节点",
+          "显示所选节点",
+          "隐藏所选节点",
+          "启用所选节点",
+          "禁用所选节点",
+          "关联机器",
+          "清空已用流量",
+          "删除所选节点"
+        ],
+        "pass": true
+      },
+      {
+        "path": "/notices",
+        "noun": "公告",
+        "width": 1920,
+        "before": {
+          "right": 1871,
+          "top": 178,
+          "inToolbar": true,
+          "disabled": true,
+          "text": "批量操作"
+        },
+        "selected": {
+          "right": 1871,
+          "top": 178,
+          "paused": "true"
+        },
+        "labels": [
+          "导出所选",
+          "发布所选内容",
+          "隐藏所选内容",
+          "删除所选内容"
+        ],
+        "pass": true
+      },
+      {
+        "path": "/knowledge",
+        "noun": "文档",
+        "width": 1920,
+        "before": {
+          "right": 1871,
+          "top": 178,
+          "inToolbar": true,
+          "disabled": true,
+          "text": "批量操作"
+        },
+        "selected": {
+          "right": 1871,
+          "top": 178,
+          "paused": "true"
+        },
+        "labels": [
+          "导出所选",
+          "发布所选内容",
+          "隐藏所选内容",
+          "删除所选内容"
+        ],
+        "pass": true
+      },
+      {
+        "path": "/payments",
+        "noun": "支付渠道",
+        "width": 1920,
+        "before": {
+          "right": 1871,
+          "top": 178,
+          "inToolbar": true,
+          "disabled": true,
+          "text": "批量操作"
+        },
+        "selected": {
+          "right": 1871,
+          "top": 178,
+          "paused": "true"
+        },
+        "labels": [
+          "导出所选",
+          "启用所选渠道",
+          "禁用所选渠道",
+          "删除所选渠道"
+        ],
+        "pass": true
+      },
+      {
+        "path": "/gift-cards",
+        "noun": "兑换码",
+        "width": 1920,
+        "before": {
+          "right": 1856,
+          "top": 238,
+          "inToolbar": true,
+          "disabled": true,
+          "text": "批量操作"
+        },
+        "selected": {
+          "right": 1856,
+          "top": 238,
+          "paused": "true"
+        },
+        "labels": [
+          "导出所选",
+          "启用所选兑换码",
+          "禁用所选兑换码",
+          "删除所选兑换码"
+        ],
+        "pass": true
+      },
+      {
+        "path": "/gift-cards",
+        "noun": "模板",
+        "width": 1920,
+        "before": {
+          "right": 1856,
+          "top": 238,
+          "inToolbar": true,
+          "disabled": true,
+          "text": "批量操作"
+        },
+        "selected": {
+          "right": 1856,
+          "top": 238,
+          "paused": "true"
+        },
+        "labels": [
+          "导出所选",
+          "启用所选模板",
+          "禁用所选模板",
+          "删除所选模板"
+        ],
+        "pass": true
+      },
+      {
+        "path": "/users",
+        "noun": "用户",
+        "width": 390,
+        "before": {
+          "right": 342,
+          "top": 393.25,
+          "inToolbar": true,
+          "disabled": false,
+          "text": "批量操作"
+        },
+        "selected": {
+          "right": 342,
+          "top": 393.25,
+          "paused": "true"
+        },
+        "labels": [
+          "导出所选用户",
+          "封禁所选用户",
+          "向所选用户发送邮件"
+        ],
+        "pass": true
+      },
+      {
+        "path": "/plans",
+        "noun": "套餐",
+        "width": 390,
+        "before": {
+          "right": 357,
+          "top": 337.25,
+          "inToolbar": true,
+          "disabled": true,
+          "text": "批量操作"
+        },
+        "selected": {
+          "right": 357,
+          "top": 337.25,
+          "paused": "true"
+        },
+        "labels": [
+          "导出所选",
+          "显示所选套餐",
+          "隐藏所选套餐",
+          "上架所选套餐",
+          "停售所选套餐",
+          "删除所选套餐"
+        ],
+        "pass": true
+      },
+      {
+        "path": "/coupons",
+        "noun": "优惠券",
+        "width": 390,
+        "before": {
+          "right": 342,
+          "top": 407.25,
+          "inToolbar": true,
+          "disabled": true,
+          "text": "批量操作"
+        },
+        "selected": {
+          "right": 342,
+          "top": 407.25,
+          "paused": "true"
+        },
+        "labels": [
+          "导出所选优惠券",
+          "启用所选优惠券",
+          "禁用所选优惠券",
+          "删除所选优惠券"
+        ],
+        "pass": true
+      },
+      {
+        "path": "/nodes",
+        "noun": "节点",
+        "width": 390,
+        "before": {
+          "right": 357,
+          "top": 489.25,
+          "inToolbar": true,
+          "disabled": true,
+          "text": "批量操作"
+        },
+        "selected": {
+          "right": 357,
+          "top": 489.25,
+          "paused": "true"
+        },
+        "labels": [
+          "导出所选节点",
+          "显示所选节点",
+          "隐藏所选节点",
+          "启用所选节点",
+          "禁用所选节点",
+          "关联机器",
+          "清空已用流量",
+          "删除所选节点"
+        ],
+        "pass": true
+      },
+      {
+        "path": "/notices",
+        "noun": "公告",
+        "width": 390,
+        "before": {
+          "right": 357,
+          "top": 337.25,
+          "inToolbar": true,
+          "disabled": true,
+          "text": "批量操作"
+        },
+        "selected": {
+          "right": 357,
+          "top": 337.25,
+          "paused": "true"
+        },
+        "labels": [
+          "导出所选",
+          "发布所选内容",
+          "隐藏所选内容",
+          "删除所选内容"
+        ],
+        "pass": true
+      },
+      {
+        "path": "/knowledge",
+        "noun": "文档",
+        "width": 390,
+        "before": {
+          "right": 357,
+          "top": 393.25,
+          "inToolbar": true,
+          "disabled": true,
+          "text": "批量操作"
+        },
+        "selected": {
+          "right": 357,
+          "top": 393.25,
+          "paused": "true"
+        },
+        "labels": [
+          "导出所选",
+          "发布所选内容",
+          "隐藏所选内容",
+          "删除所选内容"
+        ],
+        "pass": true
+      },
+      {
+        "path": "/payments",
+        "noun": "支付渠道",
+        "width": 390,
+        "before": {
+          "right": 357,
+          "top": 337.25,
+          "inToolbar": true,
+          "disabled": true,
+          "text": "批量操作"
+        },
+        "selected": {
+          "right": 357,
+          "top": 337.25,
+          "paused": "true"
+        },
+        "labels": [
+          "导出所选",
+          "启用所选渠道",
+          "禁用所选渠道",
+          "删除所选渠道"
+        ],
+        "pass": true
+      },
+      {
+        "path": "/gift-cards",
+        "noun": "兑换码",
+        "width": 390,
+        "before": {
+          "right": 342,
+          "top": 461.25,
+          "inToolbar": true,
+          "disabled": true,
+          "text": "批量操作"
+        },
+        "selected": {
+          "right": 342,
+          "top": 461.25,
+          "paused": "true"
+        },
+        "labels": [
+          "导出所选",
+          "启用所选兑换码",
+          "禁用所选兑换码",
+          "删除所选兑换码"
+        ],
+        "pass": true
+      },
+      {
+        "path": "/gift-cards",
+        "noun": "模板",
+        "width": 390,
+        "before": {
+          "right": 342,
+          "top": 405.25,
+          "inToolbar": true,
+          "disabled": true,
+          "text": "批量操作"
+        },
+        "selected": {
+          "right": 342,
+          "top": 405.25,
+          "paused": "true"
+        },
+        "labels": [
+          "导出所选",
+          "启用所选模板",
+          "禁用所选模板",
+          "删除所选模板"
+        ],
+        "pass": true
+      }
+    ],
+    "codes-status": [
+      {
+        "check": "full gift code visible on list, detail and usage; copy copies exact code without selecting row, opening detail or writing API; no reveal gate",
+        "pass": true
+      },
+      {
+        "check": "coupon combined state derives disabled, future, expired, exhausted, available states; menu toggle still uses actual enable field",
+        "state": {
+          "heads": [
+            "",
+            "ID",
+            "名称",
+            "优惠码",
+            "减免规则",
+            "状态",
+            "剩余次数",
+            "每人上限",
+            "开始时间",
+            "结束时间",
+            "操作"
+          ],
+          "states": [
+            "可用",
+            "已禁用",
+            "未开始",
+            "已过期",
+            "次数用完",
+            "不可用"
+          ]
+        },
+        "pass": true
+      }
+    ],
+    "remaining-views": [
+      {
+        "path": "/audit",
+        "width": 1920,
+        "overflow": false,
+        "errors": [],
+        "tables": [
+          {
+            "head": [
+              "ID",
+              "操作",
+              "管理员 ID",
+              "管理员",
+              "方法",
+              "IP（脱敏）",
+              "时间",
+              "详情"
+            ],
+            "rowCount": 8,
+            "cellParas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "path": "/system",
+        "width": 1920,
+        "overflow": false,
+        "errors": [],
+        "tables": [
+          {
+            "head": [
+              "任务ID",
+              "任务",
+              "队列",
+              "连接",
+              "失败时间",
+              "异常分类",
+              "SQLSTATE",
+              "详情"
+            ],
+            "rowCount": 8,
+            "cellParas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "path": "/themes",
+        "width": 1920,
+        "overflow": false,
+        "errors": [],
+        "tables": [
+          {
+            "head": [
+              "主题",
+              "说明",
+              "状态",
+              "版本",
+              "类型",
+              "配置项",
+              "操作"
+            ],
+            "rowCount": 7,
+            "cellParas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "path": "/statistics",
+        "tab": "流量排行",
+        "width": 1920,
+        "overflow": false,
+        "errors": [],
+        "tables": [
+          {
+            "head": [
+              "名次",
+              "ID",
+              "名称",
+              "区间流量",
+              "上期流量",
+              "变化"
+            ],
+            "rowCount": 6,
+            "cellParas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "path": "/traffic-records",
+        "tab": "重置日志",
+        "width": 1920,
+        "overflow": false,
+        "errors": [],
+        "tables": [
+          {
+            "head": [
+              "ID",
+              "用户 ID",
+              "用户",
+              "重置时间",
+              "类型",
+              "来源",
+              "重置前",
+              "重置后"
+            ],
+            "rowCount": 8,
+            "cellParas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "path": "/gift-cards",
+        "tab": "使用记录",
+        "width": 1920,
+        "overflow": false,
+        "errors": [],
+        "tables": [
+          {
+            "head": [
+              "ID",
+              "兑换码",
+              "模板",
+              "用户",
+              "实际奖励",
+              "时间",
+              "操作"
+            ],
+            "rowCount": 7,
+            "cellParas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "path": "/gift-cards",
+        "tab": "统计",
+        "width": 1920,
+        "overflow": false,
+        "errors": [],
+        "tables": []
+      },
+      {
+        "path": "/audit",
+        "width": 390,
+        "overflow": false,
+        "errors": [],
+        "tables": [
+          {
+            "head": [
+              "ID",
+              "操作",
+              "管理员 ID",
+              "管理员",
+              "方法",
+              "IP（脱敏）",
+              "时间",
+              "详情"
+            ],
+            "rowCount": 8,
+            "cellParas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "path": "/system",
+        "width": 390,
+        "overflow": false,
+        "errors": [],
+        "tables": [
+          {
+            "head": [
+              "任务ID",
+              "任务",
+              "队列",
+              "连接",
+              "失败时间",
+              "异常分类",
+              "SQLSTATE",
+              "详情"
+            ],
+            "rowCount": 8,
+            "cellParas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "path": "/themes",
+        "width": 390,
+        "overflow": false,
+        "errors": [],
+        "tables": [
+          {
+            "head": [
+              "主题",
+              "说明",
+              "状态",
+              "版本",
+              "类型",
+              "配置项",
+              "操作"
+            ],
+            "rowCount": 7,
+            "cellParas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "path": "/statistics",
+        "tab": "流量排行",
+        "width": 390,
+        "overflow": false,
+        "errors": [],
+        "tables": [
+          {
+            "head": [
+              "名次",
+              "ID",
+              "名称",
+              "区间流量",
+              "上期流量",
+              "变化"
+            ],
+            "rowCount": 6,
+            "cellParas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "path": "/traffic-records",
+        "tab": "重置日志",
+        "width": 390,
+        "overflow": false,
+        "errors": [],
+        "tables": [
+          {
+            "head": [
+              "ID",
+              "用户 ID",
+              "用户",
+              "重置时间",
+              "类型",
+              "来源",
+              "重置前",
+              "重置后"
+            ],
+            "rowCount": 8,
+            "cellParas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "path": "/gift-cards",
+        "tab": "使用记录",
+        "width": 390,
+        "overflow": false,
+        "errors": [],
+        "tables": [
+          {
+            "head": [
+              "ID",
+              "兑换码",
+              "模板",
+              "用户",
+              "实际奖励",
+              "时间",
+              "操作"
+            ],
+            "rowCount": 7,
+            "cellParas": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "path": "/gift-cards",
+        "tab": "统计",
+        "width": 390,
+        "overflow": false,
+        "errors": [],
+        "tables": []
+      }
+    ],
+    "populated-views": [
+      {
+        "path": "/orders",
+        "width": 1920,
+        "overflow": false,
+        "errors": [],
+        "tables": [
+          {
+            "head": [
+              "订单号",
+              "用户 ID",
+              "套餐",
+              "订阅周期",
+              "金额（元）",
+              "状态",
+              "创建时间",
+              "操作"
+            ],
+            "rows": [
+              [
+                "QA_ORDER_FLAT_101",
+                "8",
+                "QA_PLAN_FLAT",
+                "月付",
+                "10.00",
+                "已完成",
+                "2026/12/3 20:44:24",
+                "详情"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "path": "/coupons",
+        "tab": "使用记录",
+        "width": 1920,
+        "overflow": false,
+        "errors": [],
+        "tables": [
+          {
+            "head": [
+              "优惠券名称",
+              "优惠码",
+              "使用用户",
+              "订单号",
+              "订单状态",
+              "订单减免",
+              "订单金额（含余额）",
+              "下单时间"
+            ],
+            "rows": [
+              [
+                "QA_01",
+                "CPN_QA_001复制此码",
+                "用户 #8",
+                "QA_ORDER_FLAT_101",
+                "已完成",
+                "5.00",
+                "10.00",
+                "2026/12/3 20:44:25"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "path": "/coupons",
+        "tab": "统计",
+        "width": 1920,
+        "overflow": false,
+        "errors": [],
+        "tables": [
+          {
+            "head": [
+              "日期",
+              "已支付订单数",
+              "订单减免"
+            ],
+            "rows": [
+              [
+                "2026-11-04",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-05",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-06",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-07",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-08",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-09",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-10",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-11",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-12",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-13",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-14",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-15",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-16",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-17",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-18",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-19",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-20",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-21",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-22",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-23",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-24",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-25",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-26",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-27",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-28",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-29",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-30",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-12-01",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-12-02",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-12-03",
+                "1",
+                "5.00"
+              ]
+            ]
+          },
+          {
+            "head": [
+              "优惠券名称",
+              "优惠码",
+              "使用人数",
+              "已支付订单",
+              "订单减免",
+              "实付（含余额）",
+              "操作"
+            ],
+            "rows": [
+              [
+                "QA_01",
+                "CPN_QA_001复制此码",
+                "1",
+                "1",
+                "5.00",
+                "10.00",
+                "使用记录"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "path": "/orders",
+        "width": 390,
+        "overflow": false,
+        "errors": [],
+        "tables": [
+          {
+            "head": [
+              "订单号",
+              "用户 ID",
+              "套餐",
+              "订阅周期",
+              "金额（元）",
+              "状态",
+              "创建时间",
+              "操作"
+            ],
+            "rows": [
+              [
+                "QA_ORDER_FLAT_101",
+                "8",
+                "QA_PLAN_FLAT",
+                "月付",
+                "10.00",
+                "已完成",
+                "2026/12/3 20:44:26",
+                "详情"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "path": "/coupons",
+        "tab": "使用记录",
+        "width": 390,
+        "overflow": false,
+        "errors": [],
+        "tables": [
+          {
+            "head": [
+              "优惠券名称",
+              "优惠码",
+              "使用用户",
+              "订单号",
+              "订单状态",
+              "订单减免",
+              "订单金额（含余额）",
+              "下单时间"
+            ],
+            "rows": [
+              [
+                "QA_01",
+                "CPN_QA_001复制此码",
+                "用户 #8",
+                "QA_ORDER_FLAT_101",
+                "已完成",
+                "5.00",
+                "10.00",
+                "2026/12/3 20:44:26"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "path": "/coupons",
+        "tab": "统计",
+        "width": 390,
+        "overflow": false,
+        "errors": [],
+        "tables": [
+          {
+            "head": [
+              "日期",
+              "已支付订单数",
+              "订单减免"
+            ],
+            "rows": [
+              [
+                "2026-11-04",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-05",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-06",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-07",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-08",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-09",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-10",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-11",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-12",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-13",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-14",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-15",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-16",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-17",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-18",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-19",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-20",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-21",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-22",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-23",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-24",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-25",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-26",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-27",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-28",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-29",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-11-30",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-12-01",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-12-02",
+                "0",
+                "0.00"
+              ],
+              [
+                "2026-12-03",
+                "1",
+                "5.00"
+              ]
+            ]
+          },
+          {
+            "head": [
+              "优惠券名称",
+              "优惠码",
+              "使用人数",
+              "已支付订单",
+              "订单减免",
+              "实付（含余额）",
+              "操作"
+            ],
+            "rows": [
+              [
+                "QA_01",
+                "CPN_QA_001复制此码",
+                "1",
+                "1",
+                "5.00",
+                "10.00",
+                "使用记录"
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "cell-audit": [
+      {
+        "file": "gift-cards.tsx",
+        "line": 595,
+        "children": [
+          285
+        ],
+        "rows": [
+          "<span className=\"block truncate text-sm\">\n                          {giftRewardSummary(row.rewards_given)}\n                        </span>"
+        ],
+        "text": "<TableCell className=\"max-w-xs\">\n                        <span className=\"block truncate text-sm\">\n                          {giftRewardSummary(row.rewards_given)}\n                        </span>\n                      </TableCell>"
+      },
+      {
+        "file": "mail-templates.tsx",
+        "line": 298,
+        "children": [
+          285,
+          285
+        ],
+        "rows": [],
+        "text": "<TableCell>\n                    <Button\n                      size=\"sm\"\n                      variant=\"outline\"\n                      onClick={() => setEditing(row.name)}\n                      aria-label={'编辑模板 ' + row.name}\n                    >\n   "
+      }
+    ]
+  },
+  "discussions": [
+    {
+      "group": 1,
+      "prompt": "用户继续指出管理端兑换码不该默认遮住；批量入口有的“操作”有的“批量操作”，要求固定4字；更强调名称/优惠码/兑换码/模板批次上下叠在一个单元格不是一个页面有，必须全局处理。第1组3页：优惠券列表、礼品卡兑换码列表、礼品卡使用记录。拟完整码默认明文、复制此码，不增加解锁；批量入口固定“批量操作”，已选数量独立同一行；名称、优惠码、模板、批次独立列，优惠券“启用开关”与“可用性”合成单一派生状态，覆盖禁用、未开始、过期、次数用完、可用，启停在菜单。其余业务限制/接口不变。请只复核必要边界，最多3条，不扩展新功能。",
+      "reply": "Gemini 说\n\n针对优惠券列表、礼品卡兑换码列表、礼品卡使用记录这 3 个页面的调整方案，存在以下 3 条必须注意的交互与状态边界：\n\n优惠券单一派生状态与启用/停用动作的布尔语义映射\n\n边界：将“启用开关”与“可用性”合并为单一派生状态（禁用、未开始、已过期、次数用完、可用）后，行内菜单的“启用/停用”操作必须严格依据底层真实的启用开关字段（如 show / status）来切换，而不能只看派生状态。例如：一张未到开始时间的已启用券派生状态显示“未开始”，此时菜单中仍应提供停用而非启用；反之，一张已过期的已禁用券若触发启用，派生状态将刷新为“已过期”而非“可用”，避免操作后状态显示与预期不符。\n\n完整兑换码/优惠码默认明文展示后的列宽溢出与复制目标隔离\n\n边界：名称、优惠码、兑换码、模板、批次拆分为独立列且兑换码默认全明文展示后，长码字符串在常规桌面宽度下容易挤压相邻列或触发折行。需为码值独立列设置等宽字体与防折行溢出（whitespace-nowrap），同时确保点击“复制此码”图标/按钮仅触发剪贴板写入与轻量 Toast，绝不触发行勾选或打开详情弹窗（防止事件冒泡导致误选行）。\n\n使用记录标签页的无批量操作隔离与批次筛选联动\n\n边界：统一固定 4 字按钮批量操作后，需确保其仅在存在批量能力的标签页（优惠券列表、礼品卡兑换码列表、礼品卡模板列表）渲染；切换到纯只读的礼品卡使用记录标签时，筛选栏右侧不得残留禁用的批量操作占位按钮。此外，若从兑换码列表定位批次或筛选，拆列后的批次号与模板列应保持一致的筛选字段映射。"
+    },
+    {
+      "group": 2,
+      "prompt": "同一轮第2组3页：用户列表、订单列表、工单列表。按用户明确要求全局取消“不同字段上下叠在一个单元格”：用户用量以同一行已用/总量表示；订单套餐与订阅周期拆成独立列；工单发起人邮箱与用户ID拆开。ID列原先已独立。批量按钮一律4字“批量操作”，数量独立显示并保留清空选择，不因勾选改名或移位。字段过多时表格内部横向滚动，不把姓名/邮箱挤成竖排。只复核2条必要边界，不扩展业务和描述。",
+      "reply": "Gemini 说\n\n针对用户列表、订单列表、工单列表这 3 个页面的拆列与横向滚动调整，存在以下 2 条必须注意的交互与布局边界：\n\n表格内部横向滚动时的列宽刚性与粘性操作列冲突\n\n拆开订单套餐/周期、工单发起人邮箱/用户 ID 并改为单行展示后，宽表触发容器内部横向滚动（overflow-x-auto）。必须为邮箱、订单号、主题等长文本列设置合理的最小宽度与防竖排折行约束（如 whitespace-nowrap 配合最大宽度截断加原生 title 提示），避免窄屏下把邮箱或姓名挤成单字竖排；同时若将最右侧“操作”列设为 sticky right-0，必须配置与行背景及 Hover 态完全一致的不透明底色，防止横向滚动时下方文字透出重叠。\n\n用户管理“批量操作”菜单内部按选中态切换选项的边界清晰度\n\n用户管理页固定 4 字按钮批量操作且不因勾选改名或移位后，在未选中行（selectedCount === 0）与已选中行（selectedCount > 0）两种状态下点击该按钮，下拉菜单内部必须在同一套菜单结构中清晰切换作用域文案（未选时明确为“导出当前筛选结果 / 按筛选批量封禁 / 按筛选群发邮件”，已选时切换为“导出所选 / 批量封禁所选 / 群发邮件给所选”），防止按钮名称固定后管理员误判当前点击操作的是“所选行”还是“全量筛选结果”。"
+    },
+    {
+      "group": 3,
+      "prompt": "同一轮第3组3页：套餐、节点、主机列表。统一取消不同字段叠在单元格：套餐流量额度/权限组/重置方式独立列，用户数同一行有效/总数；节点地址/端口、倍率/已用流量独立列，禁用时状态优先显示已禁用，不下叠额外标记；主机名称/备注、CPU摘要/上报时间独立列，关联节点详情的ID/名称/协议/端口也逐列。批量标签保持4字“批量操作”，数量独立，入口不动。数据和后端约束不变。请只复核必要边界，最多2条。",
+      "reply": "Gemini 说\n\n针对套餐、节点、主机列表这 3 个页面的拆列与状态优先级调整，存在以下 2 条必须注意的交互与数据边界：\n\n节点状态优先级覆盖后，行内快捷启停动作与真实开关字段的严格绑定\n\n节点状态改为“禁用时优先显示已禁用（不叠在线/离线或未推送等额外标记）”后，行内[更多操作 ▾]菜单中的“启用/禁用”选项及批量启停逻辑，必须严格读取节点底层的真实启用状态字段（如 show / enable），而非依赖派生展示状态；同时，当节点从已禁用切换为启用时，状态列需立即回落至真实的连接探活状态（如正常、在线未推送或离线）。\n\n多列拆平后的横向滚动与“固定批量入口 + 粘性操作列”层级防遮挡\n\n套餐（独立流量额度、权限组、重置方式）、节点（独立地址、端口、倍率、已用流量）及主机（独立名称、备注、CPU 摘要、上报时间）全面拆列后，宽表必然在中等屏幕下触发容器横向滚动。需确保最右侧粘性“操作”列（sticky right-0）拥有与行背景及悬浮态完全一致的不透明底色以防下方文字透出，且其 z-index 层级低于上方固定位置的批量操作下拉浮层，避免下拉菜单展开时被粘性操作列遮挡或截断。"
+    },
+    {
+      "group": 4,
+      "prompt": "同一轮第4组3页：支付渠道、邮件模板、优惠券使用记录/统计。继续全局拆不同字段叠放：支付手续费以一行“固定金额+比例”表达同一计算式；邮件模板名称和标识独立列；优惠券报表的名称与优惠码拆列，沿用完整码直接复制。各页面有批量能力时统一4字批量操作；普通行更多操作也是4字。不合并或伪造后台数据，不增加无用说明。请只确认2条必要边界，本轮完成。",
+      "reply": "Gemini 说\n\n针对支付渠道、邮件模板、优惠券使用记录/统计这 3 个页面的拆列与文案统一调整，确认以下 2 条必要边界：\n\n支付手续费单行计算式对零值/空值的明确呈现（不伪造亦不歧义）\n\n将固定手续费与比例手续费合并为一行表达同一计算式时，必须如实反映后端真实值：仅当两者均未配置或均为 0 时统一显示 0 或 无；若仅配置其一（如固定 1.00 元 且比例为 0），则直接展示有效项 1.00 元（或按统一格式 1.00 元 + 0%），严禁将后端未返回的空值伪造成默认费率，且固定金额单位（元）与比例单位（%）需在单行内清晰区分。\n\n优惠券统计/使用记录拆列后与历史已删除优惠券的数据容错及复制隔离\n\n将优惠券名称与优惠码拆为两列并支持完整码直接复制时，若某条历史使用记录或统计项关联的优惠券已被删除或后端仅返回码值而无名称，名称列应降级显示 —（不虚构占位名称），且空值不渲染复制按钮；同时确保拆列及统一步调后的 4 字批量操作（仅在有批量能力的支付渠道列表渲染，纯只读的邮件模板与优惠券报表不加批量入口）在宽表横向滚动时保持防折行与层级不遮挡。"
+    },
+    {
+      "group": 5,
+      "prompt": "全局源码扫描又发现额外位置，用户强调不能只改他指出的页面。第5组3页：审计日志、失败任务、流量排行统计。统一拆开原先上下叠的“管理员ID/管理员”“队列/连接”“异常分类/SQLSTATE”“对象ID/名称”为独立列；只调整展示，不变更查询和敏感日志脱敏，不执行清理/重试任务。多列采用内部横向滚动。请只指出1-2条必要边界，不增加功能或说明。",
+      "reply": "Gemini 说\n\n针对审计日志、失败任务、流量排行统计这 3 个页面的拆列调整，确认以下 2 条必要边界：\n\n拆列后的空值/缺失维度降级与脱敏一致性（不补 0 亦不漏脱敏）\n\n将“管理员 ID / 管理员邮箱”、“队列 / 连接”、“异常分类 / SQLSTATE”、“对象 ID / 名称”拆分为独立列后，当某条记录本身缺失次级维度（如非 SQL 异常没有 SQLSTATE、或日志记录为系统自动任务无对应管理员邮箱、或统计排行中已删除对象仅留 ID 无名称）时，对应空缺列必须严格渲染为 —（绝不补 0 或占位文案）；同时确保拆分后的管理员标识列仍严格沿用原有前端/后端脱敏格式（如 m***@g***），不因重新映射字段而意外暴露原始明文。\n\n宽表内部横向滚动时的粘性操作列层级与纯只读隔离\n\n拆列后触发容器内部横向滚动（overflow-x-auto）时，需为各列设置合理的防竖排折行约束（whitespace-nowrap），若最右侧“操作”（如审计日志/失败任务的详情）采用粘性定位（sticky right-0），必须配置与行背景及 Hover 态完全一致的不透明底色防透字，且严格保持三页纯只读属性，不挂载任何任务清理、重试或批量勾选控件。"
+    },
+    {
+      "group": 6,
+      "prompt": "全局拆列本轮最后第6组3页：内置主题、流量重置日志、礼品卡统计。主题名称/说明/当前配置状态原先叠在一格，现拆独立列；重置日志用户ID/邮箱原先叠放现拆列；礼品卡统计表本身单字段单格保留，无改动为改动而改动。此前全局源码扫描发现的表格叠字段现已全部处理，剩余仅单一奖励摘要和横排按钮组。默认完整码与复制、批量4字固定、优惠券单状态规则沿用用户授权。请只确认最多2条必要边界，不扩展功能。",
+      "reply": "Gemini 说\n\n针对内置主题、流量重置日志、礼品卡统计这 3 个页面的最终拆列收尾，确认以下 2 条必要边界：\n\n内置主题拆列后的“当前使用中”状态唯一性与长说明文本截断防折行\n\n将主题名称、主题说明与当前状态拆为独立列后，状态列仅对当前生效主题展示明确的当前使用中标识（其余非生效主题显示未使用或—，不重复渲染无用按钮），且主题说明列需设置单行截断加悬停提示（truncate + title），防止较长的主题描述撑高行高或挤压右侧操作列。\n\n流量重置日志拆列后“已注销/缺失用户”的空值兜底与内部横向滚动\n\n将用户 ID与用户邮箱拆为两列后，若历史重置记录关联的用户已被删除（接口仅返回 ID 无邮箱），邮箱列须如实渲染为 —（不虚构占位）；同时保持流量重置日志与礼品卡统计的纯只读展示与容器内部横向滚动（overflow-x-auto），不叠加多余操作控件。"
+    }
+  ],
+  "sourceAuditReview": "remaining candidates are one gift reward summary and horizontally arranged mail actions",
+  "screenshots": [
+    "coupon-status.png",
+    "users-selected.png",
+    "gift-code-mobile.png",
+    "code-detail-stable.png"
+  ]
+}

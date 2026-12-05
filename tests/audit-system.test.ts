@@ -35,11 +35,11 @@ const raw = {
   added_secret: 'canary-added',
 }
 const json = (data: unknown) => new Response(JSON.stringify({ data }))
-it('redacts nested secrets, numeric credentials and innocently named text', () => {
+it('redacts credentials recursively while preserving ordinary business values', () => {
   const r = redactAudit({
     id: 4,
     password: 123,
-    config: { safe: 'canary' },
+    config: { safe: '普通配置', token: 'never-show' },
     list: [{ enabled: false, description: 'canary' }],
     innocuous: 'Bearer canary',
     amount: 999,
@@ -49,16 +49,16 @@ it('redacts nested secrets, numeric credentials and innocently named text', () =
   expect(r).toEqual({
     id: 4,
     password: HIDDEN,
-    config: HIDDEN,
-    list: [{ enabled: false, description: HIDDEN }],
+    config: { safe: '普通配置', token: HIDDEN },
+    list: [{ enabled: false, description: 'canary' }],
     innocuous: HIDDEN,
-    amount: HIDDEN,
-    code: HIDDEN,
+    amount: 999,
+    code: 'canary',
     null: null,
   })
-  expect(JSON.stringify(r)).not.toContain('canary')
+  expect(JSON.stringify(r)).not.toContain('never-show')
 })
-it('redacts JSON strings and URL values instead of rendering parsed free text', () => {
+it('redacts embedded JSON credentials and URL query secrets while retaining ordinary fields', () => {
   const row = auditSummary({
     ...raw,
     request_data: JSON.stringify({
@@ -70,23 +70,26 @@ it('redacts JSON strings and URL values instead of rendering parsed free text', 
     }),
   })
   expect(row.request).toEqual({
-    nested_json: HIDDEN,
-    callback: HIDDEN,
-    url: HIDDEN,
+    nested_json: { token: HIDDEN },
+    callback: 'https://x.invalid/?secret=' + HIDDEN,
+    url: 'canary',
     status: 0,
     show: false,
   })
-  expect(JSON.stringify(row)).not.toContain('canary')
+  expect(JSON.stringify(row)).not.toContain('canary-uri')
+  expect(JSON.stringify(row.request)).not.toContain('"token":"canary"')
 })
 it('sanitizes raw audit rows before returning them to the query cache', async () => {
   const fetcher = vi.fn(async () => new Response(JSON.stringify({ data: [raw], total: 41 })))
   const r = await auditList(makeApi(fetcher), filters)
   expect(r.total).toBe(41)
   expect(r.lastPage).toBe(5)
-  expect(JSON.stringify(r)).not.toMatch(/canary|private-entry|192\.168\.2\.3/)
-  expect(r.data[0].path).toBe('/api/…/user/update')
-  expect(r.data[0].admin).toBe('c***@e***')
-  expect(r.data[0].ip).toBe('192.168.*.*')
+  expect(JSON.stringify(r)).not.toMatch(
+    /canary-uri|canary-nested|canary-admin-token|canary-added|private-entry/,
+  )
+  expect(r.data[0].path).toContain('/api/…/user/update?token=')
+  expect(r.data[0].admin).toBe('canary-email@example.invalid')
+  expect(r.data[0].ip).toBe('192.168.2.3')
 })
 it('uses backend GET filters and URL encoding with no write body', async () => {
   const fetcher = vi.fn(async () => new Response(JSON.stringify({ data: [], total: 0 })))
@@ -114,12 +117,13 @@ it('omits empty filters and rejects invalid input before fetching', async () => 
     { adminId: '1.5' },
     { adminId: '-1' },
     { adminId: '999999999999999999999' },
-    { action: 'invalid value' },
-    { keyword: 'x'.repeat(201) },
   ]) {
     await expect(auditList(makeApi(fetcher), { ...filters, ...invalid })).rejects.toThrow()
   }
   expect(fetcher).not.toHaveBeenCalled()
+  expect(
+    auditQuery({ ...filters, action: 'custom_resource.custom_method', keyword: 'x'.repeat(250) }),
+  ).toContain('action=custom_resource.custom_method')
 })
 it('bounds malformed, huge, deep, array and key data without leaking fragments', () => {
   expect(auditSummary({ ...raw, request_data: 'canary not JSON' }).request).toBe(
@@ -128,7 +132,7 @@ it('bounds malformed, huge, deep, array and key data without leaking fragments',
   expect(auditSummary({ ...raw, request_data: 'x'.repeat(100001) }).request).toBe(
     '[数据过大，已隐藏]',
   )
-  expect(redactAudit({ 'https://canary.invalid': 'canary' })).toEqual({ '[字段1]': HIDDEN })
+  expect(redactAudit({ 'https://canary.invalid': 'canary' })).toEqual({ '[字段1]': 'canary' })
   expect(redactAudit(Array(50).fill('canary')) as unknown[]).toHaveLength(31)
   let deep: unknown = 'canary'
   for (let i = 0; i < 15; i++) deep = { child: deep }
@@ -145,9 +149,9 @@ it('handles deleted admins and IPv6 without retaining extra metadata', () => {
     created_at: 'invalid',
   })
   expect(r.admin).toBe('—')
-  expect(r.ip).toBe('2001:db8:…')
+  expect(r.ip).toBe('2001:db8:0:0:0:1')
   expect(r.method).toBe('—')
-  expect(r.path).toBe(HIDDEN)
+  expect(r.path).toContain('/api/…/user/update')
   expect(r.createdAt).toBeNull()
 })
 it('rejects malformed pagination rather than presenting a false empty list', async () => {

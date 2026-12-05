@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
+import { onlineManager, useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
 import { isRecord, type RecordData } from '@/api/client'
@@ -8,15 +8,15 @@ import {
   orderDetail,
   orderPeriods,
   orderStatuses,
-  changeOrderState,
-  updateCommission,
   assignOrder,
   defaultOrderAmount,
+  orderPeriodLabel,
 } from '@/domain/order'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
 import { Loading, ErrorBox, Field } from '@/components/common'
-import { Button } from '@/components/ui/button'
+import { startVisiblePolling } from '@/app/visible-polling'
+import { canonical } from '@/domain/records'
 import { Badge } from '@/components/ui/badge'
 import { date, money, text } from '@/domain/format'
 const commissionLabels = ['待确认', '发放中', '已结算', '无效']
@@ -32,57 +32,115 @@ export function OrderDetail({
   const { api } = useSession()
   const q = useQuery({
     queryKey: ['order-detail', id],
-    queryFn: () => orderDetail(api, id),
+    queryFn: ({ signal }) => orderDetail(api, id, signal),
     staleTime: 0,
   })
-  if (!q.data || q.isFetching || q.error)
-    return (
-      <EditorDialog
-        title="订单详情"
-        description={'ID ' + id}
-        dirty={false}
-        busy={false}
-        onClose={onClose}
-      >
-        {q.error ? <ErrorBox error={q.error} retry={() => q.refetch()} /> : <Loading />}
-      </EditorDialog>
-    )
-  return <OrderContent key={String(id)} record={q.data} onClose={onClose} onChanged={onChanged} />
+  return (
+    <OrderContent
+      key={String(id)}
+      id={id}
+      record={q.data}
+      detailPending={q.isFetching}
+      detailError={q.error}
+      retry={() => void q.refetch()}
+      onClose={onClose}
+      onChanged={onChanged}
+    />
+  )
 }
 function OrderContent({
+  id,
   record,
+  detailPending,
+  detailError,
+  retry,
   onClose,
   onChanged,
 }: {
-  record: RecordData
+  id: unknown
+  record: RecordData | undefined
+  detailPending: boolean
+  detailError: unknown
+  retry: () => void
   onClose: () => void
   onChanged: () => void | Promise<unknown>
 }) {
   const { api } = useSession(),
-    operation = useOperation(),
-    [source, setSource] = useState(record),
-    [commission, setCommission] = useState(String(record.commission_status ?? 0))
-  async function accept(saved: RecordData) {
-    setSource(saved)
-    setCommission(String(saved.commission_status ?? 0))
-    await onChanged()
-  }
+    [stored, setSource] = useState(record),
+    [readError, setReadError] = useState<unknown>(null),
+    [loading, setLoading] = useState(false)
+  const source = stored ?? record
+  useEffect(() => {
+    if (record) setSource(record)
+  }, [record])
+  const current = useRef(source),
+    changed = useRef(onChanged)
+  current.current = source
+  changed.current = onChanged
+  useEffect(() => {
+    if (loading || !source || detailPending || detailError) return
+    return startVisiblePolling({
+      visible: () => document.visibilityState === 'visible' && onlineManager.isOnline(),
+      read: async (signal) => {
+        const fresh = await orderDetail(api, id, signal)
+        if (signal.aborted) return
+        setReadError(null)
+        if (canonical(fresh) !== canonical(current.current)) {
+          current.current = fresh
+          setSource(fresh)
+          void changed.current()
+        }
+      },
+      onError: () => setReadError(Error('订单状态更新失败，请重新加载核对')),
+      subscribe: (wake) => {
+        window.addEventListener('focus', wake)
+        document.addEventListener('visibilitychange', wake)
+        const unsubscribe = onlineManager.subscribe(wake)
+        return () => {
+          window.removeEventListener('focus', wake)
+          document.removeEventListener('visibilitychange', wake)
+          unsubscribe()
+        }
+      },
+    })
+  }, [api, id, loading, !!source, detailPending, detailError])
   async function reload() {
+    setLoading(true)
     try {
-      await accept(await orderDetail(api, source.id))
-      operation.reset()
+      setSource(await orderDetail(api, id))
+      setReadError(null)
+      await onChanged()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : '重新加载失败')
+    } finally {
+      setLoading(false)
     }
   }
+  if (!source || detailPending || detailError)
+    return (
+      <EditorDialog
+        size="wide"
+        scrollClassName="order-detail-scroll"
+        title="订单详情"
+        description=""
+        dirty={false}
+        busy={false}
+        onClose={onClose}
+      >
+        {detailError ? <ErrorBox error={detailError} retry={retry} /> : <Loading />}
+      </EditorDialog>
+    )
   const summary: [string, string][] = [
     ['订单号', text(source.trade_no)],
     ['用户', isRecord(source.user) ? text(source.user.email) : text(source.user_id)],
     ['套餐', isRecord(source.plan) ? text(source.plan.name) : text(source.plan_id)],
-    ['周期', orderPeriods.find(([key]) => key === source.period)?.[1] ?? text(source.period)],
+    ['周期', orderPeriodLabel(source.period)],
     ['订单金额（元）', money(source.total_amount, 'cent')],
     ['余额支付（元）', money(source.balance_amount, 'cent')],
     ['折扣（元）', money(source.discount_amount, 'cent')],
+    ['折抵金额（元）', money(source.surplus_amount, 'cent')],
+    ['退款金额（元）', money(source.refund_amount, 'cent')],
+    ['手续费（元）', money(source.handling_amount, 'cent')],
     ['创建时间', date(source.created_at)],
     ['支付时间', date(source.paid_at)],
     ['支付渠道', text(source.payment_id)],
@@ -94,13 +152,19 @@ function OrderContent({
   ]
   return (
     <EditorDialog
+      size="wide"
+      scrollClassName="order-detail-scroll"
       title="订单详情"
-      description={'ID ' + source.id + ' · 所有金额按后端分值换算。'}
+      description=""
       dirty={false}
-      busy={operation.busy}
-      blocked={operation.reviewRequired}
+      navigationDirty={false}
+      confirmDiscard={false}
+      busy={loading}
       onClose={onClose}
+      reloadNeeded={readError != null}
+      reloadPreservesDraft
       onReload={reload}
+      backLabel="关闭"
     >
       <Badge variant="secondary">{orderStatuses[Number(source.status)] ?? '未知状态'}</Badge>
       <dl className="detail-grid mt-5">
@@ -112,96 +176,25 @@ function OrderContent({
         ))}
       </dl>
       {Number(source.status) === 1 && (
-        <p className="mt-4 text-sm text-muted-foreground">
-          支付已确认，套餐仍在开通处理中。可重新加载检查最终状态。
-        </p>
+        <p className="mt-4 text-sm text-muted-foreground">支付已确认，套餐仍在开通处理中。</p>
       )}
-      <OperationFeedback operation={operation} />
-      <div className="mt-6 flex flex-wrap gap-2 border-t pt-5">
-        {Number(source.status) === 0 && (
-          <>
-            <Button
-              type="button"
-              disabled={operation.busy || operation.reviewRequired}
-              onClick={() => {
-                if (
-                  window.confirm(
-                    '确认实际收款后，将此订单人工标记为已支付？该操作会触发套餐开通和可能的佣金。',
-                  )
-                )
-                  operation.run(() => changeOrderState(api, source, 'paid'), accept)
-              }}
-            >
-              人工确认已支付
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={operation.busy || operation.reviewRequired}
-              onClick={() => {
-                if (window.confirm('确定取消此待支付订单？'))
-                  operation.run(() => changeOrderState(api, source, 'cancel'), accept)
-              }}
-            >
-              取消订单
-            </Button>
-          </>
-        )}
-      </div>
-      {Number(source.commission_balance) > 0 && (
-        <section className="mt-5 rounded-lg border p-4">
-          <h3 className="mb-3 font-medium">佣金处理</h3>
-          <div className="flex flex-wrap items-end gap-3">
-            <Field
-              spec={{
-                key: 'commission_status',
-                label: '佣金状态',
-                options: [
-                  ['0', '待确认'],
-                  ['1', '确认发放'],
-                  ['3', '无效'],
-                ],
-                disabled: Number(source.commission_status) === 2,
-              }}
-              value={commission}
-              onChange={(value) => setCommission(String(value))}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              disabled={
-                operation.busy ||
-                operation.reviewRequired ||
-                Number(source.commission_status) === 2 ||
-                Number(commission) === Number(source.commission_status)
-              }
-              onClick={() => {
-                if (window.confirm('确认修改佣金状态？选择确认发放后，后端任务可能自动结算。'))
-                  operation.run(() => updateCommission(api, source, Number(commission)), accept)
-              }}
-            >
-              更新并核对
-            </Button>
-          </div>
-          {Number(source.commission_status) === 2 && (
-            <p className="mt-3 text-sm text-muted-foreground">该佣金已经结算，不能重复发放。</p>
-          )}
-        </section>
-      )}
+      {readError != null && <ErrorBox error={readError} />}
     </EditorDialog>
   )
 }
 export function OrderCreateDialog({
   onClose,
   onCreated,
+  initialEmail = '',
 }: {
   onClose: () => void
   onCreated: () => void | Promise<unknown>
+  initialEmail?: string
 }) {
   const { api } = useSession(),
     operation = useOperation(),
     [draft, setDraft] = useState<RecordData>({
-      email: '',
+      email: initialEmail,
       plan_id: null,
       period: 'month_price',
       amount: null,
@@ -234,12 +227,14 @@ export function OrderCreateDialog({
   ]
   return (
     <EditorDialog
+      size="compact"
       title="创建订单"
-      description="为已有用户生成待支付订单，不会自动确认收款。"
+      description=""
       dirty={Object.values(draft).some(Boolean)}
       busy={operation.busy}
       blocked={operation.reviewRequired}
       onClose={onClose}
+      reloadNeeded={operation.reviewRequired}
       onReload={
         operation.reviewRequired
           ? async () => {
@@ -254,13 +249,13 @@ export function OrderCreateDialog({
           async () => {
             await onCreated()
             onClose()
-            toast.success('待支付订单已创建并核对')
+            toast.success('已创建待支付订单')
           },
         )
       }
-      saveLabel="生成待支付订单"
+      saveLabel="创建订单"
     >
-      <div className="form-grid">
+      <div className="grid gap-5">
         {specs.map((spec) => (
           <Field
             key={spec.key}

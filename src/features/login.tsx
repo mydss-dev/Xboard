@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import { Layers, ShieldCheck } from 'lucide-react'
+import { useRef, useState, type FormEvent } from 'react'
+import { Layers, ShieldCheck, Eye, EyeOff } from 'lucide-react'
 import { useSession } from '@/app/session'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,10 +11,14 @@ export function Login() {
   const [path, setPath] = useState(session.config.securePath)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
+  const submitting = useRef(false)
   const [error, setError] = useState<unknown>(null)
   async function submit(e: FormEvent) {
     e.preventDefault()
+    if (submitting.current) return
+    submitting.current = true
     setBusy(true)
     setError(null)
     try {
@@ -23,6 +27,7 @@ export function Login() {
     } catch (e) {
       setError(e)
     } finally {
+      submitting.current = false
       setBusy(false)
     }
   }
@@ -46,7 +51,6 @@ export function Login() {
             在一个专注的工作空间中管理。
           </p>
         </div>
-        <p className="text-sm text-neutral-400">独立管理端 · Shadcn Admin</p>
       </section>
       <main className="login-main">
         <form onSubmit={submit} className="login-form">
@@ -56,7 +60,6 @@ export function Login() {
               管理员访问
             </div>
             <h1 className="text-3xl font-semibold tracking-tight">登录控制台</h1>
-            <p className="mt-3 text-muted-foreground">使用现有 XBoard 管理员账号继续。</p>
           </div>
           <div className="field">
             <Label htmlFor="email">邮箱</Label>
@@ -71,15 +74,28 @@ export function Login() {
           </div>
           <div className="field">
             <Label htmlFor="password">密码</Label>
-            <Input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <div className="relative">
+              <Input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="pr-11"
+              />
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="absolute right-0 top-0 h-full w-10"
+                aria-label={showPassword ? '隐藏密码' : '显示密码'}
+                onClick={() => setShowPassword((value) => !value)}
+              >
+                {showPassword ? <EyeOff /> : <Eye />}
+              </Button>
+            </div>
           </div>
           <details className="connection-settings" open={!origin || !path}>
             <summary>后端连接设置</summary>
@@ -102,7 +118,6 @@ export function Login() {
                 onChange={(e) => setPath(e.target.value)}
                 required
               />
-              <p>与后端 secure_path 配置保持一致。</p>
             </div>
           </details>
           {error != null && <ErrorBox error={error} />}

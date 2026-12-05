@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
 import { type RecordData } from '@/api/client'
@@ -8,15 +8,8 @@ import {
   paymentForm,
   savePayment,
   paymentSummary,
-  flag,
 } from '@/domain/payment'
-import {
-  configObject,
-  schemaValues,
-  dynamicDraft,
-  dynamicChanges,
-  dynamicSpecs,
-} from '@/domain/dynamic'
+import { configObject, schemaValues, dynamicDraft, dynamicChanges } from '@/domain/dynamic'
 import { fieldsToDraft, parseDraft, type FieldSpec } from '@/domain/forms'
 import { canonical } from '@/domain/records'
 import { useOperation } from '@/hooks/use-operation'
@@ -24,14 +17,12 @@ import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
 import { ErrorBox, Loading, Field } from '@/components/common'
 import { DynamicFields } from '@/components/dynamic-fields'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { Button } from '@/components/ui/button'
 const basic: FieldSpec[] = [
-  { key: 'name', label: '显示名称', required: true },
+  { key: 'name', label: '支付方式名称', required: true },
   { key: 'icon', label: '图标地址' },
   {
     key: 'notify_domain',
     label: '自定义通知域名',
-    hint: '可留空；填写完整 HTTP/HTTPS 域名，不带路径。',
   },
   { key: 'fixed_yuan', label: '固定手续费（元）', kind: 'number', min: 0, step: '0.01' },
   {
@@ -108,8 +99,11 @@ export function PaymentEditor({
   if (!loaded)
     return (
       <EditorDialog
+        stableLayout
+        className="payment-editor"
+        size="wide"
         title={id == null ? '新增支付渠道' : '编辑支付渠道'}
-        description="加载网关定义和当前配置。"
+        description=""
         dirty={false}
         busy={false}
         onClose={onClose}
@@ -149,14 +143,20 @@ function PaymentForm({
     [configDraft, setConfigDraft] = useState(() =>
       dynamicDraft(loaded.schema, configObject(loaded.record.config)),
     ),
-    [editingSecrets, setEditingSecrets] = useState(false),
-    [advanced, setAdvanced] = useState(false),
-    [raw, setRaw] = useState(''),
+    [advanced, setAdvanced] = useState(!Object.keys(loaded.schema).length),
+    [raw, setRaw] = useState(() => JSON.stringify(configObject(loaded.record.config), null, 2)),
     [loading, setLoading] = useState(false)
+  const gatewayDrafts = useRef(
+    new Map<
+      string,
+      { schema: RecordData; base: RecordData; draft: RecordData; advanced: boolean; raw: string }
+    >(),
+  )
   const creating = source.id == null,
     busy = operation.busy || loading,
     dirty =
       creating ||
+      method !== source.payment ||
       canonical(draft) !== canonical(fieldsToDraft(view(source), basic)) ||
       canonical(configBase) !== canonical(configObject(source.config)) ||
       canonical(configDraft) !== canonical(dynamicDraft(schema, configBase)) ||
@@ -168,18 +168,25 @@ function PaymentForm({
   }
   async function changeMethod(next: string) {
     if (next === method) return
-    if ((method || advanced) && !window.confirm('切换网关会替换当前网关配置，继续？')) return
+    gatewayDrafts.current.set(method, {
+      schema,
+      base: configBase,
+      draft: configDraft,
+      advanced,
+      raw,
+    })
     setLoading(true)
     setSchemaError(null)
     try {
-      const form = await paymentForm(api, next),
-        values = schemaValues(form)
+      const cached = gatewayDrafts.current.get(next)
+      const form = cached?.schema ?? (next ? await paymentForm(api, next) : {}),
+        values = cached?.base ?? schemaValues(form)
       setMethod(next)
       setSchema(form)
       setConfigBase(values)
-      setConfigDraft(dynamicDraft(form, values))
-      setAdvanced(false)
-      setEditingSecrets(false)
+      setConfigDraft(cached?.draft ?? dynamicDraft(form, values))
+      setAdvanced(cached?.advanced ?? !Object.keys(form).length)
+      setRaw(cached?.raw ?? JSON.stringify(values, null, 2))
       operation.clearVerified()
     } catch (e) {
       setSchemaError(e)
@@ -188,13 +195,14 @@ function PaymentForm({
     }
   }
   function accept(saved: RecordData, form = schema) {
+    gatewayDrafts.current.clear()
     setSource(saved)
     setDraft(fieldsToDraft(view(saved), basic))
     setMethod(String(saved.payment))
     setConfigBase(configObject(saved.config))
     setConfigDraft(dynamicDraft(form, configObject(saved.config)))
-    setAdvanced(false)
-    setEditingSecrets(false)
+    setAdvanced(!Object.keys(form).length)
+    setRaw(JSON.stringify(configObject(saved.config), null, 2))
     onSaved(paymentSummary(saved))
   }
   async function reload() {
@@ -222,64 +230,56 @@ function PaymentForm({
       setLoading(false)
     }
   }
-  function save() {
-    if (
-      !creating &&
-      flag(source.enable) &&
-      !window.confirm('此渠道正在启用，保存网关配置可能影响收款。确认继续？')
-    )
-      return
+  async function save() {
     operation.run(
       () =>
-        savePayment(
-          api,
-          { ...source, payment: creating ? method : source.payment },
-          { ...parseDraft(draft, basic), payment: method },
-          finalConfig(),
-        ),
+        savePayment(api, source, { ...parseDraft(draft, basic), payment: method }, finalConfig()),
       (saved) => {
         accept(saved)
-        toast.success('支付渠道已保存，完整配置回读一致')
+        onClose()
+        toast.success('已保存支付渠道')
       },
     )
   }
-  function changeAdvanced() {
+  async function retrySchema() {
+    if (busy || !method) return
+    setLoading(true)
     try {
-      if (!advanced) {
-        setRaw(JSON.stringify(finalConfig(), null, 2))
-        setAdvanced(true)
-      } else {
-        const values = configObject(JSON.parse(raw))
-        setConfigBase(values)
-        setConfigDraft(dynamicDraft(schema, values))
-        setAdvanced(false)
-      }
+      const form = await paymentForm(api, method, method === source.payment ? source.id : undefined)
+      const values = finalConfig()
+      setSchema(form)
+      setConfigBase(values)
+      setAdvanced(!Object.keys(form).length)
+      setRaw(JSON.stringify(values, null, 2))
+      // Loading definitions is read-only and must not erase any entered values.
+      setConfigDraft((current) => ({ ...dynamicDraft(form, values), ...current }))
+      setSchemaError(null)
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : '配置格式错误')
+      setSchemaError(e)
+    } finally {
+      setLoading(false)
     }
   }
-  const hasSecrets = dynamicSpecs(schema).some((f) => f.sensitive)
   return (
     <EditorDialog
+      stableLayout
+      className="payment-editor"
+      size="wide"
       title={creating ? '新增支付渠道' : '编辑支付渠道 · ' + source.name}
-      description={
-        creating
-          ? '新渠道默认禁用。保存仅核对配置，不验证真实收款或回调。'
-          : '保留未修改的密钥、空值及额外配置；网关类型固定。'
-      }
+      description=""
       dirty={dirty}
       busy={busy}
       blocked={operation.reviewRequired || (creating && (!method || !!schemaError))}
       onClose={onClose}
       onSave={save}
+      reloadNeeded={operation.reviewRequired}
       onReload={reload}
-      saveLabel={creating ? '创建并核对' : '保存并核对'}
+      saveLabel={creating ? '创建渠道' : '保存更改'}
     >
       <Tabs defaultValue="basic">
-        <TabsList className="mb-5">
+        <TabsList>
           <TabsTrigger value="basic">渠道信息</TabsTrigger>
           <TabsTrigger value="config">网关配置</TabsTrigger>
-          <TabsTrigger value="notify">通知地址</TabsTrigger>
         </TabsList>
         <TabsContent value="basic">
           <div className="form-grid">
@@ -288,10 +288,12 @@ function PaymentForm({
                 key: 'payment',
                 label: '支付网关',
                 required: true,
-                disabled: !creating || busy,
+                disabled: busy,
                 options: [
                   ['', '请选择网关'],
-                  ...loaded.methods.map((m) => [m, m] as [string, string]),
+                  ...[...new Set([...loaded.methods, ...(method ? [method] : [])])].map(
+                    (m) => [m, m] as [string, string],
+                  ),
                 ],
               }}
               value={method}
@@ -311,34 +313,20 @@ function PaymentForm({
           </div>
         </TabsContent>
         <TabsContent value="config">
-          {schemaError != null && <ErrorBox error={schemaError} />}{' '}
+          {schemaError != null && (
+            <ErrorBox error={schemaError} retry={method ? () => void retrySchema() : undefined} />
+          )}{' '}
           {!method ? (
             <p className="text-sm text-muted-foreground">请先在渠道信息中选择网关。</p>
           ) : (
             <>
-              <div className="mb-5 flex flex-wrap gap-2">
-                {hasSecrets && !advanced && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() => setEditingSecrets(!editingSecrets)}
-                  >
-                    {editingSecrets ? '收起敏感字段' : '编辑敏感字段（含密钥）'}
-                  </Button>
-                )}
-                <Button type="button" variant="outline" disabled={busy} onClick={changeAdvanced}>
-                  {advanced ? '返回动态表单' : '编辑完整配置 JSON（含密钥）'}
-                </Button>
-              </div>
               {advanced ? (
                 <Field
                   spec={{
                     key: 'rawConfig',
-                    label: '完整网关配置',
+                    label: '网关参数',
                     kind: 'json',
                     jsonShape: 'object',
-                    hint: '包含密钥。额外字段、0、false 和 null 会按原类型保留。',
                   }}
                   value={raw}
                   onChange={(v) => {
@@ -351,29 +339,17 @@ function PaymentForm({
                   <DynamicFields
                     schema={schema}
                     draft={configDraft}
-                    editSecrets={editingSecrets}
+                    editSecrets={true}
+                    plainSecrets
                     onChange={(key, value) => {
                       setConfigDraft({ ...configDraft, [key]: value })
                       operation.clearVerified()
                     }}
                   />
-                  {!Object.keys(schema).length && (
-                    <p className="text-sm text-muted-foreground">
-                      网关未返回动态字段；已有完整配置仍保留，可通过 JSON 编辑。
-                    </p>
-                  )}
                 </>
               )}
             </>
           )}
-        </TabsContent>
-        <TabsContent value="notify">
-          <p className="mb-3 text-sm text-muted-foreground">
-            保存后的实际通知地址由后端返回。展示地址不代表签名校验或回调已验证。
-          </p>
-          <p className="rounded-md border p-4 font-mono text-xs break-all">
-            {String(source.notify_url ?? '创建保存后显示')}
-          </p>
         </TabsContent>
       </Tabs>
       <OperationFeedback operation={operation} />

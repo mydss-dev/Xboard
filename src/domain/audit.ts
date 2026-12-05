@@ -1,36 +1,30 @@
 import { isRecord, type XboardApi } from '@/api/client'
 
 export const HIDDEN = '[已隐藏]'
-const safeNumbers = new Set([
-  'id',
-  'admin_id',
-  'user_id',
-  'plan_id',
-  'payment_id',
-  'template_id',
-  'current',
-  'page',
-  'page_size',
-  'pageSize',
-  'per_page',
-  'limit',
-  'sort',
-  'status',
-])
-const safeBooleans = new Set([
-  'enable',
-  'enabled',
-  'show',
-  'renew',
-  'is_admin',
-  'is_staff',
-  'is_banned',
-])
 const sensitive =
-  /pass|secret|token|key|authorization|cookie|credential|private|code|email|phone|address|url|domain|host|content|message|text|uuid|config/i
+  /password|passwd|secret|token|(^|_)key($|_)|api[_-]?key|private[_-]?key|authorization|cookie|credential|uuid/i
 
-// Deny unknown scalar values, including innocently named strings containing credentials.
-// This is a display/cache boundary, not a substitute for server-side log minimization.
+function auditUri(value: unknown) {
+  if (typeof value !== 'string') return '—'
+  try {
+    const url = new URL(value, 'https://audit.invalid')
+    if (!['http:', 'https:'].includes(url.protocol)) return HIDDEN
+    url.username = ''
+    url.password = ''
+    const path = url.pathname.replace(/^\/api\/v[12]\/[^/]+\//, '/api/…/')
+    const query = [...url.searchParams]
+      .map(
+        ([key, val]) =>
+          key + '=' + (sensitive.test(key) || /^(Bearer|Basic)\s/i.test(val) ? HIDDEN : val),
+      )
+      .join('&')
+    return (/^https?:\/\//i.test(value) ? url.origin : '') + path + (query ? '?' + query : '')
+  } catch {
+    return HIDDEN
+  }
+}
+
+// Preserve ordinary business fields; redact credentials recursively, including serialized JSON.
 export function redactAudit(value: unknown, key = '', depth = 0): unknown {
   if (sensitive.test(key)) return HIDDEN
   if (depth > 8) return '[层级已省略]'
@@ -52,8 +46,21 @@ export function redactAudit(value: unknown, key = '', depth = 0): unknown {
         .concat(entries.length > 60 ? [['[省略]', true]] : []),
     )
   }
-  if (typeof value === 'number' && Number.isFinite(value) && safeNumbers.has(key)) return value
-  if (typeof value === 'boolean' && safeBooleans.has(key)) return value
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'string') {
+    if (/^(Bearer|Basic)\s+/i.test(value)) return HIDDEN
+    if (value.length > 10000) return '[文本过长，已省略]'
+    if (/^[\[{]/.test(value.trim())) {
+      try {
+        return redactAudit(JSON.parse(value), key, depth + 1)
+      } catch {
+        /* plain text */
+      }
+    }
+    if (/^https?:\/\//i.test(value) || value.startsWith('/api/')) return auditUri(value)
+    return value
+  }
   return HIDDEN
 }
 function requestDetail(value: unknown) {
@@ -71,21 +78,12 @@ function id(value: unknown): number | null {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null
 }
 function actionName(value: unknown) {
-  return typeof value === 'string' &&
-    /^[a-z][a-zA-Z0-9_]{0,45}\.[a-zA-Z][a-zA-Z0-9_]{0,45}$/.test(value)
-    ? value
-    : '[未知操作]'
+  return typeof value === 'string' && value.trim() ? value.slice(0, 200) : '[未知操作]'
 }
-function maskedEmail(value: unknown) {
+function auditIp(value: unknown) {
   if (typeof value !== 'string') return '—'
-  const match = /^([^@\s]+)@([^@\s]+)$/.exec(value)
-  return match ? `${match[1][0]}***@${match[2].split('.')[0]?.[0] ?? '*'}***` : HIDDEN
-}
-function maskedIp(value: unknown) {
-  if (typeof value !== 'string') return '—'
-  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(value)) return value.split('.').slice(0, 2).join('.') + '.*.*'
-  if (/^[a-fA-F0-9:]+$/.test(value) && value.includes(':'))
-    return value.split(':').slice(0, 2).join(':') + ':…'
+  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(value)) return value
+  if (/^[a-fA-F0-9:]+$/.test(value) && value.includes(':')) return value
   return HIDDEN
 }
 export function auditSummary(raw: unknown) {
@@ -100,16 +98,42 @@ export function auditSummary(raw: unknown) {
     )
       ? String(raw.method)
       : '—',
-    // Never retain the raw URI: it can include secure admin paths and query credentials.
-    path: action === '[未知操作]' ? HIDDEN : `/api/…/${action.replace('.', '/')}`,
-    admin: maskedEmail(isRecord(raw.admin) ? raw.admin.email : null),
-    ip: maskedIp(raw.ip),
+    path: auditUri(raw.uri),
+    admin: isRecord(raw.admin) && typeof raw.admin.email === 'string' ? raw.admin.email : '—',
+    ip: auditIp(raw.ip),
     createdAt:
       typeof raw.created_at === 'number' && Number.isFinite(raw.created_at) ? raw.created_at : null,
     request: requestDetail(raw.request_data),
   }
 }
 export type AuditRow = ReturnType<typeof auditSummary>
+export const auditActionOptions: [string, string][] = [
+  ['user.update', '编辑用户'],
+  ['user.generate', '新增用户'],
+  ['user.destroy', '删除用户'],
+  ['user.ban', '批量封禁用户'],
+  ['user.resetSecret', '更换订阅凭据'],
+  ['order.assign', '创建订单'],
+  ['order.paid', '标记订单已支付'],
+  ['order.cancel', '取消订单'],
+  ['order.update', '处理佣金'],
+  ['plan.save', '保存套餐'],
+  ['coupon.generate', '生成或编辑优惠券'],
+  ['coupon.drop', '删除优惠券'],
+  ['config.save', '保存系统设置'],
+  ['server_manage.save', '保存节点'],
+  ['server_group.save', '保存权限组'],
+  ['server_group.drop', '删除权限组'],
+  ['server_route.save', '保存路由'],
+  ['payment.save', '保存支付渠道'],
+  ['notice.save', '保存公告'],
+  ['knowledge.save', '保存知识文档'],
+  ['ticket.reply', '回复工单'],
+  ['ticket.close', '结束工单'],
+]
+export function auditActionLabel(action: string) {
+  return auditActionOptions.find(([key]) => key === action)?.[1] ?? action
+}
 export type AuditFilters = {
   current: number
   pageSize: number
@@ -127,10 +151,8 @@ export function auditQuery(filters: AuditFilters) {
   const action = filters.action.trim(),
     admin = filters.adminId.trim(),
     keyword = filters.keyword.trim()
-  if (action && actionName(action) === '[未知操作]') throw Error('操作名称格式示例：user.update')
   if (admin && (!/^[1-9]\d*$/.test(admin) || !Number.isSafeInteger(Number(admin))))
     throw Error('管理员 ID 必须是正整数')
-  if (keyword.length > 200) throw Error('关键词最多 200 个字符')
   const query = new URLSearchParams({
     current: String(filters.current),
     page_size: String(filters.pageSize),

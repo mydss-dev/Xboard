@@ -1,12 +1,15 @@
+import { RowActions } from '@/components/row-actions'
+import { confirmAction } from '@/components/confirm-action'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
 import { saveResource, removeResource } from '@/domain/resource'
-import { removeGroup } from '@/domain/group'
+import { removeGroup, sortGroups, groupSortOptions } from '@/domain/group'
 import { fieldsToDraft, parseDraft } from '@/domain/forms'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Pencil, Trash2 } from 'lucide-react'
+import { Plus } from 'lucide-react'
+
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
 import { isRecord, type RecordData } from '@/api/client'
@@ -14,6 +17,7 @@ import { type ResourceSpec, resourceSpecs } from '@/features/resource-specs'
 import { canonical, upsertRecord } from '@/domain/records'
 import { text } from '@/domain/format'
 import { RouteMatchEditor } from '@/features/route-match'
+import { routePayload } from '@/domain/route-match'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -32,6 +36,7 @@ import {
   Empty,
   Pager,
   Field,
+  NativeSelect,
 } from '@/components/common'
 function ResourceEditor({
   spec,
@@ -55,14 +60,8 @@ function ResourceEditor({
   async function save() {
     await operation.run(
       async () => {
-        const values = parseDraft(draft, fields)
-        if (
-          spec.path === 'server/route/fetch' &&
-          (!Array.isArray(values.match) ||
-            !values.match.length ||
-            !values.match.every((v) => typeof v === 'string' && v.trim()))
-        )
-          throw Error('匹配规则需要至少一条非空字符串')
+        let values = parseDraft(draft, fields)
+        if (spec.path === 'server/route/fetch') values = routePayload(values)
         if (!spec.save) throw Error('缺少保存接口')
         return saveResource(
           api,
@@ -75,7 +74,8 @@ function ResourceEditor({
         setSource(saved)
         setDraft(fieldsToDraft(saved, fields))
         onSaved(saved)
-        toast.success('已保存，回读一致')
+        onClose()
+        toast.success('已保存')
       },
     )
   }
@@ -104,18 +104,28 @@ function ResourceEditor({
   }
   return (
     <EditorDialog
+      size={spec.path.includes('/group/') ? 'compact' : 'default'}
       title={(source.id != null ? '编辑' : '新增') + ' · ' + spec.title}
-      description="保存后重新读取，确认实际配置。"
+      description=""
       dirty={dirty || source.id == null}
       busy={operation.busy}
       blocked={operation.reviewRequired}
       onClose={onClose}
       onSave={save}
+      saveLabel={
+        source.id == null
+          ? '创建' + (spec.path.includes('/group/') ? '权限组' : '路由')
+          : '保存更改'
+      }
+      reloadNeeded={operation.reviewRequired || !!operation.error}
       onReload={reload}
     >
-      <div className="form-grid">
+      <div className="grid gap-5">
         {fields.map((field) =>
-          spec.path === 'server/route/fetch' && field.key === 'match' ? (
+          spec.path === 'server/route/fetch' &&
+          field.key === 'action_value' &&
+          !['dns', 'proxy'].includes(String(draft.action)) ? null : spec.path ===
+              'server/route/fetch' && field.key === 'match' ? (
             <RouteMatchEditor
               key={field.key}
               value={draft.match}
@@ -127,7 +137,15 @@ function ResourceEditor({
           ) : (
             <Field
               key={field.key}
-              spec={field}
+              spec={
+                spec.path === 'server/route/fetch' && field.key === 'action_value'
+                  ? {
+                      ...field,
+                      label: draft.action === 'dns' ? 'DNS 服务器' : '出站标签',
+                      required: true,
+                    }
+                  : field
+              }
               value={draft[field.key]}
               onChange={(value) => {
                 setDraft({ ...draft, [field.key]: value })
@@ -148,6 +166,7 @@ export function ResourcePage({ name }: { name: string }) {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [size, setSize] = useState(20)
+  const [sort, setSort] = useState('id_desc')
   const [editing, setEditing] = useState<RecordData | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
@@ -157,7 +176,7 @@ export function ResourcePage({ name }: { name: string }) {
     queryKey: ['resource', name],
     queryFn: ({ signal }) => api.list(spec.path, signal),
   })
-  const rows = (q.data ?? []).filter((r) =>
+  const rows = (name === 'groups' ? sortGroups(q.data ?? [], sort) : (q.data ?? [])).filter((r) =>
     [r.id, r.name, r.title, r.code, r.remarks].some((v) =>
       String(v ?? '')
         .toLowerCase()
@@ -184,7 +203,12 @@ export function ResourcePage({ name }: { name: string }) {
   async function drop(r: RecordData) {
     if (
       !spec.drop ||
-      !window.confirm(`确定删除「${r.name ?? r.title ?? r.remarks ?? r.id}」？此操作不可撤回。`)
+      !(await confirmAction({
+        title: '删除记录？',
+        description: `确定删除「${r.name ?? r.title ?? r.remarks ?? r.id}」？此操作不可撤回。`,
+        confirmLabel: '删除记录',
+        destructive: true,
+      }))
     )
       return
     await operation.run(
@@ -202,10 +226,11 @@ export function ResourcePage({ name }: { name: string }) {
     <>
       <PageTitle
         title={spec.title}
-        description={spec.description}
+        description=""
         actions={
           <>
             <Refresh
+              errors={[q.error]}
               onClick={async () => {
                 const result = await q.refetch()
                 if (!result.error) operation.reset()
@@ -218,7 +243,7 @@ export function ResourcePage({ name }: { name: string }) {
                 onClick={() => setEditing(spec.defaults ?? {})}
               >
                 <Plus size={16} />
-                新增
+                新增{name === 'groups' ? '权限组' : name === 'routes' ? '路由规则' : spec.title}
               </Button>
             )}
           </>
@@ -234,17 +259,33 @@ export function ResourcePage({ name }: { name: string }) {
               setSearch(v)
               setPage(1)
             }}
+            placeholder={name === 'groups' ? '搜索权限组名称或 ID' : undefined}
           />
-          <span className="ml-auto text-xs text-muted-foreground">全部结果内筛选</span>
+          {name === 'groups' && (
+            <NativeSelect
+              label="权限组排序"
+              value={sort}
+              options={groupSortOptions}
+              onChange={(value) => {
+                setSort(value)
+                setPage(1)
+              }}
+            />
+          )}
         </div>
         {q.isPending ? (
           <Loading />
-        ) : q.error ? (
+        ) : q.isLoadingError ? (
           <ErrorBox error={q.error} retry={() => q.refetch()} />
         ) : !rows.length ? (
           <Empty filtered={!!search} />
         ) : (
-          <Table>
+          <Table
+            columns={[
+              ...spec.columns.map((c) => c.kind ?? 'text'),
+              ...(spec.save ? ['actions' as const] : []),
+            ]}
+          >
             <TableHeader>
               <TableRow>
                 {spec.columns.map((c) => (
@@ -262,30 +303,28 @@ export function ResourcePage({ name }: { name: string }) {
                     </TableCell>
                   ))}
                   {spec.save && (
-                    <TableCell>
-                      <div className="flex gap-1">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => edit(r)}
-                          disabled={busy || operation.busy || operation.reviewRequired}
-                          aria-label={`编辑 ${r.name ?? r.title ?? r.remarks ?? r.id}`}
-                        >
-                          <Pencil size={14} />
-                          编辑
-                        </Button>
-                        {spec.drop && (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            aria-label={`删除 ${r.name ?? r.title ?? r.remarks ?? r.id}`}
-                            onClick={() => drop(r)}
-                            disabled={busy || operation.busy || operation.reviewRequired}
-                          >
-                            <Trash2 size={14} />
-                          </Button>
-                        )}
-                      </div>
+                    <TableCell className="row-actions-cell">
+                      <RowActions
+                        label={`${r.name ?? r.remarks ?? r.id} 更多操作`}
+                        disabled={busy || operation.busy || operation.reviewRequired}
+                        actions={[
+                          {
+                            label: '编辑信息',
+                            run: () => edit(r),
+                            disabled: busy || operation.busy || operation.reviewRequired,
+                          },
+                          ...(spec.drop
+                            ? [
+                                ...[
+                                  {
+                                    label: name === 'groups' ? '删除权限组' : '删除路由规则',
+                                    run: () => drop(r),
+                                  },
+                                ],
+                              ]
+                            : []),
+                        ]}
+                      />
                     </TableCell>
                   )}
                 </TableRow>
@@ -293,7 +332,7 @@ export function ResourcePage({ name }: { name: string }) {
             </TableBody>
           </Table>
         )}
-        {!q.error && (
+        {!q.isLoadingError && (
           <Pager
             page={current}
             size={size}

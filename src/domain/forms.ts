@@ -2,7 +2,17 @@ import { type RecordData } from '@/api/client'
 export interface FieldSpec {
   key: string
   label: string
-  kind?: 'text' | 'number' | 'boolean' | 'json' | 'textarea' | 'password' | 'email' | 'datetime'
+  kind?:
+    | 'text'
+    | 'number'
+    | 'boolean'
+    | 'json'
+    | 'textarea'
+    | 'password'
+    | 'email'
+    | 'datetime'
+    | 'time'
+    | 'color'
   hint?: string
   required?: boolean
   options?: [string, string][]
@@ -12,6 +22,17 @@ export interface FieldSpec {
   disabled?: boolean
   jsonShape?: 'array' | 'object'
   integer?: boolean
+  jsonEditor?: 'raw'
+  hideRaw?: boolean
+  jsonFields?: FieldSpec[]
+  itemFields?: FieldSpec[]
+  itemLabel?: string
+  itemKind?: 'text' | 'number' | 'object'
+  jsonOptions?: [string, string][]
+  jsonNumberValues?: boolean
+  storageScale?: number
+  defaultValue?: unknown
+  emptyAsNull?: boolean
 }
 export function localDateTime(value: unknown): string {
   if (!value) return ''

@@ -2,6 +2,7 @@ import { isRecord, type RecordData, XboardApi } from '@/api/client'
 import { verifiedMutation } from '@/domain/mutation'
 import { canonical, ReadbackError } from '@/domain/records'
 import { configKnown, validateConfigValue, configField } from '@/domain/config-fields'
+import { matchesRequestText, requestValue } from '@/domain/request-text'
 export function flattenConfig(data: RecordData): RecordData {
   return Object.fromEntries(
     Object.values(data)
@@ -14,10 +15,14 @@ export async function saveConfig(api: XboardApi, source: RecordData, changes: Re
     fresh = await api.admin('config/fetch')
   if (!isRecord(fresh)) throw Error('配置响应格式错误')
   assertConfigFresh(source, fresh, Object.keys(payload))
+  const readApi =
+    typeof payload.secure_path === 'string'
+      ? api.withConnection({ ...api.config, securePath: payload.secure_path })
+      : api
   return verifiedMutation({
     write: () => api.admin('config/save', payload),
     read: async () => {
-      const saved = await api.admin('config/fetch')
+      const saved = await readApi.admin('config/fetch')
       if (!isRecord(saved)) throw new ReadbackError(['配置格式'])
       return saved
     },
@@ -77,6 +82,8 @@ export function verifyConfig(expected: RecordData, saved: RecordData) {
     if (a === '' && b === null) return false
     if (configField(k, b).kind === 'boolean')
       return (a === true || a === 1 || a === '1') !== (b === true || b === 1 || b === '1')
+    if (typeof a === 'string' && matchesRequestText(a, b)) return false
+    if (canonical(requestValue(a)) === canonical(b)) return false
     return a == null || b == null || typeof a === 'object' || typeof b === 'object'
       ? canonical(a) !== canonical(b)
       : String(a) !== String(b)

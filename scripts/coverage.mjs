@@ -132,6 +132,7 @@ add(
   'phase-two.md',
   'v24完整Laravel分元、创建/取消/人工收款、佣金状态与过期操作保护通过；真实财务/支付回调不属本轮写入。',
 )
+add('server/manage', 'copy', '/nodes', ['src/domain/node-operations.ts', 'src/features/nodes.tsx'], 'original-parity.md', '恢复原版copy接口，保留主机及enabled、关闭show并清零流量；模拟页面复制及回读通过，本次没有执行真实节点复制。')
 add(
   'user',
   'fetch update getUserInfoById generate resetSecret setInviteUser destroy',
@@ -216,10 +217,10 @@ add(
     'src/domain/coupon.ts',
     'src/features/coupons.tsx',
     'src/domain/coupon-batch.ts',
-    'src/features/coupon-batch.tsx',
+    'src/features/coupon-generate.tsx',
   ],
   'phase-twenty-two.md',
-  '单券和批量禁用生成/CSV在完整Laravel通过；最多50，逐张核对，部分失败恢复CSV保留；实际用户核销不作为前端迁移门槛。',
+  '单张创建及编辑使用原generate；多张恢复一次generate_count，最多500，后端生成不同码并开启，按返回实际码回读。当前模拟50张一次请求通过；原版对照见original-parity.md，真实用户核销待验。',
 )
 add(
   'gift-card',
@@ -330,12 +331,6 @@ for (const [p, n, s, page] of [
   [
     'server/manage/drop',
     '旧单条删除端点未调用；单选/多选统一走batchDelete。',
-    ['src/domain/node-operations.ts'],
-    '/nodes',
-  ],
-  [
-    'server/manage/copy',
-    '原copy端点未调用；前端复制完整配置后用save创建禁用副本，语义不同。',
     ['src/domain/node-operations.ts'],
     '/nodes',
   ],

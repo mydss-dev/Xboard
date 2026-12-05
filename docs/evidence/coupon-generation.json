@@ -1,0 +1,138 @@
+{
+  "date": "2026-12-03",
+  "environment": "local UI with intercepted fixture API",
+  "productionWrites": 0,
+  "single": {
+    "defaults": {
+      "count": "1",
+      "code": true,
+      "extraConfirmation": false
+    },
+    "invalid": {
+      "tab": "基本规则",
+      "alerts": [
+        "名称不能为空"
+      ],
+      "writes": 0
+    },
+    "retained": {
+      "name": "统一单张验证",
+      "code": "CUSTOM_UNIFIED",
+      "amount": "0.29"
+    },
+    "result": {
+      "rows": [
+        {
+          "name": "统一单张验证",
+          "code": "CUSTOM_UNIFIED",
+          "type": 1,
+          "value": 29,
+          "started_at": 1796286240,
+          "ended_at": 1796891040,
+          "limit_use": 1,
+          "limit_use_with_user": null,
+          "limit_plan_ids": [
+            1
+          ],
+          "limit_period": [
+            "monthly"
+          ],
+          "id": 2,
+          "show": false,
+          "updated_at": 1796200000,
+          "created_at": 1796200000
+        }
+      ],
+      "errors": [],
+      "unexpected": []
+    }
+  },
+  "quantities": [
+    {
+      "quantity": "2",
+      "button": "生成2张优惠券",
+      "confirmationInputs": 0
+    },
+    {
+      "quantity": "50",
+      "button": "生成50张优惠券",
+      "confirmationInputs": 0
+    },
+    {
+      "quantity": "1",
+      "button": "生成1张优惠券",
+      "confirmationInputs": 0,
+      "customCode": "SINGLE_DRAFT_KEPT"
+    },
+    {
+      "quantity": "2",
+      "button": "生成2张优惠券",
+      "confirmationInputs": 0
+    }
+  ],
+  "mobile": [
+    {
+      "label": "基本规则",
+      "width": 390,
+      "documentWidth": 390,
+      "dialogWidth": 364,
+      "dialogScroll": 364,
+      "confirmationInputs": 0
+    },
+    {
+      "label": "使用限制",
+      "width": 390,
+      "documentWidth": 390,
+      "dialogWidth": 364,
+      "dialogScroll": 364,
+      "confirmationInputs": 0
+    }
+  ],
+  "multiple": {
+    "rows": [
+      {
+        "name": "统一多张验证",
+        "code": "CPN_242be838e7fd4fef889676ed314d6f90_001",
+        "type": 2,
+        "value": 25,
+        "started_at": 1796286360,
+        "ended_at": 1796891160,
+        "limit_use": 1,
+        "limit_use_with_user": 1,
+        "limit_plan_ids": [
+          1
+        ],
+        "limit_period": [
+          "monthly"
+        ],
+        "id": 3,
+        "show": false,
+        "updated_at": 1796200000,
+        "created_at": 1796200000
+      },
+      {
+        "name": "统一多张验证",
+        "code": "CPN_242be838e7fd4fef889676ed314d6f90_002",
+        "type": 2,
+        "value": 25,
+        "started_at": 1796286360,
+        "ended_at": 1796891160,
+        "limit_use": 1,
+        "limit_use_with_user": 1,
+        "limit_plan_ids": [
+          1
+        ],
+        "limit_period": [
+          "monthly"
+        ],
+        "id": 4,
+        "show": false,
+        "updated_at": 1796200000,
+        "created_at": 1796200000
+      }
+    ],
+    "alerts": [],
+    "errors": [],
+    "unexpected": []
+  }
+}

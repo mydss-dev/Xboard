@@ -38,7 +38,7 @@ export function newPlan(): RecordData {
   return {
     name: '',
     content: null,
-    transfer_enable: 100,
+    transfer_enable: null,
     group_id: null,
     speed_limit: null,
     device_limit: null,
@@ -108,7 +108,7 @@ export function changedPrices(plan: RecordData, draft: RecordData): RecordData {
       if (!value) delete result[key]
       else {
         const cents = toCents(value)
-        if (cents <= 0) throw Error('启用周期的价格必须大于 0；停用请留空')
+        if (cents < 0) throw Error('周期价格不能为负数')
         result[key] = cents / 100
       }
     }
@@ -128,7 +128,15 @@ export async function planFresh(
 function verifyPlan(expected: RecordData, saved: RecordData) {
   const normalize = (record: RecordData) => ({
     ...record,
-    ...(Array.isArray(record.prices) && record.prices.length === 0 ? { prices: {} } : {}),
+    ...(record.prices != null
+      ? {
+          prices: Object.fromEntries(
+            Object.entries(record.prices).filter(
+              ([, value]) => value != null && value !== '' && Number(value) !== 0,
+            ),
+          ),
+        }
+      : {}),
   })
   const diff = equivalent(normalize(expected), normalize(saved))
   if (diff.length) throw new ReadbackError(diff)
@@ -141,9 +149,20 @@ export async function savePlan(api: XboardApi, original: RecordData, changes: Re
     if (!latest || equivalent(pick(original, planKeys), latest).length)
       throw Error('套餐配置已变化，请重新加载')
   }
+  const affected =
+    original.id != null && changes.force_update === true ? await planUsers(api, original.id) : null
+  if (affected && affected.length !== Number(before.find((p) => p.id === original.id)?.users_count))
+    throw Error('套餐用户范围已变化，请重新读取后保存')
+  const syncFields = affected ? syncExpected(payload) : null
+  let synced: RecordData[] = []
   return verifiedMutation({
     write: () =>
-      api.admin('plan/save', { ...payload, ...(original.id != null ? { id: original.id } : {}) }),
+      api.admin('plan/save', {
+        ...payload,
+        ...(original.id != null
+          ? { id: original.id, force_update: changes.force_update === true }
+          : {}),
+      }),
     read: async () => {
       const rows = await planList(api),
         found =
@@ -151,12 +170,23 @@ export async function savePlan(api: XboardApi, original: RecordData, changes: Re
             ? rows.filter((p) => p.id === original.id)
             : rows.filter((p) => !before.some((b) => b.id === p.id))
       if (found.length !== 1) throw new ReadbackError(['无法唯一确认套餐'])
+      if (affected) synced = await planUsers(api, original.id)
       return found[0]
     },
     verify: (saved) => {
       verifyPlan(payload, saved)
-      if (original.id == null && (Boolean(saved.show) || Boolean(Number(saved.sell))))
-        throw new ReadbackError(['新套餐不是隐藏停售状态'])
+      if (affected && syncFields) {
+        const members = new Map(affected.map((user) => [user.id, user]))
+        if (synced.length !== affected.length || synced.some((user) => !members.has(user.id)))
+          throw new ReadbackError(['同步用户范围已变化，请核对实际用户资料'])
+        for (const user of synced) {
+          const diff = equivalent(
+            { ...syncFields, plan_id: original.id, expired_at: members.get(user.id)!.expired_at },
+            user,
+          )
+          if (diff.length) throw new ReadbackError(['用户 ' + user.id + ': ' + diff.join('、')])
+        }
+      }
     },
   })
 }

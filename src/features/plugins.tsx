@@ -1,3 +1,5 @@
+import { confirmAction } from '@/components/confirm-action'
+import { navigationLabel } from '@/app/navigation'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -17,11 +19,13 @@ import {
   NativeSelect,
 } from '@/components/common'
 import { Button } from '@/components/ui/button'
+import { RowActions } from '@/components/row-actions'
 import { Badge } from '@/components/ui/badge'
 import { PluginDialog } from '@/features/plugin-editor'
 import { PluginUpload } from '@/features/plugin-upload'
 import { upgradePlugin, removePlugin } from '@/domain/plugin-lifecycle'
 import { Link } from '@tanstack/react-router'
+import { extensionCatalog } from '@/domain/plugin-extensions'
 export function Plugins() {
   const { api } = useSession(),
     cache = useQueryClient(),
@@ -31,6 +35,10 @@ export function Plugins() {
     [status, setStatus] = useState('all'),
     [editing, setEditing] = useState<RecordData | null>(null),
     [uploading, setUploading] = useState(false)
+  const catalog = useQuery({
+    queryKey: ['plugin-extension-catalog'],
+    queryFn: () => extensionCatalog(api),
+  })
   useUnsaved(false, operation.busy)
   const q = useQuery({
       queryKey: ['plugins'],
@@ -54,29 +62,43 @@ export function Plugins() {
     void cache.invalidateQueries({ queryKey: ['plugin-extension-catalog'] })
     void cache.invalidateQueries({ queryKey: ['plugin-extension-records'] })
   }
-  function lifecycle(plugin: RecordData, kind: 'upgrade' | 'delete') {
+  async function lifecycle(plugin: RecordData, kind: 'upgrade' | 'delete') {
     const message =
       kind === 'upgrade'
-        ? `升级「${plugin.name}」到本地文件版本 ${plugin.version}？后端会运行迁移和升级钩子，结束后自动启用插件。`
-        : `永久删除「${plugin.name}」的插件文件？此入口只接受未安装插件，删除后无法从本后台恢复。`
-    if (window.confirm(message))
+        ? `将「${plugin.name}」升级到 ${plugin.version} 并启用。升级可能修改插件数据，无法自动撤回。`
+        : `删除「${plugin.name}」？已安装的插件会同时卸载并移除插件数据和文件，此操作无法恢复。`
+    if (
+      await confirmAction({
+        title: kind === 'upgrade' ? '升级插件？' : '删除插件？',
+        description: message,
+        confirmLabel: kind === 'upgrade' ? '升级并启用' : '删除插件',
+        destructive: kind === 'delete',
+      })
+    )
       operation.run(
         () => (kind === 'upgrade' ? upgradePlugin(api, plugin) : removePlugin(api, plugin)),
         accepted,
       )
   }
-  function action(plugin: RecordData, kind: 'enable' | 'disable' | 'install' | 'uninstall') {
-    const label = { enable: '启用', disable: '禁用', install: '安装', uninstall: '卸载' }[kind]
+  async function action(plugin: RecordData, kind: 'enable' | 'disable' | 'install' | 'uninstall') {
+    if (kind === 'enable' || kind === 'disable' || kind === 'install') {
+      operation.run(() => changePluginState(api, plugin, kind), accepted)
+      return
+    }
+    const label = '卸载'
     if (
-      window.confirm(
-        `确定${label}「${plugin.name}」？${plugin.type === 'payment' ? '支付插件的状态会影响对应渠道可用性。' : ''}${kind === 'uninstall' ? '卸载可能回滚插件数据，请先核对依赖。' : ''}`,
-      )
+      await confirmAction({
+        title: label + '插件？',
+        description: `卸载「${plugin.name}」？插件数据可能被移除。`,
+        confirmLabel: label + '插件',
+        destructive: kind === 'uninstall',
+      })
     )
       operation.run(
         () => changePluginState(api, plugin, kind),
         (saved) => {
           accepted(saved)
-          toast.success(label + '已核对')
+          toast.success('已' + label + '插件')
         },
       )
   }
@@ -84,25 +106,22 @@ export function Plugins() {
   return (
     <>
       <PageTitle
-        title="插件"
-        description="管理已安装扩展及其配置。"
+        title={navigationLabel('/plugins')}
+        description=""
         actions={
           <>
-            <Button variant="outline" asChild>
-              <Link to="/plugin-extensions">扩展页面</Link>
-            </Button>
+            <Refresh errors={[q.error]} onClick={refresh} busy={q.isFetching || operation.busy} />
             <Button
               disabled={disabled || q.isPending || !!q.error}
               onClick={() => setUploading(true)}
             >
               上传插件包
             </Button>
-            <Refresh onClick={refresh} busy={q.isFetching || operation.busy} />
           </>
         }
       />
       <OperationFeedback operation={operation} />
-      <div className="mb-5 flex flex-wrap gap-3 max-sm:[&>div:first-child]:basis-full">
+      <div className="toolbar mb-5 rounded-lg border max-sm:[&>div:first-child]:basis-full">
         <SearchBox value={search} onChange={setSearch} placeholder="搜索插件名称或标识" />
         <NativeSelect
           label="插件类型"
@@ -120,22 +139,22 @@ export function Plugins() {
           onChange={setStatus}
           options={[
             ['all', '全部状态'],
-            ['enabled', '已启用'],
-            ['disabled', '已安装未启用'],
+            ['enabled', '已开启'],
+            ['disabled', '已关闭'],
             ['uninstalled', '未安装'],
           ]}
         />
       </div>
       {q.isPending ? (
         <Loading />
-      ) : q.error ? (
+      ) : q.isLoadingError ? (
         <ErrorBox error={q.error} />
       ) : !rows.length ? (
         <Empty filtered={!!search || type !== 'all' || status !== 'all'} />
       ) : (
         <div className="grid gap-4 xl:grid-cols-2">
           {rows.map((plugin) => (
-            <section className="rounded-lg border p-6" key={String(plugin.code)}>
+            <section className="flex flex-col rounded-lg border p-6" key={String(plugin.code)}>
               <div className="mb-3 flex justify-between gap-4">
                 <div>
                   <h2 className="font-semibold">{String(plugin.name)}</h2>
@@ -144,78 +163,66 @@ export function Plugins() {
                   </p>
                 </div>
                 <Badge variant="secondary">
-                  {plugin.is_installed ? (plugin.is_enabled ? '已启用' : '已安装') : '未安装'}
+                  {plugin.is_installed ? (plugin.is_enabled ? '已开启' : '已关闭') : '未安装'}
                 </Badge>
               </div>
               <p className="min-h-12 text-sm leading-6 text-muted-foreground">
                 {String(plugin.description ?? '')}
               </p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                {plugin.is_installed ? (
-                  <>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={disabled}
-                      onClick={() => setEditing(plugin)}
-                    >
-                      配置
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={disabled}
-                      onClick={() => action(plugin, plugin.is_enabled ? 'disable' : 'enable')}
-                    >
-                      {plugin.is_enabled ? '禁用' : '启用'}
-                    </Button>
-                    {!plugin.is_protected && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={disabled || Boolean(plugin.is_enabled)}
-                        onClick={() => action(plugin, 'uninstall')}
+              <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
+                {(catalog.data ?? [])
+                  .filter(
+                    (entry) =>
+                      entry.code === plugin.code &&
+                      entry.installed &&
+                      entry.enabled &&
+                      entry.kind === 'crud',
+                  )
+                  .map((entry) => (
+                    <Button key={entry.path} variant="outline" size="sm" asChild>
+                      <Link
+                        to="/plugin-extensions/$pluginCode/$"
+                        params={{ pluginCode: entry.code, _splat: entry.path }}
                       >
-                        卸载
-                      </Button>
-                    )}
-                  </>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={disabled}
-                    onClick={() => action(plugin, 'install')}
-                  >
-                    安装
-                  </Button>
-                )}
+                        {entry.title}
+                      </Link>
+                    </Button>
+                  ))}
                 {Boolean(plugin.is_protected) && (
                   <span className="self-center text-xs text-muted-foreground">核心插件</span>
                 )}
-                {plugin.is_installed === true && plugin.need_upgrade === true && (
-                  <Button
-                    size="sm"
-                    variant="outline"
+                <div className="ml-auto">
+                  <RowActions
+                    label={'插件 ' + plugin.name + ' 更多操作'}
                     disabled={disabled}
-                    onClick={() => lifecycle(plugin, 'upgrade')}
-                  >
-                    升级并启用
-                  </Button>
-                )}
-                {plugin.is_protected === false &&
-                  plugin.can_be_deleted === true &&
-                  !plugin.is_installed &&
-                  !plugin.is_enabled && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={disabled}
-                      onClick={() => lifecycle(plugin, 'delete')}
-                    >
-                      删除文件
-                    </Button>
-                  )}
+                    actions={[
+                      ...(plugin.is_installed
+                        ? [
+                            { label: '编辑配置', run: () => setEditing(plugin) },
+                            {
+                              label: plugin.is_enabled ? '关闭插件' : '开启插件',
+                              run: () => action(plugin, plugin.is_enabled ? 'disable' : 'enable'),
+                            },
+                          ]
+                        : [{ label: '安装插件', run: () => action(plugin, 'install') }]),
+                      ...(plugin.is_installed === true && plugin.need_upgrade === true
+                        ? [{ label: '升级并启用', run: () => lifecycle(plugin, 'upgrade') }]
+                        : []),
+                      ...(plugin.is_installed
+                        ? [
+                            {
+                              label: '卸载插件',
+                              disabled: Boolean(plugin.is_enabled),
+                              run: () => action(plugin, 'uninstall'),
+                            },
+                          ]
+                        : []),
+                      ...(plugin.is_protected === false && plugin.can_be_deleted === true
+                        ? [{ label: '删除插件', run: () => lifecycle(plugin, 'delete') }]
+                        : []),
+                    ]}
+                  />
+                </div>
               </div>
             </section>
           ))}

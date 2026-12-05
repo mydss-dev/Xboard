@@ -2,8 +2,8 @@
   "backendCommit": "b85bea16d0892decb4796352e92a431c173b6134",
   "note": "Explicit source/UI mapping, not inferred test coverage. Alternative means endpoint unused with related behavior elsewhere, not exact semantic parity. Historical reports are module evidence, not proof every write or branch was executed. Phase17 is read-only. Dynamic plugin schemas are outside core132 declarations.",
   "counts": {
-    "connected": 117,
-    "alternative": 12,
+    "connected": 118,
+    "alternative": 11,
     "not-connected": 0,
     "backend-method-missing": 2,
     "backend-range-uninitialized": 1
@@ -594,19 +594,20 @@
       "source": "app/Http/Routes/V2/AdminRoute.php:90",
       "protected": "admin + log",
       "endpoint": "server/manage/copy",
-      "implementation": "alternative",
+      "implementation": "connected",
       "page": "/nodes",
       "sources": [
-        "src/domain/node-operations.ts"
+        "src/domain/node-operations.ts",
+        "src/features/nodes.tsx"
       ],
-      "report": null,
-      "note": "原copy端点未调用；前端复制完整配置后用save创建禁用副本，语义不同。",
+      "report": "original-parity.md",
+      "note": "恢复原版copy接口，保留主机及enabled、关闭show并清零流量；模拟页面复制及回读通过，本次没有执行真实节点复制。",
       "controller": "app/Http/Controllers/V2/Admin/Server/ManageController.php",
       "handlerMethod": "copy",
       "methodDeclaredDirectly": true,
       "currentReadRequests": 0,
       "validation": "not-executed-in-phase17",
-      "historicalEvidence": null
+      "historicalEvidence": "docs/original-parity.md"
     },
     {
       "method": "POST",
@@ -1691,10 +1692,10 @@
         "src/domain/coupon.ts",
         "src/features/coupons.tsx",
         "src/domain/coupon-batch.ts",
-        "src/features/coupon-batch.tsx"
+        "src/features/coupon-generate.tsx"
       ],
       "report": "phase-twenty-two.md",
-      "note": "单券和批量禁用生成/CSV在完整Laravel通过；最多50，逐张核对，部分失败恢复CSV保留；实际用户核销不作为前端迁移门槛。",
+      "note": "单张创建及编辑使用原generate；多张恢复一次generate_count，最多500，后端生成不同码并开启，按返回实际码回读。当前模拟50张一次请求通过；原版对照见original-parity.md，真实用户核销待验。",
       "controller": "app/Http/Controllers/V2/Admin/CouponController.php",
       "handlerMethod": "fetch",
       "methodDeclaredDirectly": true,
@@ -1715,10 +1716,10 @@
         "src/domain/coupon.ts",
         "src/features/coupons.tsx",
         "src/domain/coupon-batch.ts",
-        "src/features/coupon-batch.tsx"
+        "src/features/coupon-generate.tsx"
       ],
       "report": "phase-twenty-two.md",
-      "note": "单券和批量禁用生成/CSV在完整Laravel通过；最多50，逐张核对，部分失败恢复CSV保留；实际用户核销不作为前端迁移门槛。",
+      "note": "单张创建及编辑使用原generate；多张恢复一次generate_count，最多500，后端生成不同码并开启，按返回实际码回读。当前模拟50张一次请求通过；原版对照见original-parity.md，真实用户核销待验。",
       "controller": "app/Http/Controllers/V2/Admin/CouponController.php",
       "handlerMethod": "generate",
       "methodDeclaredDirectly": true,
@@ -1739,10 +1740,10 @@
         "src/domain/coupon.ts",
         "src/features/coupons.tsx",
         "src/domain/coupon-batch.ts",
-        "src/features/coupon-batch.tsx"
+        "src/features/coupon-generate.tsx"
       ],
       "report": "phase-twenty-two.md",
-      "note": "单券和批量禁用生成/CSV在完整Laravel通过；最多50，逐张核对，部分失败恢复CSV保留；实际用户核销不作为前端迁移门槛。",
+      "note": "单张创建及编辑使用原generate；多张恢复一次generate_count，最多500，后端生成不同码并开启，按返回实际码回读。当前模拟50张一次请求通过；原版对照见original-parity.md，真实用户核销待验。",
       "controller": "app/Http/Controllers/V2/Admin/CouponController.php",
       "handlerMethod": "drop",
       "methodDeclaredDirectly": true,
@@ -1763,10 +1764,10 @@
         "src/domain/coupon.ts",
         "src/features/coupons.tsx",
         "src/domain/coupon-batch.ts",
-        "src/features/coupon-batch.tsx"
+        "src/features/coupon-generate.tsx"
       ],
       "report": "phase-twenty-two.md",
-      "note": "单券和批量禁用生成/CSV在完整Laravel通过；最多50，逐张核对，部分失败恢复CSV保留；实际用户核销不作为前端迁移门槛。",
+      "note": "单张创建及编辑使用原generate；多张恢复一次generate_count，最多500，后端生成不同码并开启，按返回实际码回读。当前模拟50张一次请求通过；原版对照见original-parity.md，真实用户核销待验。",
       "controller": "app/Http/Controllers/V2/Admin/CouponController.php",
       "handlerMethod": "show",
       "methodDeclaredDirectly": true,

@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { nodeCopy } from '@/domain/business-copy'
+import { useId, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
 import { isRecord, type RecordData } from '@/api/client'
 import { type FieldSpec, fieldsToDraft, parseDraft } from '@/domain/forms'
-import { canonical, pick } from '@/domain/records'
-import { saveNode, nodeKeys } from '@/domain/node'
+import { canonical } from '@/domain/records'
+import { saveNode, nodeFormView, nodeFormChanges } from '@/domain/node'
 import { createNode, nodeTypes, protocolDefaults } from '@/domain/node-operations'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
@@ -13,20 +14,34 @@ import { Field, ErrorBox } from '@/components/common'
 import { IdChoices } from '@/components/id-choices'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { ProtocolFields } from '@/features/node-protocol'
+import { NodeCertificateFields } from '@/features/node-certificate'
 import { EchGenerator } from '@/features/ech-generator'
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 const basics: FieldSpec[] = [
   { key: 'name', label: '节点名称', required: true },
+  { key: 'code', label: '自定义节点 ID' },
   { key: 'host', label: '连接地址', required: true },
   { key: 'port', label: '连接端口', required: true, hint: '可保留后端支持的端口范围格式。' },
   { key: 'server_port', label: '服务端口', required: true },
   { key: 'rate', label: '流量倍率', kind: 'number', required: true, min: 0 },
-  { key: 'show', label: '对用户显示', kind: 'boolean' },
-  { key: 'enabled', label: '节点启用', kind: 'boolean' },
+  {
+    key: 'show',
+    label: nodeCopy.visibility,
+    hint: '控制用户节点列表和新获取的订阅，不会删除节点。',
+    kind: 'boolean',
+  },
+  {
+    key: 'enabled',
+    label: nodeCopy.execution,
+    hint: '控制关联主机是否加载此节点配置，与用户订阅分开设置。',
+    kind: 'boolean',
+  },
 ]
 const protocol: FieldSpec = {
   key: 'protocol_settings',
-  label: '完整协议 JSON',
+  label: '其他协议设置',
   kind: 'json',
   jsonShape: 'object',
   required: true,
@@ -38,12 +53,45 @@ const links: FieldSpec[] = [
   { key: 'route_ids', label: '引用路由', kind: 'json', jsonShape: 'array' },
 ]
 const advanced: FieldSpec[] = [
-  { key: 'tags', label: '标签', kind: 'json', jsonShape: 'array' },
-  { key: 'transfer_enable', label: '节点流量上限（字节）', kind: 'number', min: 0, integer: true },
+  {
+    key: 'tags',
+    label: '标签',
+    kind: 'json',
+    jsonShape: 'array',
+    itemKind: 'text',
+    itemLabel: '标签',
+  },
+  { key: 'transfer_gib', label: '节点流量上限（GiB）', kind: 'number', min: 0 },
   { key: 'rate_time_enable', label: '分时倍率', kind: 'boolean' },
-  { key: 'rate_time_ranges', label: '分时倍率区间', kind: 'json', jsonShape: 'array' },
-  { key: 'custom_outbounds', label: '自定义出站', kind: 'json', jsonShape: 'array' },
-  { key: 'custom_routes', label: '自定义规则', kind: 'json', jsonShape: 'array' },
+  {
+    key: 'rate_time_ranges',
+    label: '分时倍率区间',
+    kind: 'json',
+    jsonShape: 'array',
+    itemKind: 'object',
+    itemLabel: '时段',
+    itemFields: [
+      { key: 'start', label: '开始时间', kind: 'time' },
+      { key: 'end', label: '结束时间', kind: 'time' },
+      { key: 'rate', label: '流量倍率', kind: 'number', min: 0 },
+    ],
+  },
+  {
+    key: 'custom_outbounds',
+    label: '自定义出站',
+    kind: 'json',
+    jsonShape: 'array',
+    itemKind: 'object',
+    itemLabel: '出站配置',
+  },
+  {
+    key: 'custom_routes',
+    label: '自定义规则',
+    kind: 'json',
+    jsonShape: 'array',
+    itemKind: 'object',
+    itemLabel: '规则',
+  },
   { key: 'cert_config', label: '证书配置', kind: 'json' },
 ]
 const all = [...basics, protocol, ...links, ...advanced]
@@ -62,10 +110,13 @@ export function NodeEditor({
 }) {
   const { api } = useSession(),
     operation = useOperation(),
+    [reloading, setReloading] = useState(false),
     [source, setSource] = useState(node),
     [generatingEch, setGeneratingEch] = useState(false),
     [activeTab, setActiveTab] = useState('basic'),
-    [draft, setDraft] = useState(() => fieldsToDraft(node, all))
+    [draft, setDraft] = useState(() => fieldsToDraft(nodeFormView(node), all))
+  const protocolDrafts = useRef<Record<string, string>>({})
+  const rateTimeId = useId()
   const groups = useQuery({
     queryKey: ['resource', 'groups'],
     queryFn: ({ signal }) => api.list('server/group/fetch', signal),
@@ -79,7 +130,7 @@ export function NodeEditor({
     queryFn: ({ signal }) => api.list('server/machine/fetch', signal),
   })
   const creating = source.id == null,
-    dirty = creating || canonical(draft) !== canonical(fieldsToDraft(source, all))
+    dirty = creating || canonical(draft) !== canonical(fieldsToDraft(nodeFormView(source), all))
   function change(key: string, value: unknown) {
     setDraft({ ...draft, [key]: value })
     operation.clearVerified()
@@ -87,21 +138,29 @@ export function NodeEditor({
   function render(fields: FieldSpec[]) {
     return (
       <div className="form-grid">
-        {fields.map((spec) => (
-          <Field
-            key={spec.key}
-            spec={spec}
-            value={draft[spec.key]}
-            onChange={(value) => change(spec.key, value)}
-          />
-        ))}
+        {fields.map((spec) =>
+          spec.key === 'cert_config' ? (
+            <NodeCertificateFields
+              key={spec.key}
+              value={draft.cert_config}
+              onChange={(value) => change('cert_config', value)}
+            />
+          ) : (
+            <Field
+              key={spec.key}
+              spec={{ ...spec, hideRaw: true }}
+              value={draft[spec.key]}
+              onChange={(value) => change(spec.key, value)}
+            />
+          ),
+        )}
       </div>
     )
   }
   async function save() {
     await operation.run(
       async () => {
-        const values = parseDraft(draft, all)
+        const values = nodeFormChanges(source, parseDraft(draft, all))
         if (source.id != null && values.parent_id === source.id) throw Error('不能将自己设为父节点')
         const visited = new Set([source.id])
         let cursor = values.parent_id
@@ -114,13 +173,15 @@ export function NodeEditor({
       },
       (saved) => {
         setSource(saved)
-        setDraft(fieldsToDraft(saved, all))
+        setDraft(fieldsToDraft(nodeFormView(saved), all))
         onSaved(saved)
-        toast.success('节点已保存，回读一致')
+        onClose()
+        toast.success('已保存节点')
       },
     )
   }
   async function reload() {
+    setReloading(true)
     try {
       if (source.id == null) {
         await onReloadList()
@@ -131,11 +192,13 @@ export function NodeEditor({
       const saved = rows.find((n) => n.id === source.id)
       if (!saved) throw Error('节点已不存在')
       setSource(saved)
-      setDraft(fieldsToDraft(saved, all))
+      setDraft(fieldsToDraft(nodeFormView(saved), all))
       operation.reset()
       onSaved(saved)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : '重新加载失败')
+    } finally {
+      setReloading(false)
     }
   }
   let settings: RecordData | null = null
@@ -169,30 +232,29 @@ export function NodeEditor({
     return <EchGenerator pendingDraft={dirty} onClose={() => setGeneratingEch(false)} />
   return (
     <EditorDialog
+      size="wide"
       title={
         (creating ? '新增节点' : '编辑节点') +
         ' · ' +
         (source.name || String(source.type).toUpperCase())
       }
-      description={
-        creating
-          ? '新节点默认禁用、隐藏，不关联机器；保存后重新查询核对。'
-          : 'ID ' + source.id + ' · ' + String(source.type).toUpperCase() + ' · 保留完整高级配置。'
-      }
+      description=""
       dirty={dirty}
-      busy={operation.busy}
+      busy={operation.busy || reloading}
       blocked={operation.reviewRequired}
       onClose={onClose}
       onSave={save}
+      reloadNeeded={operation.reviewRequired || !!operation.error}
       onReload={reload}
-      saveLabel={creating ? '创建并核对' : '保存并核对'}
+      saveLabel={creating ? '创建节点' : '保存更改'}
     >
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="mb-5">
+        <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="basic">基本信息</TabsTrigger>
           <TabsTrigger value="protocol">协议配置</TabsTrigger>
           <TabsTrigger value="routing">路由与权限</TabsTrigger>
-          <TabsTrigger value="advanced">高级配置</TabsTrigger>
+          <TabsTrigger value="advanced">其他设置</TabsTrigger>
+          <TabsTrigger value="certificate">证书</TabsTrigger>
         </TabsList>
         <TabsContent value="basic">
           {creating && (
@@ -205,18 +267,19 @@ export function NodeEditor({
                 }}
                 value={source.type}
                 onChange={(value) => {
-                  if (window.confirm('切换协议会替换当前协议配置，其他设置保留。继续？')) {
-                    const next = {
-                      ...source,
-                      type: value,
-                      protocol_settings: protocolDefaults(String(value)),
-                    }
-                    setSource(next)
-                    setDraft({
-                      ...draft,
-                      protocol_settings: JSON.stringify(next.protocol_settings, null, 2),
-                    })
+                  protocolDrafts.current[String(source.type)] = String(draft.protocol_settings)
+                  const settings =
+                    protocolDrafts.current[String(value)] ??
+                    JSON.stringify(protocolDefaults(String(value)), null, 2)
+                  const next = {
+                    ...source,
+                    type: value,
                   }
+                  setSource(next)
+                  setDraft({
+                    ...draft,
+                    protocol_settings: settings,
+                  })
                 }}
               />
             </div>
@@ -242,23 +305,15 @@ export function NodeEditor({
               }
             />
           ) : (
-            <p className="mb-4 text-sm text-destructive">协议 JSON 无效，请在下方修正。</p>
+            <p className="mb-4 text-sm text-destructive">当前协议配置格式无法编辑，原值已保留。</p>
           )}
-          <details className="mt-6 rounded-lg border p-4">
-            <summary className="text-sm font-medium">完整协议 JSON</summary>
-            <div className="mt-4">
-              <Field
-                spec={protocol}
-                value={draft.protocol_settings}
-                onChange={(value) => change('protocol_settings', value)}
-              />
-            </div>
-          </details>
         </TabsContent>
         <TabsContent value="routing">
-          {[groups.error, routes.error, machines.error].filter(Boolean).map((error, index) => (
-            <ErrorBox key={index} error={error} />
-          ))}
+          {[groups, routes, machines].map((query, index) =>
+            query.error ? (
+              <ErrorBox key={index} error={query.error} retry={() => void query.refetch()} />
+            ) : null,
+          )}
           <div className="form-grid">
             <Field
               spec={{ ...links[0], options: parentOptions }}
@@ -266,36 +321,73 @@ export function NodeEditor({
               onChange={(value) => change('parent_id', value === '' ? null : Number(value))}
             />
             <Field
-              spec={{ ...links[1], options: machineOptions }}
+              spec={{
+                ...links[1],
+                options: machineOptions,
+                disabled: machines.isPending || !!machines.error,
+              }}
               value={draft.machine_id}
               onChange={(value) => change('machine_id', value === '' ? null : Number(value))}
             />
-            <IdChoices
-              label="权限组"
-              value={groupIds}
-              rows={groups.data ?? []}
-              stringIds
-              onChange={(ids) => change('group_ids', JSON.stringify(ids, null, 2))}
-            />
-            <IdChoices
-              label="引用路由规则"
-              value={routeIds}
-              rows={routes.data ?? []}
-              onChange={(ids) => change('route_ids', JSON.stringify(ids, null, 2))}
-            />
+            <fieldset className="contents" disabled={groups.isPending || !!groups.error}>
+              <IdChoices
+                label="权限组"
+                value={groupIds}
+                rows={groups.data ?? []}
+                stringIds
+                onChange={(ids) => change('group_ids', JSON.stringify(ids, null, 2))}
+              />
+            </fieldset>
+            <fieldset className="contents" disabled={routes.isPending || !!routes.error}>
+              <IdChoices
+                label="引用路由规则"
+                value={routeIds}
+                rows={routes.data ?? []}
+                onChange={(ids) => change('route_ids', JSON.stringify(ids, null, 2))}
+              />
+            </fieldset>
           </div>
-          <p className="mt-4 text-sm text-muted-foreground">
-            沿用现有规则引用，不在此自动生成出口配置。
-          </p>
         </TabsContent>
         <TabsContent value="advanced">
-          {render(advanced)}
-          <p className="mt-5 text-sm text-muted-foreground">
-            其他保留字段：
-            {Object.keys(pick(source, nodeKeys))
-              .filter((k) => !all.some((f) => f.key === k))
-              .join('、')}
-          </p>
+          <div className="space-y-5">
+            {render(advanced.filter((f) => f.key === 'tags'))}
+            <div className="form-grid">
+              <Field
+                spec={advanced.find((f) => f.key === 'transfer_gib')!}
+                value={draft.transfer_gib}
+                onChange={(value) => change('transfer_gib', value)}
+              />
+              <div className="field">
+                <Label htmlFor={rateTimeId}>分时倍率</Label>
+                <div className="flex h-9 items-center justify-between rounded-md border px-3">
+                  <span className="text-sm text-muted-foreground">
+                    {draft.rate_time_enable ? '已开启' : '已关闭'}
+                  </span>
+                  <Switch
+                    id={rateTimeId}
+                    aria-label="分时倍率"
+                    checked={Boolean(draft.rate_time_enable)}
+                    disabled={operation.busy || reloading}
+                    onCheckedChange={(value) => change('rate_time_enable', value)}
+                  />
+                </div>
+              </div>
+            </div>
+            {Boolean(draft.rate_time_enable) &&
+              render(advanced.filter((f) => f.key === 'rate_time_ranges'))}
+            {['custom_outbounds', 'custom_routes'].map((key) => {
+              const field = advanced.find((f) => f.key === key)!
+              return (
+                <details key={key} className="rounded-lg border p-4">
+                  <summary className="text-sm font-medium">{field.label}</summary>
+                  <div className="mt-4">{render([field])}</div>
+                </details>
+              )
+            })}
+          </div>
+        </TabsContent>
+        <TabsContent value="certificate">
+          {render(advanced.filter((f) => f.key === 'cert_config'))}
         </TabsContent>
       </Tabs>
       <OperationFeedback operation={operation} />

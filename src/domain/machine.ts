@@ -65,11 +65,19 @@ export async function machineCredentials(api: XboardApi, id: unknown) {
   if (
     !isRecord(result) ||
     typeof result.command !== 'string' ||
-    !result.command.includes(token) ||
-    !result.command.includes('--machine-id ' + id)
+    commandArgument(result.command, 'token') !== token ||
+    commandArgument(result.command, 'machine-id') !== String(id)
   )
     throw Error('安装信息与当前机器令牌不一致，请重新读取')
   return { token, command: result.command }
+}
+function commandArgument(command: string, name: 'token' | 'machine-id') {
+  const matches = [
+    ...command.matchAll(
+      new RegExp('(?:^|\\s)--' + name + '\\s+(?:\'([^\']*)\'|"([^"]*)"|(\\S+))(?=\\s|$)', 'g'),
+    ),
+  ]
+  return matches.length === 1 ? (matches[0][1] ?? matches[0][2] ?? matches[0][3]) : undefined
 }
 export function installationPanel(command: string): string | null {
   const match = command.match(/--panel\s+(?:'([^']*)'|"([^"]*)"|(\S+))/)

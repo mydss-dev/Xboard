@@ -172,6 +172,46 @@ it('requires review if returned HTML loses subscription markers after save', asy
     expect(requiresReview(e)).toBe(true)
   }
 })
+it.each(['notice', 'knowledge'] as const)(
+  'accepts middleware boundary trimming for %s create and retains interior source markers',
+  async (kind) => {
+    const body = '\u200b  # 标题\n\n<!--keep--> {{subscribeUrl}}\n  保留内部缩进  \n尾行\n ',
+      original = {
+        ...contentDefaults(kind),
+        title: ' 标题 ',
+        ...(kind === 'notice' ? { content: body } : { body, category: ' 新分类 ' }),
+      },
+      saved = {
+        ...original,
+        id: 101,
+        title: '标题',
+        ...(kind === 'notice'
+          ? { content: body.replace(/^[\s\u200b]+|\s+$/g, '') }
+          : { body: body.replace(/^[\s\u200b]+|\s+$/g, ''), category: '新分类' }),
+      }
+    const f = vi.fn<typeof fetch>(async (url, options) => {
+      if (options?.body) return json(true)
+      if (String(url).includes('?id=')) return json(saved)
+      return json(f.mock.calls.filter(([, opts]) => opts?.body).length ? [saved] : [])
+    })
+    expect((await saveContent(api(f), kind, original, {})).title).toBe('标题')
+    const sent = JSON.parse(String(f.mock.calls.find(([, options]) => options?.body)![1]!.body))
+    expect(sent[kind === 'notice' ? 'content' : 'body']).toBe(body)
+    expect(saved[kind === 'notice' ? 'content' : 'body']).toContain('\n  保留内部缩进  \n')
+  },
+)
+it('still rejects changed interior source after boundary normalization', async () => {
+  const source = { ...article, body: ' \n<!--keep-->\n  indented\nend\n ' },
+    saved = { ...source, body: '<!--keep-->\nindented\nend' }
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(json([contentSummary(source)]))
+    .mockResolvedValueOnce(json(source))
+    .mockResolvedValueOnce(json(true))
+    .mockResolvedValueOnce(json([contentSummary(saved)]))
+    .mockResolvedValueOnce(json(saved))
+  await expect(saveContent(api(f), 'knowledge', source, {})).rejects.toThrow('body')
+})
 it('uses show as a toggle endpoint and prevents a stale second flip', async () => {
   const f = vi
     .fn()
@@ -200,12 +240,16 @@ it('does not retry an interrupted publication', async () => {
   }
   expect(f).toHaveBeenCalledTimes(2)
 })
-it('protects shown/stale content from deletion and confirms absence after deleting a hidden record', async () => {
-  const active = vi.fn().mockResolvedValueOnce(json([{ ...notice, show: true }]))
-  await expect(
-    removeContent(api(active), 'notice', { ...contentSummary(notice), show: true }),
-  ).rejects.toThrow('先隐藏')
-  expect(active).toHaveBeenCalledOnce()
+it('deletes published or hidden content after a fresh check and refuses stale records', async () => {
+  const active = vi
+    .fn()
+    .mockResolvedValueOnce(json([{ ...notice, show: true }]))
+    .mockResolvedValueOnce(json(true))
+    .mockResolvedValueOnce(json([]))
+  expect(
+    await removeContent(api(active), 'notice', { ...contentSummary(notice), show: true }),
+  ).toEqual([])
+  expect(active).toHaveBeenCalledTimes(3)
   const stale = vi.fn().mockResolvedValueOnce(json([{ ...notice, updated_at: 200 }]))
   await expect(removeContent(api(stale), 'notice', contentSummary(notice))).rejects.toThrow(
     '已变化',

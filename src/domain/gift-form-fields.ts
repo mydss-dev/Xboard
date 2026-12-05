@@ -1,0 +1,108 @@
+import { type RecordData } from '@/api/client'
+import { type FieldSpec } from '@/domain/forms'
+
+export function giftConfigFields(
+  plans: RecordData[],
+  unavailable = false,
+): Record<string, FieldSpec[]> {
+  const options: [string, string][] = plans.map((p) => [String(p.id), String(p.name)])
+  const rewards: FieldSpec[] = [
+    {
+      key: 'balance',
+      label: '余额奖励（元）',
+      kind: 'number',
+      min: 0,
+      storageScale: 100,
+      step: '0.01',
+    },
+    {
+      key: 'transfer_enable',
+      label: '流量奖励（GiB）',
+      kind: 'number',
+      min: 0,
+      storageScale: 1073741824,
+    },
+    { key: 'expire_days', label: '延长订阅（天）', kind: 'number', min: 0, integer: true },
+    { key: 'device_limit', label: '增加设备数', kind: 'number', min: 0, integer: true },
+    { key: 'reset_package', label: '重置已用流量', kind: 'boolean' },
+    {
+      key: 'plan_id',
+      label: '奖励套餐',
+      kind: 'number',
+      options: [['', '不奖励套餐'], ...options],
+      disabled: unavailable,
+    },
+    { key: 'plan_validity_days', label: '套餐有效天数', kind: 'number', min: 0, integer: true },
+    {
+      key: 'invite_reward_rate',
+      label: '邀请人奖励（%）',
+      kind: 'number',
+      min: 0,
+      max: 100,
+      storageScale: 0.01,
+      step: 'any',
+    },
+  ]
+  return {
+    rewards: [
+      ...rewards,
+      {
+        key: 'random_rewards',
+        label: '盲盒候选奖励',
+        kind: 'json',
+        jsonShape: 'array',
+        itemKind: 'object',
+        itemLabel: '候选奖励',
+        itemFields: [
+          { key: 'weight', label: '抽取权重', kind: 'number', integer: true, min: 1 },
+          ...rewards,
+        ],
+      },
+    ],
+    conditions: [
+      { key: 'new_user_only', label: '仅限新用户', kind: 'boolean' },
+      {
+        key: 'new_user_max_days',
+        label: '注册不超过（天）',
+        kind: 'number',
+        min: 0,
+        integer: true,
+        hint: '仅限新用户时生效；未设置时按7天判断。',
+      },
+      { key: 'paid_user_only', label: '仅限已付费用户', kind: 'boolean' },
+      { key: 'require_invite', label: '必须有邀请人', kind: 'boolean' },
+      {
+        key: 'allowed_plans',
+        label: '允许的现有套餐',
+        kind: 'json',
+        jsonShape: 'array',
+        jsonOptions: options,
+        jsonNumberValues: true,
+        emptyAsNull: true,
+        disabled: unavailable,
+      },
+    ],
+    limits: [
+      {
+        key: 'max_use_per_user',
+        label: '每用户兑换上限',
+        kind: 'number',
+        min: 0,
+        integer: true,
+        hint: '未设置为不限；0禁止兑换。',
+      },
+      { key: 'cooldown_hours', label: '兑换间隔（小时）', kind: 'number', min: 0, integer: true },
+    ],
+    special_config: [
+      {
+        key: 'festival_bonus',
+        label: '活动奖励倍率',
+        kind: 'number',
+        min: 0,
+        hint: '可能影响所有数值奖励，启用前请核对实际奖励。',
+      },
+      { key: 'start_time', label: '活动开始时间', kind: 'datetime' },
+      { key: 'end_time', label: '活动结束时间', kind: 'datetime' },
+    ],
+  }
+}

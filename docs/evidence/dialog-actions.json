@@ -1,0 +1,162 @@
+{
+  "date": "2026-12-03",
+  "scope": "Editor dialog recovery controls and user account menu",
+  "gemini": {
+    "pages": [
+      "用户详情",
+      "订单详情",
+      "优惠券编辑"
+    ],
+    "prompt": "C:/Users/Mydss/Documents/ChatGPT/XB项目/work/dialog-actions-20261203/gemini-prompt.txt",
+    "reply": "C:/Users/Mydss/Documents/ChatGPT/XB项目/work/dialog-actions-20261203/gemini-reply.txt"
+  },
+  "checks": [
+    {
+      "check": "normal dialog has no reload; account actions and password return preserve draft",
+      "pass": true
+    },
+    {
+      "check": "account menu stays inside dialog",
+      "width": 1920,
+      "theme": "light",
+      "pass": true,
+      "layout": {
+        "dialog": {
+          "left": 535.3504638671875,
+          "right": 1384.6495361328125,
+          "top": 181.06788635253906
+        },
+        "trigger": {
+          "left": 560.329833984375,
+          "right": 666.242431640625,
+          "top": 765.975830078125
+        },
+        "menu": {
+          "left": 561,
+          "right": 737,
+          "top": 597
+        },
+        "buttons": [],
+        "items": [
+          "修改密码",
+          "重置流量",
+          "重置订阅凭据",
+          "删除用户"
+        ],
+        "overflow": false
+      }
+    },
+    {
+      "check": "account menu stays inside dialog",
+      "width": 1920,
+      "theme": "dark",
+      "pass": true,
+      "layout": {
+        "dialog": {
+          "left": 535,
+          "right": 1385,
+          "top": 180.8046875
+        },
+        "trigger": {
+          "left": 560,
+          "right": 666,
+          "top": 766.1953125
+        },
+        "menu": {
+          "left": 560,
+          "right": 736,
+          "top": 597
+        },
+        "buttons": [],
+        "items": [
+          "修改密码",
+          "重置流量",
+          "重置订阅凭据",
+          "删除用户"
+        ],
+        "overflow": false
+      }
+    },
+    {
+      "check": "account menu stays inside dialog",
+      "width": 390,
+      "theme": "light",
+      "pass": true,
+      "layout": {
+        "dialog": {
+          "left": 12,
+          "right": 378,
+          "top": 176.8046875
+        },
+        "trigger": {
+          "left": 29,
+          "right": 135,
+          "top": 766.1953125
+        },
+        "menu": {
+          "left": 29,
+          "right": 205,
+          "top": 565
+        },
+        "buttons": [],
+        "items": [
+          "修改密码",
+          "重置流量",
+          "重置订阅凭据",
+          "删除用户"
+        ],
+        "overflow": false
+      }
+    },
+    {
+      "check": "account menu stays inside dialog",
+      "width": 390,
+      "theme": "dark",
+      "pass": true,
+      "layout": {
+        "dialog": {
+          "left": 12,
+          "right": 378,
+          "top": 176.8046875
+        },
+        "trigger": {
+          "left": 29,
+          "right": 135,
+          "top": 766.1953125
+        },
+        "menu": {
+          "left": 29,
+          "right": 205,
+          "top": 565
+        },
+        "buttons": [],
+        "items": [
+          "修改密码",
+          "重置流量",
+          "重置订阅凭据",
+          "删除用户"
+        ],
+        "overflow": false
+      }
+    },
+    {
+      "check": "uncertain save locks resubmission and exposes recovery; cancelling preserves draft; verified reload clears recovery",
+      "pass": true
+    },
+    {
+      "check": "normal order has no reload; processing order exposes status check; completed status hides it again",
+      "pass": true
+    },
+    {
+      "check": "active coupon is business read-only and does not expose recovery or save",
+      "pass": true
+    }
+  ],
+  "validation": {
+    "build": "passed",
+    "testFiles": 43,
+    "tests": 603,
+    "businessWrites": "mocked only",
+    "productionDeployed": false
+  }
+}

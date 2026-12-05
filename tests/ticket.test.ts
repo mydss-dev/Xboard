@@ -9,6 +9,7 @@ import {
   ticketActor,
   replyTicket,
   closeTicket,
+  matchingReply,
   type TicketFilters,
 } from '../src/domain/ticket'
 import { requiresReview } from '../src/domain/mutation'
@@ -95,6 +96,20 @@ it('uses exact status zero and reply-status arrays, normalized exact email and s
   expect(() => ticketQuery({ ...filters, email: 'invalid' })).toThrow('邮箱')
   expect(() => ticketQuery({ ...filters, current: 0 })).toThrow('分页')
 })
+it.each(['0', '1', '2'] as const)(
+  'combines exact priority %s with subject and status filters',
+  (level) => {
+    expect(ticketQuery({ ...filters, status: '0', level, subject: '主题' })).toMatchObject({
+      status: 0,
+      filter: [
+        { id: 'subject', value: '主题' },
+        { id: 'level', value: [Number(level)] },
+      ],
+    })
+    expect(ticketQuery({ ...filters, level: 'all' })).not.toHaveProperty('filter')
+    expect(() => ticketQuery({ ...filters, level: '3' as never })).toThrow('优先级')
+  },
+)
 it('strips embedded account credentials and conversation data from cached summaries', () => {
   const summary = ticketSummary(raw)
   expect(summary).not.toHaveProperty('messages')
@@ -186,11 +201,36 @@ it('refuses whitespace-only replies without even reading or writing', async () =
   await expect(replyTicket(api(f), record, 99, ' \n ')).rejects.toThrow('不能为空')
   expect(f).not.toHaveBeenCalled()
 })
-it('blocks replies to already closed tickets even though the backend admin service lacks that guard', async () => {
+it('accepts boundary trimming by the real middleware without altering the sent reply or interior text', async () => {
+  const saved = {
+    ...after,
+    messages: [raw.messages[0], { ...after.messages[1], message: response.trim() }],
+  }
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(json(raw))
+    .mockResolvedValueOnce(json(true))
+    .mockResolvedValueOnce(json(saved))
+  expect((await replyTicket(api(f), record, 99, response)).messages).toHaveLength(2)
+  expect(JSON.parse(f.mock.calls[1][1].body).message).toBe(response)
+  expect(matchingReply(record, ticketRecord(saved), 99, response)).toHaveLength(1)
+  expect(matchingReply(record, ticketRecord(saved), 98, response)).toHaveLength(0)
+  expect(matchingReply(record, ticketRecord(saved), 99, '精确回复 第二行')).toHaveLength(0)
+})
+it('rejects middleware-empty invisible replies before sending', async () => {
+  const f = vi.fn()
+  await expect(replyTicket(api(f), record, 99, '\u200b\u0000\u3000')).rejects.toThrow('不能为空')
+  expect(f).not.toHaveBeenCalled()
+})
+it('allows admin replies to closed tickets without reopening them, matching the original UI', async () => {
   const closed = ticketRecord({ ...raw, status: 1 }),
-    f = vi.fn().mockResolvedValue(json({ ...raw, status: 1 }))
-  await expect(replyTicket(api(f), closed, 99, response)).rejects.toThrow('已关闭')
-  expect(f).toHaveBeenCalledOnce()
+    f = vi
+      .fn()
+      .mockResolvedValueOnce(json({ ...raw, status: 1 }))
+      .mockResolvedValueOnce(json(true))
+      .mockResolvedValueOnce(json({ ...after, status: 1 }))
+  expect((await replyTicket(api(f), closed, 99, response)).status).toBe(1)
+  expect(f).toHaveBeenCalledTimes(3)
 })
 it('blocks stale dialogue before writing even when updated_at has not changed', async () => {
   const fresh = {

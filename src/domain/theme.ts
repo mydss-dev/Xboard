@@ -2,6 +2,7 @@ import { isRecord, type RecordData, type XboardApi } from '@/api/client'
 import { canonical, ReadbackError } from '@/domain/records'
 import { configObject, dynamicChanges, schemaSignature } from '@/domain/dynamic'
 import { verifiedMutation } from '@/domain/mutation'
+import { requestValue } from '@/domain/request-text'
 
 export const themeId = (value: unknown) => {
   if (typeof value !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(value))
@@ -131,7 +132,8 @@ export async function saveTheme(
     read: () => themeConfig(api, row.id),
     verify: (saved) => {
       const expected = { ...latest, ...changes }
-      if (canonical(expected) !== canonical(saved))
+      const normalized = { ...latest, ...(requestValue(changes) as RecordData) }
+      if (canonical(expected) !== canonical(saved) && canonical(normalized) !== canonical(saved))
         throw new ReadbackError(['主题完整配置（含未展示字段）'])
     },
   })
@@ -203,17 +205,20 @@ export interface ThemePackage {
 }
 export async function uploadTheme(api: XboardApi, file: File, pack: ThemePackage) {
   const before = await themeList(api)
-  if (
-    before.rows.some((r) => r.id.toLowerCase() === pack.name.toLowerCase()) ||
-    before.active.toLowerCase() === pack.name.toLowerCase()
-  )
-    throw Error('已有或当前主题不能用此入口覆盖升级')
+  const existing = before.rows.find((r) => r.id.toLowerCase() === pack.name.toLowerCase())
+  if (['xboard', 'v2board'].includes(pack.name.toLowerCase()) || existing?.isSystem)
+    throw Error('不能覆盖系统主题')
+  if (existing && existing.id !== pack.name) throw Error('主题目录名大小写与已有主题不一致')
+  const previous = existing ? await themeConfig(api, existing.id) : null
   const data = new FormData()
   data.append('file', file)
-  return verifiedMutation({
+  const result = await verifiedMutation({
     write: () => api.admin('theme/upload', data),
-    read: () => themeList(api),
-    verify: (saved) => {
+    read: async () => ({
+      list: await themeList(api),
+      config: existing ? await themeConfig(api, pack.name) : null,
+    }),
+    verify: ({ list: saved, config }) => {
       const added = saved.rows.find((r) => r.id === pack.name)
       if (
         !added ||
@@ -224,9 +229,21 @@ export async function uploadTheme(api: XboardApi, file: File, pack: ThemePackage
       )
         throw new ReadbackError(['上传主题/当前主题'])
       for (const r of before.rows) {
+        if (r.id === pack.name) continue
         const found = saved.rows.find((a) => a.id === r.id)
         if (!found || !sameTheme(r, found)) throw new ReadbackError(['已有主题'])
       }
+      if (previous) {
+        const defaults = Object.fromEntries(
+          Object.entries(pack.schema).map(([key, meta]) => [
+            key,
+            (meta as RecordData).default_value,
+          ]),
+        )
+        if (canonical({ ...defaults, ...previous }) !== canonical(config))
+          throw new ReadbackError(['升级后的主题配置'])
+      }
     },
   })
+  return result.list
 }

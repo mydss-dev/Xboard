@@ -77,6 +77,9 @@ const texts: Record<string, string> = {
   turnstile_site_key: 'Turnstile Site Key',
 }
 for (const [k, v] of Object.entries(texts)) add(k, v)
+add('secure_path', '管理安全路径', 'text', {
+  hint: '至少 8 位字母、数字、下划线或连字符，保存后自动切换连接。',
+})
 for (const [k, v] of Object.entries({
   logo: 'Logo 地址',
   app_url: '站点地址',
@@ -99,8 +102,8 @@ const numeric: [string, string, number?, number?, boolean?][] = [
   ['commission_distribution_l3', '三级分销比例（%）', 0, 100],
   ['try_out_plan_id', '试用套餐 ID（0 关闭）', 0, undefined, true],
   ['try_out_hour', '试用时长（小时）', 0],
-  ['server_pull_interval', '节点拉取间隔（秒）', 1, undefined, true],
-  ['server_push_interval', '节点推送间隔（秒）', 1, undefined, true],
+  ['server_pull_interval', '节点拉取间隔（秒）', undefined, undefined, true],
+  ['server_push_interval', '节点推送间隔（秒）', undefined, undefined, true],
   ['device_limit_mode', '设备限制模式（后端整数）', 0, undefined, true],
   ['email_port', 'SMTP 端口', 1, 65535, true],
   ['recaptcha_v3_score_threshold', 'reCAPTCHA v3 分数阈值', 0, 1],
@@ -175,22 +178,21 @@ add('frontend_theme_color', '用户端主题色', 'text', {
 })
 add('email_whitelist_suffix', '邮箱后缀白名单', 'json', {
   jsonShape: 'array',
-  hint: 'JSON 字符串数组，例如 ["example.com"]；不修改时保留原值。',
+  itemKind: 'text',
+  itemLabel: '邮箱后缀',
+  hint: '逐项填写允许注册的邮箱后缀，例如 example.com。',
 })
 add('commission_withdraw_method', '允许的提现方式', 'json', {
   jsonShape: 'array',
-  hint: 'JSON 字符串数组，例如 ["支付宝","USDT"]。',
+  itemKind: 'text',
+  itemLabel: '提现方式',
+  hint: '逐项添加，例如“支付宝”或“USDT”。',
 })
 for (const key of ['singbox', 'clash', 'clashmeta', 'stash', 'surge', 'surfboard'])
   add('subscribe_template_' + key, key + ' 订阅模板', 'textarea', {
     hint: '按原文本提交，不替换变量；后端会去掉首尾空白，singbox 回读会格式化 JSON。保存后显示后端返回文本。',
   })
-const readonlyKeys = new Set([
-  'secure_path',
-  'frontend_admin_path',
-  'recaptcha_enable',
-  'frontend_theme',
-])
+const readonlyKeys = new Set(['frontend_admin_path', 'recaptcha_enable', 'frontend_theme'])
 add('recaptcha_enable', '旧版验证码开关（兼容回显）', 'boolean')
 export const configSensitive = (key: string) =>
   /password|token|secret|key|email_username|secure_path|frontend_admin_path/i.test(key)
@@ -198,14 +200,14 @@ export function configField(key: string, value: unknown): FieldSpec {
   return Object.hasOwn(specs, key)
     ? {
         ...specs[key],
-        kind: configSensitive(key) ? 'password' : specs[key].kind,
+        kind: key === 'email_password' ? 'password' : specs[key].kind,
         disabled: readonlyKeys.has(key),
         hint: readonlyKeys.has(key)
           ? key === 'recaptcha_enable'
             ? '兼容回显字段，实际使用 captcha_enable；不单独保存。'
             : key === 'frontend_theme'
               ? '后端内置主题兼容项，前后端分离部署通常不适用；如需切换请到内置主题页面。'
-              : '安全路径与连接相关，本页面只读。'
+              : '旧版兼容字段，当前接口不支持修改。'
           : specs[key].hint,
       }
     : {
@@ -243,6 +245,8 @@ export function validateConfigValue(key: string, value: unknown, original: unkno
   if (field.kind === 'boolean' && ![true, false, 0, 1, '0', '1'].includes(value as never))
     throw Error(`${field.label}需要是或否`)
   const parsed = parseDraft({ [key]: value }, [field])[key]
+  if (key === 'secure_path' && (typeof parsed !== 'string' || !/^[A-Za-z0-9_-]{8,}$/.test(parsed)))
+    throw Error('管理安全路径至少 8 位，只能包含字母、数字、下划线或连字符')
   if (
     field.kind === 'number' &&
     parsed == null &&

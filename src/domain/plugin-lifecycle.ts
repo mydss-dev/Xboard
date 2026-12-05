@@ -186,8 +186,7 @@ export async function upgradePlugin(api: XboardApi, original: RecordData) {
 export async function removePlugin(api: XboardApi, original: RecordData) {
   const before = await snapshot(api),
     p = target(before, original)
-  if (p.is_protected || p.can_be_deleted !== true || p.is_installed || p.is_enabled)
-    throw Error('删除文件前需先卸载，核心或受保护插件不可删除')
+  if (p.is_protected || p.can_be_deleted !== true) throw Error('核心或受保护插件不可删除')
   return mutate(api, 'plugin/delete', { code: p.code }, (rows) => {
     if (rows.some((r) => r.code === p.code)) throw new ReadbackError(['插件文件删除后的列表缺失'])
     others(before, rows, String(p.code))

@@ -65,14 +65,19 @@ it('converts only fixed fees from yuan to integer cents and preserves nested con
   expect(() => paymentPayload(row, { fixed_yuan: '1.001' }, row.config)).toThrow('两位小数')
   expect(() => paymentPayload(row, { handling_fee_percent: 101 }, row.config)).toThrow('0 至 100')
 })
-it('refuses switching an existing gateway or accepting a notification URL with credentials/path/query', () => {
-  expect(() => paymentPayload(row, { payment: 'BTCPay' }, row.config)).toThrow('不能切换')
-  for (const notify_domain of [
-    'javascript:alert(1)',
-    'https://name:secret@preview.invalid',
-    'https://preview.invalid/path',
-    'https://preview.invalid/?token=x',
-  ])
+it('allows the original gateway switch and notification path, while rejecting unsafe addresses', () => {
+  expect(
+    paymentPayload(
+      row,
+      { payment: 'BTCPay', notify_domain: 'https://preview.invalid/path' },
+      { store: 'new' },
+    ),
+  ).toMatchObject({
+    payment: 'BTCPay',
+    notify_domain: 'https://preview.invalid/path',
+    config: { store: 'new' },
+  })
+  for (const notify_domain of ['javascript:alert(1)', 'https://name:secret@preview.invalid'])
     expect(() => paymentPayload(row, { notify_domain }, row.config)).toThrow()
 })
 it('does not drop an untouched key or advanced config when saving a display-name change', async () => {
@@ -109,13 +114,13 @@ it('treats silent key loss after an acknowledged save as review-required', async
     expect(requiresReview(e)).toBe(true)
   }
 })
-it('verifies a new exact candidate is disabled and refuses ambiguous duplicate creation', async () => {
+it('verifies a new exact candidate using backend defaults and refuses ambiguous duplicate creation', async () => {
   const input = { ...row, id: undefined }
   const f = vi
     .fn()
     .mockResolvedValueOnce(json([]))
     .mockResolvedValueOnce(json(true))
-    .mockResolvedValueOnce(json([row]))
+    .mockResolvedValueOnce(json([{ ...row, enable: true }]))
   expect((await savePayment(api(f), input, {}, row.config)).id).toBe(8)
   const ambiguous = vi
     .fn()
@@ -150,20 +155,19 @@ it('stops a stale or interrupted toggle instead of blindly flipping twice', asyn
   }
   expect(interrupted).toHaveBeenCalledTimes(2)
 })
-it('protects active and order-referenced channels from deletion before writing', async () => {
-  const active = vi.fn().mockResolvedValue(json([{ ...row, enable: true }]))
-  await expect(removePayment(api(active), row)).rejects.toThrow('先禁用')
-  const orders = vi
-    .fn()
-    .mockResolvedValueOnce(json([row]))
-    .mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({ data: [{ id: 1 }], total: 1, current_page: 1, per_page: 1, last_page: 1 }),
-      ),
-    )
-  await expect(removePayment(api(orders), row)).rejects.toThrow('关联订单')
-  expect(orders).toHaveBeenCalledTimes(2)
+it('deletes an enabled channel through the original drop API without invented order checks', async () => {
+  const enabled = { ...row, enable: true },
+    f = vi
+      .fn()
+      .mockResolvedValueOnce(json([enabled]))
+      .mockResolvedValueOnce(json(true))
+      .mockResolvedValueOnce(json([]))
+  expect(await removePayment(api(f), enabled)).toEqual([])
+  expect(f.mock.calls[1][0]).toContain('/payment/drop')
+  expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({ id: row.id })
+  expect(f.mock.calls.every(([url]) => !String(url).includes('/order/'))).toBe(true)
 })
+
 it('sorts the full fresh payment set using the ids-object contract', async () => {
   const rows = [row, { ...row, id: 9, sort: 4 }],
     f = vi

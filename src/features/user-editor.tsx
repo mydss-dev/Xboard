@@ -5,27 +5,23 @@ import { useSession } from '@/app/session'
 import { isRecord, type RecordData } from '@/api/client'
 import { fieldsToDraft, changedFields, parseDraft, type FieldSpec } from '@/domain/forms'
 import { canonical } from '@/domain/records'
-import {
-  userDetail,
-  userView,
-  saveUser,
-  createUser,
-  removeUser,
-  resetUserSecret,
-  setUserInviter,
-  findUser,
-} from '@/domain/user'
+import { userDetail, userView, saveUser, generateUsers } from '@/domain/user'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
-import { Field, Loading, ErrorBox, SearchBox } from '@/components/common'
-import { Button } from '@/components/ui/button'
+import { Field, Loading, ErrorBox } from '@/components/common'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { date, text, traffic } from '@/domain/format'
+import { date, traffic } from '@/domain/format'
 import { UserPasswordDialog } from '@/features/user-password'
 import { TrafficResetDialog } from '@/features/traffic-reset'
 
 const main: FieldSpec[] = [
   { key: 'email', label: '邮箱', kind: 'email', required: true },
+  {
+    key: 'invite_user_email',
+    label: '邀请人邮箱',
+    kind: 'email',
+    hint: '留空清除邀请关系，保存后生效。',
+  },
   { key: 'banned', label: '封禁账号', kind: 'boolean' },
   { key: 'remarks', label: '备注', kind: 'textarea' },
 ]
@@ -63,9 +59,11 @@ const subscription: FieldSpec[] = [
     key: 'plan_id',
     label: '套餐',
     kind: 'number',
-    hint: '更换套餐会同步权限组；选择无套餐时，后端仍保留原权限组，不会自动撤销节点访问。',
+    hint: '选择无套餐不会撤销现有节点访问权限。',
   },
   { key: 'transfer_gib', label: '流量上限（GiB）', kind: 'number', min: 0, required: true },
+  { key: 'upload_gib', label: '已用上行（GiB）', kind: 'number', min: 0, required: true },
+  { key: 'download_gib', label: '已用下行（GiB）', kind: 'number', min: 0, required: true },
   {
     key: 'expired_at',
     label: '到期时间',
@@ -82,10 +80,12 @@ const roles: FieldSpec[] = [
 const fields = [...main, ...wallet, ...subscription, ...roles]
 export function UserEditor({
   id,
+  initialAction = 'edit',
   onClose,
   onChanged,
 }: {
   id: unknown
+  initialAction?: 'edit' | 'traffic' | 'password'
   onClose: () => void
   onChanged: () => void | Promise<unknown>
 }) {
@@ -98,8 +98,22 @@ export function UserEditor({
   if (!q.data || q.isFetching || q.error)
     return (
       <EditorDialog
-        title="用户详情"
-        description={'ID ' + id}
+        stableLayout
+        size={
+          initialAction === 'traffic'
+            ? 'default'
+            : initialAction === 'password'
+              ? 'compact'
+              : 'wide'
+        }
+        title={
+          initialAction === 'traffic'
+            ? '流量重置'
+            : initialAction === 'password'
+              ? '修改用户密码'
+              : '用户详情'
+        }
+        description={'用户 ID ' + id}
         dirty={false}
         busy={false}
         onClose={onClose}
@@ -107,84 +121,100 @@ export function UserEditor({
         {q.error ? <ErrorBox error={q.error} retry={() => q.refetch()} /> : <Loading />}
       </EditorDialog>
     )
-  return <UserForm key={String(id)} record={q.data} onClose={onClose} onChanged={onChanged} />
+  return (
+    <UserForm
+      key={String(id)}
+      initialAction={initialAction}
+      record={q.data}
+      onClose={onClose}
+      onChanged={onChanged}
+    />
+  )
 }
 function UserForm({
   record,
+  initialAction,
   onClose,
   onChanged,
 }: {
   record: RecordData
+  initialAction?: 'edit' | 'traffic' | 'password'
   onClose: () => void
   onChanged: () => void | Promise<unknown>
 }) {
-  const { api, profile } = useSession(),
+  const { api } = useSession(),
     operation = useOperation(),
     [source, setSource] = useState(record),
     [draft, setDraft] = useState(() => fieldsToDraft(userView(record), fields))
-  const [inviterSearch, setInviterSearch] = useState(''),
-    [changingPassword, setChangingPassword] = useState(false),
-    [resettingTraffic, setResettingTraffic] = useState(false),
-    [activeTab, setActiveTab] = useState('account'),
-    [inviter, setInviter] = useState<RecordData | null>(null),
-    [searchError, setSearchError] = useState<unknown>(null)
+  const [activeTab, setActiveTab] = useState('account')
   const plans = useQuery({
     queryKey: ['resource', 'plans'],
     queryFn: ({ signal }) => api.list('plan/fetch', signal),
   })
   const view = userView(source),
-    dirty = canonical(draft) !== canonical(fieldsToDraft(view, fields)),
-    self = String(source.email).toLowerCase() === profile?.email.toLowerCase()
+    dirty = canonical(draft) !== canonical(fieldsToDraft(view, fields))
+  const planChanged = canonical(draft.plan_id) !== canonical(fieldsToDraft(view, fields).plan_id)
+  const planUnavailable = plans.isPending || plans.isError || plans.isFetching
+  const missingPlan =
+    draft.plan_id != null &&
+    draft.plan_id !== '' &&
+    plans.data &&
+    !plans.data.some((p) => String(p.id) === String(draft.plan_id))
   async function accept(saved: RecordData) {
     setSource(saved)
     setDraft(fieldsToDraft(userView(saved), fields))
     await onChanged()
   }
-  function render(specs: FieldSpec[]) {
+  function render(specs: FieldSpec[], twoColumns = false) {
     return (
-      <div className="form-grid">
+      <div className={'grid gap-5' + (twoColumns ? ' sm:grid-cols-2' : '')}>
         {specs.map((field) => {
           const spec = { ...field }
-          if (self && ['banned', 'is_admin', 'is_staff'].includes(field.key)) spec.disabled = true
-          if (field.key === 'plan_id')
+          if (field.key === 'plan_id') {
             spec.options = [
               ['', '无套餐'],
               ...(plans.data ?? []).map((p) => [String(p.id), String(p.name)] as [string, string]),
+              ...(missingPlan
+                ? [
+                    [String(draft.plan_id), '套餐 #' + draft.plan_id + '（未在列表中）'] as [
+                      string,
+                      string,
+                    ],
+                  ]
+                : []),
             ]
+            spec.disabled = planUnavailable
+          }
           return (
-            <Field
+            <div
               key={field.key}
-              spec={spec}
-              value={draft[field.key]}
-              onChange={(value) => {
-                setDraft({ ...draft, [field.key]: value })
-                operation.clearVerified()
-              }}
-            />
+              className={twoColumns && field.key === 'expired_at' ? 'sm:col-span-2' : undefined}
+            >
+              <Field
+                key={field.key}
+                spec={spec}
+                value={draft[field.key]}
+                onChange={(value) => {
+                  setDraft({ ...draft, [field.key]: value })
+                  operation.clearVerified()
+                }}
+              />
+            </div>
           )
         })}
       </div>
     )
   }
   async function save() {
-    const before = fieldsToDraft(view, fields)
-    if (
-      ['is_admin', 'is_staff', 'balance', 'commission_balance'].some(
-        (key) => canonical(before[key]) !== canonical(draft[key]),
-      ) &&
-      !window.confirm('本次修改包含余额或身份权限，确认按表单值保存？')
-    )
-      return
     await operation.run(
       async () => {
         const changes = changedFields(view, draft, fields)
-        if (self && ['banned', 'is_admin', 'is_staff'].some((key) => Object.hasOwn(changes, key)))
-          throw Error('当前账号的身份和封禁状态需由其他管理员修改')
         return saveUser(api, source, changes)
       },
       async (saved) => {
         await accept(saved)
-        toast.success('用户资料已保存，回读一致')
+        onClose()
+        toast.success('已保存更改')
       },
     )
   }
@@ -197,44 +227,38 @@ function UserForm({
       toast.error(error instanceof Error ? error.message : '重新加载失败')
     }
   }
-  async function searchInviter() {
-    setSearchError(null)
-    try {
-      const row = await findUser(api, inviterSearch)
-      if (!row) throw Error('未找到该邮箱对应的用户')
-      if (row.id === source.id) throw Error('不能选择自己')
-      setInviter(row)
-    } catch (error) {
-      setSearchError(error)
-      setInviter(null)
-    }
-  }
-  if (changingPassword)
-    return (
-      <UserPasswordDialog
-        record={source}
-        pendingDraft={dirty}
-        onClose={() => setChangingPassword(false)}
-      />
-    )
-  if (resettingTraffic)
+  if (initialAction === 'password')
+    return <UserPasswordDialog record={source} pendingDraft={dirty} onClose={onClose} />
+  if (initialAction === 'traffic')
     return (
       <TrafficResetDialog
         id={String(source.id)}
         pendingDraft={dirty}
-        onClose={() => setResettingTraffic(false)}
-        onReset={(saved) => setSource((previous) => ({ ...previous, ...saved }))}
+        backLabel="取消"
+        onClose={onClose}
+        onReset={(saved) => {
+          setSource((previous) => ({ ...previous, ...saved }))
+          setDraft((previous) => ({
+            ...previous,
+            upload_gib: userView(saved).upload_gib,
+            download_gib: userView(saved).download_gib,
+          }))
+        }}
       />
     )
   return (
     <EditorDialog
+      stableLayout
+      size="wide"
       title={'用户详情 · ' + source.email}
-      description={'ID ' + source.id + ' · 创建于 ' + date(source.created_at)}
+      description={'用户 ID ' + source.id + ' · 创建于 ' + date(source.created_at)}
       dirty={dirty}
       busy={operation.busy}
-      blocked={operation.reviewRequired}
+      blocked={operation.reviewRequired || (planChanged && (planUnavailable || !!missingPlan))}
       onClose={onClose}
       onSave={save}
+      saveLabel="保存更改"
+      reloadNeeded={operation.reviewRequired || !!operation.error}
       onReload={reload}
     >
       <div className="mb-5 grid grid-cols-2 gap-4 rounded-lg border p-4 text-sm">
@@ -248,153 +272,24 @@ function UserForm({
         </div>
       </div>
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="mb-5">
+        <TabsList>
           <TabsTrigger value="account">账户</TabsTrigger>
           <TabsTrigger value="subscription">订阅</TabsTrigger>
           <TabsTrigger value="wallet">余额与佣金</TabsTrigger>
-          <TabsTrigger value="access">权限与邀请</TabsTrigger>
+          <TabsTrigger value="access">权限</TabsTrigger>
         </TabsList>
         <TabsContent value="account">{render(main)}</TabsContent>
         <TabsContent value="subscription">
-          <Button
-            type="button"
-            variant="outline"
-            className="mb-4"
-            disabled={operation.busy || operation.reviewRequired}
-            onClick={() => setResettingTraffic(true)}
-          >
-            手动重置流量
-          </Button>
-          {plans.error && <ErrorBox error={plans.error} />}
-          <p className="mb-5 text-sm text-muted-foreground">
-            更换套餐会同步权限组；流量、限速和到期时间按此表单单独设置。
-          </p>
-          {render(subscription)}
+          {plans.error && <ErrorBox error={plans.error} retry={() => plans.refetch()} />}
+          {!plans.error && planChanged && missingPlan && (
+            <ErrorBox error={Error('所选套餐已不存在，请重新选择')} />
+          )}
+          {render(subscription, true)}
         </TabsContent>
         <TabsContent value="wallet">{render(wallet)}</TabsContent>
-        <TabsContent value="access">
-          {render(roles)}
-          {self && (
-            <p className="mt-3 text-sm text-muted-foreground">
-              当前账号的身份和封禁状态由其他管理员修改。
-            </p>
-          )}
-          <div className="mt-6 border-t pt-5">
-            <h3 className="font-medium">邀请关系</h3>
-            <p className="my-3 text-sm text-muted-foreground">
-              当前邀请人：{isRecord(source.invite_user) ? text(source.invite_user.email) : '无'}
-            </p>
-            <div className="flex gap-2">
-              <SearchBox
-                value={inviterSearch}
-                onChange={setInviterSearch}
-                placeholder="精确搜索邀请人邮箱"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                onClick={searchInviter}
-                disabled={operation.busy}
-              >
-                查找
-              </Button>
-            </div>
-            {searchError != null && <ErrorBox error={searchError} />}
-            <div className="mt-3 flex flex-wrap gap-2">
-              {inviter && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={operation.busy || operation.reviewRequired}
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        '将邀请人改为 ' + inviter.email + '？未保存的资料修改将被重新加载。',
-                      )
-                    )
-                      operation.run(
-                        () => setUserInviter(api, source.id, inviter.id),
-                        async (saved) => {
-                          await accept(saved)
-                          setInviter(null)
-                        },
-                      )
-                  }}
-                >
-                  设置为 {String(inviter.email)}
-                </Button>
-              )}
-              {source.invite_user_id != null && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={operation.busy || operation.reviewRequired}
-                  onClick={() => {
-                    if (window.confirm('确定清除当前邀请关系？未保存的资料修改将被重新加载。'))
-                      operation.run(() => setUserInviter(api, source.id, null), accept)
-                  }}
-                >
-                  清除邀请关系
-                </Button>
-              )}
-            </div>
-          </div>
-        </TabsContent>
+        <TabsContent value="access">{render(roles)}</TabsContent>
       </Tabs>
-      <OperationFeedback operation={operation} />
-      <div className="mt-6 flex flex-wrap gap-2 border-t pt-5">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={operation.busy || operation.reviewRequired}
-          onClick={() => setChangingPassword(true)}
-        >
-          修改密码
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={operation.busy || operation.reviewRequired}
-          onClick={() => {
-            if (
-              window.confirm(
-                '重置后，该用户的订阅链接与设备认证凭据会失效，需要重新导入。确认继续？未保存的资料修改将被重新加载。',
-              )
-            )
-              operation.run(
-                () => resetUserSecret(api, source.id),
-                async (saved) => {
-                  await accept(saved)
-                  toast.success('凭据已重置并核对')
-                },
-              )
-          }}
-        >
-          重置订阅凭据
-        </Button>
-        <Button
-          type="button"
-          variant="destructive"
-          disabled={self || operation.busy || operation.reviewRequired}
-          onClick={() => {
-            const value = window.prompt(
-              '此操作会删除用户及其相关订单、工单等数据。输入完整邮箱以确认：',
-              '',
-            )
-            if (value === source.email)
-              operation.run(
-                () => removeUser(api, source),
-                async () => {
-                  await onChanged()
-                  onClose()
-                  toast.success('用户已删除并回读确认')
-                },
-              )
-          }}
-        >
-          删除用户
-        </Button>
-      </div>
+      <OperationFeedback operation={{ ...operation, verified: false }} />
     </EditorDialog>
   )
 }
@@ -408,7 +303,9 @@ export function UserCreateDialog({
   const { api } = useSession(),
     operation = useOperation(),
     [draft, setDraft] = useState<RecordData>({
-      email: '',
+      email_prefix: '',
+      email_suffix: '',
+      generate_count: 1,
       password: '',
       plan_id: null,
       expired_at: '',
@@ -417,56 +314,89 @@ export function UserCreateDialog({
     queryKey: ['resource', 'plans'],
     queryFn: ({ signal }) => api.list('plan/fetch', signal),
   })
+  const selectedPlan = draft.plan_id != null && draft.plan_id !== ''
+  const missingPlan =
+    selectedPlan && plans.data && !plans.data.some((p) => String(p.id) === String(draft.plan_id))
   const specs: FieldSpec[] = [
-    { key: 'email', label: '邮箱', kind: 'email', required: true },
+    { key: 'email_prefix', label: '邮箱账号', hint: '留空随机生成，批量创建时自动添加序号。' },
+    { key: 'email_suffix', label: '邮箱域名', required: true },
+    {
+      key: 'generate_count',
+      label: '生成数量',
+      kind: 'number',
+      min: 1,
+      max: 500,
+      integer: true,
+      required: true,
+    },
     {
       key: 'password',
       label: '初始密码',
       kind: 'password',
-      required: true,
-      hint: '至少 8 位；不会保存到本地文件。',
+      hint: '留空则密码与邮箱相同。',
     },
     {
       key: 'plan_id',
       label: '套餐',
       kind: 'number',
       options: [
-        ['', '按后端默认规则'],
+        ['', '按系统默认分配'],
         ...(plans.data ?? []).map((p) => [String(p.id), String(p.name)] as [string, string]),
+        ...(missingPlan
+          ? [[String(draft.plan_id), '套餐 #' + draft.plan_id + '（已不存在）'] as [string, string]]
+          : []),
       ],
+      disabled: plans.isPending || plans.isError || plans.isFetching,
+      hint: '未选套餐时，按系统试用设置分配套餐与到期时间。',
     },
-    { key: 'expired_at', label: '到期时间', kind: 'datetime' },
+    {
+      key: 'expired_at',
+      label: '到期时间',
+      kind: 'datetime',
+      hint: '选择套餐后，留空为长期有效。',
+    },
   ]
   return (
     <EditorDialog
+      stableLayout
       title="新增用户"
-      description="创建单个账号；不发送邮件。未指定套餐时遵循后端试用配置。"
+      description=""
       dirty={Object.values(draft).some(Boolean)}
       busy={operation.busy}
-      blocked={operation.reviewRequired}
+      blocked={
+        operation.reviewRequired ||
+        !!missingPlan ||
+        (selectedPlan && (plans.isPending || plans.isError || plans.isFetching))
+      }
       onClose={onClose}
       onSave={() =>
         operation.run(
-          () => createUser(api, parseDraft(draft, specs)),
+          () => generateUsers(api, parseDraft(draft, specs)),
           async () => {
             setDraft({ ...draft, password: '' })
             await onCreated()
             onClose()
-            toast.success('用户已创建并回读确认')
+            toast.success('已创建 ' + draft.generate_count + ' 个用户')
           },
         )
       }
+      reloadNeeded={operation.reviewRequired}
       onReload={
         operation.reviewRequired
           ? async () => {
-              await onCreated()
-              onClose()
+              try {
+                const refreshed = await onCreated()
+                if (isRecord(refreshed) && refreshed.error) throw refreshed.error
+                onClose()
+              } catch {
+                toast.error('用户列表读取失败，请重新加载核对')
+              }
             }
           : undefined
       }
-      saveLabel="创建并核对"
+      saveLabel="创建用户"
     >
-      <div className="form-grid">
+      <fieldset disabled={operation.reviewRequired} className="grid gap-5 sm:grid-cols-2">
         {specs.map((spec) => (
           <Field
             key={spec.key}
@@ -475,8 +405,9 @@ export function UserCreateDialog({
             onChange={(value) => setDraft({ ...draft, [spec.key]: value })}
           />
         ))}
-      </div>
-      {plans.error && <ErrorBox error={plans.error} />}
+      </fieldset>
+      {plans.error && <ErrorBox error={plans.error} retry={() => plans.refetch()} />}
+      {!plans.error && missingPlan && <ErrorBox error={Error('所选套餐已不存在，请重新选择')} />}
       <OperationFeedback operation={operation} />
     </EditorDialog>
   )

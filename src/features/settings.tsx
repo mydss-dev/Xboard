@@ -1,3 +1,4 @@
+import { confirmAction } from '@/components/confirm-action'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
 import { OperationFeedback } from '@/components/editor-dialog'
@@ -5,12 +6,10 @@ import {
   configGroups as names,
   configField,
   configValue,
-  configSensitive,
   configDraftEqual,
   configKnown,
 } from '@/domain/config-fields'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Save } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
 import { Link } from '@tanstack/react-router'
@@ -21,21 +20,24 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { PageTitle, ErrorBox, Loading, Refresh, Field } from '@/components/common'
 import { MailTestDialog } from '@/features/mail-test'
 import { TelegramWebhookDialog } from '@/features/telegram-webhook'
+import { FormActions } from '@/components/form-actions'
+import { useQuery } from '@tanstack/react-query'
 function SettingsForm({
   data,
   onDirtyChange,
   onBusyChange,
+  onErrorChange,
 }: {
   data: RecordData
   onDirtyChange: (dirty: boolean) => void
   onBusyChange: (busy: boolean) => void
+  onErrorChange: (error: unknown) => void
 }) {
-  const { api } = useSession()
+  const { api, acceptSecurePath } = useSession()
   const [source, setSource] = useState(data)
   const [activeGroup, setActiveGroup] = useState(
     data.site ? 'site' : Object.entries(data).find(([, value]) => isRecord(value))?.[0],
   )
-  const [revealed, setRevealed] = useState<string[]>([])
   const [changes, setChanges] = useState<RecordData>({})
   const [testing, setTesting] = useState(false),
     [registeringTelegram, setRegisteringTelegram] = useState(false),
@@ -45,7 +47,23 @@ function SettingsForm({
   const groups = Object.entries(source).filter((entry): entry is [string, RecordData] =>
     isRecord(entry[1]),
   )
+  const trialPlans = useQuery({
+    queryKey: ['resource', 'plans'],
+    queryFn: ({ signal }) => api.list('plan/fetch', signal),
+    enabled: groups.some(([, values]) => Object.hasOwn(values, 'try_out_plan_id')),
+  })
+  useEffect(() => {
+    onErrorChange(operation.error)
+    return () => onErrorChange(null)
+  }, [operation.error, onErrorChange])
   const dirty = Object.keys(changes).length > 0
+  const activeValues = groups.find(([group]) => group === activeGroup)?.[1] ?? {}
+  const currentChanges = Object.fromEntries(
+    Object.entries(changes).filter(([key]) => Object.hasOwn(activeValues, key)),
+  )
+  const currentDirty = Object.keys(currentChanges).length > 0
+  const trialBlocked =
+    Object.hasOwn(currentChanges, 'try_out_plan_id') && (trialPlans.isPending || !!trialPlans.error)
   const tabs = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const list = tabs.current
@@ -67,20 +85,19 @@ function SettingsForm({
   }, [busy, onBusyChange])
   async function save(e: FormEvent) {
     e.preventDefault()
-    if (!dirty || busy || operation.reviewRequired) return
-    if (
-      !window.confirm(
-        '保存这 ' + Object.keys(changes).length + ' 项配置？这些配置可能影响站点业务。',
-      )
-    )
-      return
+    if (!currentDirty || busy || operation.reviewRequired || trialBlocked) return
     await operation.run(
-      () => saveConfig(api, source, changes),
+      () => saveConfig(api, source, currentChanges),
       (saved) => {
         setSource(saved)
-        setChanges({})
-        setRevealed([])
-        toast.success('配置已保存，回读一致')
+        if (typeof currentChanges.secure_path === 'string')
+          acceptSecurePath(currentChanges.secure_path)
+        setChanges((previous) =>
+          Object.fromEntries(
+            Object.entries(previous).filter(([key]) => !Object.hasOwn(currentChanges, key)),
+          ),
+        )
+        toast.success('已保存' + (names[activeGroup ?? ''] ?? '设置'))
       },
     )
   }
@@ -96,6 +113,7 @@ function SettingsForm({
     return (
       <MailTestDialog
         kind="smtp"
+        returnLabel="返回系统设置"
         pendingDraft={dirty}
         onClose={() => setTesting(false)}
         onBusyChange={setTestBusy}
@@ -116,9 +134,6 @@ function SettingsForm({
             <section className="settings-panel">
               <div className="mb-6">
                 <h2 className="text-lg font-semibold">{names[group] ?? group}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  仅提交修改项，其他配置保持原值。
-                </p>
                 {group === 'frontend' && (
                   <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
                     <Button variant="outline" asChild>
@@ -128,46 +143,40 @@ function SettingsForm({
                   </div>
                 )}
               </div>
+              {Object.hasOwn(values, 'try_out_plan_id') && trialPlans.error && (
+                <ErrorBox error={trialPlans.error} retry={() => void trialPlans.refetch()} />
+              )}
               <div className="form-grid">
                 {Object.entries(values).map(([key, value]) => {
                   const spec = configField(key, value),
                     current = Object.hasOwn(changes, key) ? changes[key] : configValue(key, value)
-                  if (!configKnown(key))
-                    return (
-                      <div className="field" key={key}>
-                        <label>{key}</label>
-                        <p className="text-sm text-muted-foreground">
-                          未识别的扩展配置，只读保留；值未展示。
-                        </p>
-                      </div>
-                    )
-                  if (configSensitive(key) && !revealed.includes(key))
-                    return (
-                      <div className="field" key={key}>
-                        <label>{spec.label}</label>
-                        <p className="text-sm text-muted-foreground">
-                          值未展示；不编辑会保留原值。
-                        </p>
-                        {spec.disabled ? (
-                          <p>{spec.hint}</p>
-                        ) : (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            disabled={busy || operation.reviewRequired}
-                            onClick={() => setRevealed((v) => [...v, key])}
-                          >
-                            编辑{spec.label}
-                          </Button>
-                        )}
-                      </div>
-                    )
+                  if (
+                    !configKnown(key) ||
+                    ['device_limit_mode', 'recaptcha_enable', 'frontend_admin_path'].includes(key)
+                  )
+                    return null
+                  const trial = key === 'try_out_plan_id'
+                  const trialOptions: [string, string][] = [
+                    ['0', '关闭试用'],
+                    ...(trialPlans.data ?? []).map(
+                      (p) => [String(p.id), String(p.name)] as [string, string],
+                    ),
+                  ]
+                  if (trial && !trialOptions.some(([id]) => id === String(current)))
+                    trialOptions.push([String(current), '当前套餐 #' + String(current)])
                   return (
                     <Field
                       key={key}
                       spec={{
                         ...spec,
-                        disabled: spec.disabled || busy || operation.reviewRequired,
+                        ...(trial
+                          ? { label: '试用套餐', options: trialOptions, hint: undefined }
+                          : {}),
+                        disabled:
+                          spec.disabled ||
+                          busy ||
+                          operation.reviewRequired ||
+                          (trial && (trialPlans.isPending || !!trialPlans.error)),
                       }}
                       value={current}
                       onChange={(v) => {
@@ -180,49 +189,66 @@ function SettingsForm({
                   )
                 })}
               </div>
-              {group === 'telegram' && (
-                <div className="mt-6 border-t pt-5">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={busy || operation.reviewRequired}
-                    onClick={() => setRegisteringTelegram(true)}
-                  >
-                    注册 Telegram Webhook
-                  </Button>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    使用已保存配置，可能替换机器人现有回调；不会自动保存草稿。
-                  </p>
-                </div>
-              )}
-              {group === 'email' && (
-                <div className="mt-6 border-t pt-5">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={busy || operation.reviewRequired}
-                    onClick={() => setTesting(true)}
-                  >
-                    发送 SMTP 测试邮件
-                  </Button>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    使用已保存配置，发送给当前管理员；不会保存当前修改。
-                  </p>
-                </div>
-              )}
             </section>
           </TabsContent>
         ))}
       </Tabs>
       <OperationFeedback operation={operation} />
       <div className="sticky-save">
-        <span className="text-sm text-muted-foreground">
-          {dirty ? `${Object.keys(changes).length} 项未保存` : '配置已加载'}
-        </span>
-        <Button type="submit" disabled={!dirty || busy || operation.reviewRequired}>
-          <Save size={16} />
-          {busy ? '保存并核对中…' : '保存并核对'}
-        </Button>
+        <FormActions
+          auxiliary={
+            (currentDirty || activeGroup === 'email' || activeGroup === 'telegram') && (
+              <>
+                {currentDirty && (
+                  <span className="text-sm text-muted-foreground">
+                    {Object.keys(currentChanges).length} 项未保存
+                  </span>
+                )}
+                {activeGroup === 'email' && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={busy || operation.reviewRequired}
+                    onClick={() => setTesting(true)}
+                  >
+                    测试发送
+                  </Button>
+                )}
+                {activeGroup === 'telegram' && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={busy || operation.reviewRequired}
+                    onClick={() => setRegisteringTelegram(true)}
+                  >
+                    注册 Webhook
+                  </Button>
+                )}
+              </>
+            )
+          }
+        >
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!currentDirty || busy || operation.reviewRequired}
+            onClick={() => {
+              setChanges((previous) =>
+                Object.fromEntries(
+                  Object.entries(previous).filter(([key]) => !Object.hasOwn(currentChanges, key)),
+                ),
+              )
+            }}
+          >
+            取消更改
+          </Button>
+          <Button
+            type="submit"
+            disabled={!currentDirty || busy || operation.reviewRequired || trialBlocked}
+          >
+            {busy ? '保存中…' : '保存当前分类'}
+          </Button>
+        </FormActions>
       </div>
     </form>
   )
@@ -230,6 +256,7 @@ function SettingsForm({
 export function Settings() {
   const { api } = useSession()
   const [dirty, setDirty] = useState(false)
+  const [operationError, setOperationError] = useState<unknown>(null)
   const [saving, setSaving] = useState(false)
   const [revision, setRevision] = useState(0)
   const [data, setData] = useState<RecordData | null>(null),
@@ -262,20 +289,29 @@ export function Settings() {
     <>
       <PageTitle
         title="系统设置"
-        description="管理站点、订阅、安全与通信配置。"
+        description=""
         actions={
-          <Refresh
-            onClick={async () => {
-              if (dirty && !window.confirm('重新加载将丢弃未保存的修改，继续？')) return
-              await load()
-            }}
-            busy={loading || saving}
-          />
+          operationError ? (
+            <Refresh
+              manual
+              onClick={async () => {
+                if (
+                  dirty &&
+                  !(await confirmAction({
+                    title: '重新加载？',
+                    description: '重新加载将丢弃未保存的修改，继续？',
+                    confirmLabel: '重新加载',
+                    destructive: false,
+                  }))
+                )
+                  return
+                await load()
+              }}
+              busy={loading || saving}
+            />
+          ) : null
         }
       />
-      <p className="mb-4 text-sm text-muted-foreground">
-        仅提交修改项；敏感值需显式编辑。未知扩展项只读，订阅域名不会自动改写。邮件正文请在邮件模板页面管理。
-      </p>
       {loading ? (
         <Loading />
       ) : error ? (
@@ -286,6 +322,7 @@ export function Settings() {
           data={data}
           onDirtyChange={setDirty}
           onBusyChange={setSaving}
+          onErrorChange={setOperationError}
         />
       ) : (
         <ErrorBox error={Error('配置格式不匹配')} />

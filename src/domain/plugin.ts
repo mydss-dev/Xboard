@@ -3,6 +3,7 @@ import { canonical, ReadbackError } from '@/domain/records'
 import { verifiedMutation, ReviewRequiredError } from '@/domain/mutation'
 import { schemaSignature } from '@/domain/dynamic'
 import { pick } from '@/domain/records'
+import { requestValue } from '@/domain/request-text'
 export async function pluginSummaries(api: XboardApi) {
   return (await api.list('plugin/getPlugins')).map((p) =>
     pick(p, [
@@ -59,7 +60,11 @@ export async function savePluginConfig(
     read: () => pluginConfig(api, code),
     verify: (saved) => {
       const after = pluginValues(saved)
-      if (canonical(after) !== canonical(payload)) throw new ReadbackError(['插件配置'])
+      if (
+        canonical(after) !== canonical(payload) &&
+        canonical(after) !== canonical(requestValue(payload))
+      )
+        throw new ReadbackError(['插件配置'])
     },
   })
 }
@@ -76,8 +81,7 @@ export async function changePluginState(
       throw Error('插件状态或版本已变化，请刷新')
   if (kind === 'install' && fresh.is_installed) throw Error('插件已安装')
   if (kind !== 'install' && !fresh.is_installed) throw Error('插件未安装')
-  if (kind === 'uninstall' && (fresh.is_protected || fresh.is_enabled))
-    throw Error('核心插件不可卸载，其他插件需先禁用')
+  if (kind === 'uninstall' && fresh.is_enabled) throw Error('请先关闭插件后再卸载')
   if ((kind === 'enable' && fresh.is_enabled) || (kind === 'disable' && !fresh.is_enabled))
     throw Error('插件已处于目标状态')
   return verifiedMutation({

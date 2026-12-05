@@ -1,6 +1,7 @@
 import { isRecord, type RecordData, XboardApi } from '@/api/client'
-import { equivalent, pick, ReadbackError } from '@/domain/records'
+import { canonical, equivalent, pick, ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
+import { requestValue } from '@/domain/request-text'
 export const userKeys = [
   'email',
   'transfer_enable',
@@ -41,6 +42,10 @@ export function toCents(value: unknown): number {
 }
 export function userView(raw: RecordData): RecordData {
   const view: RecordData = { ...raw, transfer_gib: Number(raw.transfer_enable ?? 0) / 1073741824 }
+  view.invite_user_email = isRecord(raw.invite_user) ? (raw.invite_user.email ?? '') : ''
+  // Keep the form readable. Unedited usage is omitted from the payload, preserving exact bytes.
+  view.upload_gib = Number((Number(raw.u ?? 0) / 1073741824).toFixed(6))
+  view.download_gib = Number((Number(raw.d ?? 0) / 1073741824).toFixed(6))
   for (const key of moneyKeys) view[key] = raw[key] == null ? 0 : Number(raw[key]) / 100
   return view
 }
@@ -48,19 +53,30 @@ export function userPayload(original: RecordData, changes: RecordData): RecordDa
   if (!Number.isSafeInteger(Number(original.id))) throw Error('用户 ID 无效')
   if (!Object.hasOwn(original, 'invite_user_id')) throw Error('接口未返回邀请关系，已停止保存')
   const payload: RecordData = { id: original.id, ...pick(changes, userKeys) }
-  if (Object.hasOwn(changes, 'transfer_gib')) {
-    const bytes = Number(changes.transfer_gib) * 1073741824
-    if (!Number.isSafeInteger(bytes) || bytes < 0) throw Error('流量额度需对应非负整数字节')
-    payload.transfer_enable = bytes
-  }
+  for (const [field, key] of [
+    ['transfer_gib', 'transfer_enable'],
+    ['upload_gib', 'u'],
+    ['download_gib', 'd'],
+  ])
+    if (Object.hasOwn(changes, field)) {
+      const rawBytes = Number(changes[field]) * 1073741824
+      const bytes = field === 'transfer_gib' ? rawBytes : Math.round(rawBytes)
+      if (!Number.isSafeInteger(bytes) || bytes < 0) throw Error('流量需对应非负整数字节')
+      payload[key] = bytes
+    }
   for (const key of moneyKeys)
     if (Object.hasOwn(payload, key)) {
       toCents(payload[key])
       payload[key] = Number(payload[key])
     }
   if (Object.hasOwn(payload, 'email')) payload.email = canonicalEmail(payload.email)
-  // UserController::update 会无条件设置邀请人。每次携带原邀请邮箱，关系变更走独立接口。
-  if (original.invite_user_id != null) {
+  // The original update form accepts an inviter email. Omission would clear the
+  // relationship, so unchanged edits must continue carrying its current email.
+  if (Object.hasOwn(changes, 'invite_user_email')) {
+    payload.invite_user_email = String(changes.invite_user_email ?? '').trim()
+      ? canonicalEmail(changes.invite_user_email)
+      : null
+  } else if (original.invite_user_id != null) {
     if (!isRecord(original.invite_user) || typeof original.invite_user.email !== 'string')
       throw Error('无法确认现有邀请关系，已停止保存')
     payload.invite_user_email = original.invite_user.email
@@ -91,13 +107,44 @@ export async function saveUser(api: XboardApi, original: RecordData, changes: Re
     ...pick(payload, userKeys),
     invite_user_id: original.invite_user_id,
   }
+  if (!Object.hasOwn(changes, 'invite_user_email') && latest.invite_user_id != null) {
+    if (!isRecord(latest.invite_user) || typeof latest.invite_user.email !== 'string')
+      throw Error('无法确认当前邀请人，请重新设置邀请关系后保存')
+    // The same parent may have renamed their email since this editor opened.
+    // Carry the freshly read email so an unrelated edit cannot clear that link.
+    payload.invite_user_email = latest.invite_user.email
+  }
+  if (Object.hasOwn(changes, 'invite_user_email')) {
+    const inviter = payload.invite_user_email
+      ? await findUser(api, String(payload.invite_user_email))
+      : null
+    if (payload.invite_user_email && !inviter) throw Error('未找到该邮箱对应的邀请人')
+    // Keep the dedicated setInviteUser endpoint's self/cycle rule when using the
+    // original single-save update form, which does not enforce that rule itself.
+    const visited = new Set([Number(original.id)])
+    let cursor = inviter
+    while (cursor) {
+      const cursorId = Number(cursor.id)
+      if (!Number.isSafeInteger(cursorId) || cursorId < 1) throw Error('邀请人资料无效')
+      if (visited.has(cursorId)) throw Error('邀请关系不能形成循环，不能选择自己或自己的下级')
+      visited.add(cursorId)
+      cursor = cursor.invite_user_id == null ? null : await userDetail(api, cursor.invite_user_id)
+    }
+    expected.invite_user_id = inviter ? Number(inviter.id) : null
+  }
   for (const key of moneyKeys)
     if (Object.hasOwn(payload, key)) expected[key] = toCents(payload[key])
   return verifiedMutation({
     write: () => api.admin('user/update', payload),
     read: () => userDetail(api, original.id),
     verify: (saved) => {
-      const diff = equivalent(expected, saved)
+      const checked = { ...expected }
+      if (
+        Object.hasOwn(payload, 'remarks') &&
+        canonical(saved.remarks) === canonical(requestValue(payload.remarks))
+      )
+        checked.remarks = saved.remarks
+      const diff = equivalent(checked, saved)
       if (diff.length) throw new ReadbackError(diff)
     },
   })
@@ -105,12 +152,12 @@ export async function saveUser(api: XboardApi, original: RecordData, changes: Re
 export async function createUser(api: XboardApi, input: RecordData) {
   const email = canonicalEmail(input.email),
     at = email.lastIndexOf('@')
-  if (typeof input.password !== 'string' || input.password.length < 8) throw Error('密码至少 8 位')
+  if (input.password != null && typeof input.password !== 'string') throw Error('密码格式无效')
   if (await findUser(api, email)) throw Error('邮箱已存在')
   const payload: RecordData = {
     email_prefix: email.slice(0, at),
     email_suffix: email.slice(at + 1),
-    password: input.password,
+    password: input.password || null,
     ...pick(input, ['plan_id', 'expired_at']),
   }
   return verifiedMutation({
@@ -124,10 +171,90 @@ export async function createUser(api: XboardApi, input: RecordData) {
       if (saved.email !== email) throw new ReadbackError(['邮箱'])
       if (payload.plan_id != null && Number(saved.plan_id) !== Number(payload.plan_id))
         throw new ReadbackError(['套餐'])
-      if (payload.expired_at != null && Number(saved.expired_at) !== Number(payload.expired_at))
-        throw new ReadbackError(['到期时间'])
+      if (!generatedExpiryMatches(payload, saved)) throw new ReadbackError(['到期时间'])
     },
   })
+}
+export async function generateUsers(api: XboardApi, input: RecordData) {
+  const count = Number(input.generate_count),
+    prefix = String(input.email_prefix ?? '').trim(),
+    suffix = canonicalEmail('xxxxxx@' + String(input.email_suffix ?? '').trim()).split('@')[1]
+  if (!Number.isSafeInteger(count) || count < 1 || count > 500) throw Error('生成数量须为1–500')
+  if (input.password != null && typeof input.password !== 'string') throw Error('密码格式无效')
+  canonicalEmail((prefix ? prefix + (count > 1 ? '_' + count : '') : 'xxxxxx') + '@' + suffix)
+  if (count === 1 && prefix)
+    return [await createUser(api, { ...input, email: prefix + '@' + suffix })]
+  const payload: RecordData = {
+    ...pick(input, ['plan_id', 'expired_at']),
+    email_prefix: prefix || null,
+    email_suffix: suffix,
+    password: input.password || null,
+    generate_count: count,
+  }
+  let emails: string[] = []
+  return verifiedMutation({
+    write: async () => {
+      const result = await api.admin('user/generate', payload)
+      if (
+        !Array.isArray(result) ||
+        result.length !== count ||
+        result.some((r) => !r || typeof r !== 'object' || typeof r.email !== 'string')
+      )
+        throw new ReadbackError(['生成用户清单不完整，请在用户列表核对'])
+      emails = result.map((r) => canonicalEmail(r.email))
+      if (
+        new Set(emails).size !== count ||
+        emails.some((email, index) =>
+          prefix
+            ? email !== canonicalEmail(prefix + '_' + (index + 1) + '@' + suffix)
+            : !email.endsWith('@' + suffix),
+        )
+      )
+        throw new ReadbackError(['生成邮箱范围与本次请求不一致'])
+      // Discard returned passwords, subscription URLs and UUIDs after extracting identities.
+      return true
+    },
+    read: async () => {
+      const rows: RecordData[] = []
+      for (let start = 0; start < emails.length; start += 100) {
+        const chunk = emails.slice(start, start + 100),
+          page = await api.paged('user', {
+            current: 1,
+            pageSize: 100,
+            filter: [{ id: 'email', value: chunk }],
+          })
+        if (page.total !== chunk.length || page.data.length !== chunk.length)
+          throw new ReadbackError(['生成用户回读不完整'])
+        rows.push(...page.data.map((r) => pick(r, ['id', 'email', 'plan_id', 'expired_at'])))
+      }
+      return rows
+    },
+    verify: (rows) => {
+      if (
+        new Set(rows.map((r) => r.email)).size !== count ||
+        new Set(rows.map((r) => Number(r.id))).size !== count ||
+        rows.some(
+          (r) =>
+            !Number.isSafeInteger(Number(r.id)) ||
+            Number(r.id) <= 0 ||
+            !emails.includes(String(r.email)) ||
+            (payload.plan_id != null && Number(r.plan_id) !== Number(payload.plan_id)) ||
+            !generatedExpiryMatches(payload, r),
+        )
+      )
+        throw new ReadbackError(['生成用户身份、套餐或有效期'])
+    },
+  })
+}
+function generatedExpiryMatches(payload: RecordData, saved: RecordData) {
+  // Without an explicit plan, UserService may assign the configured trial and
+  // replace expired_at. Read back that server default rather than report failure.
+  if (payload.plan_id == null && saved.plan_id != null) return true
+  if (payload.plan_id == null && payload.expired_at == null) return true
+  return (
+    (saved.expired_at == null ? null : Number(saved.expired_at)) ===
+    (payload.expired_at == null ? null : Number(payload.expired_at))
+  )
 }
 export async function removeUser(api: XboardApi, original: RecordData) {
   const fresh = await userDetail(api, original.id)

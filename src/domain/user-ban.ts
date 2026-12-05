@@ -2,7 +2,6 @@ import { ApiError, type RecordData, type XboardApi } from '@/api/client'
 import { canonical } from '@/domain/records'
 import { ReviewRequiredError } from '@/domain/mutation'
 import { userExportPayload, type UserExportScope } from '@/domain/user-operations'
-import { maskedUser } from '@/domain/statistics'
 
 type BanRow = { id: number; email: string; banned: boolean; admin: boolean; staff: boolean }
 const flag = (value: unknown) => {
@@ -24,7 +23,7 @@ async function readScope(api: XboardApi, scope: RecordData, actorEmail: string) 
       sort: [{ id: 'id', desc: false }],
     })
     if (result.total > 500) throw Error('批量封禁最多500位，请缩小筛选或选择用户')
-    if (total !== -1 && result.total !== total) throw Error('用户范围已变化，请重新预览')
+    if (total !== -1 && result.total !== total) throw Error('用户范围已变化，请重新读取范围')
     total = result.total
     for (const r of result.data) {
       const id = Number(r.id)
@@ -34,7 +33,7 @@ async function readScope(api: XboardApi, scope: RecordData, actorEmail: string) 
         typeof r.email !== 'string' ||
         rows.some((row) => row.id === id)
       )
-        throw Error('用户清单不完整或重复，请重新预览')
+        throw Error('用户清单不完整或重复，请重新读取范围')
       const row = {
         id,
         email: r.email,
@@ -42,12 +41,10 @@ async function readScope(api: XboardApi, scope: RecordData, actorEmail: string) 
         admin: flag(r.is_admin),
         staff: flag(r.is_staff),
       }
-      if (row.admin || row.staff || row.email.toLowerCase() === actorEmail.toLowerCase())
-        throw Error('范围包含管理员、员工或当前账号，请调整筛选；批量入口只处理普通用户')
       rows.push(row)
     }
     if (rows.length === total) break
-    if (!result.data.length || page >= 5) throw Error('用户清单读取不完整，请重新预览')
+    if (!result.data.length || page >= 5) throw Error('用户清单读取不完整，请重新读取范围')
   }
   if (
     scope.scope === 'selected' &&
@@ -65,7 +62,6 @@ export async function previewUserBan(
 ) {
   const request = userExportPayload(scope, filters, ids)
   const rows = await readScope(api, request, actorEmail)
-  if (!rows.length) throw Error('当前范围没有用户')
   // Raw email and permission snapshot stays within the dialog, never Query/storage.
   return {
     scope: request,
@@ -76,11 +72,11 @@ export async function previewUserBan(
 }
 export type BanPreview = Awaited<ReturnType<typeof previewUserBan>>
 export const banPreviewRows = (preview: BanPreview) =>
-  preview.rows.map((r) => ({ id: r.id, email: maskedUser(r.email), banned: r.banned }))
+  preview.rows.map((r) => ({ id: r.id, email: r.email, banned: r.banned }))
 export async function banUsers(api: XboardApi, preview: BanPreview, actorEmail: string) {
   const fresh = await readScope(api, preview.scope, actorEmail)
   if (canonical(fresh) !== canonical(preview.rows))
-    throw Error('账号范围、权限或状态已变化，请重新预览确认')
+    throw Error('账号范围、权限或状态已变化，请核对更新后的范围')
   if (!preview.eligible) throw Error('范围内用户均已封禁，无需重复提交')
   // Freeze the reviewed cohort. New users matching a filter are never silently added.
   const ids = fresh.map((r) => r.id)
@@ -97,7 +93,7 @@ export async function banUsers(api: XboardApi, preview: BanPreview, actorEmail: 
   } catch (error) {
     // Backend failures may happen after a write; never auto-retry a bulk operation.
     if (error instanceof ApiError && error.status >= 400 && error.status < 500 && !error.uncertain)
-      throw new ApiError('后端拒绝封禁，请检查权限和输入后重新预览', error.status)
+      throw new ApiError('后端拒绝封禁，请检查权限和输入', error.status)
     throw new ReviewRequiredError(
       Error('封禁结果未完整核对，请按已选ID查询实际状态，勿重复整批提交'),
     )

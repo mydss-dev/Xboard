@@ -1,3 +1,10 @@
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { toast } from 'sonner'
+import { resetUserSecret, removeUser } from '@/domain/user'
+import { confirmAction } from '@/components/confirm-action'
+import { useOperation } from '@/hooks/use-operation'
+import { OperationFeedback } from '@/components/editor-dialog'
+import { RowActions } from '@/components/row-actions'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '@/app/session'
@@ -25,26 +32,51 @@ import { Button } from '@/components/ui/button'
 import { Plus } from 'lucide-react'
 import { UserEditor, UserCreateDialog } from '@/features/user-editor'
 import { OrderDetail, OrderCreateDialog } from '@/features/order-detail'
-import { orderStatuses as statuses, orderPeriods } from '@/domain/order'
+import {
+  orderStatuses as statuses,
+  orderPeriods,
+  updateCommission,
+  changeOrderState,
+  orderPeriodFilter,
+  orderPeriodLabel,
+} from '@/domain/order'
 import { date, money, traffic, text } from '@/domain/format'
 import { UserExportDialog } from '@/features/user-export'
 import { BulkMailDialog } from '@/features/bulk-mail'
 import { UserBanDialog } from '@/features/user-ban'
+import { SelectionToolbar } from '@/components/selection-toolbar'
+import { Checkbox } from '@/components/ui/checkbox'
+import { pageSelection, updateSelection } from '@/domain/selection'
+import { UserFiltersDialog } from '@/features/user-filters'
+import { userConditionsQuery, type UserCondition } from '@/domain/user-filters'
 export function PagedList({ resource }: { resource: 'user' | 'order' }) {
-  const { api } = useSession()
+  const [selectionAnchor, setSelectionAnchor] = useState<HTMLDivElement | null>(null)
+  const { api } = useSession(),
+    navigate = useNavigate(),
+    operation = useOperation()
+  const routeSearch = useSearch({ strict: false }) as { user_id?: number }
+  const [assignEmail, setAssignEmail] = useState<string | null>(null)
+  const [detailAction, setDetailAction] = useState<'edit' | 'traffic' | 'password'>('edit')
   const [page, setPage] = useState(1)
   const [size, setSize] = useState(20)
   const [draft, setDraft] = useState('')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('all')
   const [sort, setSort] = useState('new')
+  const [conditions, setConditions] = useState<UserCondition[]>([])
+  const [filtering, setFiltering] = useState(false)
+  const [orderType, setOrderType] = useState('all')
+  const [orderPeriod, setOrderPeriod] = useState('all')
+  const [commissionState, setCommissionState] = useState('all')
   const [detailId, setDetailId] = useState<unknown>(null)
   const [creating, setCreating] = useState(false)
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [banDraft, setBanDraft] = useState<{ filters: RecordData[]; ids: number[] } | null>(null)
-  const [mailDraft, setMailDraft] = useState<{ filters: RecordData[]; summary: string } | null>(
-    null,
-  )
+  const [mailDraft, setMailDraft] = useState<{
+    filters: RecordData[]
+    summary: string
+    ids: number[]
+  } | null>(null)
   const [exportDraft, setExportDraft] = useState<{
     filters: RecordData[]
     summary: string
@@ -54,11 +86,27 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   const filter: RecordData[] = []
   if (search) filter.push({ id: users ? 'email' : 'trade_no', value: `like:${search}` })
   if (status !== 'all') filter.push({ id: users ? 'banned' : 'status', value: `eq:${status}` })
+  if (users) filter.push(...userConditionsQuery(conditions))
+  else
+    for (const [id, value] of [
+      ['type', orderType],
+      ['period', orderPeriod],
+      ['commission_status', commissionState],
+    ])
+      if (value !== 'all')
+        filter.push({ id, value: id === 'period' ? orderPeriodFilter(value) : 'eq:' + value })
+  if (!users && routeSearch.user_id)
+    filter.push({ id: 'user_id', value: 'eq:' + routeSearch.user_id })
   const query = {
     current: page,
     pageSize: size,
     filter,
-    sort: [{ id: users ? 'id' : 'created_at', desc: sort === 'new' }],
+    sort: [
+      {
+        id: users && sort.startsWith('online-') ? 'online_count' : users ? 'id' : 'created_at',
+        desc: sort === 'new' || sort === 'online-desc',
+      },
+    ],
   }
   const q = useQuery({
     queryKey: [resource, query],
@@ -71,74 +119,40 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   useEffect(() => {
     if (q.data && !q.error && page > q.data.last_page) setPage(q.data.last_page)
   }, [q.data, q.error, page])
-  useEffect(() => setSelected(new Set()), [search, status, sort, resource])
+  useEffect(() => setSelected(new Set()), [search, status, resource, conditions])
   function submit(e: FormEvent) {
     e.preventDefault()
     setPage(1)
     setSearch(draft.trim())
   }
+  const filterSummary =
+    (search ? '邮箱包含“' + search + '”；' : '邮箱不限；') +
+    (status === 'all' ? '账号状态不限。' : status === '1' ? '仅封禁账号。' : '仅正常账号。') +
+    (conditions.length ? `附加 ${conditions.length} 项筛选条件。` : '')
+  function openMail(ids: number[] = []) {
+    setMailDraft({ filters: filter.map((f) => ({ ...f })), summary: filterSummary, ids })
+  }
+  function openExport(ids: number[] = []) {
+    setExportDraft({ filters: filter.map((f) => ({ ...f })), summary: filterSummary, ids })
+  }
   return (
     <>
       <PageTitle
         title={users ? '用户管理' : '订单管理'}
-        description={
-          users ? '查询账户、订阅状态与流量使用情况。' : '查询交易记录、支付状态与订阅周期。'
-        }
+        description=""
         actions={
           <>
-            <Refresh busy={q.isFetching} onClick={() => q.refetch()} />
-            {users && (
-              <Button
-                variant="outline"
-                disabled={q.isPending || !!q.error}
-                onClick={() =>
-                  setBanDraft({ filters: filter.map((f) => ({ ...f })), ids: [...selected] })
+            <Refresh
+              errors={[q.error, operation.error]}
+              busy={q.isFetching}
+              onClick={async () => {
+                const result = await q.refetch()
+                if (!result.error) {
+                  setSelected(new Set())
+                  operation.reset()
                 }
-              >
-                批量封禁
-              </Button>
-            )}
-            {users && (
-              <Button
-                variant="outline"
-                disabled={q.isPending || !!q.error}
-                onClick={() =>
-                  setMailDraft({
-                    filters: filter.map((f) => ({ ...f })),
-                    summary:
-                      (search ? '邮箱包含“' + search + '”；' : '邮箱不限；') +
-                      (status === 'all'
-                        ? '账号状态不限。'
-                        : status === '1'
-                          ? '仅封禁账号。'
-                          : '仅正常账号。'),
-                  })
-                }
-              >
-                批量邮件
-              </Button>
-            )}
-            {users && (
-              <Button
-                variant="outline"
-                disabled={q.isPending || !!q.error}
-                onClick={() =>
-                  setExportDraft({
-                    filters: filter.map((f) => ({ ...f })),
-                    ids: [...selected],
-                    summary:
-                      (search ? '邮箱包含“' + search + '”；' : '邮箱不限；') +
-                      (status === 'all'
-                        ? '账号状态不限。'
-                        : status === '1'
-                          ? '仅封禁账号。'
-                          : '仅正常账号。'),
-                  })
-                }
-              >
-                导出 CSV
-              </Button>
-            )}
+              }}
+            />
             <Button onClick={() => setCreating(true)}>
               <Plus size={16} />
               {users ? '新增用户' : '创建订单'}
@@ -146,10 +160,22 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
           </>
         }
       />
+      <OperationFeedback operation={operation} />
+      {filtering && (
+        <UserFiltersDialog
+          conditions={conditions}
+          onClose={() => setFiltering(false)}
+          onApply={(value) => {
+            setConditions(value)
+            setPage(1)
+          }}
+        />
+      )}
       {mailDraft && (
         <BulkMailDialog
           filters={mailDraft.filters}
           summary={mailDraft.summary}
+          selectedIds={mailDraft.ids}
           onClose={() => setMailDraft(null)}
         />
       )}
@@ -165,19 +191,6 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
         />
       )}
       <section className="data-panel">
-        {users && selected.size > 0 && (
-          <div className="flex flex-wrap items-center gap-3 border-b p-3 text-sm">
-            <span>已选择 {selected.size} 位用户（跨页保留，最多500位）</span>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setSelected(new Set())}
-            >
-              清空选择
-            </Button>
-          </div>
-        )}
         <form className="toolbar" onSubmit={submit}>
           <SearchBox
             value={draft}
@@ -186,6 +199,26 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
           />
           <Button type="submit" variant="outline">
             查询
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              setDraft('')
+              setSearch('')
+              setStatus('all')
+              setSort('new')
+              setConditions([])
+              setOrderType('all')
+              setOrderPeriod('all')
+              setCommissionState('all')
+              setPage(1)
+              setSelected(new Set())
+              if (!users && routeSearch.user_id)
+                void navigate({ to: '/orders', search: { user_id: undefined } })
+            }}
+          >
+            重置
           </Button>
           <NativeSelect
             label={users ? '账号状态' : '订单状态'}
@@ -217,41 +250,195 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
             options={[
               ['new', '最新优先'],
               ['old', '最早优先'],
+              ...(users
+                ? ([
+                    ['online-desc', '在线设备最多'],
+                    ['online-asc', '在线设备最少'],
+                  ] as [string, string][])
+                : []),
             ]}
           />
+          {users && (
+            <Button type="button" variant="outline" onClick={() => setFiltering(true)}>
+              高级筛选{conditions.length ? `（${conditions.length}）` : ''}
+            </Button>
+          )}
+          {!users && (
+            <>
+              {routeSearch.user_id && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => navigate({ to: '/orders', search: { user_id: undefined } })}
+                >
+                  用户 #{routeSearch.user_id} · 清除筛选
+                </Button>
+              )}
+              <NativeSelect
+                label="订单类型"
+                value={orderType}
+                onChange={(v) => {
+                  setOrderType(v)
+                  setPage(1)
+                }}
+                options={[
+                  ['all', '全部类型'],
+                  ['1', '新购'],
+                  ['2', '续费'],
+                  ['3', '升级'],
+                  ['4', '流量重置'],
+                ]}
+              />
+              <NativeSelect
+                label="订阅周期"
+                value={orderPeriod}
+                onChange={(v) => {
+                  setOrderPeriod(v)
+                  setPage(1)
+                }}
+                options={[['all', '全部周期'], ...orderPeriods]}
+              />
+              <NativeSelect
+                label="佣金状态"
+                value={commissionState}
+                onChange={(v) => {
+                  setCommissionState(v)
+                  setPage(1)
+                }}
+                options={[
+                  ['all', '全部佣金状态'],
+                  ['0', '待确认'],
+                  ['1', '发放中'],
+                  ['2', '已结算'],
+                  ['3', '无效'],
+                ]}
+              />
+            </>
+          )}
+          {users && (
+            <div
+              ref={setSelectionAnchor}
+              className="ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
+            />
+          )}
         </form>
+        {users && (
+          <SelectionToolbar
+            anchor={selectionAnchor}
+            count={selected.size}
+            noun="用户"
+            disabled={q.isFetching || !!q.error}
+            onClear={() => setSelected(new Set())}
+            scopeActions={[
+              {
+                label: filter.length ? '导出当前筛选结果' : '导出全部用户',
+                run: () => openExport(),
+              },
+              {
+                label: filter.length ? '封禁筛选结果中的用户' : '封禁全部用户',
+                run: () => setBanDraft({ filters: filter.map((f) => ({ ...f })), ids: [] }),
+              },
+              {
+                label: filter.length ? '向筛选结果发送邮件' : '向全部用户发送邮件',
+                run: () => openMail(),
+              },
+            ]}
+            actions={[
+              { label: '导出所选用户', run: () => openExport([...selected]) },
+              {
+                label: '封禁所选用户',
+                run: () => setBanDraft({ filters: [], ids: [...selected] }),
+              },
+              {
+                label: '向所选用户发送邮件',
+                disabled: selected.size > 500,
+                run: () => openMail([...selected]),
+              },
+            ]}
+          />
+        )}
         {q.isPending ? (
           <Loading />
-        ) : q.error ? (
+        ) : q.isLoadingError ? (
           <ErrorBox error={q.error} retry={() => q.refetch()} />
         ) : !rows.length ? (
           <Empty filtered={!!search || status !== 'all'} />
         ) : (
-          <Table>
+          <Table
+            columns={
+              users
+                ? [
+                    'selection',
+                    'text',
+                    'text',
+                    'metric',
+                    'text',
+                    'status',
+                    'metric',
+                    'number',
+                    'text',
+                    'actions',
+                  ]
+                : [
+                    'text',
+                    'text',
+                    'status',
+                    'status',
+                    'number',
+                    'status',
+                    'number',
+                    'status',
+                    'text',
+                    'actions',
+                  ]
+            }
+          >
             <TableHeader>
               <TableRow>
                 {users && (
-                  <TableHead>
-                    <input
-                      type="checkbox"
+                  <TableHead className="w-12 px-4">
+                    <Checkbox
                       aria-label="选择当前页用户"
-                      checked={!!rows.length && rows.every((r) => selected.has(Number(r.id)))}
-                      onChange={(e) =>
-                        setSelected((old) => {
-                          const next = new Set(old)
-                          for (const row of rows) {
-                            if (e.target.checked && next.size < 500) next.add(Number(row.id))
-                            else if (!e.target.checked) next.delete(Number(row.id))
-                          }
-                          return next
-                        })
+                      checked={pageSelection(
+                        rows.map((row) => Number(row.id)),
+                        selected,
+                      )}
+                      disabled={q.isFetching}
+                      onCheckedChange={(checked) =>
+                        setSelected((old) =>
+                          updateSelection(
+                            old,
+                            rows.map((row) => Number(row.id)),
+                            checked === true,
+                            500,
+                          ),
+                        )
                       }
                     />
                   </TableHead>
                 )}
                 {(users
-                  ? ['用户', '套餐', '状态', '已用 / 总流量', '余额（元）', '到期时间']
-                  : ['订单号', '用户 ID', '套餐 / 周期', '金额（元）', '状态', '创建时间']
+                  ? [
+                      'ID',
+                      '用户邮箱',
+                      '在线设备 / 上限',
+                      '套餐',
+                      '状态',
+                      '已用 / 总流量',
+                      '余额（元）',
+                      '到期时间',
+                    ]
+                  : [
+                      '订单号',
+                      '套餐',
+                      '订单类型',
+                      '订阅周期',
+                      '金额（元）',
+                      '状态',
+                      '佣金（元）',
+                      '佣金状态',
+                      '创建时间',
+                    ]
                 ).map((h) => (
                   <TableHead key={h}>{h}</TableHead>
                 ))}
@@ -260,30 +447,38 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
             </TableHeader>
             <TableBody>
               {rows.map((row) => (
-                <TableRow key={text(row.id ?? row.trade_no)}>
+                <TableRow
+                  key={text(row.id ?? row.trade_no)}
+                  data-state={users && selected.has(Number(row.id)) ? 'selected' : undefined}
+                >
                   {users && (
-                    <TableCell>
-                      <input
-                        type="checkbox"
-                        aria-label={'选择用户ID ' + row.id}
+                    <TableCell className="w-12 px-4">
+                      <Checkbox
+                        aria-label={'选择用户 ID ' + row.id}
                         checked={selected.has(Number(row.id))}
-                        disabled={!selected.has(Number(row.id)) && selected.size >= 500}
-                        onChange={(e) =>
-                          setSelected((old) => {
-                            const next = new Set(old)
-                            if (e.target.checked) next.add(Number(row.id))
-                            else next.delete(Number(row.id))
-                            return next
-                          })
+                        disabled={
+                          q.isFetching || (!selected.has(Number(row.id)) && selected.size >= 500)
+                        }
+                        onCheckedChange={(checked) =>
+                          setSelected((old) =>
+                            updateSelection(old, [Number(row.id)], checked === true, 500),
+                          )
                         }
                       />
                     </TableCell>
                   )}
                   {users ? (
                     <>
+                      <TableCell className="w-20 text-muted-foreground">{text(row.id)}</TableCell>
                       <TableCell>
                         <span className="font-medium">{text(row.email)}</span>
-                        <span className="cell-meta">ID {text(row.id)}</span>
+                      </TableCell>
+                      <TableCell
+                        className="tabular-nums whitespace-nowrap"
+                        title="在线数按后端上报的IP去重，更新可能延迟"
+                      >
+                        {row.online_count == null ? '—' : text(row.online_count)} /{' '}
+                        {row.device_limit == null ? '不限' : text(row.device_limit)}
                       </TableCell>
                       <TableCell>{isRecord(row.plan) ? text(row.plan.name) : '无套餐'}</TableCell>
                       <TableCell>
@@ -295,7 +490,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                         <span className="tabular-nums">
                           {traffic(Number(row.u) + Number(row.d))}
                         </span>
-                        <span className="cell-meta">总量 {traffic(row.transfer_enable)}</span>
+                        / {traffic(row.transfer_enable)}
                       </TableCell>
                       <TableCell className="tabular-nums">{money(row.balance, 'yuan')}</TableCell>
                       <TableCell>{row.expired_at ? date(row.expired_at) : '长期有效'}</TableCell>
@@ -303,14 +498,12 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                   ) : (
                     <>
                       <TableCell className="font-mono text-xs">{text(row.trade_no)}</TableCell>
-                      <TableCell>{text(row.user_id)}</TableCell>
+                      <TableCell>{isRecord(row.plan) ? text(row.plan.name) : '—'}</TableCell>
                       <TableCell>
-                        {isRecord(row.plan) ? text(row.plan.name) : '—'}
-                        <span className="cell-meta">
-                          {orderPeriods.find(([key]) => key === row.period)?.[1] ??
-                            text(row.period)}
-                        </span>
+                        {['—', '新购', '续费', '升级', '流量重置'][Number(row.type)] ??
+                          text(row.type)}
                       </TableCell>
+                      <TableCell>{orderPeriodLabel(row.period)}</TableCell>
                       <TableCell className="tabular-nums font-medium">
                         {money(row.total_amount, 'cent')}
                       </TableCell>
@@ -319,25 +512,196 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                           {statuses[Number(row.status)] ?? text(row.status)}
                         </Badge>
                       </TableCell>
+                      <TableCell className="tabular-nums">
+                        {money(row.commission_balance, 'cent')}
+                      </TableCell>
+                      <TableCell>
+                        {['待确认', '发放中', '已结算', '无效'][Number(row.commission_status)] ??
+                          text(row.commission_status)}
+                      </TableCell>
                       <TableCell>{date(row.created_at)}</TableCell>
                     </>
                   )}
-                  <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label={`查看${users ? '用户' : '订单'} ${users ? row.email : row.trade_no}`}
-                      onClick={() => setDetailId(row.id)}
-                    >
-                      详情
-                    </Button>
+                  <TableCell className="row-actions-cell">
+                    <RowActions
+                      label={`查看${users ? '用户' : '订单'} ${users ? row.email : row.trade_no}`}
+                      disabled={q.isFetching || operation.busy || operation.reviewRequired}
+                      actions={
+                        users
+                          ? [
+                              {
+                                label: '编辑信息',
+                                run: () => {
+                                  setDetailAction('edit')
+                                  setDetailId(row.id)
+                                },
+                              },
+                              {
+                                label: '修改密码',
+                                run: () => {
+                                  setDetailAction('password')
+                                  setDetailId(row.id)
+                                },
+                              },
+                              { label: '分配订单', run: () => setAssignEmail(String(row.email)) },
+                              {
+                                label: '复制订阅链接',
+                                disabled: !row.subscribe_url,
+                                run: async () => {
+                                  try {
+                                    await navigator.clipboard.writeText(String(row.subscribe_url))
+                                    toast.success('已复制订阅链接')
+                                  } catch {
+                                    toast.error('复制失败')
+                                  }
+                                },
+                              },
+                              {
+                                label: '查看用户订单',
+                                run: () =>
+                                  navigate({ to: '/orders', search: { user_id: Number(row.id) } }),
+                              },
+                              {
+                                label: '查看邀请用户',
+                                run: () => {
+                                  setSearch('')
+                                  setDraft('')
+                                  setStatus('all')
+                                  setConditions([
+                                    {
+                                      field: 'invite_user_id',
+                                      operator: 'eq',
+                                      value: String(row.id),
+                                      logic: 'and',
+                                    },
+                                  ])
+                                  setPage(1)
+                                },
+                              },
+                              {
+                                label: '查看流量记录',
+                                run: () =>
+                                  navigate({
+                                    to: '/traffic-records',
+                                    search: { user_id: Number(row.id) },
+                                  }),
+                              },
+                              {
+                                label: '清零已用流量',
+                                run: () => {
+                                  setDetailAction('traffic')
+                                  setDetailId(row.id)
+                                },
+                              },
+                              {
+                                label: '重置订阅链接',
+                                run: async () => {
+                                  if (
+                                    await confirmAction({
+                                      title: '重置订阅链接？',
+                                      description: '旧订阅链接和设备密钥将失效。',
+                                      confirmLabel: '确认重置',
+                                      destructive: true,
+                                    })
+                                  )
+                                    operation.run(
+                                      () => resetUserSecret(api, row.id),
+                                      () => {
+                                        void q.refetch()
+                                        toast.success('已重置订阅链接')
+                                      },
+                                    )
+                                },
+                              },
+                              {
+                                label: '删除用户',
+                                run: async () => {
+                                  if (
+                                    await confirmAction({
+                                      title: '删除用户？',
+                                      description: '用户及关联数据将删除，无法恢复。',
+                                      confirmLabel: '删除用户',
+                                      destructive: true,
+                                    })
+                                  )
+                                    operation.run(
+                                      () => removeUser(api, row),
+                                      () => {
+                                        void q.refetch()
+                                        toast.success('已删除用户')
+                                      },
+                                    )
+                                },
+                              },
+                            ]
+                          : [
+                              { label: '查看详情', run: () => setDetailId(row.id) },
+                              ...(Number(row.status) === 0
+                                ? (['paid', 'cancel'] as const).map((action) => ({
+                                    label: action === 'paid' ? '标记已支付' : '取消订单',
+                                    run: async () => {
+                                      if (
+                                        await confirmAction({
+                                          title: action === 'paid' ? '标记已支付？' : '取消订单？',
+                                          description:
+                                            action === 'paid'
+                                              ? '请先确认实际收款。此操作将开通套餐并可能发放邀请佣金，无法撤回。'
+                                              : '将取消此待支付订单。',
+                                          confirmLabel:
+                                            action === 'paid' ? '确认已支付' : '取消订单',
+                                          destructive: true,
+                                        })
+                                      )
+                                        operation.run(
+                                          () => changeOrderState(api, row, action),
+                                          async () => {
+                                            await q.refetch()
+                                            toast.success(
+                                              action === 'paid' ? '已更新支付状态' : '已取消订单',
+                                            )
+                                          },
+                                        )
+                                    },
+                                  }))
+                                : []),
+                              ...(Number(row.status) === 3 &&
+                              Number(row.commission_status) === 0 &&
+                              Number(row.commission_balance) > 0
+                                ? [
+                                    {
+                                      label: '确认佣金',
+                                      run: () =>
+                                        operation.run(
+                                          () => updateCommission(api, row, 1),
+                                          () => {
+                                            void q.refetch()
+                                            toast.success('佣金已确认')
+                                          },
+                                        ),
+                                    },
+                                    {
+                                      label: '设为无效',
+                                      run: () =>
+                                        operation.run(
+                                          () => updateCommission(api, row, 3),
+                                          () => {
+                                            void q.refetch()
+                                            toast.success('佣金已设为无效')
+                                          },
+                                        ),
+                                    },
+                                  ]
+                                : []),
+                            ]
+                      }
+                    />
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         )}
-        {q.data && !q.error && (
+        {q.data && !q.isLoadingError && (
           <Pager
             page={q.data.current_page}
             size={q.data.per_page}
@@ -354,6 +718,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
         (users ? (
           <UserEditor
             id={detailId}
+            initialAction={detailAction}
             onClose={() => setDetailId(null)}
             onChanged={() => q.refetch()}
           />
@@ -364,6 +729,13 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
             onChanged={() => q.refetch()}
           />
         ))}
+      {assignEmail && (
+        <OrderCreateDialog
+          initialEmail={assignEmail}
+          onClose={() => setAssignEmail(null)}
+          onCreated={() => setAssignEmail(null)}
+        />
+      )}
       {creating &&
         (users ? (
           <UserCreateDialog onClose={() => setCreating(false)} onCreated={() => q.refetch()} />

@@ -30,30 +30,50 @@ it('retains twenty core sidebar destinations plus overview, with optional pages 
   expect(sectionForPath('/themes')).toBe('system')
   expect(sectionForPath('/plugin-extensions')).toBe('system')
   expect(navigationLabel('/themes')).toBe('内置主题')
+  expect(sectionForPath('/notices')).toBe('content')
+  expect(sectionForPath('/knowledge')).toBe('content')
+  expect(sectionForPath('/mail-templates')).toBe('content')
+  expect(sectionForPath('/plans')).toBe('subscriptions')
+  expect(sectionForPath('/orders')).toBe('subscriptions')
+  expect(sectionForPath('/coupons')).toBe('marketing')
+  expect(sectionForPath('/gift-cards')).toBe('marketing')
+  expect(paths.slice().sort()).toEqual(
+    [
+      '/users',
+      '/tickets',
+      '/traffic-records',
+      '/plans',
+      '/orders',
+      '/coupons',
+      '/gift-cards',
+      '/nodes',
+      '/machines',
+      '/groups',
+      '/routes',
+      '/settings',
+      '/payments',
+      '/mail-templates',
+      '/notices',
+      '/knowledge',
+      '/plugins',
+      '/system',
+      '/statistics',
+      '/audit',
+    ].sort(),
+  )
 })
 it('only expands the target section, retaining other open and manually closed sections', () => {
-  expect(navigation.map((group) => sectionExpanded({}, group.id, false))).toEqual([
-    true,
-    true,
-    true,
-    true,
-    false,
-  ])
-  expect(navigation.map((group) => sectionExpanded({}, group.id, true))).toEqual([
-    false,
-    false,
-    false,
-    false,
-    false,
-  ])
-  expect(sectionExpanded({ users: false }, 'users', false)).toBe(false)
-  expect(sectionExpanded({ users: true }, 'users', true)).toBe(true)
-  expect(sectionExpanded({}, 'plugin:qa', false)).toBe(false)
+  expect(navigation.every((group) => !sectionExpanded({}, group.id))).toBe(true)
+  expect(sectionExpanded({ users: false }, 'users')).toBe(false)
+  expect(sectionExpanded({ users: true }, 'users')).toBe(true)
+  expect(sectionExpanded({}, 'plugin:qa')).toBe(false)
   const manual = { users: false, network: true, system: false }
   expect(expandSection(manual, 'system')).toEqual({ users: false, network: true, system: true })
   expect(manual).toEqual({ users: false, network: true, system: false })
   expect(expandSection({}, sectionForPath('/'))).toEqual({})
   expect(expandSection({}, sectionForPath('/orders'))).toEqual({ subscriptions: true })
+  expect(expandSection({}, sectionForPath('/mail-templates'))).toEqual({ content: true })
+  expect(expandSection({}, sectionForPath('/coupons'))).toEqual({ marketing: true })
 })
 it('ignores malformed or unrelated stored preferences, preserving only boolean section choices', () => {
   expect(sectionPreferences(null)).toEqual({})
@@ -65,4 +85,13 @@ it('ignores malformed or unrelated stored preferences, preserving only boolean s
       ),
     ),
   ).toEqual({ users: false, network: true, 'plugin:qa': false })
+  // Old system preferences stay with configuration; the new content group starts unchosen.
+  expect(
+    sectionPreferences({ system: true, subscriptions: true, users: false, operations: true }),
+  ).toEqual({
+    system: true,
+    subscriptions: true,
+    users: false,
+    operations: true,
+  })
 })

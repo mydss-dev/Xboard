@@ -2,6 +2,7 @@ import { ApiError, type RecordData, XboardApi } from '@/api/client'
 import { ReviewRequiredError } from '@/domain/mutation'
 import { equivalent } from '@/domain/records'
 import { userDetail, userPayload } from '@/domain/user'
+import { checkedUserFilters } from '@/domain/user-filters'
 
 export async function changeUserPassword(api: XboardApi, original: RecordData, password: string) {
   if (Array.from(password).length < 8) throw Error('密码至少 8 位')
@@ -53,11 +54,7 @@ export function userExportPayload(
     return { scope: 'selected', user_ids: [...selectedIds].sort((a, b) => a - b) }
   }
   // Only applied list filters are allowed; never send pagination or selected IDs.
-  const filter = filters.map((f) => {
-    if (!['email', 'banned'].includes(String(f.id)) || typeof f.value !== 'string')
-      throw Error('导出筛选格式不匹配')
-    return { id: f.id, value: f.value }
-  })
+  const filter = checkedUserFilters(filters)
   return scope === 'all' ? { scope: 'all' } : { scope: 'filtered', filter }
 }
 
@@ -153,9 +150,14 @@ export async function exportUserCsv(
     throw Error(
       `导出返回 ${count} 条，查询为 ${expected.total} 条。数据可能变化或导出遗漏，请刷新后重试`,
     )
+  const actual = rows.slice(1).map((r) => r[0])
+  if (
+    scope !== 'selected' &&
+    (actual.some((email) => !email.trim()) || new Set(actual).size !== actual.length)
+  )
+    throw Error('导出邮箱缺失或重复，未下载文件，请重新查询后重试')
   if (scope === 'selected') {
-    const emails = expected.data.map((r) => String(r.email)),
-      actual = rows.slice(1).map((r) => r[0])
+    const emails = expected.data.map((r) => String(r.email))
     if (
       new Set(actual).size !== actual.length ||
       actual.some((email) => !emails.includes(email)) ||

@@ -8,7 +8,7 @@ interface RequestOptions {
   method?: string
   signal?: AbortSignal
   mutating?: boolean
-  response?: 'csv' | 'json-value'
+  response?: 'csv' | 'json-value' | 'text'
   deferForbidden?: boolean
 }
 export interface PageData {
@@ -73,6 +73,9 @@ export class XboardApi {
     private fetcher: typeof fetch = fetch,
     private onUnauthorized: () => void = () => {},
   ) {}
+  withConnection(config: Connection) {
+    return new XboardApi(connection(config), this.token, this.fetcher, this.onUnauthorized)
+  }
   async request(path: string, payload?: unknown, opts: RequestOptions = {}): Promise<unknown> {
     const write = payload !== undefined
     const form = typeof FormData !== 'undefined' && payload instanceof FormData
@@ -112,6 +115,13 @@ export class XboardApi {
       (response.status === 401 || (response.status === 403 && !opts.deferForbidden))
     )
       this.onUnauthorized()
+    if (opts.response === 'text' && response.ok) {
+      try {
+        return await response.text()
+      } catch {
+        throw new ApiError('响应传输中断，请查询核对生成结果', response.status, {}, mutating)
+      }
+    }
     if (
       opts.response === 'csv' &&
       response.ok &&

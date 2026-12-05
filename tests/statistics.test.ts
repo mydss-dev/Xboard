@@ -2,6 +2,7 @@ import { it, expect, vi } from 'vitest'
 import { XboardApi } from '../src/api/client'
 import {
   metric,
+  recentDays,
   dayRange,
   positiveId,
   rankQuery,
@@ -18,6 +19,16 @@ import {
   type ResetFilters,
 } from '../src/domain/traffic-records'
 import { money } from '../src/domain/format'
+it('keeps dashboard presets within an explicit local calendar range across month boundaries', () => {
+  expect(recentDays(7, new Date(2026, 0, 3, 12))).toEqual({
+    start: '2025-12-28',
+    end: '2026-01-03',
+  })
+  expect(recentDays(30, new Date(2026, 11, 4, 12))).toEqual({
+    start: '2026-11-05',
+    end: '2026-12-04',
+  })
+})
 it('keeps orphaned reset events visible and translates missing-user history errors', async () => {
   const d = await resetLogs(
     api(
@@ -156,7 +167,7 @@ it('whitelists overview fields and normalizes traffic aggregate strings', async 
   expect(d.activeUsers).toBeNull()
   expect(JSON.stringify(d)).not.toContain('canary')
 })
-it('uses ranking type/time filters and masks user emails, with no percentage when previous is zero', async () => {
+it('uses ranking type/time filters and full user emails, with no percentage when previous is zero', async () => {
   const f = vi.fn(async () =>
       json([
         {
@@ -177,7 +188,8 @@ it('uses ranking type/time filters and masks user emails, with no percentage whe
   )
   expect(d[0].change).toBeNull()
   expect(d[0].value).toBe(2048)
-  expect(JSON.stringify(d)).not.toMatch(/owner@|canary/)
+  expect(d[0].name).toBe('owner@example.invalid')
+  expect(JSON.stringify(d)).not.toContain('canary')
 })
 it('retains node names and negative period comparisons while rejecting negative traffic', async () => {
   const d = await trafficRanking(
@@ -261,7 +273,8 @@ it('maps reset filters to page/per_page and restricts filters to supported sourc
     end_date: '2026-12-02',
   })
   expect(() => resetQuery({ ...base, source: 'order' })).toThrow('不受后端支持')
-  expect(() => resetQuery({ ...base, start: '2026-12-01' })).toThrow()
+  expect(resetQuery({ ...base, start: '2026-12-01' })).toContain('start_date=2026-12-01')
+  expect(resetQuery({ ...base, email: 'a'.repeat(201) + '@example.test' })).toContain('user_email=')
 })
 it('parses nested reset pagination and removes arbitrary metadata/user fields from cache results', async () => {
   const d = await resetLogs(
@@ -279,8 +292,8 @@ it('parses nested reset pagination and removes arbitrary metadata/user fields fr
   expect(d.total).toBe(12)
   expect(d.rows[0].old.total).toBe(3072)
   expect(d.rows[0].next.total).toBe(0)
-  expect(d.rows[0].user).toBe('o***@e***')
-  expect(JSON.stringify(d)).not.toMatch(/canary|private|owner@|metadata/)
+  expect(d.rows[0].user).toBe('owner@example.invalid')
+  expect(JSON.stringify(d)).not.toMatch(/canary|private|metadata/)
 })
 it('rejects malformed reset page envelopes', async () => {
   await expect(
@@ -331,7 +344,8 @@ it('requests bounded recent history and strips embedded user secrets and metadat
   expect((f.mock.calls[0] as unknown as [string])[0]).toContain('user/8/history?limit=20')
   expect(d.user.count).toBe(9)
   expect(d.rows).toHaveLength(1)
-  expect(JSON.stringify(d)).not.toMatch(/owner@|canary|metadata/)
+  expect(d.user.email).toBe('owner@example.invalid')
+  expect(JSON.stringify(d)).not.toMatch(/canary|metadata/)
   await expect(resetHistory(api(f), '8', 51)).rejects.toThrow()
 })
 it('propagates permission/network errors and never posts financial or reset operations', async () => {

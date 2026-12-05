@@ -1,0 +1,1312 @@
+{
+  "date": "2026-12-03",
+  "scope": "visual review and focused refinement of existing admin forms and action hierarchy",
+  "productionDeployed": false,
+  "build": "passed",
+  "tests": {
+    "files": 43,
+    "passed": 603
+  },
+  "checks": [
+    {
+      "name": "plan",
+      "path": "/plans",
+      "action": "编辑信息",
+      "width": 1440,
+      "theme": "light",
+      "bounds": {
+        "left": 295,
+        "right": 1145,
+        "top": 83.40625,
+        "bottom": 916.59375,
+        "height": 833.1875
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [
+        {
+          "left": 321,
+          "top": 777.59375,
+          "width": 266
+        },
+        {
+          "left": 587,
+          "top": 777.59375,
+          "width": 266
+        },
+        {
+          "left": 853,
+          "top": 777.59375,
+          "width": 266
+        }
+      ],
+      "salesTitle": true,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 936,
+          "right": 1024,
+          "bottom": 899.59375
+        },
+        {
+          "text": "保存更改",
+          "left": 1032,
+          "right": 1120,
+          "bottom": 899.59375
+        }
+      ],
+      "auxiliary": [],
+      "writes": []
+    },
+    {
+      "name": "plan-create",
+      "path": "/plans",
+      "button": "新增套餐",
+      "width": 1440,
+      "theme": "light",
+      "bounds": {
+        "left": 295,
+        "right": 1145,
+        "top": 144.90625,
+        "bottom": 855.09375,
+        "height": 710.1875
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 936,
+          "right": 1024,
+          "bottom": 838.09375
+        },
+        {
+          "text": "创建套餐",
+          "left": 1032,
+          "right": 1120,
+          "bottom": 838.09375
+        }
+      ],
+      "auxiliary": [],
+      "writes": []
+    },
+    {
+      "name": "mail",
+      "path": "/mail-templates",
+      "action": "编辑信息",
+      "width": 1440,
+      "theme": "light",
+      "bounds": {
+        "left": 295,
+        "right": 1145,
+        "top": 241,
+        "bottom": 759,
+        "height": 518
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 936,
+          "right": 1024,
+          "bottom": 742
+        },
+        {
+          "text": "保存更改",
+          "left": 1032,
+          "right": 1120,
+          "bottom": 742
+        }
+      ],
+      "auxiliary": [
+        {
+          "text": "测试发送",
+          "shadow": "none",
+          "border": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "重置为默认",
+          "shadow": "none",
+          "border": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "writes": []
+    },
+    {
+      "name": "gift",
+      "path": "/gift-cards",
+      "listTab": "模板",
+      "action": "编辑信息",
+      "width": 1440,
+      "theme": "light",
+      "bounds": {
+        "left": 295,
+        "right": 1145,
+        "top": 131.40625,
+        "bottom": 868.59375,
+        "height": 737.1875
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 936,
+          "right": 1024,
+          "bottom": 851.59375
+        },
+        {
+          "text": "保存更改",
+          "left": 1032,
+          "right": 1120,
+          "bottom": 851.59375
+        }
+      ],
+      "auxiliary": [],
+      "writes": []
+    },
+    {
+      "name": "gift-create",
+      "path": "/gift-cards",
+      "button": "生成兑换码",
+      "width": 1440,
+      "theme": "light",
+      "bounds": {
+        "left": 460,
+        "right": 980,
+        "top": 161.8125,
+        "bottom": 838.1875,
+        "height": 676.375
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 757,
+          "right": 845,
+          "bottom": 821.1875
+        },
+        {
+          "text": "生成兑换码",
+          "left": 853,
+          "right": 955,
+          "bottom": 821.1875
+        }
+      ],
+      "auxiliary": [],
+      "writes": []
+    },
+    {
+      "name": "user",
+      "path": "/users",
+      "action": "查看详情",
+      "width": 1440,
+      "theme": "light",
+      "bounds": {
+        "left": 295,
+        "right": 1145,
+        "top": 175,
+        "bottom": 825,
+        "height": 650
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 936,
+          "right": 1024,
+          "bottom": 808
+        },
+        {
+          "text": "保存更改",
+          "left": 1032,
+          "right": 1120,
+          "bottom": 808
+        }
+      ],
+      "auxiliary": [
+        {
+          "text": "账户操作",
+          "shadow": "none",
+          "border": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "writes": []
+    },
+    {
+      "name": "ticket",
+      "path": "/tickets",
+      "action": "查看对话",
+      "width": 1440,
+      "theme": "light",
+      "bounds": {
+        "left": 295,
+        "right": 1145,
+        "top": 240.40625,
+        "bottom": 759.59375,
+        "height": 519.1875
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "关闭",
+          "left": 936,
+          "right": 1024,
+          "bottom": 742.59375
+        },
+        {
+          "text": "发送回复",
+          "left": 1032,
+          "right": 1120,
+          "bottom": 742.59375
+        }
+      ],
+      "auxiliary": [
+        {
+          "text": "结束工单",
+          "shadow": "none",
+          "border": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "writes": []
+    },
+    {
+      "name": "plan",
+      "path": "/plans",
+      "action": "编辑信息",
+      "width": 1440,
+      "theme": "dark",
+      "bounds": {
+        "left": 295,
+        "right": 1145,
+        "top": 83.40625,
+        "bottom": 916.59375,
+        "height": 833.1875
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [
+        {
+          "left": 321,
+          "top": 777.59375,
+          "width": 266
+        },
+        {
+          "left": 587,
+          "top": 777.59375,
+          "width": 266
+        },
+        {
+          "left": 853,
+          "top": 777.59375,
+          "width": 266
+        }
+      ],
+      "salesTitle": true,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 936,
+          "right": 1024,
+          "bottom": 899.59375
+        },
+        {
+          "text": "保存更改",
+          "left": 1032,
+          "right": 1120,
+          "bottom": 899.59375
+        }
+      ],
+      "auxiliary": [],
+      "writes": []
+    },
+    {
+      "name": "plan-create",
+      "path": "/plans",
+      "button": "新增套餐",
+      "width": 1440,
+      "theme": "dark",
+      "bounds": {
+        "left": 295,
+        "right": 1145,
+        "top": 144.90625,
+        "bottom": 855.09375,
+        "height": 710.1875
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 936,
+          "right": 1024,
+          "bottom": 838.09375
+        },
+        {
+          "text": "创建套餐",
+          "left": 1032,
+          "right": 1120,
+          "bottom": 838.09375
+        }
+      ],
+      "auxiliary": [],
+      "writes": []
+    },
+    {
+      "name": "mail",
+      "path": "/mail-templates",
+      "action": "编辑信息",
+      "width": 1440,
+      "theme": "dark",
+      "bounds": {
+        "left": 295,
+        "right": 1145,
+        "top": 241,
+        "bottom": 759,
+        "height": 518
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 936,
+          "right": 1024,
+          "bottom": 742
+        },
+        {
+          "text": "保存更改",
+          "left": 1032,
+          "right": 1120,
+          "bottom": 742
+        }
+      ],
+      "auxiliary": [
+        {
+          "text": "测试发送",
+          "shadow": "none",
+          "border": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "重置为默认",
+          "shadow": "none",
+          "border": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "writes": []
+    },
+    {
+      "name": "gift",
+      "path": "/gift-cards",
+      "listTab": "模板",
+      "action": "编辑信息",
+      "width": 1440,
+      "theme": "dark",
+      "bounds": {
+        "left": 295,
+        "right": 1145,
+        "top": 131.40625,
+        "bottom": 868.59375,
+        "height": 737.1875
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 936,
+          "right": 1024,
+          "bottom": 851.59375
+        },
+        {
+          "text": "保存更改",
+          "left": 1032,
+          "right": 1120,
+          "bottom": 851.59375
+        }
+      ],
+      "auxiliary": [],
+      "writes": []
+    },
+    {
+      "name": "gift-create",
+      "path": "/gift-cards",
+      "button": "生成兑换码",
+      "width": 1440,
+      "theme": "dark",
+      "bounds": {
+        "left": 460,
+        "right": 980,
+        "top": 161.8125,
+        "bottom": 838.1875,
+        "height": 676.375
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 757,
+          "right": 845,
+          "bottom": 821.1875
+        },
+        {
+          "text": "生成兑换码",
+          "left": 853,
+          "right": 955,
+          "bottom": 821.1875
+        }
+      ],
+      "auxiliary": [],
+      "writes": []
+    },
+    {
+      "name": "user",
+      "path": "/users",
+      "action": "查看详情",
+      "width": 1440,
+      "theme": "dark",
+      "bounds": {
+        "left": 295,
+        "right": 1145,
+        "top": 175,
+        "bottom": 825,
+        "height": 650
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 936,
+          "right": 1024,
+          "bottom": 808
+        },
+        {
+          "text": "保存更改",
+          "left": 1032,
+          "right": 1120,
+          "bottom": 808
+        }
+      ],
+      "auxiliary": [
+        {
+          "text": "账户操作",
+          "shadow": "none",
+          "border": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "writes": []
+    },
+    {
+      "name": "ticket",
+      "path": "/tickets",
+      "action": "查看对话",
+      "width": 1440,
+      "theme": "dark",
+      "bounds": {
+        "left": 295,
+        "right": 1145,
+        "top": 240.40625,
+        "bottom": 759.59375,
+        "height": 519.1875
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "关闭",
+          "left": 936,
+          "right": 1024,
+          "bottom": 742.59375
+        },
+        {
+          "text": "发送回复",
+          "left": 1032,
+          "right": 1120,
+          "bottom": 742.59375
+        }
+      ],
+      "auxiliary": [
+        {
+          "text": "结束工单",
+          "shadow": "none",
+          "border": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "writes": []
+    },
+    {
+      "name": "plan",
+      "path": "/plans",
+      "action": "编辑信息",
+      "width": 390,
+      "theme": "light",
+      "bounds": {
+        "left": 12,
+        "right": 378,
+        "top": 20,
+        "bottom": 980,
+        "height": 960
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [
+        {
+          "left": 30,
+          "top": 1046.1875,
+          "width": 315
+        },
+        {
+          "left": 30,
+          "top": 1090.1875,
+          "width": 315
+        },
+        {
+          "left": 30,
+          "top": 1135.1875,
+          "width": 315
+        }
+      ],
+      "salesTitle": true,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 177,
+          "right": 265,
+          "bottom": 969
+        },
+        {
+          "text": "保存更改",
+          "left": 273,
+          "right": 361,
+          "bottom": 969
+        }
+      ],
+      "auxiliary": [],
+      "writes": []
+    },
+    {
+      "name": "plan-create",
+      "path": "/plans",
+      "button": "新增套餐",
+      "width": 390,
+      "theme": "light",
+      "bounds": {
+        "left": 12,
+        "right": 378,
+        "top": 20,
+        "bottom": 980,
+        "height": 960
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 177,
+          "right": 265,
+          "bottom": 969
+        },
+        {
+          "text": "创建套餐",
+          "left": 273,
+          "right": 361,
+          "bottom": 969
+        }
+      ],
+      "auxiliary": [],
+      "writes": []
+    },
+    {
+      "name": "mail",
+      "path": "/mail-templates",
+      "action": "编辑信息",
+      "width": 390,
+      "theme": "light",
+      "bounds": {
+        "left": 12,
+        "right": 378,
+        "top": 159,
+        "bottom": 841,
+        "height": 682
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 177,
+          "right": 265,
+          "bottom": 828
+        },
+        {
+          "text": "保存更改",
+          "left": 273,
+          "right": 361,
+          "bottom": 828
+        }
+      ],
+      "auxiliary": [
+        {
+          "text": "测试发送",
+          "shadow": "none",
+          "border": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "重置为默认",
+          "shadow": "none",
+          "border": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "writes": []
+    },
+    {
+      "name": "gift",
+      "path": "/gift-cards",
+      "listTab": "模板",
+      "action": "编辑信息",
+      "width": 390,
+      "theme": "light",
+      "bounds": {
+        "left": 12,
+        "right": 378,
+        "top": 23.40625,
+        "bottom": 976.59375,
+        "height": 953.1875
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 177,
+          "right": 265,
+          "bottom": 963.59375
+        },
+        {
+          "text": "保存更改",
+          "left": 273,
+          "right": 361,
+          "bottom": 963.59375
+        }
+      ],
+      "auxiliary": [],
+      "writes": []
+    },
+    {
+      "name": "gift-create",
+      "path": "/gift-cards",
+      "button": "生成兑换码",
+      "width": 390,
+      "theme": "light",
+      "bounds": {
+        "left": 12,
+        "right": 378,
+        "top": 135.8125,
+        "bottom": 864.1875,
+        "height": 728.375
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 163,
+          "right": 251,
+          "bottom": 851.1875
+        },
+        {
+          "text": "生成兑换码",
+          "left": 259,
+          "right": 361,
+          "bottom": 851.1875
+        }
+      ],
+      "auxiliary": [],
+      "writes": []
+    },
+    {
+      "name": "user",
+      "path": "/users",
+      "action": "查看详情",
+      "width": 390,
+      "theme": "light",
+      "bounds": {
+        "left": 12,
+        "right": 378,
+        "top": 143,
+        "bottom": 857,
+        "height": 714
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 177,
+          "right": 265,
+          "bottom": 844
+        },
+        {
+          "text": "保存更改",
+          "left": 273,
+          "right": 361,
+          "bottom": 844
+        }
+      ],
+      "auxiliary": [
+        {
+          "text": "账户操作",
+          "shadow": "none",
+          "border": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "writes": []
+    },
+    {
+      "name": "ticket",
+      "path": "/tickets",
+      "action": "查看对话",
+      "width": 390,
+      "theme": "light",
+      "bounds": {
+        "left": 12,
+        "right": 378,
+        "top": 200.40625,
+        "bottom": 799.59375,
+        "height": 599.1875
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "关闭",
+          "left": 177,
+          "right": 265,
+          "bottom": 786.59375
+        },
+        {
+          "text": "发送回复",
+          "left": 273,
+          "right": 361,
+          "bottom": 786.59375
+        }
+      ],
+      "auxiliary": [
+        {
+          "text": "结束工单",
+          "shadow": "none",
+          "border": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "writes": []
+    },
+    {
+      "name": "plan",
+      "path": "/plans",
+      "action": "编辑信息",
+      "width": 390,
+      "theme": "dark",
+      "bounds": {
+        "left": 12,
+        "right": 378,
+        "top": 20,
+        "bottom": 980,
+        "height": 960
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [
+        {
+          "left": 30,
+          "top": 1046.1875,
+          "width": 315
+        },
+        {
+          "left": 30,
+          "top": 1090.1875,
+          "width": 315
+        },
+        {
+          "left": 30,
+          "top": 1135.1875,
+          "width": 315
+        }
+      ],
+      "salesTitle": true,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 177,
+          "right": 265,
+          "bottom": 969
+        },
+        {
+          "text": "保存更改",
+          "left": 273,
+          "right": 361,
+          "bottom": 969
+        }
+      ],
+      "auxiliary": [],
+      "writes": []
+    },
+    {
+      "name": "plan-create",
+      "path": "/plans",
+      "button": "新增套餐",
+      "width": 390,
+      "theme": "dark",
+      "bounds": {
+        "left": 12,
+        "right": 378,
+        "top": 20,
+        "bottom": 980,
+        "height": 960
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 177,
+          "right": 265,
+          "bottom": 969
+        },
+        {
+          "text": "创建套餐",
+          "left": 273,
+          "right": 361,
+          "bottom": 969
+        }
+      ],
+      "auxiliary": [],
+      "writes": []
+    },
+    {
+      "name": "mail",
+      "path": "/mail-templates",
+      "action": "编辑信息",
+      "width": 390,
+      "theme": "dark",
+      "bounds": {
+        "left": 12,
+        "right": 378,
+        "top": 159,
+        "bottom": 841,
+        "height": 682
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 177,
+          "right": 265,
+          "bottom": 828
+        },
+        {
+          "text": "保存更改",
+          "left": 273,
+          "right": 361,
+          "bottom": 828
+        }
+      ],
+      "auxiliary": [
+        {
+          "text": "测试发送",
+          "shadow": "none",
+          "border": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "重置为默认",
+          "shadow": "none",
+          "border": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "writes": []
+    },
+    {
+      "name": "gift",
+      "path": "/gift-cards",
+      "listTab": "模板",
+      "action": "编辑信息",
+      "width": 390,
+      "theme": "dark",
+      "bounds": {
+        "left": 12,
+        "right": 378,
+        "top": 23.40625,
+        "bottom": 976.59375,
+        "height": 953.1875
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 177,
+          "right": 265,
+          "bottom": 963.59375
+        },
+        {
+          "text": "保存更改",
+          "left": 273,
+          "right": 361,
+          "bottom": 963.59375
+        }
+      ],
+      "auxiliary": [],
+      "writes": []
+    },
+    {
+      "name": "gift-create",
+      "path": "/gift-cards",
+      "button": "生成兑换码",
+      "width": 390,
+      "theme": "dark",
+      "bounds": {
+        "left": 12,
+        "right": 378,
+        "top": 135.8125,
+        "bottom": 864.1875,
+        "height": 728.375
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 163,
+          "right": 251,
+          "bottom": 851.1875
+        },
+        {
+          "text": "生成兑换码",
+          "left": 259,
+          "right": 361,
+          "bottom": 851.1875
+        }
+      ],
+      "auxiliary": [],
+      "writes": []
+    },
+    {
+      "name": "user",
+      "path": "/users",
+      "action": "查看详情",
+      "width": 390,
+      "theme": "dark",
+      "bounds": {
+        "left": 12,
+        "right": 378,
+        "top": 143,
+        "bottom": 857,
+        "height": 714
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "取消",
+          "left": 177,
+          "right": 265,
+          "bottom": 844
+        },
+        {
+          "text": "保存更改",
+          "left": 273,
+          "right": 361,
+          "bottom": 844
+        }
+      ],
+      "auxiliary": [
+        {
+          "text": "账户操作",
+          "shadow": "none",
+          "border": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "writes": []
+    },
+    {
+      "name": "ticket",
+      "path": "/tickets",
+      "action": "查看对话",
+      "width": 390,
+      "theme": "dark",
+      "bounds": {
+        "left": 12,
+        "right": 378,
+        "top": 200.40625,
+        "bottom": 799.59375,
+        "height": 599.1875
+      },
+      "overflow": false,
+      "errors": [],
+      "switches": [],
+      "salesTitle": false,
+      "primary": [
+        {
+          "text": "关闭",
+          "left": 177,
+          "right": 265,
+          "bottom": 786.59375
+        },
+        {
+          "text": "发送回复",
+          "left": 273,
+          "right": 361,
+          "bottom": 786.59375
+        }
+      ],
+      "auxiliary": [
+        {
+          "text": "结束工单",
+          "shadow": "none",
+          "border": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "writes": []
+    }
+  ],
+  "finalChecks": [
+    {
+      "width": 1440,
+      "theme": "light",
+      "overflow": false,
+      "name": {
+        "left": 320,
+        "right": 710,
+        "top": 367,
+        "bottom": 403
+      },
+      "type": {
+        "left": 730,
+        "right": 1120,
+        "top": 367,
+        "bottom": 403
+      },
+      "sort": {
+        "left": 320,
+        "right": 710,
+        "top": 599,
+        "bottom": 635
+      },
+      "color": {
+        "left": 778,
+        "right": 1120,
+        "top": 599,
+        "bottom": 635
+      },
+      "picker": {
+        "left": 730,
+        "right": 770,
+        "top": 599,
+        "bottom": 635
+      },
+      "value": "#6b7280",
+      "errors": []
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "overflow": false,
+      "name": {
+        "left": 320,
+        "right": 710,
+        "top": 367,
+        "bottom": 403
+      },
+      "type": {
+        "left": 730,
+        "right": 1120,
+        "top": 367,
+        "bottom": 403
+      },
+      "sort": {
+        "left": 320,
+        "right": 710,
+        "top": 599,
+        "bottom": 635
+      },
+      "color": {
+        "left": 778,
+        "right": 1120,
+        "top": 599,
+        "bottom": 635
+      },
+      "picker": {
+        "left": 730,
+        "right": 770,
+        "top": 599,
+        "bottom": 635
+      },
+      "value": "#6b7280",
+      "errors": []
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "overflow": false,
+      "name": {
+        "left": 29,
+        "right": 361,
+        "top": 221,
+        "bottom": 265
+      },
+      "type": {
+        "left": 29,
+        "right": 361,
+        "top": 313,
+        "bottom": 357
+      },
+      "sort": {
+        "left": 29,
+        "right": 361,
+        "top": 553,
+        "bottom": 597
+      },
+      "color": {
+        "left": 77,
+        "right": 361,
+        "top": 645,
+        "bottom": 689
+      },
+      "picker": {
+        "left": 29,
+        "right": 69,
+        "top": 645,
+        "bottom": 689
+      },
+      "value": "#6b7280",
+      "errors": []
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "overflow": false,
+      "name": {
+        "left": 29,
+        "right": 361,
+        "top": 221,
+        "bottom": 265
+      },
+      "type": {
+        "left": 29,
+        "right": 361,
+        "top": 313,
+        "bottom": 357
+      },
+      "sort": {
+        "left": 29,
+        "right": 361,
+        "top": 553,
+        "bottom": 597
+      },
+      "color": {
+        "left": 77,
+        "right": 361,
+        "top": 645,
+        "bottom": 689
+      },
+      "picker": {
+        "left": 29,
+        "right": 69,
+        "top": 645,
+        "bottom": 689
+      },
+      "value": "#6b7280",
+      "errors": []
+    },
+    {
+      "check": "color text synchronizes swatch; cancel discards without API write",
+      "pass": true
+    },
+    {
+      "check": "768px three-switch strip retains minimum column width and single-line labels",
+      "strip": [
+        {
+          "width": 231,
+          "labelHeight": 19.7052001953125,
+          "top": 723.5016479492188
+        },
+        {
+          "width": 230,
+          "labelHeight": 19.7052001953125,
+          "top": 723.5016479492188
+        },
+        {
+          "width": 230,
+          "labelHeight": 19.7052001953125,
+          "top": 723.5016479492188
+        }
+      ],
+      "pass": true
+    }
+  ],
+  "gemini": {
+    "busy": false,
+    "reply": "Gemini 说\n\n针对这套跨三页的视觉降噪与比例修正方案，直接给出2条需要防范的视觉体验问题：\n\n三列横向开关在中等视口下的标签换行与对齐失衡： 桌面端将“套餐”的 3 个开关从两列改为横排三列确实消除了半块空位，但在中宽窗口（如 1024px–1280px 侧边栏展开的后台视口）下，单列可用宽度会压缩至 200px 以内。若开关旁带有补充说明或较长标签，极易发生文字折行，导致三列高度不一、开关控件在垂直方向上错位，建议限制标签字数（如 4–6 字）并设定最小列宽阈值（如低于 220px 提前回退为单列顺排）。\n\n行尾无边框下拉与底部轻文字按钮的“热区缩水”与误触风险： 将行尾“更多操作”改为无边框纯文字下拉，并将手机端底部左侧辅助动作降级为轻文字按钮后，虽然视觉重心成功下沉，但纯文字在移动端和触控板上的点击命中率明显低于带背景/描边的控件。建议保留视觉上的透明无框外观，但强制维持与主按钮一致的 40px 高度及左右 12px 透明内边距热区，同时在手机端底部与右侧主操作区之间留出至少 24px 净空，防止单手操作时误触辅助按钮。"
+  },
+  "screenshots": [
+    "plan-before.png",
+    "plan-1440.png",
+    "plan-390.png",
+    "rows-1440.png",
+    "mail-390.png",
+    "gift-final-1440-light.png",
+    "gift-final-390-dark.png"
+  ]
+}

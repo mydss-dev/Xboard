@@ -1,0 +1,59 @@
+import { expect, it } from 'vitest'
+import { nodeFormChanges, nodeFormView, nodePayload } from '../src/domain/node'
+import { newNode } from '../src/domain/node-operations'
+import { routePayload } from '../src/domain/route-match'
+it('edits GiB without rescaling untouched byte values and sends only real node fields', () => {
+  const node = {
+    ...newNode(),
+    name: 'fixture',
+    host: 'node.example.test',
+    transfer_enable: 1073741825,
+    code: 'custom-old',
+  }
+  expect(nodeFormView(node).transfer_gib).toBe(1073741825 / 1073741824)
+  const unchanged = nodeFormChanges(node, {
+    name: 'changed',
+    transfer_gib: nodeFormView(node).transfer_gib,
+    code: node.code,
+  })
+  expect(unchanged.transfer_enable).toBe(1073741825)
+  expect(nodePayload(node, unchanged)).not.toHaveProperty('transfer_gib')
+  expect(nodeFormChanges(node, { transfer_gib: 1.5, code: 'custom-new' })).toEqual({
+    transfer_enable: 1610612736,
+    code: 'custom-new',
+  })
+  expect(nodeFormChanges(node, { transfer_gib: 0, code: '' })).toEqual({
+    transfer_enable: 0,
+    code: null,
+  })
+  expect(nodeFormChanges(node, { transfer_gib: null })).toEqual({ transfer_enable: null })
+  expect(() => nodeFormChanges(node, { transfer_gib: Number.MAX_SAFE_INTEGER })).toThrow('准确保存')
+})
+it.each(['dns', 'proxy'])(
+  'requires a target for %s without imposing an invented target syntax',
+  (action) => {
+    expect(() => routePayload({ match: ['example.test'], action, action_value: '' })).toThrow(
+      action === 'dns' ? 'DNS' : '出站',
+    )
+    expect(
+      routePayload({ match: ['example.test'], action, action_value: 'custom-target' }).action_value,
+    ).toBe('custom-target')
+  },
+)
+it.each(['block', 'direct'])(
+  'clears an unused target for %s and preserves nonempty match text, order and duplicates',
+  (action) => {
+    const match = ['  geosite:category-ai  ', '', 'example.test', 'example.test', 'custom:future']
+    expect(routePayload({ remarks: 'fixture', match, action, action_value: 'old-proxy' })).toEqual({
+      remarks: 'fixture',
+      match: ['  geosite:category-ai  ', 'example.test', 'example.test', 'custom:future'],
+      action,
+      action_value: null,
+    })
+    expect(match).toHaveLength(5)
+  },
+)
+it('rejects invalid route actions and empty matching scopes before submission', () => {
+  expect(() => routePayload({ match: ['example.test'], action: 'invented' })).toThrow('路由动作')
+  expect(() => routePayload({ match: [' ', ''], action: 'block' })).toThrow('非空')
+})

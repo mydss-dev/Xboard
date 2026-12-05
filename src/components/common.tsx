@@ -1,26 +1,43 @@
-import { type ReactNode, useId } from 'react'
-import { AlertCircle, RefreshCw, Search } from 'lucide-react'
+import {
+  type ReactNode,
+  type Ref,
+  useId,
+  useState,
+  useSyncExternalStore,
+  useCallback,
+  lazy,
+  Suspense,
+} from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { queryNeedsReload, recoveryNeeded, subscribeRefresh } from '@/app/auto-refresh'
+import { AlertCircle, RefreshCw, Search, Eye, EyeOff } from 'lucide-react'
 import { ApiError } from '@/api/client'
 import { type FieldSpec } from '@/domain/forms'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
+const StructuredField = lazy(() =>
+  import('@/components/structured-field').then((m) => ({ default: m.StructuredField })),
+)
 export function PageTitle({
   title,
-  description,
   actions,
+  actionsRef,
 }: {
   title: string
   description: string
   actions?: ReactNode
+  actionsRef?: Ref<HTMLDivElement>
 }) {
   return (
     <div className="page-title">
       <div>
         <h1>{title}</h1>
-        <p>{description}</p>
       </div>
-      <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>
+      <div ref={actionsRef} className="page-actions">
+        {actions}
+      </div>
     </div>
   )
 }
@@ -37,7 +54,7 @@ export function ErrorBox({ error, retry }: { error: unknown; retry?: () => void 
             </p>
           ))}
         {retry && (
-          <Button variant="outline" size="sm" onClick={retry}>
+          <Button type="button" variant="outline" size="sm" onClick={retry}>
             重新查询
           </Button>
         )}
@@ -45,13 +62,7 @@ export function ErrorBox({ error, retry }: { error: unknown; retry?: () => void 
     </div>
   )
 }
-export function Loading() {
-  return (
-    <div role="status" className="p-12 text-center text-muted-foreground">
-      正在读取…
-    </div>
-  )
-}
+export { Loading } from '@/components/loading'
 export function Empty({ filtered = false }: { filtered?: boolean }) {
   return (
     <div className="p-12 text-center">
@@ -62,11 +73,62 @@ export function Empty({ filtered = false }: { filtered?: boolean }) {
     </div>
   )
 }
-export function Refresh({ onClick, busy }: { onClick: () => void; busy: boolean }) {
+// Normal updates are automatic; retain explicit reloading for failed reads and
+// uncertain writes, whose recovery callbacks must only run after user review.
+export function Refresh({
+  onClick,
+  busy,
+  manual = false,
+  errors = [],
+}: {
+  onClick: () => void
+  busy: boolean
+} & ({ manual: true; errors?: never } | { manual?: false; errors: unknown[] })) {
+  const cache = useQueryClient().getQueryCache()
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      const unsubscribeCache = cache.subscribe(notify)
+      const unsubscribeRefresh = subscribeRefresh(notify)
+      return () => {
+        unsubscribeCache()
+        unsubscribeRefresh()
+      }
+    },
+    [cache],
+  )
+  const readError = useSyncExternalStore(subscribe, () =>
+    cache
+      .getAll()
+      .some(
+        (query) =>
+          query.isActive() && errors.includes(query.state.error) && queryNeedsReload(query),
+      ),
+  )
+  const review = useSyncExternalStore(subscribeRefresh, recoveryNeeded)
+  if (!manual && !readError && !review) return null
   return (
-    <Button variant="outline" onClick={onClick} disabled={busy}>
+    <Button
+      type="button"
+      variant="outline"
+      onClick={onClick}
+      disabled={busy}
+      title={
+        readError &&
+        cache
+          .getAll()
+          .some(
+            (query) =>
+              query.isActive() &&
+              errors.includes(query.state.error) &&
+              query.state.status === 'error' &&
+              query.state.data !== undefined,
+          )
+          ? '更新失败，请重新加载核对'
+          : undefined
+      }
+    >
       <RefreshCw size={16} className={busy ? 'animate-spin' : ''} />
-      刷新
+      重新加载
     </Button>
   )
 }
@@ -83,7 +145,7 @@ export function SearchBox({
     <div className="relative max-w-sm flex-1">
       <Search
         size={16}
-        className="pointer-events-none absolute top-3 left-3 text-muted-foreground"
+        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
       />
       <Input
         aria-label={placeholder}
@@ -100,11 +162,13 @@ export function NativeSelect({
   value,
   onChange,
   options,
+  disabled,
 }: {
   label: string
   value: string
   onChange: (v: string) => void
   options: [string, string][]
+  disabled?: boolean
 }) {
   const id = useId()
   return (
@@ -114,6 +178,7 @@ export function NativeSelect({
         id={id}
         aria-label={label}
         className="native-select"
+        disabled={disabled}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >
@@ -179,31 +244,58 @@ export function Field({
 }) {
   const id = useId()
   const hint = id + '-hint'
+  const [showPassword, setShowPassword] = useState(false)
   return (
     <div
-      className={spec.kind === 'json' || spec.kind === 'textarea' ? 'field col-span-full' : 'field'}
+      className={
+        spec.kind === 'boolean'
+          ? 'field field-switch'
+          : spec.kind === 'json' || spec.kind === 'textarea'
+            ? 'field col-span-full'
+            : 'field'
+      }
     >
       <Label htmlFor={id}>
         {spec.label}
         {spec.required && ' *'}
       </Label>
       {spec.kind === 'boolean' ? (
-        <select
+        <Switch
           id={id}
           aria-label={spec.label}
-          className="native-select"
-          value={value === true || value === 1 || value === '1' ? '1' : '0'}
-          onChange={(e) => onChange(e.target.value === '1')}
+          aria-describedby={spec.hint ? hint : undefined}
+          checked={value === true || value === 1 || value === '1'}
+          onCheckedChange={onChange}
           disabled={spec.disabled}
-        >
-          <option value="1">是</option>
-          <option value="0">否</option>
-        </select>
+        />
+      ) : spec.kind === 'color' ? (
+        <div className="flex min-w-0 items-center gap-2">
+          <input
+            type="color"
+            aria-label={spec.label + '取色'}
+            className="color-picker"
+            disabled={spec.disabled}
+            value={/^#[0-9a-f]{6}$/i.test(String(value)) ? String(value) : '#000000'}
+            onChange={(e) => onChange(e.target.value)}
+          />
+          <Input
+            id={id}
+            aria-label={spec.label}
+            value={value == null ? '' : String(value)}
+            disabled={spec.disabled}
+            required={spec.required}
+            className="min-w-0 font-mono"
+            aria-describedby={spec.hint ? hint : undefined}
+            onChange={(e) => onChange(e.target.value)}
+          />
+        </div>
       ) : spec.options ? (
         <select
           id={id}
           aria-label={spec.label}
           className="native-select"
+          required={spec.required}
+          aria-describedby={spec.hint ? hint : undefined}
           value={value == null ? '' : String(value)}
           onChange={(e) => onChange(e.target.value)}
           disabled={spec.disabled}
@@ -219,12 +311,23 @@ export function Field({
             </option>
           ))}
         </select>
+      ) : spec.kind === 'json' && spec.jsonEditor !== 'raw' ? (
+        <Suspense
+          fallback={
+            <p role="status" className="text-sm text-muted-foreground">
+              正在加载配置表单…
+            </p>
+          }
+        >
+          <StructuredField id={id} spec={spec} value={value} onChange={onChange} />
+        </Suspense>
       ) : spec.kind === 'json' || spec.kind === 'textarea' ? (
         <textarea
           id={id}
           aria-label={spec.label}
           className={`text-area ${spec.kind === 'json' ? 'font-mono' : ''}`}
           spellCheck={false}
+          required={spec.required}
           rows={spec.kind === 'json' ? 8 : 3}
           value={typeof value === 'string' ? value : ''}
           onChange={(e) => onChange(e.target.value)}
@@ -232,37 +335,57 @@ export function Field({
           disabled={spec.disabled}
         />
       ) : (
-        <Input
-          id={id}
-          aria-label={spec.label}
-          type={
-            spec.kind === 'datetime'
-              ? 'datetime-local'
-              : spec.kind === 'email'
-                ? 'email'
-                : spec.kind === 'number'
-                  ? 'number'
-                  : spec.kind === 'password'
-                    ? 'password'
-                    : 'text'
-          }
-          required={spec.required}
-          min={spec.min}
-          max={spec.max}
-          step={spec.step ?? (spec.integer ? '1' : 'any')}
-          disabled={spec.disabled}
-          value={value == null ? '' : String(value)}
-          onChange={(e) =>
-            onChange(
-              spec.kind === 'number'
-                ? e.target.value === ''
-                  ? null
-                  : Number(e.target.value)
-                : e.target.value,
-            )
-          }
-          aria-describedby={spec.hint ? hint : undefined}
-        />
+        <div className="relative">
+          <Input
+            id={id}
+            aria-label={spec.label}
+            type={
+              spec.kind === 'time'
+                ? 'time'
+                : spec.kind === 'datetime'
+                  ? 'datetime-local'
+                  : spec.kind === 'email'
+                    ? 'email'
+                    : spec.kind === 'number'
+                      ? 'number'
+                      : spec.kind === 'password'
+                        ? showPassword
+                          ? 'text'
+                          : 'password'
+                        : 'text'
+            }
+            required={spec.required}
+            min={spec.min}
+            max={spec.max}
+            step={spec.step ?? (spec.integer ? '1' : 'any')}
+            disabled={spec.disabled}
+            value={value == null ? '' : String(value)}
+            onChange={(e) =>
+              onChange(
+                spec.kind === 'number'
+                  ? e.target.value === ''
+                    ? null
+                    : Number(e.target.value)
+                  : e.target.value,
+              )
+            }
+            aria-describedby={spec.hint ? hint : undefined}
+            className={spec.kind === 'password' ? 'pr-11' : undefined}
+          />
+          {spec.kind === 'password' && (
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className="absolute right-0 top-0 h-full w-10"
+              disabled={spec.disabled}
+              aria-label={(showPassword ? '隐藏' : '显示') + spec.label}
+              onClick={() => setShowPassword((value) => !value)}
+            >
+              {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+            </Button>
+          )}
+        </div>
       )}
       {spec.hint && <p id={hint}>{spec.hint}</p>}
     </div>

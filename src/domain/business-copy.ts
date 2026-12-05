@@ -1,0 +1,44 @@
+// UI wording only. API field names and the independent business switches stay unchanged.
+export const planCopy = {
+  visibility: '上架',
+  addToShop: '上架',
+  removeFromShop: '下架',
+  allowPurchase: '开启新购',
+  pausePurchase: '关闭新购',
+  allowRenewal: '开启续费',
+  pauseRenewal: '关闭续费',
+} as const
+
+export const nodeCopy = {
+  visibility: '订阅展示',
+  addToSubscription: '开启订阅展示',
+  removeFromSubscription: '关闭订阅展示',
+  inSubscription: '已开启',
+  outsideSubscription: '已关闭',
+  execution: '开启节点',
+  allowExecution: '开启节点',
+  pauseExecution: '关闭节点',
+} as const
+
+export const paymentCopy = {
+  allow: '开启',
+  pause: '关闭',
+  active: '已开启',
+  inactive: '已关闭',
+} as const
+
+export const couponCopy = {
+  allow: '开启',
+  pause: '关闭',
+  active: '已开启',
+  inactive: '已关闭',
+} as const
+
+export const giftCopy = {
+  allowTemplate: '开启',
+  pauseTemplate: '关闭',
+  allowCode: '开启',
+  pauseCode: '关闭',
+  activeTemplate: '已开启',
+  inactiveTemplate: '已关闭',
+} as const

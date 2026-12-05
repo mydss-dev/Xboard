@@ -3,6 +3,7 @@ import { configObject, dynamicChanges, dynamicDraft, dynamicSpecs } from '@/doma
 import { canonical, equivalent, pick, ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
 import { parseDraft } from '@/domain/forms'
+import { requestValue } from '@/domain/request-text'
 
 const key = (v: unknown) => {
   if (
@@ -402,7 +403,10 @@ export function extensionPayload(
   return payload
 }
 function comparePayload(expected: RecordData, actual: RecordData) {
-  return equivalent(expected, actual).length === 0
+  return (
+    equivalent(expected, actual).length === 0 ||
+    equivalent(requestValue(expected) as RecordData, actual).length === 0
+  )
 }
 export async function saveExtension(
   api: XboardApi,

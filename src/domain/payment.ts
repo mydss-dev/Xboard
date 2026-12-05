@@ -61,8 +61,6 @@ export function paymentPayload(original: RecordData, changes: RecordData, config
   if (typeof payload.name !== 'string' || !payload.name.trim()) throw Error('显示名称不能为空')
   payload.name = payload.name.trim()
   if (typeof payload.payment !== 'string' || !payload.payment) throw Error('请选择支付网关')
-  if (original.id != null && payload.payment !== original.payment)
-    throw Error('已有渠道不能切换网关类型，请新建渠道')
   if (!Object.keys(payload.config as RecordData).length) throw Error('网关配置不能为空')
   if (Object.hasOwn(changes, 'fixed_yuan'))
     payload.handling_fee_fixed =
@@ -87,15 +85,8 @@ export function paymentPayload(original: RecordData, changes: RecordData, config
     } catch {
       throw Error('通知域名需要完整 HTTP/HTTPS 地址')
     }
-    if (
-      !['http:', 'https:'].includes(url.protocol) ||
-      url.username ||
-      url.password ||
-      url.search ||
-      url.hash ||
-      url.pathname !== '/'
-    )
-      throw Error('通知域名不能包含路径、参数或账号')
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password)
+      throw Error('通知地址需要完整 HTTP/HTTPS 地址且不含账号')
   }
   return payload
 }
@@ -150,14 +141,13 @@ export async function savePayment(
     },
     verify: (row) => {
       verify(payload, row)
-      if (original.id == null && flag(row.enable)) throw new ReadbackError(['新渠道并非禁用状态'])
     },
   })
 }
 export async function togglePayment(api: XboardApi, original: RecordData) {
   const fresh = (await paymentList(api)).find((r) => r.id === original.id)
   if (!fresh || fresh.uuid !== original.uuid || flag(fresh.enable) !== flag(original.enable))
-    throw Error('渠道身份或启用状态已变化，请刷新')
+    throw Error('渠道身份或收款状态已变化，请刷新')
   const expected = !flag(original.enable)
   return verifiedMutation({
     write: () => api.admin('payment/show', { id: original.id }),
@@ -168,7 +158,7 @@ export async function togglePayment(api: XboardApi, original: RecordData) {
     },
     verify: (r) => {
       if (r.uuid !== original.uuid) throw new ReadbackError(['渠道身份'])
-      if (flag(r.enable) !== expected) throw new ReadbackError(['渠道启用状态'])
+      if (flag(r.enable) !== expected) throw new ReadbackError(['渠道收款状态'])
     },
   })
 }
@@ -195,13 +185,6 @@ export async function sortPayments(api: XboardApi, original: RecordData[], ids: 
 export async function removePayment(api: XboardApi, original: RecordData) {
   const fresh = (await paymentList(api)).find((p) => p.id === original.id)
   if (!fresh || fresh.uuid !== original.uuid) throw Error('渠道身份已变化，请刷新')
-  if (flag(fresh.enable)) throw Error('请先禁用渠道后再删除')
-  const orders = await api.paged('order', {
-    current: 1,
-    pageSize: 1,
-    filter: [{ id: 'payment_id', value: 'eq:' + original.id }],
-  })
-  if (orders.total) throw Error('该渠道存在关联订单，已停止删除')
   return verifiedMutation({
     write: () => api.admin('payment/drop', { id: original.id }),
     read: () => paymentList(api),

@@ -2,7 +2,7 @@ import { it, expect, vi } from 'vitest'
 import { XboardApi } from '../src/api/client'
 import {
   newNode,
-  copyNode,
+  duplicateNode,
   createNode,
   updateNodes,
   sortNodes,
@@ -13,12 +13,12 @@ import { changeProtocolPath } from '../src/domain/protocol'
 const json = (data: unknown) => new Response(JSON.stringify({ data }))
 const api = (f: typeof fetch) =>
   new XboardApi({ apiOrigin: 'https://backend.example', securePath: 'x' }, '', f)
-it('starts every supported protocol hidden, disabled and detached from a machine', () => {
+it('starts every supported protocol off the subscription list with the backend enabled default', () => {
   for (const type of nodeTypes) {
     const node = newNode(type)
     expect(node).toMatchObject({
       type,
-      enabled: false,
+      enabled: true,
       show: false,
       machine_id: null,
       group_ids: [],
@@ -28,7 +28,7 @@ it('starts every supported protocol hidden, disabled and detached from a machine
     ).not.toThrow()
   }
 })
-it('copies only writable configuration into a disabled, detached draft', () => {
+it('copies via the original API and retains enabled state, machine and protocol settings', async () => {
   const source = {
     ...newNode(),
     id: 7,
@@ -36,21 +36,32 @@ it('copies only writable configuration into a disabled, detached draft', () => {
     show: true,
     enabled: true,
     machine_id: 3,
-    metrics: { connections: 3 },
+    code: 'private',
+    u: 10,
+    d: 20,
     protocol_settings: { tls: 2, reality_settings: { private_key: 'fixture' } },
   }
-  const copy = copyNode(source)
-  expect(copy).toMatchObject({
-    name: 'live 副本',
+  const copied = { ...source, id: 8, show: false, code: null, u: 0, d: 0 },
+    f = vi
+      .fn()
+      .mockResolvedValueOnce(json([source]))
+      .mockResolvedValueOnce(json(true))
+      .mockResolvedValueOnce(json([source, copied]))
+  const rows = await duplicateNode(api(f), source)
+  expect(rows[1]).toMatchObject({
+    enabled: true,
+    machine_id: 3,
+    name: 'live',
     show: false,
-    enabled: false,
-    machine_id: null,
+    code: null,
+    u: 0,
+    d: 0,
     protocol_settings: source.protocol_settings,
   })
-  expect(copy).not.toHaveProperty('id')
-  expect(copy).not.toHaveProperty('metrics')
-  expect(copy.protocol_settings).not.toBe(source.protocol_settings)
+  expect(f.mock.calls[1][0]).toContain('/server/manage/copy')
+  expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({ id: 7 })
 })
+
 it('accepts backend protocol defaults on create without ignoring input loss', async () => {
   const draft = { ...newNode(), name: 'fixture', host: 'fixture.invalid' }
   const f = vi

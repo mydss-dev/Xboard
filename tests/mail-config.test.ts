@@ -42,7 +42,7 @@ it('uses definitions for integer booleans, null numbers, enums and sensitive cre
     'turnstile',
     'Turnstile',
   ])
-  expect(configField('secure_path', 'path').disabled).toBe(true)
+  expect(configField('secure_path', 'path')).toMatchObject({ disabled: false, kind: 'text' })
 })
 it('reverting switches, selects and JSON formatting clears drafts', () => {
   expect(configDraftEqual('stop_register', false, 0)).toBe(true)
@@ -53,9 +53,33 @@ it('reverting switches, selects and JSON formatting clears drafts', () => {
   ).toBe(true)
   expect(configDraftEqual('email_whitelist_suffix', 'bad', ['example.invalid'])).toBe(false)
 })
-it('rejects compatibility aliases and unknown/connection-changing fields before saving', () => {
-  for (const key of ['recaptcha_enable', 'secure_path', 'frontend_theme', 'unknown'])
+it('rejects compatibility aliases and unknown fields before saving', () => {
+  for (const key of ['recaptcha_enable', 'frontend_theme', 'unknown'])
     expect(() => configPayload({ safe: { [key]: 'original' } }, { [key]: 'new' })).toThrow()
+})
+it('saves the original secure_path through the old path then verifies through the new path', async () => {
+  const original = { safe: { secure_path: 'old_path_123' }, site: { app_name: 'keep' } },
+    updated = { ...original, safe: { secure_path: 'new-path_456' } },
+    f = vi
+      .fn()
+      .mockResolvedValueOnce(json(original))
+      .mockResolvedValueOnce(json(true))
+      .mockResolvedValueOnce(json(updated)),
+    client = new XboardApi(
+      { apiOrigin: 'https://fixture.invalid', securePath: 'old_path_123' },
+      'Bearer fixture',
+      f,
+    )
+  expect(await saveConfig(client, original, { secure_path: 'new-path_456' })).toEqual(updated)
+  expect(f.mock.calls.map(([url]) => new URL(String(url)).pathname)).toEqual([
+    '/api/v2/old_path_123/config/fetch',
+    '/api/v2/old_path_123/config/save',
+    '/api/v2/new-path_456/config/fetch',
+  ])
+  expect(new Headers(f.mock.calls[2][1].headers).get('Authorization')).toBe('Bearer fixture')
+  expect(client.config.securePath).toBe('old_path_123')
+  for (const secure_path of ['short', 'contains/slash', 'with space'])
+    expect(() => configPayload(original, { secure_path })).toThrow('管理安全路径')
 })
 it('enforces typed ranges, required numeric values, arrays and original singbox text', () => {
   const source = {
@@ -144,6 +168,58 @@ it('loads details via GET with a known template name and whitelisted metadata', 
   expect(args[0]).toContain('get?name=verify')
   expect(args[1].method).toBe('GET')
   expect(() => parseMail({ ...raw, required_vars: [2] })).toThrow()
+})
+it('rejects a different valid template returned for the requested identity before any write', async () => {
+  const f = vi.fn().mockResolvedValue(json({ ...raw, name: 'notify' }))
+  await expect(mailDetail(api(f), 'verify')).rejects.toThrow('身份不匹配')
+  expect(f).toHaveBeenCalledOnce()
+  expect(f.mock.calls[0][1].method).toBe('GET')
+})
+it('accepts middleware trimming for a saved template while sending its original source', async () => {
+  const value = {
+      subject: '  新主题  ',
+      content: ' \n<!--keep--><p>{{code}}</p>\n  内部缩进  \n末行\n ',
+    },
+    saved = {
+      ...raw,
+      subject: value.subject.trim(),
+      content: value.content.trim(),
+      customized: true,
+    },
+    f = vi
+      .fn()
+      .mockResolvedValueOnce(json(raw))
+      .mockResolvedValueOnce(json(true))
+      .mockResolvedValueOnce(json(saved))
+  expect((await saveMail(api(f), detail, value)).content).toBe(saved.content)
+  expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({ name: 'verify', ...value })
+  const broken = vi
+    .fn()
+    .mockResolvedValueOnce(json(raw))
+    .mockResolvedValueOnce(json(true))
+    .mockResolvedValueOnce(
+      json({ ...saved, content: saved.content.replace('  内部缩进  ', '内部缩进') }),
+    )
+  await expect(saveMail(api(broken), detail, value)).rejects.toThrow('邮件模板')
+})
+it('accepts only known request-boundary normalizations for ordinary and nested settings', () => {
+  const source = {
+    app_name: '  测试站点  ',
+    email_whitelist_suffix: [' one.test ', 'two.test'],
+    app_description: ' \n首行\n  内部缩进  \n末行\n ',
+  }
+  expect(() =>
+    verifyConfig(source, {
+      site: { app_name: '测试站点', app_description: '首行\n  内部缩进  \n末行' },
+      safe: { email_whitelist_suffix: ['one.test', 'two.test'] },
+    }),
+  ).not.toThrow()
+  expect(() =>
+    verifyConfig(source, {
+      site: { app_name: '测试站点', app_description: '首行\n内部缩进\n末行' },
+      safe: { email_whitelist_suffix: ['one.test', 'two.test'] },
+    }),
+  ).toThrow('app_description')
 })
 it('matches required placeholders exactly, without treating spaced placeholders as valid', () => {
   expect(() => mailPayload(detail, { ...draft, content: '{{ code }}' })).toThrow('{{code}}')

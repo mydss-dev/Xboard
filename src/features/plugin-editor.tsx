@@ -9,7 +9,6 @@ import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
 import { Loading, ErrorBox } from '@/components/common'
 import { DynamicFields } from '@/components/dynamic-fields'
-import { Button } from '@/components/ui/button'
 export function PluginDialog({ plugin, onClose }: { plugin: RecordData; onClose: () => void }) {
   const { api } = useSession(),
     [record, setRecord] = useState<RecordData | null>(null),
@@ -33,8 +32,9 @@ export function PluginDialog({ plugin, onClose }: { plugin: RecordData; onClose:
   if (!record)
     return (
       <EditorDialog
+        stableLayout
         title={plugin.name + ' · 配置'}
-        description="读取完整配置，仅保存在此编辑窗口。"
+        description=""
         dirty={false}
         busy={false}
         onClose={onClose}
@@ -57,7 +57,6 @@ function PluginForm({
     operation = useOperation(),
     [source, setSource] = useState(record),
     [draft, setDraft] = useState(() => dynamicDraft(record, pluginValues(record))),
-    [secrets, setSecrets] = useState(false),
     [loading, setLoading] = useState(false),
     values = pluginValues(source),
     dirty = canonical(draft) !== canonical(dynamicDraft(source, values)),
@@ -65,7 +64,6 @@ function PluginForm({
   function accept(saved: RecordData) {
     setSource(saved)
     setDraft(dynamicDraft(saved, pluginValues(saved)))
-    setSecrets(false)
   }
   async function reload() {
     setLoading(true)
@@ -80,13 +78,16 @@ function PluginForm({
   }
   return (
     <EditorDialog
+      stableLayout
       title={plugin.name + ' · 配置'}
-      description="保留接口返回的配置项与当前类型；未修改项继续携带原值。"
+      description=""
       dirty={dirty}
       busy={loading || operation.busy}
       blocked={operation.reviewRequired}
       onClose={onClose}
+      reloadNeeded={operation.reviewRequired || !!operation.error}
       onReload={reload}
+      saveLabel="保存配置"
       onSave={
         fields.length
           ? () =>
@@ -100,27 +101,18 @@ function PluginForm({
                   ),
                 (saved) => {
                   accept(saved)
-                  toast.success('插件配置已保存，回读一致')
+                  onClose()
+                  toast.success('已保存插件配置')
                 },
               )
           : undefined
       }
     >
-      {fields.some((f) => f.sensitive) && (
-        <Button
-          className="mb-5"
-          type="button"
-          variant="outline"
-          disabled={loading || operation.busy}
-          onClick={() => setSecrets(!secrets)}
-        >
-          {secrets ? '收起敏感字段' : '编辑敏感字段（含密钥）'}
-        </Button>
-      )}
       <DynamicFields
         schema={source}
         draft={draft}
-        editSecrets={secrets}
+        editSecrets={true}
+        plainSecrets
         onChange={(key, value) => {
           setDraft({ ...draft, [key]: value })
           operation.clearVerified()

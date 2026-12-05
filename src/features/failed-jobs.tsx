@@ -1,11 +1,13 @@
+import { RowActions } from '@/components/row-actions'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '@/app/session'
-import { failedJobs, failedPage } from '@/domain/failed-jobs'
+import { failedJobs, failedPage, type FailedJob } from '@/domain/failed-jobs'
 import { date } from '@/domain/format'
 import { Refresh, Pager, Loading, ErrorBox } from '@/components/common'
 import { EditorDialog } from '@/components/editor-dialog'
-import { Button } from '@/components/ui/button'
+import { PageActions } from '@/components/page-layout'
+
 import {
   Table,
   TableHeader,
@@ -22,73 +24,72 @@ const labels: Record<string, string> = {
   released: '已释放',
   unknown: '未知',
 }
+function taskName(name: string) {
+  const short = name.split('\\').at(-1) ?? name
+  return (
+    (
+      {
+        TrafficFetchJob: '流量处理',
+        SendEmailJob: '邮件发送',
+        OrderHandleJob: '订单处理',
+      } as Record<string, string>
+    )[short] ?? short
+  )
+}
 export function FailedJobs() {
   const { api } = useSession(),
     [page, setPage] = useState(1),
     [size, setSize] = useState(20),
-    [detailId, setDetailId] = useState<string | null>(null),
+    [selected, setSelected] = useState<{ row: FailedJob; readAt: number } | null>(null),
     q = useQuery({
       queryKey: ['system', 'failed-jobs'],
       queryFn: ({ signal }) => failedJobs(api, signal),
     }),
     shown = q.data ? failedPage(q.data.rows, page, size) : null,
-    detail = !q.isFetching && !q.error ? q.data?.rows.find((r) => r.id === detailId) : null
+    detail = selected?.row
   useEffect(() => {
     if (shown && shown.page !== page) setPage(shown.page)
   }, [shown?.page, page])
-  useEffect(() => {
-    setDetailId(null)
-  }, [q.dataUpdatedAt, q.errorUpdatedAt])
   return (
-    <section className="mt-6 data-panel" aria-label="失败任务">
+    <section className="data-panel" aria-label="失败任务">
+      <PageActions>
+        {q.error && <Refresh manual busy={q.isFetching} onClick={() => void q.refetch()} />}
+      </PageActions>
       <div className="flex flex-wrap items-start justify-between gap-3 p-5">
         <div>
           <h2 className="font-semibold">失败任务</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            只读查看最近返回窗口；分页仅覆盖本次读取的记录。
-          </p>
         </div>
-        <Refresh
-          busy={q.isFetching}
-          onClick={() => {
-            setDetailId(null)
-            void q.refetch()
-          }}
-        />
       </div>
-      <p className="px-5 pb-4 text-sm text-muted-foreground">
-        当前最多查看返回的50条，后端统计总数可能更大，且与上方“最近失败任务”的统计窗口不同。错误正文、调用参数与任务内容已隐藏。
-      </p>
       {q.isPending ? (
         <Loading />
       ) : q.error ? (
-        <ErrorBox
-          error={q.error}
-          retry={() => {
-            setDetailId(null)
-            void q.refetch()
-          }}
-        />
+        <ErrorBox error={q.error} />
       ) : q.data && shown ? (
         <>
-          <div className="mx-5 mb-4 rounded-md border p-3 text-sm" role="status">
-            后端统计 {q.data.total} 条 · 本次返回 {q.data.returned} 条
-            {q.data.coverage === 'partial' && (
-              <p className="mt-2">
-                返回记录不完整；本页无法查看其余记录，不能据此判断不存在。可稍后刷新，或到服务端查询完整历史。
-              </p>
-            )}
+          <div className="px-5 pb-4 text-sm text-muted-foreground" role="status">
+            共 {q.data.total} 条 · 本次显示 {q.data.returned} 条（最多50条）
+            {q.data.coverage === 'partial' && <p className="mt-2">接口未返回其余记录。</p>}
             {q.data.coverage === 'inconsistent' && (
-              <p className="mt-2">
-                返回数量与后端统计不一致，可能受保留期限或并发变化影响；以下仅展示本次返回记录。
-              </p>
+              <p className="mt-2">返回条数与统计不一致，以下展示实际返回的记录。</p>
             )}
           </div>
           {shown.rows.length ? (
-            <Table className="min-w-[960px]">
+            <Table
+              columns={['text', 'text', 'text', 'text', 'text', 'text', 'text', 'actions']}
+              className="min-w-[960px]"
+            >
               <TableHeader>
                 <TableRow>
-                  {['任务ID', '任务', '队列 / 连接', '失败时间', '异常摘要', '详情'].map((s) => (
+                  {[
+                    '任务ID',
+                    '任务',
+                    '队列',
+                    '连接',
+                    '失败时间',
+                    '异常分类',
+                    'SQLSTATE',
+                    '操作',
+                  ].map((s) => (
                     <TableHead key={s}>{s}</TableHead>
                   ))}
                 </TableRow>
@@ -96,33 +97,27 @@ export function FailedJobs() {
               <TableBody>
                 {shown.rows.map((r) => (
                   <TableRow key={r.id}>
-                    <TableCell className="max-w-44 break-all whitespace-normal font-mono text-xs">
-                      {r.id}
+                    <TableCell className="whitespace-nowrap font-mono text-xs" title={r.id}>
+                      {r.id.length > 20 ? r.id.slice(0, 8) + '…' + r.id.slice(-6) : r.id}
                     </TableCell>
-                    <TableCell className="max-w-56 break-all whitespace-normal font-mono text-xs">
-                      {r.name}
+                    <TableCell className="max-w-56 truncate whitespace-nowrap" title={r.name}>
+                      {taskName(r.name)}
                     </TableCell>
-                    <TableCell>
-                      <p>{r.queue}</p>
-                      <p className="text-xs text-muted-foreground">{r.connection}</p>
-                    </TableCell>
+                    <TableCell>{r.queue}</TableCell>
+                    <TableCell>{r.connection}</TableCell>
                     <TableCell>{date(r.failedAt)}</TableCell>
-                    <TableCell>
-                      <p>{r.category}</p>
-                      {r.sqlState && (
-                        <p className="text-xs text-muted-foreground">SQLSTATE {r.sqlState}</p>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={q.isFetching}
-                        aria-label={'查看失败任务 ' + r.id}
-                        onClick={() => setDetailId(r.id)}
-                      >
-                        查看
-                      </Button>
+                    <TableCell>{r.category}</TableCell>
+                    <TableCell>{r.sqlState || '—'}</TableCell>
+                    <TableCell className="row-actions-cell">
+                      <RowActions
+                        label={'查看失败任务 ' + r.id}
+                        actions={[
+                          {
+                            label: '查看详情',
+                            run: () => setSelected({ row: r, readAt: q.dataUpdatedAt }),
+                          },
+                        ]}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}
@@ -133,7 +128,6 @@ export function FailedJobs() {
               <p>
                 {q.data.coverage === 'complete' ? '本次查询没有失败任务' : '当前窗口没有可显示记录'}
               </p>
-              <p className="mt-2 text-sm text-muted-foreground">不代表历史上从未发生失败。</p>
             </div>
           )}
           <Pager
@@ -141,29 +135,24 @@ export function FailedJobs() {
             size={size}
             total={q.data.returned}
             onPage={(n) => {
-              setDetailId(null)
+              setSelected(null)
               setPage(n)
             }}
             onSize={(n) => {
-              setDetailId(null)
+              setSelected(null)
               setSize(n)
               setPage(1)
             }}
           />
-          <p className="px-5 pb-4 text-xs text-muted-foreground">
-            以上分页按本次返回记录计算。查询于{' '}
-            {new Date(q.dataUpdatedAt).toLocaleString('zh-CN', { hour12: false })}
-            ；时间按浏览器时区显示。
-          </p>
         </>
       ) : null}
       {detail && (
         <EditorDialog
           title="失败任务详情"
-          description="本次查询中的脱敏快照，请刷新列表获取最新状态。"
+          description={'查询于 ' + date(selected!.readAt / 1000)}
           dirty={false}
           busy={false}
-          onClose={() => setDetailId(null)}
+          onClose={() => setSelected(null)}
         >
           <dl className="detail-grid break-words">
             <div>
@@ -185,7 +174,7 @@ export function FailedJobs() {
               <dd>{date(detail.failedAt)}</dd>
             </div>
             <div>
-              <dt>记录当前状态</dt>
+              <dt>记录状态</dt>
               <dd>{labels[detail.status]}</dd>
             </div>
             <div>
@@ -201,12 +190,6 @@ export function FailedJobs() {
               <dd>{detail.sqlState ?? '未识别到'}</dd>
             </div>
           </dl>
-          <p className="mt-5 text-sm text-muted-foreground">
-            {detail.hasException
-              ? '原始错误正文、SQL内容、路径、请求地址、调用参数及任务内容已隐藏。'
-              : '未提供可用异常文本。'}{' '}
-            这里只提取异常类型和可识别的诊断代码，具体原因需结合服务端日志判断。
-          </p>
         </EditorDialog>
       )}
     </section>

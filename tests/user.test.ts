@@ -115,3 +115,26 @@ it('rejects a self inviter before any network mutation', async () => {
   await expect(setUserInviter(api, 7, 7)).rejects.toThrow('自己')
   expect(fetcher).not.toHaveBeenCalled()
 })
+it.each([
+  { plan_id: null, expired_at: 1900000000, savedPlan: 2, savedExpiry: 1796400000, valid: true },
+  { plan_id: 2, expired_at: null, savedPlan: 2, savedExpiry: null, valid: true },
+  { plan_id: 2, expired_at: null, savedPlan: 2, savedExpiry: 1796400000, valid: false },
+  { plan_id: null, expired_at: 1900000000, savedPlan: null, savedExpiry: 1796400000, valid: false },
+])('creation expiry follows explicit plans or backend trial defaults %#', async (c) => {
+  const saved = { ...original, plan_id: c.savedPlan, expired_at: c.savedExpiry }
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(page([]))
+    .mockResolvedValueOnce(json(true))
+    .mockResolvedValueOnce(page([saved]))
+    .mockResolvedValueOnce(json(saved))
+  const api = new XboardApi({ apiOrigin: 'https://backend.example', securePath: 'x' }, '', fetcher)
+  const result = createUser(api, {
+    email: original.email,
+    plan_id: c.plan_id,
+    expired_at: c.expired_at,
+  })
+  if (c.valid)
+    expect(await result).toMatchObject({ plan_id: c.savedPlan, expired_at: c.savedExpiry })
+  else await expect(result).rejects.toThrow()
+})

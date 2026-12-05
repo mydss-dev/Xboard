@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { onlineManager } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { type RecordData } from '@/api/client'
 import { useSession } from '@/app/session'
@@ -7,15 +8,15 @@ import {
   ticketActor,
   ticketSummary,
   replyTicket,
-  closeTicket,
   matchingReply,
 } from '@/domain/ticket'
 import { date, text } from '@/domain/format'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
 import { Loading, ErrorBox } from '@/components/common'
-import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { canonical } from '@/domain/records'
+import { startVisiblePolling } from '@/app/visible-polling'
 export function TicketDialog({
   id,
   onClose,
@@ -47,8 +48,10 @@ export function TicketDialog({
   if (!loaded)
     return (
       <EditorDialog
+        stableLayout
+        size="wide"
         title={'工单 #' + id}
-        description="读取完整会话和当前回复账号。"
+        description=""
         dirty={false}
         busy={false}
         onClose={onClose}
@@ -82,16 +85,51 @@ function Conversation({
     [record, setRecord] = useState(initial),
     [draft, setDraft] = useState(''),
     [loading, setLoading] = useState(false),
+    [liveError, setLiveError] = useState<unknown>(null),
     [notice, setNotice] = useState(''),
     busy = loading || operation.busy,
     open = record.status === 0,
     messages = record.messages as RecordData[],
     user = record.user as RecordData | undefined
+  const currentRecord = useRef(record),
+    currentChanged = useRef(onChanged),
+    livePaused = useRef(false)
+  currentRecord.current = record
+  currentChanged.current = onChanged
+  livePaused.current = busy || operation.reviewRequired
+  useEffect(() => {
+    if (busy || operation.reviewRequired) return
+    return startVisiblePolling({
+      visible: () => document.visibilityState === 'visible' && onlineManager.isOnline(),
+      read: async (signal) => {
+        const fresh = await ticketDetail(api, initial.id, signal)
+        if (signal.aborted || livePaused.current) return
+        setLiveError(null)
+        if (canonical(fresh) !== canonical(currentRecord.current)) {
+          currentRecord.current = fresh
+          setRecord(fresh)
+          currentChanged.current(ticketSummary(fresh))
+        }
+      },
+      onError: () => setLiveError(Error('对话更新失败，请重新加载核对')),
+      subscribe: (wake) => {
+        window.addEventListener('focus', wake)
+        document.addEventListener('visibilitychange', wake)
+        const unsubscribe = onlineManager.subscribe(wake)
+        return () => {
+          window.removeEventListener('focus', wake)
+          document.removeEventListener('visibilitychange', wake)
+          unsubscribe()
+        }
+      },
+    })
+  }, [api, initial.id, busy, operation.reviewRequired])
   function accept(fresh: RecordData) {
     setRecord(fresh)
     onChanged(ticketSummary(fresh))
   }
   async function reload() {
+    livePaused.current = true
     setLoading(true)
     try {
       const fresh = await ticketDetail(api, record.id),
@@ -106,7 +144,8 @@ function Conversation({
               : '',
       )
       accept(fresh)
-      setDraft('')
+      setLiveError(null)
+      if (found.length > 0) setDraft('')
       operation.reset()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : '重新读取失败')
@@ -114,52 +153,38 @@ function Conversation({
       setLoading(false)
     }
   }
-  function reply() {
+  async function reply() {
     if (!draft.trim()) {
       toast.error('回复不能为空')
       return
     }
-    if (
-      !window.confirm(`向工单 #${record.id} 的发起人发送这条回复？后端可能同时发送邮件和插件通知。`)
-    )
-      return
-    operation.run(
+    livePaused.current = true
+    await operation.run(
       () => replyTicket(api, record, actor, draft),
       (fresh) => {
         accept(fresh)
         setDraft('')
         setNotice('')
-        toast.success('回复已发送，消息与状态回读一致')
-      },
-    )
-  }
-  function close() {
-    if (draft.trim()) {
-      toast.error('请先发送或清空回复草稿，再结束工单')
-      return
-    }
-    if (!window.confirm('结束工单 #' + record.id + '？当前接口未提供重新开启操作。')) return
-    operation.run(
-      () => closeTicket(api, record),
-      (fresh) => {
-        accept(fresh)
-        setDraft('')
-        setNotice('')
-        toast.success('工单已结束，关闭状态和对话已核对')
+        toast.success('已发送回复')
       },
     )
   }
   return (
     <EditorDialog
+      stableLayout
+      size="wide"
       title={'工单 #' + record.id + ' · ' + record.subject}
-      description="查看完整对话；发送后重新读取消息与状态，结果未知时先核对。"
+      description=""
       dirty={!!draft}
       busy={busy}
-      blocked={operation.reviewRequired || !open}
+      blocked={operation.reviewRequired}
       onClose={onClose}
+      reloadNeeded={operation.reviewRequired || !!operation.error || !!liveError}
+      reloadPreservesDraft
       onReload={reload}
-      onSave={open ? reply : undefined}
-      saveLabel="发送回复并核对"
+      onSave={reply}
+      saveLabel="发送回复"
+      backLabel="关闭"
     >
       <div className="mb-5 flex flex-wrap items-center gap-3 text-sm">
         <Badge variant={open ? 'secondary' : 'outline'}>{open ? '处理中' : '已关闭'}</Badge>
@@ -167,18 +192,14 @@ function Conversation({
           用户 #{text(record.user_id)} · {text(user?.email)}
         </span>
         <span className="text-muted-foreground">更新于 {date(record.updated_at)}</span>
-        <Button
-          type="button"
-          className="ml-auto"
-          size="sm"
-          variant="outline"
-          disabled={!open || busy || operation.reviewRequired || !!draft.trim()}
-          onClick={close}
-        >
-          结束工单
-        </Button>
       </div>
-      <ol className="ticket-thread" aria-label="工单对话">
+      {liveError != null && <ErrorBox error={liveError} />}
+      <ol
+        className="ticket-thread"
+        aria-label="工单对话"
+        aria-live="polite"
+        aria-relevant="additions"
+      >
         {messages.map((m) => {
           const fromUser = m.user_id === record.user_id
           return (
@@ -202,7 +223,7 @@ function Conversation({
         })}
       </ol>
       {!messages.length && <p className="mb-5 text-sm text-muted-foreground">当前没有对话消息。</p>}
-      {open ? (
+      {
         <div className="field mt-6">
           <label className="font-medium" htmlFor="ticket-reply-draft">
             回复内容
@@ -219,22 +240,14 @@ function Conversation({
               operation.clearVerified()
             }}
           />
-          <p>
-            发送给工单发起人；消息按纯文本展示，保留换行。
-            {actor === record.user_id ? '当前账号也是发起人，后端会将回复记作用户消息。' : ''}
-          </p>
         </div>
-      ) : (
-        <p className="mt-5 rounded-md border p-3 text-sm text-muted-foreground">
-          此工单已关闭，回复与结束操作已停用。当前管理 API 没有重新开启接口。
-        </p>
-      )}
+      }
       {notice && (
         <p role="status" className="mt-4 text-sm">
           {notice}
         </p>
       )}
-      <OperationFeedback operation={operation} />
+      <OperationFeedback operation={{ ...operation, verified: false }} />
     </EditorDialog>
   )
 }

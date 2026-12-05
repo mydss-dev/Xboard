@@ -13,26 +13,36 @@ export const orderPeriods: [string, string][] = [
   ['onetime_price', '一次性'],
   ['reset_price', '重置流量'],
 ]
+const storedPeriods: Record<string, string> = {
+  month_price: 'monthly',
+  quarter_price: 'quarterly',
+  half_year_price: 'half_yearly',
+  year_price: 'yearly',
+  two_year_price: 'two_yearly',
+  three_year_price: 'three_yearly',
+  onetime_price: 'onetime',
+  reset_price: 'reset_traffic',
+}
+export function orderPeriodFilter(period: string): string[] {
+  if (!Object.hasOwn(storedPeriods, period)) throw Error('订单周期无效')
+  return [storedPeriods[period], period]
+}
+export const orderPeriodLabel = (period: unknown) =>
+  orderPeriods.find(([key]) => key === period || storedPeriods[key] === period)?.[1] ??
+  String(period ?? '—')
 export function defaultOrderAmount(plan: RecordData | undefined, period: unknown): number | null {
-  const key = (
-    {
-      month_price: 'monthly',
-      quarter_price: 'quarterly',
-      half_year_price: 'half_yearly',
-      year_price: 'yearly',
-      two_year_price: 'two_yearly',
-      three_year_price: 'three_yearly',
-      onetime_price: 'onetime',
-      reset_price: 'reset_traffic',
-    } as Record<string, string>
-  )[String(period)]
+  const key = storedPeriods[String(period)]
   const raw = plan && isRecord(plan.prices) && key ? plan.prices[key] : null
   return raw != null && raw !== '' && Number.isFinite(Number(raw)) && Number(raw) >= 0
     ? Number(raw)
     : null
 }
-export async function orderDetail(api: XboardApi, id: unknown): Promise<RecordData> {
-  const data = await api.admin('order/detail', { id }, { mutating: false })
+export async function orderDetail(
+  api: XboardApi,
+  id: unknown,
+  signal?: AbortSignal,
+): Promise<RecordData> {
+  const data = await api.admin('order/detail', { id }, { mutating: false, signal })
   if (!isRecord(data) || Number(data.id) !== Number(id)) throw Error('订单详情响应不匹配')
   return data
 }
@@ -54,18 +64,13 @@ export async function changeOrderState(
   })
 }
 export async function updateCommission(api: XboardApi, original: RecordData, status: number) {
-  if (![0, 1, 3].includes(status)) throw Error('佣金状态无效')
+  if (![1, 3].includes(status)) throw Error('佣金状态无效')
   const latest = await orderDetail(api, original.id)
   if (Number(latest.commission_status) !== Number(original.commission_status))
     throw Error('佣金状态已变化，请重新加载')
-  if (Number(latest.commission_status) === 2) throw Error('已结算佣金不允许再次修改')
-  if (
-    status === 1 &&
-    (![3, 4].includes(Number(latest.status)) ||
-      !latest.invite_user_id ||
-      Number(latest.commission_balance) <= 0)
-  )
-    throw Error('只能确认已完成订单的有效佣金')
+  if (Number(latest.commission_status) !== 0) throw Error('仅待确认佣金可以处理')
+  if (Number(latest.status) !== 3 || Number(latest.commission_balance) <= 0)
+    throw Error('仅可处理已完成订单的有效佣金')
   return verifiedMutation({
     write: () =>
       api.admin('order/update', { trade_no: original.trade_no, commission_status: status }),
@@ -116,6 +121,7 @@ export async function assignOrder(api: XboardApi, input: RecordData) {
     verify: (saved) => {
       if (
         Number(saved.total_amount) !== total_amount ||
+        !orderPeriodFilter(String(input.period)).includes(String(saved.period)) ||
         Number(saved.plan_id) !== Number(input.plan_id) ||
         !isRecord(saved.user) ||
         saved.user.email !== email ||

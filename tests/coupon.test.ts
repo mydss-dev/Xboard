@@ -10,6 +10,7 @@ import {
   removeCoupon,
   couponAvailability,
   couponView,
+  newCoupon,
 } from '../src/domain/coupon'
 import { requiresReview } from '../src/domain/mutation'
 const api = (f: typeof fetch) =>
@@ -41,6 +42,9 @@ const api = (f: typeof fetch) =>
       }),
     ),
   json = (data: unknown) => new Response(JSON.stringify({ data }))
+it('matches original unrestricted initial use counters', () => {
+  expect(newCoupon()).toMatchObject({ value: 0, limit_use: null, limit_use_with_user: null })
+})
 it('queries coupons with their real LIKE filters and exact disabled-state arrays', () => {
   expect(
     couponQuery({ current: 2, pageSize: 20, field: 'code', search: ' TEST ', state: '0' }),
@@ -58,6 +62,30 @@ it('fetches full records using an exact id array instead of a nonexistent detail
   expect((await couponDetail(api(f), 7)).code).toBe(row.code)
   expect(JSON.parse(f.mock.calls[0][1].body).filter).toEqual([{ id: 'id', value: [7] }])
   await expect(couponDetail(api(vi.fn().mockResolvedValue(page([]))), 7)).rejects.toThrow('不存在')
+})
+it('combines the original type filter with name and enabled scope using exact numeric arrays', () => {
+  expect(
+    couponQuery({ current: 1, pageSize: 20, field: 'name', search: '活动', state: '1', type: '2' })
+      .filter,
+  ).toEqual([
+    { id: 'name', value: '活动' },
+    { id: 'show', value: [1] },
+    { id: 'type', value: [2] },
+  ])
+  expect(
+    couponQuery({ current: 1, pageSize: 20, field: 'name', search: '', state: 'all', type: 'all' })
+      .filter,
+  ).toEqual([])
+  expect(() =>
+    couponQuery({
+      current: 1,
+      pageSize: 20,
+      field: 'name',
+      search: '',
+      state: 'all',
+      type: '3' as '1',
+    }),
+  ).toThrow('查询参数')
 })
 it('marks list POST queries as read-only and retains pagination metadata', async () => {
   const f = vi.fn().mockResolvedValue(page([row], 21))
@@ -98,7 +126,7 @@ it('whitelists rules and never sends ignored show or CSV generate_count flags', 
   expect(p).not.toHaveProperty('show')
   expect(p).not.toHaveProperty('generate_count')
   expect(p).not.toHaveProperty('created_at')
-  expect(() => couponPayload(row, { code: 'OTHER' })).toThrow('不可更改')
+  expect(couponPayload(row, { code: 'OTHER' }).code).toBe('OTHER')
 })
 it('requires a fresh numeric value after type switching and validates range and validity order', () => {
   expect(() => couponPayload(row, { type: 2 })).toThrow('重新填写')
@@ -138,28 +166,35 @@ it('refuses code collisions before creation and flags ambiguous post-create dupl
     .mockResolvedValueOnce(page([row, { ...row, id: 8 }]))
   await expect(saveCoupon(api(duplicate), input, {})).rejects.toThrow('唯一确认')
 })
-it('requires review if creation unexpectedly returned an enabled coupon', async () => {
+it('accepts the backend initial enabled state instead of imposing a frontend default', async () => {
   const f = vi
     .fn()
     .mockResolvedValueOnce(page([]))
     .mockResolvedValueOnce(json(true))
     .mockResolvedValueOnce(page([{ ...row, show: true }]))
-  try {
-    await saveCoupon(api(f), { ...row, id: undefined }, {})
-    expect.fail()
-  } catch (e) {
-    expect(requiresReview(e)).toBe(true)
-  }
+  expect((await saveCoupon(api(f), { ...row, id: undefined }, {})).show).toBe(true)
 })
-it('blocks rule saves while enabled or when remaining uses changed concurrently', async () => {
-  const active = vi.fn().mockResolvedValue(page([{ ...row, show: true }]))
-  await expect(saveCoupon(api(active), { ...row, show: true }, { name: 'new' })).rejects.toThrow(
-    '先禁用',
-  )
+
+it('edits an enabled coupon directly and preserves its state while still rejecting stale records', async () => {
+  const enabled = { ...row, show: true },
+    f = vi
+      .fn()
+      .mockResolvedValueOnce(page([enabled]))
+      .mockResolvedValueOnce(json(true))
+      .mockResolvedValueOnce(page([{ ...enabled, name: 'new', code: 'NEW_CODE' }]))
+  expect((await saveCoupon(api(f), enabled, { name: 'new', code: 'NEW_CODE' })).show).toBe(true)
+  expect(f.mock.calls[1][0]).toContain('/coupon/generate')
+  expect(JSON.parse(f.mock.calls[1][1].body)).toMatchObject({
+    id: 7,
+    name: 'new',
+    code: 'NEW_CODE',
+  })
+  expect(f.mock.calls.every(([url]) => !String(url).endsWith('/coupon/show'))).toBe(true)
   const stale = vi.fn().mockResolvedValue(page([{ ...row, limit_use: 1 }]))
   await expect(saveCoupon(api(stale), row, { name: 'new' })).rejects.toThrow('剩余次数')
   expect(stale).toHaveBeenCalledOnce()
 })
+
 it('rejects newly selected plans that vanished and retains exact advanced limits on ordinary edits', async () => {
   const gone = vi
     .fn()
@@ -200,24 +235,24 @@ it('uses the real toggle endpoint and refuses silent changes to rules during sta
     .mockResolvedValueOnce(page([{ ...row, show: true, value: 5 }]))
   await expect(toggleCoupon(api(g), row)).rejects.toThrow('启停状态或规则')
 })
-it('guards referenced coupons from deletion before writing and confirms absence of an unused disabled coupon', async () => {
-  const f = vi
-    .fn()
-    .mockResolvedValueOnce(page([row]))
-    .mockResolvedValueOnce(page([{ id: 11 }], 1))
-  await expect(removeCoupon(api(f), row)).rejects.toThrow('关联订单')
-  expect(JSON.parse(f.mock.calls[1][1].body).filter).toEqual([{ id: 'coupon_id', value: 'eq:7' }])
-  expect(f).toHaveBeenCalledTimes(2)
-  const g = vi
-    .fn()
-    .mockResolvedValueOnce(page([row]))
-    .mockResolvedValueOnce(page([]))
-    .mockResolvedValueOnce(json(true))
-    .mockResolvedValueOnce(page([]))
-  expect((await removeCoupon(api(g), row)).total).toBe(0)
+it('deletes enabled coupons with the original drop API without querying unrelated orders', async () => {
+  const enabled = { ...row, show: true },
+    f = vi
+      .fn()
+      .mockResolvedValueOnce(page([enabled]))
+      .mockResolvedValueOnce(json(true))
+      .mockResolvedValueOnce(page([]))
+  expect((await removeCoupon(api(f), enabled)).total).toBe(0)
+  expect(f.mock.calls.map(([url]) => String(url).split('/').at(-1))).toEqual([
+    'fetch',
+    'drop',
+    'fetch',
+  ])
+  expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({ id: 7 })
 })
+
 it('reports availability using both enable state and actual time/counter semantics', () => {
-  expect(couponAvailability(row, row.started_at)).toBe('已禁用')
+  expect(couponAvailability(row, row.started_at)).toBe('已关闭')
   expect(couponAvailability({ ...row, show: true }, row.started_at - 1)).toBe('尚未开始')
   expect(couponAvailability({ ...row, show: true }, row.ended_at + 1)).toBe('已过期')
   expect(couponAvailability({ ...row, show: true }, row.started_at)).toBe('剩余次数为 0')

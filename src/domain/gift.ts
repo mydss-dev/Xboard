@@ -1,6 +1,7 @@
 import { isRecord, pagination, type RecordData, type PageData, XboardApi } from '@/api/client'
 import { equivalent, pick, ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
+import { requestValue } from '@/domain/request-text'
 export const templateKeys = [
   'name',
   'description',
@@ -13,9 +14,10 @@ export const templateKeys = [
   'background_image',
   'theme_color',
   'sort',
+  'status',
 ]
 export const giftFlag = (v: unknown) => v === true || v === 1 || v === '1'
-export const giftCodeStates = ['未使用', '已使用', '已过期', '已禁用']
+export const giftCodeStates = ['未使用', '已使用', '已过期', '已关闭']
 export type GiftResource = 'templates' | 'codes' | 'usages'
 export function giftObject(v: unknown, label = '配置'): RecordData {
   if (Array.isArray(v) && v.length === 0) return {}
@@ -76,6 +78,7 @@ export function codeSummary(row: RecordData) {
   return {
     ...pick(row, [
       'id',
+      'code',
       'template_id',
       'batch_id',
       'status',
@@ -90,7 +93,6 @@ export function codeSummary(row: RecordData) {
     template_name: isRecord(row.template)
       ? String(row.template.name ?? '')
       : String(row.template_name ?? ''),
-    masked_code: '••••' + String(row.code ?? '').slice(-4),
   }
 }
 export function usageSummary(row: RecordData) {
@@ -107,9 +109,7 @@ export function usageSummary(row: RecordData) {
       'multiplier_applied',
       'created_at',
     ]),
-    masked_code: row.code
-      ? '••••' + String(isRecord(row.code) ? row.code.code : row.code).slice(-4)
-      : '—',
+    code: String((isRecord(row.code) ? row.code.code : row.code) ?? ''),
   }
 }
 export async function giftPage(
@@ -180,10 +180,10 @@ export function newGiftTemplate(): RecordData {
     name: '',
     description: null,
     type: 1,
-    status: false,
+    status: true,
     conditions: null,
-    rewards: { balance: 0 },
-    limits: { max_use_per_user: 0 },
+    rewards: {},
+    limits: {},
     special_config: null,
     icon: null,
     background_image: null,
@@ -237,8 +237,7 @@ export function giftTemplatePayload(original: RecordData, changes: RecordData) {
     throw Error('名称需要 1 至 255 个字符')
   p.name = p.name.trim()
   if (![1, 2, 3].includes(Number(p.type))) throw Error('礼品卡类型无效')
-  if (original.id != null && p.type !== Number(original.type))
-    throw Error('已有模板类型固定，请另建模板')
+  p.status = giftFlag(p.status)
   if (!Number.isSafeInteger(p.sort) || Number(p.sort) < 0 || Number(p.sort) > 2147483647)
     throw Error('排序值需要非负整数')
   rewardCheck(p.rewards, Number(p.type))
@@ -296,10 +295,7 @@ async function freshTemplate(api: XboardApi, original: RecordData) {
 }
 export async function saveGiftTemplate(api: XboardApi, original: RecordData, changes: RecordData) {
   const p = giftTemplatePayload(original, changes)
-  if (original.id != null) {
-    const fresh = await freshTemplate(api, original)
-    if (giftFlag(fresh.status)) throw Error('请先禁用模板再修改奖励')
-  }
+  if (original.id != null) await freshTemplate(api, original)
   const addedPlans = planRefs(p).filter(
     (id) => !planRefs(original.id == null ? {} : original).includes(id),
   )
@@ -313,7 +309,7 @@ export async function saveGiftTemplate(api: XboardApi, original: RecordData, cha
     write: async () => {
       const r = await api.admin(
         'gift-card/' + (id == null ? 'create-template' : 'update-template'),
-        { ...p, ...(id == null ? { status: false } : { id }) },
+        { ...p, ...(id == null ? {} : { id }) },
       )
       if (
         !isRecord(r) ||
@@ -326,8 +322,11 @@ export async function saveGiftTemplate(api: XboardApi, original: RecordData, cha
     },
     read: () => giftTemplate(api, id),
     verify: (r) => {
-      const diff = equivalent({ ...p, status: false }, r)
-      if (diff.length) throw new ReadbackError(diff)
+      const diff = equivalent(p, r)
+      if (diff.length) {
+        const normalizedDiff = equivalent(requestValue(p) as RecordData, r)
+        if (normalizedDiff.length) throw new ReadbackError(normalizedDiff)
+      }
     },
   })
 }
@@ -345,10 +344,8 @@ export async function setGiftTemplateStatus(api: XboardApi, original: RecordData
 }
 export async function deleteGiftTemplate(api: XboardApi, original: RecordData) {
   const fresh = await freshTemplate(api, original)
-  if (giftFlag(fresh.status)) throw Error('请先禁用模板')
-  for (const kind of ['codes', 'usages'] as const)
-    if ((await giftPage(api, kind, 1, 10, { template_id: fresh.id })).total)
-      throw Error('模板存在兑换码或使用记录，不能删除')
+  if ((await giftPage(api, 'codes', 1, 10, { template_id: fresh.id })).total)
+    throw Error('模板存在兑换码，不能删除')
   return verifiedMutation({
     write: () => api.admin('gift-card/delete-template', { id: fresh.id }),
     read: () => giftAll(api, 'templates'),
@@ -387,7 +384,7 @@ export function giftGeneratePayload(id: unknown, input: GenerateGift) {
 export async function generateGiftCodes(api: XboardApi, original: RecordData, input: GenerateGift) {
   const payload = giftGeneratePayload(original.id, input),
     fresh = await freshTemplate(api, original)
-  if (!giftFlag(fresh.status)) throw Error('模板禁用中，不能生成兑换码')
+  if (!giftFlag(fresh.status)) throw Error('模板已关闭，不能生成兑换码')
   let batch = '',
     start = 0
   return verifiedMutation({
@@ -452,12 +449,6 @@ export function unusedCode(r: RecordData) {
 export async function setGiftCodeStatus(api: XboardApi, original: RecordData) {
   const fresh = await freshCode(api, original),
     enable = fresh.status === 3
-  if (
-    enable &&
-    (!unusedCode(fresh) ||
-      (fresh.expires_at != null && Number(fresh.expires_at) < Date.now() / 1000))
-  )
-    throw Error('已使用或已过期的码不可恢复为未使用')
   if (!enable && ![0, 1, 2].includes(Number(fresh.status))) throw Error('码状态不支持此操作')
   return verifiedMutation({
     write: () =>
@@ -480,7 +471,6 @@ export async function setGiftCodeStatus(api: XboardApi, original: RecordData) {
 }
 export async function saveGiftCode(api: XboardApi, original: RecordData, changes: RecordData) {
   const fresh = await freshCode(api, original)
-  if (fresh.status !== 3 || !unusedCode(fresh)) throw Error('仅可编辑未使用且禁用的兑换码')
   const p = pick(changes, ['expires_at', 'max_usage'])
   if (
     p.expires_at != null &&
@@ -514,8 +504,7 @@ export async function saveGiftCode(api: XboardApi, original: RecordData, changes
 }
 export async function deleteGiftCode(api: XboardApi, original: RecordData) {
   const fresh = await freshCode(api, original)
-  if (fresh.status !== 3 || !unusedCode(fresh))
-    throw Error('请先禁用未使用的兑换码，已使用记录不能删除')
+  if (Number(fresh.status) === 1) throw Error('兑换码已使用，不能删除')
   return verifiedMutation({
     write: () => api.admin('gift-card/delete-code', { id: fresh.id }),
     read: () => giftAll(api, 'codes', { batch_id: fresh.batch_id }),

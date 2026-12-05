@@ -1,9 +1,25 @@
+import { RowActions } from '@/components/row-actions'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '@/app/session'
-import { auditList, auditQuery, type AuditFilters, type AuditRow } from '@/domain/audit'
+import {
+  auditList,
+  auditQuery,
+  auditActionOptions,
+  auditActionLabel,
+  type AuditFilters,
+  type AuditRow,
+} from '@/domain/audit'
 import { date, text } from '@/domain/format'
-import { PageTitle, Refresh, Pager, ErrorBox, Loading, Empty } from '@/components/common'
+import {
+  PageTitle,
+  Refresh,
+  Pager,
+  ErrorBox,
+  Loading,
+  Empty,
+  NativeSelect,
+} from '@/components/common'
 import { EditorDialog } from '@/components/editor-dialog'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -30,13 +46,17 @@ export function Audit() {
     if (q.data && filters.current > q.data.lastPage)
       setFilters((f) => ({ ...f, current: q.data.lastPage }))
   }, [q.data, filters.current])
+  useEffect(() => {
+    if (q.isError) setDetail(null)
+  }, [q.isError])
   return (
     <>
       <PageTitle
         title="审计日志"
-        description="按操作、管理员和请求关键词查询后台记录。日志不代表操作已成功。"
+        description=""
         actions={
           <Refresh
+            errors={[q.error]}
             busy={q.isFetching}
             onClick={() => {
               setDetail(null)
@@ -60,13 +80,24 @@ export function Audit() {
             }
           }}
         >
-          <Input
-            className="max-w-52"
-            aria-label="操作名称"
-            placeholder="操作，如 user.update"
-            maxLength={92}
+          <NativeSelect
+            label="操作类型"
             value={draft.action}
-            onChange={(e) => setDraft({ ...draft, action: e.target.value })}
+            onChange={(value) => setDraft({ ...draft, action: value })}
+            options={[
+              ['', '全部操作'],
+              ...Array.from(
+                new Map([
+                  ...auditActionOptions,
+                  ...(q.data?.data ?? []).map(
+                    (r) => [r.action, auditActionLabel(r.action)] as [string, string],
+                  ),
+                  ...(draft.action
+                    ? [[draft.action, auditActionLabel(draft.action)] as [string, string]]
+                    : []),
+                ]),
+              ),
+            ]}
           />
           <Input
             className="max-w-40"
@@ -80,11 +111,10 @@ export function Audit() {
             className="max-w-72"
             aria-label="请求关键词"
             placeholder="URI 或请求数据关键词"
-            maxLength={200}
             value={draft.keyword}
             onChange={(e) => setDraft({ ...draft, keyword: e.target.value })}
           />
-          <Button type="submit" disabled={q.isFetching}>
+          <Button variant="outline" type="submit" disabled={q.isFetching}>
             查询
           </Button>
           <Button
@@ -100,21 +130,18 @@ export function Audit() {
             重置
           </Button>
         </form>
-        <p className="px-5 pb-4 text-sm text-muted-foreground">
-          操作名称精确匹配；关键词由后端在 URI 和请求数据中搜索。邮箱、IP 和请求详情已脱敏。
-        </p>
         {error != null && <ErrorBox error={error} />}
         {q.isPending ? (
           <Loading />
-        ) : q.error ? (
+        ) : q.isError ? (
           <ErrorBox error={q.error} retry={() => q.refetch()} />
         ) : !q.data?.data.length ? (
           <Empty filtered={!!filters.action || !!filters.adminId || !!filters.keyword} />
         ) : (
-          <Table>
+          <Table columns={['text', 'text', 'text', 'text', 'text', 'actions']}>
             <TableHeader>
               <TableRow>
-                {['ID', '操作', '管理员', '方法', 'IP（脱敏）', '时间', '详情'].map((s) => (
+                {['操作类型', '管理员', '方法', 'IP', '时间', '操作'].map((s) => (
                   <TableHead key={s}>{s}</TableHead>
                 ))}
               </TableRow>
@@ -122,31 +149,23 @@ export function Audit() {
             <TableBody>
               {q.data.data.map((row) => (
                 <TableRow key={row.id}>
-                  <TableCell>{row.id}</TableCell>
-                  <TableCell className="font-mono text-xs">{row.action}</TableCell>
-                  <TableCell>
-                    <p>#{text(row.adminId)}</p>
-                    <p className="text-xs text-muted-foreground">{row.admin}</p>
-                  </TableCell>
+                  <TableCell>{auditActionLabel(row.action)}</TableCell>
+                  <TableCell>{row.admin}</TableCell>
                   <TableCell>{row.method}</TableCell>
                   <TableCell>{row.ip}</TableCell>
                   <TableCell>{date(row.createdAt)}</TableCell>
-                  <TableCell>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      aria-label={`查看日志 ${row.id}`}
-                      onClick={() => setDetail(row)}
-                    >
-                      查看
-                    </Button>
+                  <TableCell className="row-actions-cell">
+                    <RowActions
+                      label={`查看日志 ${row.id}`}
+                      actions={[{ label: '查看详情', run: () => setDetail(row) }]}
+                    />
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         )}
-        {!q.error && q.data && (
+        {!q.isError && q.data && (
           <Pager
             page={filters.current}
             size={filters.pageSize}
@@ -165,7 +184,7 @@ export function Audit() {
       {detail && (
         <EditorDialog
           title={`审计日志 #${detail.id}`}
-          description="仅展示脱敏快照。后端记录 POST 请求，但不记录业务结果；查询本身不会新增审计。"
+          description=""
           dirty={false}
           busy={false}
           onClose={() => setDetail(null)}
@@ -173,7 +192,7 @@ export function Audit() {
           <dl className="detail-grid">
             <div>
               <dt>操作</dt>
-              <dd>{detail.action}</dd>
+              <dd>{auditActionLabel(detail.action)}</dd>
             </div>
             <div>
               <dt>方法</dt>
@@ -186,7 +205,7 @@ export function Audit() {
               </dd>
             </div>
             <div>
-              <dt>IP（脱敏）</dt>
+              <dt>IP</dt>
               <dd>{detail.ip}</dd>
             </div>
             <div>
@@ -194,15 +213,11 @@ export function Audit() {
               <dd>{date(detail.createdAt)}</dd>
             </div>
             <div>
-              <dt>操作路径（据操作名规范化）</dt>
+              <dt>请求路径</dt>
               <dd className="break-all">{detail.path}</dd>
             </div>
           </dl>
-          <h3 className="mt-6 mb-2 font-medium">请求数据结构</h3>
-          <p className="mb-3 text-sm text-muted-foreground">
-            所有文本、敏感项及未知字段值均隐藏，只保留结构和已知数字/布尔控制项；超长数据与深层内容会省略。原始
-            URI、查询参数不展示。
-          </p>
+          <h3 className="mt-6 mb-2 font-medium">请求参数</h3>
           <pre
             className="max-w-full overflow-auto rounded-md border bg-muted/30 p-4 text-xs whitespace-pre-wrap break-all"
             data-audit-detail

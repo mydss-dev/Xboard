@@ -1,5 +1,6 @@
 import { type RecordData, XboardApi, isRecord } from '@/api/client'
 import { canonical, pick, differences, ReadbackError } from '@/domain/records'
+import { requestValue } from '@/domain/request-text'
 import { verifiedMutation } from '@/domain/mutation'
 export { canonical, pick, differences, ReadbackError } from '@/domain/records'
 // 对照 Xboard b85bea1 ServerSave::getBaseRules；不回传关系对象和运行统计。
@@ -30,6 +31,29 @@ export const nodeKeys = [
   'protocol_settings',
   'transfer_enable',
 ] as const
+export function nodeFormView(node: RecordData): RecordData {
+  return {
+    ...node,
+    transfer_gib: node.transfer_enable == null ? null : Number(node.transfer_enable) / 1073741824,
+  }
+}
+export function nodeFormChanges(original: RecordData, values: RecordData): RecordData {
+  const changes = { ...values }
+  if (Object.hasOwn(changes, 'transfer_gib')) {
+    const value = changes.transfer_gib
+    if (value == null) changes.transfer_enable = null
+    else if (Number(value) === nodeFormView(original).transfer_gib)
+      changes.transfer_enable = original.transfer_enable
+    else {
+      const bytes = Math.round(Number(value) * 1073741824)
+      if (!Number.isSafeInteger(bytes) || bytes < 0) throw Error('节点流量上限超出可准确保存的范围')
+      changes.transfer_enable = bytes
+    }
+    delete changes.transfer_gib
+  }
+  if (changes.code === '') changes.code = null
+  return changes
+}
 export function nodePayload(original: RecordData, changes: RecordData): RecordData {
   const result = pick({ ...original, ...changes }, nodeKeys)
   for (const field of ['name', 'host', 'port', 'server_port', 'type'])
@@ -69,6 +93,23 @@ const normalized = (data: RecordData) => {
     if (copy[k] !== undefined && copy[k] !== null) copy[k] = Boolean(copy[k])
   return copy
 }
+export function nodeRequestDefaults(payload: RecordData): RecordData {
+  const result = structuredClone(payload)
+  if (isRecord(result.protocol_settings)) {
+    const settings = result.protocol_settings
+    if (
+      isRecord(settings.utls) &&
+      (settings.utls.fingerprint == null || settings.utls.fingerprint === '')
+    )
+      settings.utls.fingerprint = 'chrome'
+    if (
+      isRecord(settings.multiplex) &&
+      (settings.multiplex.protocol == null || settings.multiplex.protocol === '')
+    )
+      settings.multiplex.protocol = 'yamux'
+  }
+  return result
+}
 export async function saveNode(api: XboardApi, original: RecordData, changes: RecordData) {
   const payload = nodePayload(original, changes)
   if (original.id == null) throw new Error('本阶段仅支持编辑已有节点')
@@ -88,7 +129,16 @@ export async function saveNode(api: XboardApi, original: RecordData, changes: Re
     },
     verify: (saved) => {
       const mismatch = differences(normalized(payload), normalized(saved))
-      if (mismatch.length) throw new ReadbackError(mismatch)
+      if (mismatch.length) {
+        const request = requestValue(payload) as RecordData
+        if (differences(normalized(request), normalized(saved)).length) {
+          const normalizedMismatch = differences(
+            normalized(nodeRequestDefaults(request)),
+            normalized(saved),
+          )
+          if (normalizedMismatch.length) throw new ReadbackError(normalizedMismatch)
+        }
+      }
     },
   })
 }
