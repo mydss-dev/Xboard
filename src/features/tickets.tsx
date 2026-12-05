@@ -1,4 +1,5 @@
 import { RowActions } from '@/components/row-actions'
+import { ToolbarFilters } from '@/components/toolbar-filters'
 import { navigationLabel } from '@/app/navigation'
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -136,63 +137,71 @@ export function Tickets() {
           <Button variant="outline" type="submit">
             查询
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => {
-              setKeyword('')
-              setSearchField('subject')
-              setError(null)
-              setFilters({
-                ...filters,
-                current: 1,
-                status: 'all',
-                reply: 'all',
-                level: 'all',
-                subject: '',
-                email: '',
-              })
-            }}
+          <ToolbarFilters
+            active={
+              Number(filters.status !== 'all') +
+              Number(filters.reply !== 'all') +
+              Number((filters.level ?? 'all') !== 'all')
+            }
           >
-            重置
-          </Button>
-          <NativeSelect
-            label="工单状态"
-            value={filters.status}
-            onChange={(v) =>
-              setFilters({ ...filters, current: 1, status: v as TicketFilters['status'] })
-            }
-            options={[
-              ['all', '全部工单'],
-              ['0', '处理中'],
-              ['1', '已关闭'],
-            ]}
-          />
-          <NativeSelect
-            label="回复状态"
-            value={filters.reply}
-            onChange={(v) =>
-              setFilters({ ...filters, current: 1, reply: v as TicketFilters['reply'] })
-            }
-            options={[
-              ['all', '全部回复状态'],
-              ['0', '待回复'],
-              ['1', '已回复'],
-            ]}
-          />
-          <NativeSelect
-            label="工单优先级"
-            value={filters.level ?? 'all'}
-            onChange={(level) =>
-              setFilters({ ...filters, current: 1, level: level as TicketFilters['level'] })
-            }
-            options={[
-              ['all', '全部优先级'],
-              ['0', '低'],
-              ['1', '中'],
-              ['2', '高'],
-            ]}
-          />
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setKeyword('')
+                setSearchField('subject')
+                setError(null)
+                setFilters({
+                  ...filters,
+                  current: 1,
+                  status: 'all',
+                  reply: 'all',
+                  level: 'all',
+                  subject: '',
+                  email: '',
+                })
+              }}
+            >
+              重置
+            </Button>
+            <NativeSelect
+              label="工单状态"
+              value={filters.status}
+              onChange={(v) =>
+                setFilters({ ...filters, current: 1, status: v as TicketFilters['status'] })
+              }
+              options={[
+                ['all', '全部工单'],
+                ['0', '处理中'],
+                ['1', '已关闭'],
+              ]}
+            />
+            <NativeSelect
+              label="回复状态"
+              value={filters.reply}
+              onChange={(v) =>
+                setFilters({ ...filters, current: 1, reply: v as TicketFilters['reply'] })
+              }
+              options={[
+                ['all', '全部回复状态'],
+                ['0', '待回复'],
+                ['1', '已回复'],
+              ]}
+            />
+            <NativeSelect
+              label="工单优先级"
+              value={filters.level ?? 'all'}
+              onChange={(level) =>
+                setFilters({ ...filters, current: 1, level: level as TicketFilters['level'] })
+              }
+              options={[
+                ['all', '全部优先级'],
+                ['0', '低'],
+                ['1', '中'],
+                ['2', '高'],
+              ]}
+            />
+          </ToolbarFilters>
         </form>
         {q.isPending ? (
           <Loading />

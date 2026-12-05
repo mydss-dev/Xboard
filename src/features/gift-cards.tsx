@@ -380,7 +380,7 @@ function GiftTable({
           </Button>
           <div
             ref={setSelectionAnchor}
-            className="ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
+            className="selection-anchor ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
           />
         </form>
         {kind !== 'templates' && templateChoices.error && (

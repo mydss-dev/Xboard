@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
-import { LayoutDashboard, ChevronRight, Blocks, LogOut, Moon, Sun, Search, X } from 'lucide-react'
+import { LayoutDashboard, ChevronRight, Blocks, Moon, Sun, Search, X } from 'lucide-react'
 import {
   navigation,
   navigationAliases,
@@ -16,6 +16,7 @@ import {
 import { useSession } from '@/app/session'
 import { siteBrand } from '@/app/runtime-config'
 import { BrandMark } from '@/components/brand-mark'
+import { AccountMenu } from '@/components/account-menu'
 import { useQuery } from '@tanstack/react-query'
 import { extensionCatalog } from '@/domain/plugin-extensions'
 import { Button } from '@/components/ui/button'
@@ -23,7 +24,6 @@ import { Input } from '@/components/ui/input'
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarHeader,
   SidebarInset,
@@ -249,7 +249,6 @@ function Menu() {
 }
 export function Shell({ children }: { children: ReactNode }) {
   const brand = siteBrand()
-  const session = useSession()
   const path = useRouterState({ select: (s) => s.location.pathname })
   const label = navigationLabel(path)
   const [dark, setDark] = useState(() => localStorage.getItem('xboard-admin:theme') === 'dark')
@@ -276,31 +275,17 @@ export function Shell({ children }: { children: ReactNode }) {
           <SidebarContent>
             <Menu />
           </SidebarContent>
-          <SidebarFooter>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  onClick={session.logout}
-                  tooltip="退出登录"
-                  aria-label="退出登录"
-                >
-                  <LogOut />
-                  <span>退出登录</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarFooter>
         </Sidebar>
         <SidebarInset className="min-w-0">
           <header className="topbar">
-            <div className="flex items-center gap-3">
+            <div className="topbar-breadcrumb flex min-w-0 items-center gap-3">
               <SidebarTrigger aria-label="切换导航" />
-              <span className="h-4 w-px bg-border" />
-              <span className="text-sm text-muted-foreground">工作空间</span>
-              <span className="text-muted-foreground">/</span>
-              <span className="text-sm font-medium">{label}</span>
+              <span className="workspace-crumb h-4 w-px bg-border" />
+              <span className="workspace-crumb text-sm text-muted-foreground">工作空间</span>
+              <span className="workspace-crumb text-muted-foreground">/</span>
+              <span className="truncate text-sm font-medium">{label}</span>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="topbar-account flex shrink-0 items-center gap-2">
               <Button
                 size="icon"
                 variant="ghost"
@@ -309,9 +294,7 @@ export function Shell({ children }: { children: ReactNode }) {
               >
                 {dark ? <Sun size={18} /> : <Moon size={18} />}
               </Button>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground">
-                管
-              </span>
+              <AccountMenu />
             </div>
           </header>
           <main id="main" className="main-content">

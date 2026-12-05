@@ -29,6 +29,7 @@ import { type CouponBulkAction } from '@/domain/coupon-selection'
 import { exportSelectedCoupons } from '@/domain/coupon-export'
 import { pageSelection, updateSelection } from '@/domain/selection'
 import { SelectionToolbar } from '@/components/selection-toolbar'
+import { ToolbarFilters } from '@/components/toolbar-filters'
 import { Checkbox } from '@/components/ui/checkbox'
 import { type CouponReportFilters } from '@/domain/coupon-reports'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
@@ -228,52 +229,56 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
           <Button variant="outline" type="submit">
             查询
           </Button>
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={() => {
-              setSearch('')
-              setSearchField('name')
-              setFilters({
-                ...filters,
-                current: 1,
-                field: 'name',
-                search: '',
-                state: 'all',
-                type: 'all',
-              })
-              setSelectedIds(new Set())
-            }}
+          <ToolbarFilters
+            active={Number(filters.state !== 'all') + Number((filters.type ?? 'all') !== 'all')}
           >
-            重置
-          </Button>
-          <NativeSelect
-            label="优惠券状态"
-            value={filters.state}
-            onChange={(v) =>
-              setFilters({ ...filters, current: 1, state: v as CouponFilters['state'] })
-            }
-            options={[
-              ['all', '全部状态'],
-              ['0', couponCopy.inactive],
-              ['1', couponCopy.active],
-            ]}
-          />
-          <NativeSelect
-            label="优惠券类型"
-            value={filters.type ?? 'all'}
-            onChange={(value) =>
-              setFilters({ ...filters, current: 1, type: value as CouponFilters['type'] })
-            }
-            options={[
-              ['all', '全部类型'],
-              ['1', '固定金额'],
-              ['2', '按比例减免'],
-            ]}
-          />
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={() => {
+                setSearch('')
+                setSearchField('name')
+                setFilters({
+                  ...filters,
+                  current: 1,
+                  field: 'name',
+                  search: '',
+                  state: 'all',
+                  type: 'all',
+                })
+                setSelectedIds(new Set())
+              }}
+            >
+              重置
+            </Button>
+            <NativeSelect
+              label="优惠券状态"
+              value={filters.state}
+              onChange={(v) =>
+                setFilters({ ...filters, current: 1, state: v as CouponFilters['state'] })
+              }
+              options={[
+                ['all', '全部状态'],
+                ['0', couponCopy.inactive],
+                ['1', couponCopy.active],
+              ]}
+            />
+            <NativeSelect
+              label="优惠券类型"
+              value={filters.type ?? 'all'}
+              onChange={(value) =>
+                setFilters({ ...filters, current: 1, type: value as CouponFilters['type'] })
+              }
+              options={[
+                ['all', '全部类型'],
+                ['1', '固定金额'],
+                ['2', '按比例减免'],
+              ]}
+            />
+          </ToolbarFilters>
           <div
             ref={setSelectionAnchor}
-            className="ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
+            className="selection-anchor ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
           />
         </form>
         <SelectionToolbar

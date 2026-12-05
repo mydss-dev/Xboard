@@ -1,4 +1,5 @@
 import { RowActions } from '@/components/row-actions'
+import { ToolbarFilters } from '@/components/toolbar-filters'
 import { confirmAction } from '@/components/confirm-action'
 import { navigationLabel } from '@/app/navigation'
 import { useState } from 'react'
@@ -146,46 +147,50 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
               setPage(1)
             }}
           />
-          <NativeSelect
-            label="内容状态"
-            value={state}
-            onChange={(v) => {
-              setState(v)
-              setPage(1)
-            }}
-            options={[
-              ['all', '全部状态'],
-              ['shown', '已发布'],
-              ['hidden', '未发布'],
-            ]}
-          />
-          {kind === 'knowledge' && (
+          <ToolbarFilters
+            active={Number(state !== 'all') + Number(kind === 'knowledge' && category !== 'all')}
+          >
             <NativeSelect
-              label="文档分类"
-              value={category}
+              label="内容状态"
+              value={state}
               onChange={(v) => {
-                setCategory(v)
+                setState(v)
                 setPage(1)
               }}
               options={[
-                ['all', '全部分类'],
-                ...[...new Set(all.map((r) => String(r.category ?? '')))]
-                  .filter(Boolean)
-                  .map((c) => [c, c] as [string, string]),
+                ['all', '全部状态'],
+                ['shown', '已发布'],
+                ['hidden', '未发布'],
               ]}
             />
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            disabled={blocked || q.isFetching || filtered || all.length < 2}
-            onClick={() => setSorting(true)}
-          >
-            调整顺序
-          </Button>
+            {kind === 'knowledge' && (
+              <NativeSelect
+                label="文档分类"
+                value={category}
+                onChange={(v) => {
+                  setCategory(v)
+                  setPage(1)
+                }}
+                options={[
+                  ['all', '全部分类'],
+                  ...[...new Set(all.map((r) => String(r.category ?? '')))]
+                    .filter(Boolean)
+                    .map((c) => [c, c] as [string, string]),
+                ]}
+              />
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={blocked || q.isFetching || filtered || all.length < 2}
+              onClick={() => setSorting(true)}
+            >
+              调整顺序
+            </Button>
+          </ToolbarFilters>
           <div
             ref={setSelectionAnchor}
-            className="ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
+            className="selection-anchor ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
           />
         </div>
         <ListSelectionActions

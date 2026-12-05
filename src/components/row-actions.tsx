@@ -15,6 +15,7 @@ export function RowActions({
   return (
     <div className="row-actions">
       <ActionSelect
+        compactOnMobile
         variant="ghost"
         label={label}
         disabled={disabled || !actions.length}

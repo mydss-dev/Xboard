@@ -10,7 +10,15 @@ import {
 } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { queryNeedsReload, recoveryNeeded, subscribeRefresh } from '@/app/auto-refresh'
-import { AlertCircle, RefreshCw, Search, Eye, EyeOff } from 'lucide-react'
+import {
+  AlertCircle,
+  RefreshCw,
+  Search,
+  Eye,
+  EyeOff,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react'
 import { ApiError } from '@/api/client'
 import { type FieldSpec } from '@/domain/forms'
 import { Button } from '@/components/ui/button'
@@ -142,7 +150,7 @@ export function SearchBox({
   placeholder?: string
 }) {
   return (
-    <div className="relative max-w-sm flex-1">
+    <div data-toolbar-search className="relative max-w-sm flex-1">
       <Search
         size={16}
         className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
@@ -207,27 +215,41 @@ export function Pager({
   const pages = Math.max(1, Math.ceil(total / size))
   return (
     <div className="pager">
-      <span>共 {total} 条</span>
-      <div className="flex items-center gap-2">
+      <span className="pager-total">共 {total} 条</span>
+      <div className="pager-controls flex items-center gap-2">
         <NativeSelect
           label="每页条数"
           value={String(size)}
           onChange={(v) => onSize(Number(v))}
           options={[10, 20, 50, 100].map((n) => [String(n), `${n} 条 / 页`])}
         />
-        <span className="px-2 tabular-nums">
+        <span
+          className="pager-position px-2 tabular-nums"
+          aria-label={`第 ${page} 页，共 ${pages} 页`}
+        >
           {page} / {pages}
         </span>
-        <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
-          上一页
+        <Button
+          type="button"
+          aria-label="上一页"
+          variant="outline"
+          size="sm"
+          disabled={page <= 1}
+          onClick={() => onPage(page - 1)}
+        >
+          <ChevronLeft className="pager-arrow" aria-hidden="true" size={16} />
+          <span className="pager-button-text">上一页</span>
         </Button>
         <Button
           variant="outline"
+          type="button"
+          aria-label="下一页"
           size="sm"
           disabled={page >= pages}
           onClick={() => onPage(page + 1)}
         >
-          下一页
+          <span className="pager-button-text">下一页</span>
+          <ChevronRight className="pager-arrow" aria-hidden="true" size={16} />
         </Button>
       </div>
     </div>

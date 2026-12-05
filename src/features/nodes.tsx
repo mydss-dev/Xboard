@@ -37,6 +37,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { SelectionToolbar } from '@/components/selection-toolbar'
+import { ToolbarFilters } from '@/components/toolbar-filters'
 import { pageSelection, updateSelection } from '@/domain/selection'
 import { ListOrderDialog } from '@/components/list-order-dialog'
 import {
@@ -202,52 +203,54 @@ export function Nodes() {
             }}
             placeholder="搜索节点、地址或 ID"
           />
-          <NativeSelect
-            label="协议"
-            value={type}
-            onChange={(value) => {
-              setType(value)
-              clearSelection()
-            }}
-            options={[
-              ['all', '全部协议'],
-              ...[...new Set(nodes.map((n) => String(n.type)))].map(
-                (t) => [t, t.toUpperCase()] as [string, string],
-              ),
-            ]}
-          />
-          <NativeSelect
-            label="状态"
-            value={status}
-            onChange={(value) => {
-              setStatus(value)
-              clearSelection()
-            }}
-            options={[
-              ['all', '全部状态'],
-              ['2', '正常'],
-              ['1', '在线未推送'],
-              ['0', '离线'],
-            ]}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            disabled={
-              blocked ||
-              q.isFetching ||
-              !!search ||
-              type !== 'all' ||
-              status !== 'all' ||
-              nodes.length < 2
-            }
-            onClick={() => setSorting(true)}
-          >
-            调整顺序
-          </Button>
+          <ToolbarFilters active={Number(type !== 'all') + Number(status !== 'all')}>
+            <NativeSelect
+              label="协议"
+              value={type}
+              onChange={(value) => {
+                setType(value)
+                clearSelection()
+              }}
+              options={[
+                ['all', '全部协议'],
+                ...[...new Set(nodes.map((n) => String(n.type)))].map(
+                  (t) => [t, t.toUpperCase()] as [string, string],
+                ),
+              ]}
+            />
+            <NativeSelect
+              label="状态"
+              value={status}
+              onChange={(value) => {
+                setStatus(value)
+                clearSelection()
+              }}
+              options={[
+                ['all', '全部状态'],
+                ['2', '正常'],
+                ['1', '在线未推送'],
+                ['0', '离线'],
+              ]}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={
+                blocked ||
+                q.isFetching ||
+                !!search ||
+                type !== 'all' ||
+                status !== 'all' ||
+                nodes.length < 2
+              }
+              onClick={() => setSorting(true)}
+            >
+              调整顺序
+            </Button>
+          </ToolbarFilters>
           <div
             ref={setSelectionAnchor}
-            className="ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
+            className="selection-anchor ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
           />
         </div>
         <SelectionToolbar

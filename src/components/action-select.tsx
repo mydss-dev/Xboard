@@ -1,5 +1,5 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, MoreHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 export type MenuAction = {
   label: string
@@ -16,6 +16,7 @@ export function ActionSelect({
   align = 'end',
   side = 'bottom',
   variant = 'outline',
+  compactOnMobile = false,
 }: {
   label: string
   disabled?: boolean
@@ -24,6 +25,7 @@ export function ActionSelect({
   align?: 'start' | 'end'
   side?: 'top' | 'bottom'
   variant?: 'outline' | 'default' | 'ghost'
+  compactOnMobile?: boolean
 }) {
   const dangerous = (action: Action) => action.destructive ?? /删除|卸载|销毁/.test(action.label)
   const regular = actions.filter((action) => !dangerous(action))
@@ -49,10 +51,19 @@ export function ActionSelect({
           variant={variant}
           disabled={disabled}
           aria-label={label}
-          className="action-menu-trigger h-9 justify-between gap-2"
+          className={
+            'action-menu-trigger h-9 justify-between gap-2' +
+            (compactOnMobile ? ' action-menu-compact' : '')
+          }
         >
-          {placeholder}
-          <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
+          <span className="action-menu-label">{placeholder}</span>
+          <ChevronDown
+            aria-hidden="true"
+            className="action-menu-chevron size-4 text-muted-foreground"
+          />
+          {compactOnMobile && (
+            <MoreHorizontal aria-hidden="true" className="action-menu-mobile-icon size-5" />
+          )}
         </Button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>

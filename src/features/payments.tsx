@@ -1,5 +1,6 @@
 import { paymentCopy } from '@/domain/business-copy'
 import { RowActions } from '@/components/row-actions'
+import { ToolbarFilters } from '@/components/toolbar-filters'
 import { confirmAction } from '@/components/confirm-action'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -129,30 +130,32 @@ export function Payments() {
             }}
             placeholder="搜索渠道名称、网关或 ID"
           />
-          <NativeSelect
-            label="收款状态"
-            value={state}
-            onChange={(v) => {
-              setState(v)
-              setPage(1)
-            }}
-            options={[
-              ['all', '全部状态'],
-              ['on', paymentCopy.active],
-              ['off', paymentCopy.inactive],
-            ]}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            disabled={blocked || q.isFetching || !!search || state !== 'all' || all.length < 2}
-            onClick={() => setSorting(true)}
-          >
-            调整顺序
-          </Button>
+          <ToolbarFilters active={Number(state !== 'all')}>
+            <NativeSelect
+              label="收款状态"
+              value={state}
+              onChange={(v) => {
+                setState(v)
+                setPage(1)
+              }}
+              options={[
+                ['all', '全部状态'],
+                ['on', paymentCopy.active],
+                ['off', paymentCopy.inactive],
+              ]}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={blocked || q.isFetching || !!search || state !== 'all' || all.length < 2}
+              onClick={() => setSorting(true)}
+            >
+              调整顺序
+            </Button>
+          </ToolbarFilters>
           <div
             ref={setSelectionAnchor}
-            className="ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
+            className="selection-anchor ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
           />
         </div>
         <ListSelectionActions
