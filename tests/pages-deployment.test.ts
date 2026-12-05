@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { runInNewContext } from 'node:vm'
 import proxy from '../scripts/pages-proxy.mjs'
 import { packagePages } from '../scripts/build-pages.mjs'
 
@@ -11,7 +12,10 @@ describe('Pages production packaging', () => {
   it('retains same-origin API/monitor routes and keeps unrelated bindings out of public settings', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'xboard-pages-'))
     try {
-      await writeFile(join(directory, 'index.html'), '<main>admin</main>')
+      await writeFile(
+        join(directory, 'index.html'),
+        '<script src="/settings.js"></script><main>admin</main>',
+      )
       await packagePages(directory, {
         XBOARD_API_BASE: 'https://backend.fixture.test/',
         XBOARD_FRONTEND_CONFIG: JSON.stringify({
@@ -24,6 +28,21 @@ describe('Pages production packaging', () => {
       expect(settings).toContain('apiOrigin: window.location.origin')
       expect(settings).toContain('securePath: "admin-test"')
       expect(settings).not.toContain('must-not-be-published')
+      const html = await readFile(join(directory, 'index.html'), 'utf8')
+      const configFile = html.match(/src="\/(settings\.[a-f0-9]{12}\.js)"/)?.[1]
+      expect(configFile).toBeTruthy()
+      expect(html).not.toContain('src="/settings.js"')
+      expect(html).toContain('data-cfasync="false"')
+      const context = {
+        window: {
+          location: { origin: 'https://admin.fixture.test' },
+          settings: { secure_path: 'legacy-path' },
+        },
+      }
+      runInNewContext(await readFile(join(directory, configFile!), 'utf8'), context)
+      expect(context.window).toMatchObject({
+        XBOARD_ADMIN_CONFIG: { apiOrigin: 'https://admin.fixture.test', securePath: 'admin-test' },
+      })
       expect(JSON.parse(await readFile(join(directory, '_routes.json'), 'utf8')).include).toEqual([
         '/api/v2',
         '/api/v2/*',
@@ -58,6 +77,24 @@ describe('Pages production packaging', () => {
         XBOARD_API_BASE: 'https://user:password@backend.fixture.test/',
       }),
     ).rejects.toThrow('HTTPS origin')
+  })
+
+  it('rejects an index without a connection script before publishing incomplete settings', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'xboard-pages-'))
+    try {
+      await writeFile(join(directory, 'index.html'), '<main>missing connection</main>')
+      await expect(
+        packagePages(directory, {
+          XBOARD_API_BASE: 'https://backend.fixture.test/',
+          XBOARD_FRONTEND_CONFIG: '{"settings":{"base_url":"/","secure_path":"admin-test"}}',
+        }),
+      ).rejects.toThrow('Expected one admin connection script')
+      await expect(readFile(join(directory, 'settings.js'))).rejects.toMatchObject({
+        code: 'ENOENT',
+      })
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
   })
 })
 

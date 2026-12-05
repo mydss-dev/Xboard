@@ -1,6 +1,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { createHash } from 'node:crypto'
 
 export async function packagePages(directory = 'dist', env = process.env) {
   const config = JSON.parse(env.XBOARD_FRONTEND_CONFIG ?? '{}')
@@ -18,11 +19,17 @@ export async function packagePages(directory = 'dist', env = process.env) {
   )
     throw Error('Pages API must use an HTTPS origin')
 
-  await readFile(join(directory, 'index.html'))
+  const html = await readFile(join(directory, 'index.html'), 'utf8')
+  const configTag = /<script\b[^>]*\bsrc=["']\/settings\.js["'][^>]*>\s*<\/script>/g
+  if (html.match(configTag)?.length !== 1) throw Error('Expected one admin connection script')
+  const settingsSource = `window.XBOARD_ADMIN_CONFIG = { apiOrigin: window.location.origin, securePath: ${JSON.stringify(settings.secure_path)} };\n`
+  const settingsFile = `settings.${createHash('sha256').update(settingsSource).digest('hex').slice(0, 12)}.js`
   const proxy = await readFile(new URL('./pages-proxy.mjs', import.meta.url), 'utf8')
+  await writeFile(join(directory, 'settings.js'), settingsSource)
+  await writeFile(join(directory, settingsFile), settingsSource)
   await writeFile(
-    join(directory, 'settings.js'),
-    `window.XBOARD_ADMIN_CONFIG = { apiOrigin: window.location.origin, securePath: ${JSON.stringify(settings.secure_path)} };\n`,
+    join(directory, 'index.html'),
+    html.replace(configTag, `<script data-cfasync="false" src="/${settingsFile}"></script>`),
   )
   await writeFile(join(directory, '_worker.js'), proxy)
   await writeFile(
@@ -35,7 +42,7 @@ export async function packagePages(directory = 'dist', env = process.env) {
   )
   await writeFile(
     join(directory, '_headers'),
-    ['/settings.js', '/index.html', '/loading.css', '/build-info.json']
+    ['/settings.js', `/${settingsFile}`, '/index.html', '/loading.css', '/build-info.json']
       .map((path) => `${path}\n  Cache-Control: no-cache\n`)
       .join(''),
   )
