@@ -1,32 +1,44 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { runInNewContext } from 'node:vm'
 import proxy from '../scripts/pages-proxy.mjs'
-import { packagePages } from '../scripts/build-pages.mjs'
+import { packagePages, assertProductionFiles } from '../scripts/build-pages.mjs'
 
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Pages production packaging', () => {
+  it('rejects development files accidentally copied into the published directory', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'xboard-pages-'))
+    try {
+      await mkdir(join(directory, 'tests'))
+      await writeFile(join(directory, 'tests', 'smoke.js'), 'fixture')
+      await expect(assertProductionFiles(directory)).rejects.toThrow(
+        'Development file must not be published',
+      )
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
   it('retains same-origin API/monitor routes and keeps unrelated bindings out of public settings', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'xboard-pages-'))
     try {
       await writeFile(
         join(directory, 'index.html'),
-        '<script src="/settings.js"></script><main>admin</main>',
+        '<head><title>Default</title></head><script src="/settings.js"></script><main>admin</main>',
       )
       await packagePages(directory, {
         XBOARD_API_BASE: 'https://backend.fixture.test/',
-        XBOARD_FRONTEND_CONFIG: JSON.stringify({
-          settings: { base_url: '/', secure_path: 'admin-test' },
-        }),
+        XBOARD_ADMIN_PATH: 'admin-test',
+        XBOARD_ADMIN_NAME: 'Fixture Admin',
+        XBOARD_ADMIN_LOGO: 'https://logo.fixture.test/admin.svg',
+        XBOARD_ADMIN_FAVICON: '/brand.ico',
         CF_PAGES_COMMIT_SHA: 'fixture-commit',
         PRIVATE_TEST_BINDING: 'must-not-be-published',
       })
       const settings = await readFile(join(directory, 'settings.js'), 'utf8')
       expect(settings).toContain('apiOrigin: window.location.origin')
-      expect(settings).toContain('securePath: "admin-test"')
       expect(settings).not.toContain('must-not-be-published')
       const html = await readFile(join(directory, 'index.html'), 'utf8')
       const configFile = html.match(/src="\/(settings\.[a-f0-9]{12}\.js)"/)?.[1]
@@ -41,8 +53,15 @@ describe('Pages production packaging', () => {
       }
       runInNewContext(await readFile(join(directory, configFile!), 'utf8'), context)
       expect(context.window).toMatchObject({
-        XBOARD_ADMIN_CONFIG: { apiOrigin: 'https://admin.fixture.test', securePath: 'admin-test' },
+        XBOARD_ADMIN_CONFIG: {
+          apiOrigin: 'https://admin.fixture.test',
+          securePath: 'admin-test',
+          name: 'Fixture Admin',
+          logo: 'https://logo.fixture.test/admin.svg',
+          favicon: '/brand.ico',
+        },
       })
+      expect(html).toContain('<title>Fixture Admin · 管理控制台</title>')
       expect(JSON.parse(await readFile(join(directory, '_routes.json'), 'utf8')).include).toEqual([
         '/api/v2',
         '/api/v2/*',
@@ -73,7 +92,7 @@ describe('Pages production packaging', () => {
   it('rejects credential-bearing upstream configuration', async () => {
     await expect(
       packagePages('not-a-build', {
-        XBOARD_FRONTEND_CONFIG: '{"settings":{"base_url":"/","secure_path":"admin-test"}}',
+        XBOARD_ADMIN_PATH: 'admin-test',
         XBOARD_API_BASE: 'https://user:password@backend.fixture.test/',
       }),
     ).rejects.toThrow('HTTPS origin')
@@ -86,7 +105,7 @@ describe('Pages production packaging', () => {
       await expect(
         packagePages(directory, {
           XBOARD_API_BASE: 'https://backend.fixture.test/',
-          XBOARD_FRONTEND_CONFIG: '{"settings":{"base_url":"/","secure_path":"admin-test"}}',
+          XBOARD_ADMIN_PATH: 'admin-test',
         }),
       ).rejects.toThrow('Expected one admin connection script')
       await expect(readFile(join(directory, 'settings.js'))).rejects.toMatchObject({

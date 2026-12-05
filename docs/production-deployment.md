@@ -9,7 +9,7 @@
 
 ## 环境及路由
 
-保留Pages现有`XBOARD_API_BASE`与`XBOARD_FRONTEND_CONFIG`，不写入凭据。`scripts/build-pages.mjs`只读取公开的安全路径，并将浏览器API origin设为当前站点。`scripts/pages-proxy.mjs`沿用原版`/api/v2`及`/monitor`代理，转发原方法、认证头、请求体、查询及状态码，API响应禁止缓存。没有修改用户端项目或订阅代理。
+Pages使用[.env.example](../.env.example)中的独立变量：`XBOARD_API_BASE`、`XBOARD_ADMIN_PATH`及名称、Logo、Favicon等品牌参数；原`XBOARD_FRONTEND_CONFIG` JSON变量已替换。`scripts/build-pages.mjs`生成公开配置，并将浏览器API origin设为当前站点。`scripts/pages-proxy.mjs`沿用原版`/api/v2`及`/monitor`代理，转发原方法、认证头、请求体、查询及状态码，API响应禁止缓存。登录页不能修改连接，正式参数不提交Git，详细说明见[部署配置](runtime-configuration.md)。没有修改用户端项目或订阅代理。
 
 Pages继续使用静态SPA回退。只在`assets`目录生成`404.html`，因此缺失的哈希资源返回404，而`/orders`等前端路径仍回退至首页。`settings.js`、加载CSS及`build-info.json`配置为重新验证缓存。版本文件包含Cloudflare构建环境的`CF_PAGES_COMMIT_SHA`，用于核对实际托管版本。
 
@@ -24,4 +24,4 @@ Pages继续使用静态SPA回退。只在`assets`目录生成`404.html`，因此
 3. Pages自动构建生产版本，核对部署提交、`build-info.json`、首页和深层路由、哈希资源、缺失资源404、同源API返回，以及管理端代表列表。
 4. 发布后证据放在工作区`outputs/production-release-20261205/`，不将“构建成功”等同于线上版本一致。
 
-如需回退，使用上述原生产部署的Pages rollback，并恢复对应构建配置；仅回退前端和代理配置，不改变后端数据。当前包的982项测试包含7项Pages打包/代理回归。真实站点仅做读取，不用生产数据试写财务、邮件、券或节点操作。
+如需回退，使用上述原生产部署的Pages rollback，并恢复对应构建配置；仅回退前端和代理配置，不改变后端数据。当前包的987项测试包含Pages打包/代理、生产目录检查与固定配置回归。真实站点仅做读取，不用生产数据试写财务、邮件、券或节点操作。

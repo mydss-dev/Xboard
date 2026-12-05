@@ -1,16 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
-import {
-  LayoutDashboard,
-  ChevronRight,
-  Blocks,
-  LogOut,
-  Moon,
-  Sun,
-  Layers,
-  Search,
-  X,
-} from 'lucide-react'
+import { LayoutDashboard, ChevronRight, Blocks, LogOut, Moon, Sun, Search, X } from 'lucide-react'
 import {
   navigation,
   navigationAliases,
@@ -24,6 +14,8 @@ import {
   type NavigationSection,
 } from '@/app/navigation'
 import { useSession } from '@/app/session'
+import { siteBrand } from '@/app/runtime-config'
+import { BrandMark } from '@/components/brand-mark'
 import { useQuery } from '@tanstack/react-query'
 import { extensionCatalog } from '@/domain/plugin-extensions'
 import { Button } from '@/components/ui/button'
@@ -256,6 +248,7 @@ function Menu() {
   )
 }
 export function Shell({ children }: { children: ReactNode }) {
+  const brand = siteBrand()
   const session = useSession()
   const path = useRouterState({ select: (s) => s.location.pathname })
   const label = navigationLabel(path)
@@ -273,12 +266,10 @@ export function Shell({ children }: { children: ReactNode }) {
         <Sidebar collapsible="icon">
           <SidebarHeader>
             <div className="brand h-12 px-2">
-              <div className="brand-mark">
-                <Layers size={19} />
-              </div>
+              <BrandMark />
               <div className="brand-copy">
-                <strong>XBoard</strong>
-                <span>管理控制台</span>
+                <strong>{brand.name}</strong>
+                <span>{brand.subtitle}</span>
               </div>
             </div>
           </SidebarHeader>

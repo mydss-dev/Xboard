@@ -1,5 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { Layers, ShieldCheck, Eye, EyeOff } from 'lucide-react'
+import { ShieldCheck, Eye, EyeOff } from 'lucide-react'
+import { configurationError, siteBrand } from '@/app/runtime-config'
+import { BrandMark } from '@/components/brand-mark'
 import { useSession } from '@/app/session'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -7,8 +9,8 @@ import { Label } from '@/components/ui/label'
 import { ErrorBox } from '@/components/common'
 export function Login() {
   const session = useSession()
-  const [origin, setOrigin] = useState(session.config.apiOrigin)
-  const [path, setPath] = useState(session.config.securePath)
+  const brand = siteBrand()
+  const configError = configurationError(session.config)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -22,7 +24,7 @@ export function Login() {
     setBusy(true)
     setError(null)
     try {
-      await session.connect({ apiOrigin: origin, securePath: path }, email, password)
+      await session.connect(email, password)
       setPassword('')
     } catch (e) {
       setError(e)
@@ -35,8 +37,8 @@ export function Login() {
     <div className="login-page">
       <section className="login-aside">
         <div className="brand">
-          <Layers />
-          <span>XBoard</span>
+          <BrandMark />
+          <span>{brand.name}</span>
         </div>
         <div>
           <p className="eyebrow">ADMIN WORKSPACE</p>
@@ -97,31 +99,9 @@ export function Login() {
               </Button>
             </div>
           </div>
-          <details className="connection-settings" open={!origin || !path}>
-            <summary>后端连接设置</summary>
-            <div className="field mt-4">
-              <Label htmlFor="api-origin">API 后端地址</Label>
-              <Input
-                id="api-origin"
-                type="url"
-                placeholder="https://example.com"
-                value={origin}
-                onChange={(e) => setOrigin(e.target.value)}
-              />
-              <p>填写能够访问后端的域名。</p>
-            </div>
-            <div className="field">
-              <Label htmlFor="secure-path">管理 API 安全路径</Label>
-              <Input
-                id="secure-path"
-                value={path}
-                onChange={(e) => setPath(e.target.value)}
-                required
-              />
-            </div>
-          </details>
+          {configError && <ErrorBox error={Error(configError)} />}
           {error != null && <ErrorBox error={error} />}
-          <Button type="submit" className="w-full" disabled={busy}>
+          <Button type="submit" className="w-full" disabled={busy || !!configError}>
             {busy ? '正在验证权限…' : '登录'}
           </Button>
           <p className="mt-5 text-center text-sm text-muted-foreground">

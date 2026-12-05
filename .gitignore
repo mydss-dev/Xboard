@@ -6,3 +6,4 @@ dist/
 *.tsbuildinfo
 test-results/
 .vscode/
+public/settings.js

@@ -18,6 +18,8 @@ import { ErrorBox, Loading } from '@/components/common'
 import { ConfirmationHost } from '@/components/confirm-action'
 import { AutoRefreshHost } from '@/app/auto-refresh-host'
 import './styles/index.css'
+import { applyBrand } from '@/app/runtime-config'
+applyBrand()
 const Dashboard = lazyRouteComponent(() => import('@/features/dashboard'), 'Dashboard')
 const Nodes = lazyRouteComponent(() => import('@/features/nodes'), 'Nodes')
 const Plans = lazyRouteComponent(() => import('@/features/plans'), 'Plans')
@@ -112,14 +114,29 @@ const routes = [
   createRoute({
     getParentRoute: () => root,
     path: '/orders',
-    validateSearch: (search: Record<string, unknown>) => ({ user_id: Number.isSafeInteger(Number(search.user_id)) && Number(search.user_id) > 0 ? Number(search.user_id) : undefined }),
+    validateSearch: (search: Record<string, unknown>) => ({
+      user_id:
+        Number.isSafeInteger(Number(search.user_id)) && Number(search.user_id) > 0
+          ? Number(search.user_id)
+          : undefined,
+    }),
     component: () => <PagedList resource="order" />,
   }),
   createRoute({ getParentRoute: () => root, path: '/settings', component: Settings }),
   createRoute({ getParentRoute: () => root, path: '/mail-templates', component: MailTemplates }),
   createRoute({ getParentRoute: () => root, path: '/themes', component: Themes }),
   createRoute({ getParentRoute: () => root, path: '/statistics', component: Statistics }),
-  createRoute({ getParentRoute: () => root, path: '/traffic-records', validateSearch: (search: Record<string, unknown>) => ({ user_id: Number.isSafeInteger(Number(search.user_id)) && Number(search.user_id) > 0 ? Number(search.user_id) : undefined }), component: TrafficRecords }),
+  createRoute({
+    getParentRoute: () => root,
+    path: '/traffic-records',
+    validateSearch: (search: Record<string, unknown>) => ({
+      user_id:
+        Number.isSafeInteger(Number(search.user_id)) && Number(search.user_id) > 0
+          ? Number(search.user_id)
+          : undefined,
+    }),
+    component: TrafficRecords,
+  }),
   createRoute({ getParentRoute: () => root, path: '/plugins', component: Plugins }),
   createRoute({
     getParentRoute: () => root,

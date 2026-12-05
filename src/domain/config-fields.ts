@@ -241,7 +241,7 @@ export function configValue(key: string, value: unknown) {
 }
 export function validateConfigValue(key: string, value: unknown, original: unknown): unknown {
   const field = configField(key, original)
-  if (field.disabled) throw Error(`${field.label}：本预览只读`)
+  if (field.disabled) throw Error(`${field.label}：当前接口仅支持读取`)
   if (field.kind === 'boolean' && ![true, false, 0, 1, '0', '1'].includes(value as never))
     throw Error(`${field.label}需要是或否`)
   const parsed = parseDraft({ [key]: value }, [field])[key]

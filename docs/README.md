@@ -6,6 +6,8 @@
 
 正式发布：[Cloudflare Pages发布流程与验证](production-deployment.md)。
 
+正式参数：[环境变量模板与配置文件生成](runtime-configuration.md)。
+
 最新表格规范：[表头与内容统一对齐](table-alignment.md)。
 
 最新编号核对：[ID列与当前原版管理端对照](id-columns-original-parity.md)。

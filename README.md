@@ -2,7 +2,7 @@
 
 基于 Shadcn Admin 的独立管理前端，沿用现有 XBoard API。保留黑白灰、细边框、统一圆角和响应式布局，新旧管理端并行。
 
-**当前版本：原版业务对照及界面修正后的发布版本。** 各组验证范围见[当前核查总览](docs/current-audit.md)。最近测试为61文件982项，历史v24结论不代表当前全站所有字段均已核验。真实后台业务验收使用只读查询，写流程使用隔离数据；当前发布流程见[Cloudflare发布说明](docs/production-deployment.md)。
+**当前版本：原版业务对照及界面修正后的发布版本。** 各组验证范围见[当前核查总览](docs/current-audit.md)。最近测试为62文件987项，历史v24结论不代表当前全站所有字段均已核验。真实后台业务验收使用只读查询，写流程使用隔离数据；当前发布流程见[Cloudflare发布说明](docs/production-deployment.md)。
 
 固定源码与静态站点交付包的校验、独立预览和源码复现方法见[交付说明](docs/delivery.md)。
 
@@ -25,6 +25,8 @@
 
 ```powershell
 npm ci
+Copy-Item .env.example .env.local
+# Edit .env.local with local connection and brand values.
 npm run dev
 ```
 
@@ -40,7 +42,7 @@ npm run preview
 
 ## 连接与保存约定
 
-`public/settings.js` 只包含可公开的连接配置，当前默认连接 `https://api-xiao.top`。登录页可更改API域名和管理安全路径。禁止在源码、设置文件和构建变量中填写密码或令牌。
+连接及品牌配置使用[.env.example](.env.example)中的变量；正式值填写在Cloudflare Pages变量里，修改后重新部署。`public/settings.js`及带指纹的线上配置文件均由构建生成，不手工提交。登录页只填写账号密码。完整变量表见[部署配置](docs/runtime-configuration.md)。禁止在这些公开连接与品牌变量中填写密码或令牌。
 
 会话只保存在当前标签页的sessionStorage。恢复会话会验证实际管理权限；菜单显示不构成权限控制。退出清除本地会话和查询缓存，后端未提供单独撤销当前会话的端点。
 

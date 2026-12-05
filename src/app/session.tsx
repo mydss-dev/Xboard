@@ -10,19 +10,10 @@ import {
 } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ApiError, connection, XboardApi, type Connection } from '@/api/client'
-const CONFIG = 'xboard-admin:connection:v1',
-  SESSION = 'xboard-admin:session:v1'
+import { configuredConnection, configurationError } from '@/app/runtime-config'
+const SESSION = 'xboard-admin:session:v1'
 function initialConfig(): Connection {
-  try {
-    return (
-      JSON.parse(localStorage.getItem(CONFIG) ?? 'null') ?? {
-        apiOrigin: window.XBOARD_ADMIN_CONFIG?.apiOrigin ?? '',
-        securePath: window.XBOARD_ADMIN_CONFIG?.securePath ?? '',
-      }
-    )
-  } catch {
-    return { apiOrigin: '', securePath: '' }
-  }
+  return configuredConnection(window.XBOARD_ADMIN_CONFIG, window.location.origin)
 }
 type State = 'signed-out' | 'checking' | 'ready' | 'error'
 interface Session {
@@ -31,7 +22,7 @@ interface Session {
   state: State
   error: string
   profile: { email: string } | null
-  connect: (c: Connection, email: string, password: string) => Promise<void>
+  connect: (email: string, password: string) => Promise<void>
   logout: () => void
   retry: () => void
   acceptSecurePath: (path: string) => void
@@ -73,6 +64,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [api])
   useEffect(() => {
     if (!token) return
+    const invalid = configurationError(config)
+    if (invalid) {
+      setError(invalid)
+      setState('error')
+      return
+    }
     let active = true
     setState('checking')
     api
@@ -94,12 +91,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       active = false
     }
   }, [api])
-  async function connect(raw: Connection, email: string, password: string) {
-    const next = connection(raw)
+  async function connect(email: string, password: string) {
+    const next = connection(config)
     const nextToken = await new XboardApi(next).login(email, password)
     currentApi.current = null
     cache.clear()
-    localStorage.setItem(CONFIG, JSON.stringify(next))
     sessionStorage.setItem(SESSION, nextToken)
     setConfig(next)
     setToken(nextToken)
@@ -123,7 +119,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         acceptSecurePath: (path) => {
           const next = connection({ ...config, securePath: path })
           api.config = next
-          localStorage.setItem(CONFIG, JSON.stringify(next))
           setConfig(next)
         },
       }}
