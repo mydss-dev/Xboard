@@ -34,7 +34,7 @@ export const navigation: NavigationSection[] = [
     items: [
       ['/users', '用户管理', Users],
       ['/tickets', '工单管理', Ticket],
-      ['/traffic-records', '流量记录', FileText],
+      ['/traffic-records', '流量重置日志', FileText],
     ],
   },
   {

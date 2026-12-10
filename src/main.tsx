@@ -129,12 +129,6 @@ const routes = [
   createRoute({
     getParentRoute: () => root,
     path: '/traffic-records',
-    validateSearch: (search: Record<string, unknown>) => ({
-      user_id:
-        Number.isSafeInteger(Number(search.user_id)) && Number(search.user_id) > 0
-          ? Number(search.user_id)
-          : undefined,
-    }),
     component: TrafficRecords,
   }),
   createRoute({ getParentRoute: () => root, path: '/plugins', component: Plugins }),

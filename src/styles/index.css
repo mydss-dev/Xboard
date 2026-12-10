@@ -1374,9 +1374,3 @@ input[type='checkbox'] {
     height: 44px;
   }
 }
-
-@media (min-width: 360px) and (max-width: 639px) {
-  .editor-dialog .user-editor-tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}

@@ -12,6 +12,7 @@ import { Field, Loading, ErrorBox } from '@/components/common'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { date, traffic } from '@/domain/format'
 import { UserPasswordDialog } from '@/features/user-password'
+import { UserTrafficRecords } from '@/features/user-traffic-records'
 
 const main: FieldSpec[] = [
   { key: 'email', label: '邮箱', kind: 'email', required: true },
@@ -230,10 +231,11 @@ function UserForm({
       onReload={reload}
     >
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="editor-section-tabs user-editor-tabs">
+        <TabsList className="editor-section-tabs">
           <TabsTrigger value="account">账户</TabsTrigger>
           <TabsTrigger value="subscription">订阅</TabsTrigger>
           <TabsTrigger value="wallet">余额与佣金</TabsTrigger>
+          <TabsTrigger value="traffic">流量记录</TabsTrigger>
         </TabsList>
         <TabsContent value="account" className="space-y-4">
           {render(
@@ -272,6 +274,9 @@ function UserForm({
             <h3 className="text-sm font-medium">折扣与佣金</h3>
             {render(wallet.slice(2), 'sm:grid-cols-3')}
           </section>
+        </TabsContent>
+        <TabsContent value="traffic">
+          <UserTrafficRecords id={String(source.id)} />
         </TabsContent>
       </Tabs>
       <OperationFeedback operation={{ ...operation, verified: false }} />
