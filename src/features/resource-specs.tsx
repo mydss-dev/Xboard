@@ -52,7 +52,7 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
     drop: 'server/route/drop',
     create: true,
     fields: [
-      { key: 'remarks', label: '备注', required: true },
+      { key: 'remarks', label: '名称', required: true },
       {
         key: 'match',
         label: '匹配规则',
@@ -87,7 +87,7 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
     },
     columns: [
       simple('id', 'ID'),
-      simple('remarks', '备注'),
+      simple('remarks', '名称'),
       {
         label: '匹配规则',
         render: (r) => {

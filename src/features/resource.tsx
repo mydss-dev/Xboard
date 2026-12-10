@@ -133,7 +133,7 @@ function ResourceEditor({
     setDraft((current) => ({ ...current, [key]: value }))
     operation.clearVerified()
   }
-  const remarksField = fields.find((field) => field.key === 'remarks')
+  const routeNameField = fields.find((field) => field.key === 'remarks')
   const dnsField = fields.find((field) => field.key === 'action_value')
   const exitUserField = fields.find((field) => field.key === 'exit_user_id')
   return (
@@ -166,7 +166,7 @@ function ResourceEditor({
     >
       {routes ? (
         <div className="grid min-w-0 gap-5">
-          {remarksField && renderField(remarksField)}
+          {routeNameField && renderField(routeNameField)}
           <RouteMatchEditor value={draft.match} onChange={(value) => changeField('match', value)} />
           <div className="field min-w-0 [&_select]:w-full [&_select]:min-w-0">
             <span>动作</span>
@@ -327,7 +327,7 @@ export function ResourcePage({ name }: { name: string }) {
               setSearch(v)
               setPage(1)
             }}
-            placeholder={name === 'groups' ? '搜索权限组名称或 ID' : undefined}
+            placeholder={name === 'groups' ? '搜索权限组名称或 ID' : '搜索规则名称或 ID'}
           />
           {name === 'groups' && (
             <NativeSelect
