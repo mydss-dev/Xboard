@@ -12,6 +12,8 @@ class ServerRoute extends Model
     protected $casts = [
         'created_at' => 'timestamp',
         'updated_at' => 'timestamp',
-        'match' => 'array'
+        'match' => 'array',
+        'exit_node_id' => 'integer',
+        'exit_user_id' => 'integer'
     ];
 }

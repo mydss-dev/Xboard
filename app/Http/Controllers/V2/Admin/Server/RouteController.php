@@ -4,7 +4,9 @@ namespace App\Http\Controllers\V2\Admin\Server;
 
 use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
+use App\Models\Server;
 use App\Models\ServerRoute;
+use App\Services\RouteExit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -23,16 +25,39 @@ class RouteController extends Controller
         $params = $request->validate([
             'remarks' => 'required',
             'match' => 'required|array',
-            'action' => 'required|in:block,direct,dns,proxy',
-            'action_value' => 'nullable'
+            'match.*' => 'string',
+            'action' => 'required|in:block,direct,dns,proxy,proxy_node',
+            'action_value' => 'nullable|string|required_if:action,dns,proxy',
+            'exit_node_id' => 'nullable|integer|min:1|required_if:action,proxy_node',
+            'exit_user_id' => 'nullable|integer|min:1|required_if:action,proxy_node',
         ], [
             'remarks.required' => '备注不能为空',
             'match.required' => '匹配值不能为空',
             'action.required' => '动作类型不能为空',
             'action.in' => '动作类型参数有误'
         ]);
-        $params['match'] = array_filter($params['match']);
-        // TODO: remove on 1.8.0
+        $params['match'] = array_values(array_filter($params['match'], fn ($value) => trim($value) !== ''));
+        if (!$params['match']) {
+            RouteExit::reject('match', '至少需要一条非空匹配规则');
+        }
+        if ($params['action'] === RouteExit::ACTION) {
+            $exit = Server::find($params['exit_node_id']);
+            RouteExit::build($exit, (int) $params['exit_user_id']);
+            if ($request->input('id')) {
+                $currentId = (int) $request->input('id');
+                $sourceIds = Server::get(['id', 'route_ids'])
+                    ->filter(fn ($node) => in_array($currentId, $node->route_ids ?? []))
+                    ->pluck('id');
+                if ($sourceIds->contains($exit->id)
+                    || ServerRoute::whereIn('exit_node_id', $sourceIds)->exists()) {
+                    RouteExit::reject('exit_node_id', '这条规则已被出口节点引用，请先解除冲突');
+                }
+            }
+            $params['action_value'] = null;
+        } else {
+            $params['exit_node_id'] = null;
+            $params['exit_user_id'] = null;
+        }
         if ($request->input('id')) {
             try {
                 $route = ServerRoute::find($request->input('id'));

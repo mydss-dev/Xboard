@@ -202,11 +202,16 @@ class MachineController extends Controller
     private function buildInstallCommand(Request $request, ServerMachine $machine): string
     {
         $panelUrl = rtrim((string) (admin_setting('app_url') ?: $request->getSchemeAndHttpHost()), '/');
-        $installerUrl = 'https://raw.githubusercontent.com/cedar2025/xboard-node/dev/install.sh';
+        // Install the script and binaries from the same reviewed release.
+        $version = 'v1.13-mydss.1';
+        $installerUrl = "https://github.com/mydss-dev/Xboard-Node/releases/download/{$version}/install.sh";
 
         return sprintf(
-            'curl -fsSL %s | sudo bash -s -- --mode machine --panel %s --token %s --machine-id %d',
-            $installerUrl,
+            <<<'COMMAND'
+( set -e; installer=$(mktemp); trap 'rm -f "$installer"' EXIT; curl -fsSL %s -o "$installer"; if [ "$(id -u)" = 0 ]; then set -- bash; else set -- sudo bash; fi; "$@" "$installer" --version %s --mode machine --panel %s --token %s --machine-id %d )
+COMMAND,
+            escapeshellarg($installerUrl),
+            escapeshellarg($version),
             escapeshellarg($panelUrl),
             escapeshellarg($machine->token),
             $machine->id

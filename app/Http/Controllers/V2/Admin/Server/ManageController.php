@@ -8,6 +8,8 @@ use App\Http\Requests\Admin\ServerSave;
 use App\Models\Server;
 use App\Models\ServerGroup;
 use App\Services\ServerService;
+use App\Services\RouteExit;
+use App\Models\ServerRoute;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -57,6 +59,7 @@ class ManageController extends Controller
             if (!$server) {
                 return $this->fail([400202, '服务器不存在']);
             }
+            RouteExit::validateNodeAssignment($server, $params['route_ids'] ?? $server->route_ids ?? []);
             try {
                 $server->update($params);
                 return $this->success(true);
@@ -120,6 +123,9 @@ class ManageController extends Controller
         if (!$server) {
             return $this->fail([400202, '服务器不存在']);
         }
+        if (ServerRoute::where('exit_node_id', $server->id)->exists()) {
+            RouteExit::reject('id', '节点仍被用作路由出口，请先修改相关路由');
+        }
         if ($server->delete() === false) {
             return $this->fail([500, '删除失败']);
         }
@@ -145,7 +151,10 @@ class ManageController extends Controller
         }
 
         try {
-            $deleted = Server::whereIn('id', $ids)->delete();
+            if (ServerRoute::whereIn('exit_node_id', $ids)->exists()) {
+            RouteExit::reject('ids', '所选节点仍被用作路由出口，请先修改相关路由');
+        }
+        $deleted = Server::whereIn('id', $ids)->delete();
             if ($deleted === false) {
                 return $this->fail([500, '批量删除失败']);
             }

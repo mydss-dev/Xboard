@@ -87,7 +87,7 @@ class ServerService
      * @param array $groupIds
      * @return Collection
      */
-    public static function getAvailableUsers(Server $node)
+    public static function getAvailableUsers(Server $node, ?int $onlyUserId = null)
     {
         $groupIds = $node->group_ids ?? [];
         if (empty($groupIds)) {
@@ -95,6 +95,7 @@ class ServerService
         }
         $users = User::toBase()
             ->whereIn('group_id', $groupIds)
+            ->when($onlyUserId !== null, fn ($query) => $query->where('id', $onlyUserId))
             ->whereRaw('u + d < transfer_enable')
             ->where(function ($query) {
                 $query->where('expired_at', '>=', time())
@@ -114,7 +115,7 @@ class ServerService
     // 获取路由规则
     public static function getRoutes(array $routeIds)
     {
-        $routes = ServerRoute::select(['id', 'match', 'action', 'action_value'])->whereIn('id', $routeIds)->get();
+        $routes = ServerRoute::whereIn('id', $routeIds)->orderBy('id')->get();
         return $routes;
     }
 
@@ -369,12 +370,30 @@ class ServerService
             default => [],
         };
 
+        $outbounds = $node['custom_outbounds'] ?? [];
         if (!empty($node['route_ids'])) {
-            $response['routes'] = self::getRoutes($node['route_ids']);
+            RouteExit::validateNodeAssignment($node, $node['route_ids']);
+            $routeRules = self::getRoutes($node['route_ids']);
+            $response['routes'] = [];
+            $generated = [];
+            foreach ($routeRules as $route) {
+                $wire = $route->only(['id', 'match', 'action', 'action_value']);
+                if ($route->action === RouteExit::ACTION) {
+                    $key = $route->exit_node_id . ':' . $route->exit_user_id;
+                    $outbound = $generated[$key] ??= RouteExit::build(
+                        $route->exit_node_id ? Server::find($route->exit_node_id) : null,
+                        (int) $route->exit_user_id
+                    );
+                    $wire['action'] = 'proxy';
+                    $wire['action_value'] = $outbound['tag'];
+                }
+                $response['routes'][] = $wire;
+            }
+            array_push($outbounds, ...array_values($generated));
         }
 
-        if (!empty($node['custom_outbounds'])) {
-            $response['custom_outbounds'] = $node['custom_outbounds'];
+        if ($outbounds) {
+            $response['custom_outbounds'] = $outbounds;
         }
 
         if (!empty($node['custom_routes'])) {
