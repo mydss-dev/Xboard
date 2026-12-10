@@ -65,7 +65,6 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   const [draft, setDraft] = useState('')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('all')
-  const [sort, setSort] = useState('new')
   const [conditions, setConditions] = useState<UserCondition[]>([])
   const [filtering, setFiltering] = useState(false)
   const [orderType, setOrderType] = useState('all')
@@ -112,7 +111,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
     sort: [
       {
         id: users ? 'id' : 'created_at',
-        desc: users || sort === 'new',
+        desc: true,
       },
     ],
   }
@@ -374,23 +373,6 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
               查询
             </Button>
           </div>
-          {!users && (
-            <div className="flex items-center gap-2">
-              <span className="text-sm whitespace-nowrap text-muted-foreground">列表排序</span>
-              <NativeSelect
-                label="列表排序"
-                value={sort}
-                onChange={(v) => {
-                  setSort(v)
-                  setPage(1)
-                }}
-                options={[
-                  ['new', '最新优先'],
-                  ['old', '最早优先'],
-                ]}
-              />
-            </div>
-          )}
           {users && (
             <div
               ref={setSelectionAnchor}
