@@ -31,6 +31,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Plus } from 'lucide-react'
 import { UserEditor, UserCreateDialog } from '@/features/user-editor'
+import { TrafficResetDialog } from '@/features/traffic-reset'
 import { OrderDetail, OrderCreateDialog } from '@/features/order-detail'
 import {
   orderStatuses as statuses,
@@ -70,7 +71,10 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   const [orderType, setOrderType] = useState('all')
   const [orderPeriod, setOrderPeriod] = useState('all')
   const [commissionState, setCommissionState] = useState('all')
-  const [detail, setDetail] = useState<{ id: unknown; action: 'detail' | 'password' } | null>(null)
+  const [detail, setDetail] = useState<{
+    id: unknown
+    action: 'detail' | 'password' | 'traffic-reset'
+  } | null>(null)
   const [creating, setCreating] = useState(false)
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [banDraft, setBanDraft] = useState<{ filters: RecordData[]; ids: number[] } | null>(null)
@@ -636,6 +640,11 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                                 run: () => setDetail({ id: row.id, action: 'password' }),
                               },
                               {
+                                label: '重置流量',
+                                destructive: true,
+                                run: () => setDetail({ id: row.id, action: 'traffic-reset' }),
+                              },
+                              {
                                 label: '删除用户',
                                 run: async () => {
                                   if (
@@ -740,7 +749,9 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
         )}
       </section>
       {detail != null &&
-        (users ? (
+        (detail.action === 'traffic-reset' ? (
+          <TrafficResetDialog id={String(detail.id)} onClose={() => setDetail(null)} />
+        ) : users ? (
           <UserEditor
             id={detail.id}
             passwordOnly={detail.action === 'password'}
