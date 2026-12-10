@@ -844,8 +844,8 @@ export function Machines() {
           <Table
             columns={[
               'text',
-              'status',
               'text',
+              'status',
               'status',
               'metric',
               'text',
@@ -859,8 +859,8 @@ export function Machines() {
               <TableRow>
                 {[
                   'ID',
-                  '是否启用',
                   '主机',
+                  '是否启用',
                   '在线状态',
                   '关联节点',
                   '最近心跳',
@@ -878,6 +878,9 @@ export function Machines() {
                 <TableRow key={String(r.id)}>
                   <TableCell className="w-20 text-muted-foreground">{text(r.id)}</TableCell>
                   <TableCell>
+                    <strong className="font-medium">{text(r.name)}</strong>
+                  </TableCell>
+                  <TableCell>
                     <Switch
                       aria-label={r.name + ' 是否启用'}
                       checked={r.is_active === true}
@@ -889,9 +892,6 @@ export function Machines() {
                       }
                       onCheckedChange={(active) => void changeAccess(r, active)}
                     />
-                  </TableCell>
-                  <TableCell>
-                    <strong className="font-medium">{text(r.name)}</strong>
                   </TableCell>
                   <TableCell>
                     <MachineOnlineStatus
