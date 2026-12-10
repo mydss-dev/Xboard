@@ -1,24 +1,9 @@
 import { type RecordData, XboardApi } from '@/api/client'
 import { removeResource } from '@/domain/resource'
-export const groupSortOptions: [string, string][] = [
-  ['id_desc', '最新优先'],
-  ['id_asc', '最早优先'],
-  ['name_asc', '名称升序'],
-  ['name_desc', '名称降序'],
-  ['users_count_desc', '用户数从多到少'],
-  ['users_count_asc', '用户数从少到多'],
-  ['server_count_desc', '节点数从多到少'],
-  ['server_count_asc', '节点数从少到多'],
-]
-export function sortGroups(rows: RecordData[], sort: string) {
-  if (!groupSortOptions.some(([key]) => key === sort)) throw Error('权限组排序无效')
-  const direction = sort.endsWith('_asc') ? 1 : -1,
-    key = sort.slice(0, sort.lastIndexOf('_'))
+export function sortGroups(rows: RecordData[]) {
   return [...rows].sort((a, b) => {
-    if (key === 'name')
-      return String(a.name ?? '').localeCompare(String(b.name ?? ''), 'zh-CN') * direction
-    if (a[key] == null || b[key] == null) return a[key] == null ? (b[key] == null ? 0 : 1) : -1
-    return (Number(a[key]) - Number(b[key])) * direction
+    if (a.id == null || b.id == null) return a.id == null ? (b.id == null ? 0 : 1) : -1
+    return Number(b.id) - Number(a.id)
   })
 }
 export async function removeGroup(api: XboardApi, original: RecordData) {

@@ -4,7 +4,7 @@ import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
 import { saveResource, removeResource } from '@/domain/resource'
-import { removeGroup, sortGroups, groupSortOptions } from '@/domain/group'
+import { removeGroup, sortGroups } from '@/domain/group'
 import { fieldsToDraft, parseDraft } from '@/domain/forms'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -222,7 +222,6 @@ export function ResourcePage({ name }: { name: string }) {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [size, setSize] = useState(20)
-  const [sort, setSort] = useState('id_desc')
   const [editing, setEditing] = useState<RecordData | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
@@ -244,7 +243,7 @@ export function ResourcePage({ name }: { name: string }) {
         : [],
     ),
   )
-  const rows = (name === 'groups' ? sortGroups(q.data ?? [], sort) : (q.data ?? [])).filter((r) =>
+  const rows = (name === 'groups' ? sortGroups(q.data ?? []) : (q.data ?? [])).filter((r) =>
     [r.id, r.name, r.title, r.code, r.remarks].some((v) =>
       String(v ?? '')
         .toLowerCase()
@@ -329,17 +328,6 @@ export function ResourcePage({ name }: { name: string }) {
             }}
             placeholder={name === 'groups' ? '搜索权限组名称或 ID' : '搜索规则名称或 ID'}
           />
-          {name === 'groups' && (
-            <NativeSelect
-              label="权限组排序"
-              value={sort}
-              options={groupSortOptions}
-              onChange={(value) => {
-                setSort(value)
-                setPage(1)
-              }}
-            />
-          )}
         </div>
         {q.isPending ? (
           <Loading />

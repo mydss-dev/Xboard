@@ -394,7 +394,9 @@ export function Nodes() {
                   '已用流量',
                   '操作',
                 ].map((h) => (
-                  <TableHead key={h}>{h}</TableHead>
+                  <TableHead key={h}>
+                    {h === '节点' ? <span className="block text-center">{h}</span> : h}
+                  </TableHead>
                 ))}
               </TableRow>
             </TableHeader>
