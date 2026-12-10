@@ -311,7 +311,7 @@
   flex: 1 1 260px;
   max-width: 36rem;
 }
-.toolbar-query-pair > :is([data-toolbar-search], .search-query) {
+.toolbar-query-pair > [data-toolbar-search] {
   min-width: 0;
   max-width: none;
   flex: 1 1 0;
@@ -1067,18 +1067,13 @@ label.field,
     width: 100%;
     max-width: 100%;
   }
-  .toolbar > :is([data-toolbar-search], .search-query) {
+  .toolbar > [data-toolbar-search] {
     grid-column: 1 / -1;
     width: 100%;
     max-width: none;
   }
-  .toolbar:has(> button[type='submit']) > :is([data-toolbar-search], .search-query) {
+  .toolbar:has(> button[type='submit']) > [data-toolbar-search] {
     grid-column: 1;
-  }
-  .search-query > select {
-    max-width: 90px;
-    padding-inline: 8px;
-    font-size: 14px !important;
   }
   .toolbar-filter-toggle {
     display: inline-flex;

@@ -12,7 +12,15 @@ import {
   type ResetFilters,
 } from '@/domain/traffic-records'
 import { traffic, date, text } from '@/domain/format'
-import { Refresh, ErrorBox, Loading, Empty, Pager, NativeSelect } from '@/components/common'
+import {
+  Refresh,
+  ErrorBox,
+  Loading,
+  Empty,
+  Pager,
+  NativeSelect,
+  SearchBox,
+} from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { PageLayout, PageActions } from '@/components/page-layout'
@@ -101,11 +109,11 @@ function ResetRecords() {
           </label>
           <label className="grid gap-2 text-sm">
             <span>邮箱</span>
-            <Input
+            <SearchBox
               aria-label="日志邮箱关键词"
               placeholder="邮箱关键词"
               value={draft.email}
-              onChange={(e) => setDraft({ ...draft, email: e.target.value })}
+              onChange={(email) => setDraft({ ...draft, email })}
             />
           </label>
           <div className="grid gap-2 text-sm [&_select]:w-full">

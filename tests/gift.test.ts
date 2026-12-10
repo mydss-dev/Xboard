@@ -498,3 +498,25 @@ it.each([
 ])('routes the single redemption search for %j to the appropriate exact filter', (term, filter) => {
   expect(giftRedemptionSearch(term)).toEqual(filter)
 })
+
+it('posts gift template and code keywords without exposing them in request URLs', async () => {
+  const f = vi.fn().mockResolvedValueOnce(page([])).mockResolvedValueOnce(page([]))
+  const a = api(f)
+  await giftList(a, 'templates', 1, 20, { keyword: ' 周年 ', type: '2' })
+  await giftList(a, 'codes', 1, 20, { keyword: ' GC001 ', template_id: '8', status: '0' })
+  expect(f.mock.calls.map(([url]) => new URL(url).search)).toEqual(['', ''])
+  expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({
+    page: 1,
+    per_page: 20,
+    keyword: '周年',
+    type: 2,
+  })
+  expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({
+    page: 1,
+    per_page: 20,
+    keyword: 'GC001',
+    template_id: 8,
+    status: 0,
+  })
+  expect(giftQuery('codes', 1, 20, { keyword: 'all' })).toMatchObject({ keyword: 'all' })
+})

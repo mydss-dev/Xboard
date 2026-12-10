@@ -22,7 +22,7 @@ import {
 } from '@/components/common'
 import { EditorDialog } from '@/components/editor-dialog'
 import { Input } from '@/components/ui/input'
-import { ClearableInput } from '@/components/common'
+import { SearchBox } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -113,7 +113,7 @@ export function Audit() {
             value={draft.adminId}
             onChange={(e) => setDraft({ ...draft, adminId: e.target.value })}
           />
-          <ClearableInput
+          <SearchBox
             onClear={
               draft.keyword || filters.keyword
                 ? () => {
@@ -124,11 +124,11 @@ export function Audit() {
                   }
                 : undefined
             }
-            className="max-w-72"
+            wrapperClassName="max-w-72"
             aria-label="请求关键词"
             placeholder="URI 或请求数据关键词"
             value={draft.keyword}
-            onChange={(e) => setDraft({ ...draft, keyword: e.target.value })}
+            onChange={(keyword) => setDraft({ ...draft, keyword })}
           />
           <Button variant="outline" type="submit" disabled={q.isFetching}>
             查询

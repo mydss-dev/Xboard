@@ -19,7 +19,6 @@ import {
 import { money, date, text } from '@/domain/format'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
-import { SearchQuery } from '@/components/search-query'
 import { CouponEditor } from '@/features/coupon-editor'
 import { CouponGenerateDialog } from '@/features/coupon-generate'
 import { CouponUsage } from '@/features/coupon-reports'
@@ -35,7 +34,15 @@ import { type CouponReportFilters } from '@/domain/coupon-reports'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { OperationFeedback } from '@/components/editor-dialog'
 
-import { Refresh, NativeSelect, Pager, Loading, ErrorBox, Empty } from '@/components/common'
+import {
+  Refresh,
+  NativeSelect,
+  Pager,
+  Loading,
+  ErrorBox,
+  Empty,
+  SearchBox,
+} from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { confirmAction } from '@/components/confirm-action'
 import { Badge } from '@/components/ui/badge'
@@ -92,7 +99,6 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
     [filters, setFilters] = useState<CouponFilters>({
       current: 1,
       pageSize: 20,
-      field: 'name',
       search: '',
       state: 'all',
       type: 'all',
@@ -110,12 +116,8 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
     }),
     blocked = operation.busy || operation.reviewRequired
   const [selectionAnchor, setSelectionAnchor] = useState<HTMLDivElement | null>(null)
-  const [searchField, setSearchField] = useState<CouponFilters['field']>('name')
   useUnsaved(false, operation.busy)
-  useEffect(
-    () => setSelectedIds(new Set()),
-    [filters.field, filters.search, filters.state, filters.type],
-  )
+  useEffect(() => setSelectedIds(new Set()), [filters.search, filters.state, filters.type])
   useEffect(() => () => exportRequest.current?.abort(), [])
   useEffect(() => {
     const data = q.data
@@ -199,7 +201,7 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
           className="toolbar toolbar-filters-first"
           onSubmit={(e) => {
             e.preventDefault()
-            setFilters({ ...filters, current: 1, field: searchField, search })
+            setFilters({ ...filters, current: 1, search: search.trim() })
           }}
         >
           <ToolbarFilters
@@ -235,11 +237,9 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                 type="button"
                 onClick={() => {
                   setSearch('')
-                  setSearchField('name')
                   setFilters({
                     ...filters,
                     current: 1,
-                    field: 'name',
                     search: '',
                     state: 'all',
                     type: 'all',
@@ -252,13 +252,7 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
             )}
           </ToolbarFilters>
           <div className="toolbar-query-pair">
-            <SearchQuery
-              field={searchField}
-              onFieldChange={(v) => setSearchField(v as CouponFilters['field'])}
-              options={[
-                ['name', '名称'],
-                ['code', '优惠码'],
-              ]}
+            <SearchBox
               value={search}
               onChange={setSearch}
               onClear={
@@ -269,7 +263,7 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                     }
                   : undefined
               }
-              placeholder={searchField === 'code' ? '输入优惠码' : '搜索优惠券'}
+              placeholder="搜索优惠券名称或优惠码"
             />
             <Button variant="outline" type="submit" className="shrink-0">
               查询

@@ -40,7 +40,7 @@ import { OperationFeedback, EditorDialog } from '@/components/editor-dialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
-import { ClearableInput } from '@/components/common'
+import { SearchBox } from '@/components/common'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { PageLayout, PageActions } from '@/components/page-layout'
 import { useRecordSelection } from '@/hooks/use-record-selection'
@@ -102,8 +102,7 @@ function GiftTable({
     [size, setSize] = useState(20),
     [state, setState] = useState('all'),
     [template, setTemplate] = useState(''),
-    [batch, setBatch] = useState(initialBatch),
-    [redemptionSearch, setRedemptionSearch] = useState(''),
+    [searchTerm, setSearchTerm] = useState(initialBatch),
     [type, setType] = useState('all'),
     [filters, setFilters] = useState<RecordData>(initialBatch ? { batch_id: initialBatch } : {}),
     [editing, setEditing] = useState<{
@@ -245,8 +244,16 @@ function GiftTable({
     )
       operation.run(async () => deleteGiftCode(api, await fullCode(row)), accept)
   }
+  const searchedBatch =
+    kind === 'codes' && !q.isError
+      ? q.data?.data.find(
+          (row) =>
+            row.batch_id &&
+            String(row.batch_id).toLowerCase() === String(filters.keyword ?? '').toLowerCase(),
+        )?.batch_id
+      : undefined
+  const targetBatch = String(filters.batch_id ?? searchedBatch ?? '').trim()
   async function exportBatch() {
-    const targetBatch = String(filters.batch_id ?? '').trim()
     if (!targetBatch) {
       toast.error('请先按批次查询')
       return
@@ -282,16 +289,16 @@ function GiftTable({
   }
   function query(e: React.FormEvent) {
     e.preventDefault()
-    if (kind === 'codes') {
-      setFilters(({ batch_id: _batchId, ...rest }) => {
-        const batchId = batch.trim()
-        return batchId ? { ...rest, batch_id: batchId } : rest
-      })
-    } else if (kind === 'usages') {
+    if (kind === 'usages') {
       setFilters(({ code: _code, user_id: _user, user_email: _email, ...rest }) => ({
         ...rest,
-        ...giftRedemptionSearch(redemptionSearch),
+        ...giftRedemptionSearch(searchTerm),
       }))
+    } else {
+      setFilters(({ keyword: _keyword, batch_id: _batch, ...rest }) => {
+        const keyword = searchTerm.trim()
+        return keyword ? { ...rest, keyword } : rest
+      })
     }
     setPage(1)
   }
@@ -387,58 +394,55 @@ function GiftTable({
               }
             />
           )}
-          {kind === 'codes' && (
-            <ClearableInput
-              wrapperClassName="max-w-xs"
-              onClear={
-                batch || filters.batch_id
-                  ? () => {
-                      setBatch('')
-                      setFilters(({ batch_id: _batchId, ...rest }) => rest)
-                      setPage(1)
-                      if (initialBatch) onBatch('')
-                    }
-                  : undefined
+          <div className="toolbar-query-pair">
+            <SearchBox
+              aria-label={kind === 'usages' ? '按兑换码、用户邮箱或 ID 查询' : undefined}
+              placeholder={
+                kind === 'templates'
+                  ? '搜索模板名称'
+                  : kind === 'codes'
+                    ? '搜索兑换码或批次号'
+                    : '兑换码、用户邮箱或 ID'
               }
-              aria-label="兑换批次筛选"
-              placeholder="精确批次号"
-              value={batch}
-              onChange={(e) => setBatch(e.target.value)}
-            />
-          )}
-          {kind === 'usages' && (
-            <ClearableInput
-              wrapperClassName="w-full sm:w-72"
-              aria-label="按兑换码、用户邮箱或 ID 查询"
-              placeholder="兑换码、用户邮箱或 ID"
-              title="长数字用户 ID 可加 # 前缀"
+              title={kind === 'usages' ? '长数字用户 ID 可加 # 前缀' : undefined}
               maxLength={254}
-              autoComplete="off"
-              spellCheck={false}
-              value={redemptionSearch}
-              onChange={(e) => setRedemptionSearch(e.target.value)}
+              value={searchTerm}
+              onChange={setSearchTerm}
               onClear={
-                redemptionSearch || filters.code || filters.user_id || filters.user_email
+                searchTerm ||
+                filters.keyword ||
+                filters.batch_id ||
+                filters.code ||
+                filters.user_id ||
+                filters.user_email
                   ? () => {
-                      setRedemptionSearch('')
+                      setSearchTerm('')
                       setFilters(
-                        ({ code: _code, user_id: _userId, user_email: _email, ...rest }) => rest,
+                        ({
+                          keyword: _term,
+                          batch_id: _batch,
+                          code: _code,
+                          user_id: _id,
+                          user_email: _email,
+                          ...rest
+                        }) => rest,
                       )
                       setPage(1)
+                      if (kind === 'codes' && initialBatch) onBatch('')
                     }
                   : undefined
               }
             />
-          )}
-          {kind !== 'templates' && (
-            <Button variant="outline" type="submit">
+            <Button variant="outline" type="submit" className="shrink-0">
               查询
             </Button>
-          )}
+          </div>
           {[
             filters.status,
             filters.type,
             filters.template_id,
+            filters.keyword,
+            filters.batch_id,
             filters.code,
             filters.user_id,
             filters.user_email,
@@ -450,8 +454,7 @@ function GiftTable({
                 setState('all')
                 setType('all')
                 setTemplate('')
-                setBatch('')
-                setRedemptionSearch('')
+                setSearchTerm('')
                 setFilters({})
                 setPage(1)
                 if (kind === 'codes' && initialBatch) onBatch('')
@@ -475,7 +478,7 @@ function GiftTable({
             allowExport={kind === 'codes'}
             anchor={selectionAnchor}
             scopeActions={
-              kind === 'codes' && String(filters.batch_id ?? '').trim()
+              kind === 'codes' && targetBatch
                 ? [{ label: '导出当前批次 TXT', run: exportBatch }]
                 : []
             }

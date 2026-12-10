@@ -8,8 +8,7 @@ export interface TicketFilters {
   status: 'all' | '0' | '1'
   reply: 'all' | '0' | '1'
   level?: 'all' | '0' | '1' | '2'
-  subject: string
-  email: string
+  keyword: string
 }
 const idNumber = (v: unknown) => {
   const n = Number(v)
@@ -22,20 +21,16 @@ export function ticketQuery(f: TicketFilters): RecordData {
   if (!['all', '0', '1'].includes(f.status) || !['all', '0', '1'].includes(f.reply))
     throw Error('工单筛选状态无效')
   if (f.level != null && !['all', '0', '1', '2'].includes(f.level)) throw Error('工单优先级无效')
-  const email = f.email.trim().toLowerCase(),
-    subject = f.subject.trim()
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error('邮箱格式不正确')
-  if (subject.length > 255) throw Error('主题关键词最多 255 个字符')
-  const filter = [
-    ...(subject ? [{ id: 'subject', value: subject }] : []),
-    ...(f.level != null && f.level !== 'all' ? [{ id: 'level', value: [Number(f.level)] }] : []),
-  ]
+  const keyword = f.keyword.trim()
+  if (keyword.length > 254) throw Error('搜索关键词最多 254 个字符')
+  const filter =
+    f.level != null && f.level !== 'all' ? [{ id: 'level', value: [Number(f.level)] }] : []
   return {
     current: f.current,
     pageSize: f.pageSize,
     ...(f.status !== 'all' ? { status: Number(f.status) } : {}),
     ...(f.reply !== 'all' ? { reply_status: [Number(f.reply)] } : {}),
-    ...(email ? { email } : {}),
+    ...(keyword ? { keyword } : {}),
     ...(filter.length ? { filter } : {}),
   }
 }

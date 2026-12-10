@@ -29,7 +29,7 @@ import {
   Empty,
 } from '@/components/common'
 import { Button } from '@/components/ui/button'
-import { SearchQuery } from '@/components/search-query'
+import { SearchBox } from '@/components/common'
 import { Badge } from '@/components/ui/badge'
 import {
   Table,
@@ -49,10 +49,8 @@ export function Tickets() {
       status: 'all',
       reply: 'all',
       level: 'all',
-      subject: '',
-      email: '',
+      keyword: '',
     }),
-    [searchField, setSearchField] = useState('subject'),
     [keyword, setKeyword] = useState(''),
     [error, setError] = useState<unknown>(null),
     [id, setId] = useState<unknown | null>(null),
@@ -71,8 +69,7 @@ export function Tickets() {
       const next = {
         ...filters,
         current: 1,
-        subject: searchField === 'subject' ? keyword : '',
-        email: searchField === 'email' ? keyword : '',
+        keyword: keyword.trim(),
       }
       ticketQuery(next)
       setError(null)
@@ -174,7 +171,6 @@ export function Tickets() {
                 variant="ghost"
                 onClick={() => {
                   setKeyword('')
-                  setSearchField('subject')
                   setError(null)
                   setFilters({
                     ...filters,
@@ -182,8 +178,7 @@ export function Tickets() {
                     status: 'all',
                     reply: 'all',
                     level: 'all',
-                    subject: '',
-                    email: '',
+                    keyword: '',
                   })
                 }}
               >
@@ -192,26 +187,19 @@ export function Tickets() {
             )}
           </ToolbarFilters>
           <div className="toolbar-query-pair">
-            <SearchQuery
-              field={searchField}
-              onFieldChange={setSearchField}
-              options={[
-                ['subject', '主题'],
-                ['email', '发起人邮箱'],
-              ]}
+            <SearchBox
               value={keyword}
               onChange={setKeyword}
               onClear={
-                keyword || filters.subject || filters.email
+                keyword || filters.keyword
                   ? () => {
                       setKeyword('')
                       setError(null)
-                      setFilters({ ...filters, current: 1, subject: '', email: '' })
+                      setFilters({ ...filters, current: 1, keyword: '' })
                     }
                   : undefined
               }
-              placeholder={searchField === 'subject' ? '搜索工单主题' : '输入完整发起人邮箱'}
-              inputType={searchField === 'email' ? 'email' : 'text'}
+              placeholder="搜索工单主题或发起人邮箱"
             />
             <Button variant="outline" type="submit" className="shrink-0">
               查询
@@ -225,8 +213,7 @@ export function Tickets() {
         ) : !q.data.data.length ? (
           <Empty
             filtered={
-              !!filters.subject ||
-              !!filters.email ||
+              !!filters.keyword ||
               filters.status !== 'all' ||
               filters.reply !== 'all' ||
               (filters.level != null && filters.level !== 'all')

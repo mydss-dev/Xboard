@@ -29,6 +29,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { cn } from '@/lib/utils'
 const StructuredField = lazy(() =>
   import('@/components/structured-field').then((m) => ({ default: m.StructuredField })),
 )
@@ -199,22 +200,29 @@ export function SearchBox({
   onChange,
   onClear,
   placeholder = '搜索名称或 ID',
-}: {
+  wrapperClassName,
+  'aria-label': ariaLabel,
+  ...input
+}: Omit<ComponentProps<typeof Input>, 'value' | 'onChange'> & {
   value: string
   onChange: (v: string) => void
-  placeholder?: string
   onClear?: () => void
+  wrapperClassName?: string
 }) {
   return (
-    <div data-toolbar-search className="relative max-w-sm flex-1">
+    <div data-toolbar-search className={cn('relative max-w-sm flex-1', wrapperClassName)}>
       <Search
         size={16}
+        aria-hidden="true"
         className="pointer-events-none absolute top-1/2 left-3 z-10 -translate-y-1/2 text-muted-foreground"
       />
       <ClearableInput
-        aria-label={placeholder}
-        onClear={onClear}
-        className="pl-9"
+        aria-label={ariaLabel ?? placeholder}
+        autoComplete="off"
+        spellCheck={false}
+        {...input}
+        onClear={input.disabled ? undefined : onClear}
+        className={cn('pl-9', input.className)}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}

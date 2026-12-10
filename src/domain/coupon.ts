@@ -19,7 +19,6 @@ export const couponKeys = [
 export interface CouponFilters {
   current: number
   pageSize: number
-  field: 'name' | 'code'
   search: string
   state: 'all' | '0' | '1'
   type?: 'all' | '1' | '2'
@@ -30,16 +29,17 @@ export function couponQuery(f: CouponFilters) {
     !Number.isSafeInteger(f.current) ||
     f.current < 1 ||
     ![10, 20, 50, 100].includes(f.pageSize) ||
-    !['name', 'code'].includes(f.field) ||
     !['all', '0', '1'].includes(f.state) ||
     (f.type != null && !['all', '1', '2'].includes(f.type))
   )
     throw Error('优惠券查询参数无效')
+  const keyword = f.search.trim()
+  if (keyword.length > 254) throw Error('搜索关键词最多 254 个字符')
   return {
     current: f.current,
     pageSize: f.pageSize,
+    ...(keyword ? { keyword } : {}),
     filter: [
-      ...(f.search.trim() ? [{ id: f.field, value: f.search.trim() }] : []),
       ...(f.state !== 'all' ? [{ id: 'show', value: [Number(f.state)] }] : []),
       ...(f.type && f.type !== 'all' ? [{ id: 'type', value: [Number(f.type)] }] : []),
     ],

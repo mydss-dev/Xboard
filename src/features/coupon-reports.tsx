@@ -15,7 +15,7 @@ import {
 import { orderStatuses } from '@/domain/order'
 import { date } from '@/domain/format'
 import {
-  ClearableInput,
+  SearchBox,
   ErrorBox,
   Loading,
   Empty,
@@ -163,13 +163,13 @@ export function CouponUsage({
           ]}
         />
         <div className="toolbar-query-pair">
-          <ClearableInput
+          <SearchBox
             wrapperClassName="min-w-0 flex-1"
             aria-label="按优惠码、用户邮箱或 ID 查询"
             placeholder="优惠码、用户邮箱或 ID"
             title="纯数字优惠码用「码:」开头；优惠券 ID 用「券#」开头"
             value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
+            onChange={setKeyword}
             onClear={
               keyword
                 ? () => {
@@ -179,8 +179,6 @@ export function CouponUsage({
                   }
                 : undefined
             }
-            autoComplete="off"
-            spellCheck={false}
             maxLength={257}
             disabled={searching}
           />

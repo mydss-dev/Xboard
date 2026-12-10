@@ -52,15 +52,18 @@ export function giftQuery(
     throw Error('礼品卡分页参数无效')
   const allowed =
       resource === 'templates'
-        ? ['type', 'status']
+        ? ['type', 'status', 'keyword']
         : resource === 'codes'
-          ? ['template_id', 'batch_id', 'status']
+          ? ['template_id', 'batch_id', 'status', 'keyword']
           : ['template_id', 'user_id', 'user_email', 'code'],
     query: RecordData = { page, per_page: size }
   for (const k of allowed) {
     const v = filters[k]
-    if (v == null || v === '' || v === 'all') continue
-    if (k === 'code') {
+    if (v == null || v === '' || (v === 'all' && k !== 'keyword' && k !== 'code')) continue
+    if (k === 'keyword') {
+      if (typeof v !== 'string' || v.trim().length > 254) throw Error('搜索关键词最多 254 个字符')
+      if (v.trim()) query[k] = v.trim()
+    } else if (k === 'code') {
       if (typeof v !== 'string' || v.trim().length > 32) throw Error('兑换码格式无效')
       if (v.trim()) query[k] = v.trim()
     } else if (k === 'user_email') {
@@ -140,9 +143,9 @@ export async function giftPage(
 ): Promise<PageData> {
   const q = giftQuery(resource, page, size, filters),
     qs = new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)]))
-  if (resource === 'usages' && (q.code || q.user_email))
+  if (q.keyword || (resource === 'usages' && (q.code || q.user_email)))
     return pagination(
-      await api.admin('gift-card/usages', q, { envelope: true, signal, mutating: false }),
+      await api.admin('gift-card/' + resource, q, { envelope: true, signal, mutating: false }),
     )
   return pagination(
     await api.admin('gift-card/' + resource + '?' + qs, undefined, { envelope: true, signal }),
