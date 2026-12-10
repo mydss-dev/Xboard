@@ -630,26 +630,26 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                                 run: () => void copySubscription(row.id),
                               },
                               {
-                                label: '修改密码',
-                                run: () => setDetail({ id: row.id, action: 'password' }),
-                              },
-                              {
                                 label: '重置订阅链接',
                                 disabled: copying,
                                 run: () => void resetSubscription(row.id, row.email),
                               },
                               {
-                                label: '重置流量',
+                                label: '重置用户流量',
                                 run: () => setDetail({ id: row.id, action: 'traffic-reset' }),
                               },
                               {
-                                label: '删除用户',
+                                label: '修改用户密码',
+                                run: () => setDetail({ id: row.id, action: 'password' }),
+                              },
+                              {
+                                label: '删除账户',
                                 run: async () => {
                                   if (
                                     await confirmAction({
-                                      title: '删除用户？',
+                                      title: '删除账户？',
                                       description: '用户及关联数据将删除，无法恢复。',
-                                      confirmLabel: '删除用户',
+                                      confirmLabel: '删除账户',
                                       destructive: true,
                                     })
                                   )
@@ -657,7 +657,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                                       () => removeUser(api, row),
                                       () => {
                                         void q.refetch()
-                                        toast.success('已删除用户')
+                                        toast.success('已删除账户')
                                       },
                                     )
                                 },
