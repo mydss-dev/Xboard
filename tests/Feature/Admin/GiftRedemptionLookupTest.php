@@ -68,5 +68,12 @@ class GiftRedemptionLookupTest extends TestCase
             ->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.created_at', 111);
         $this->postJson($url, ['code' => 'GCEXAMPLE00'])->assertOk()->assertJsonPath('total', 0);
         $this->postJson($url, ['user_email' => 'not-an-email'])->assertUnprocessable();
+
+        $this->postJson($url . '?code=GCEXAMPLE001', ['user_email' => 'alice@fixture.test'])
+            ->assertOk()->assertJsonPath('total', 1);
+        $audit = DB::table('v2_admin_audit_log')->where('action', 'gift_card.usages')->latest('id')->first();
+        $this->assertNotNull($audit);
+        $this->assertStringNotContainsString('GCEXAMPLE001', $audit->uri . $audit->request_data);
+        $this->assertStringNotContainsString('alice@fixture.test', $audit->uri . $audit->request_data);
     }
 }

@@ -476,8 +476,7 @@ class GiftCardController extends Controller
         $usages->transform(function ($usage) {
             return [
                 'id' => $usage->id,
-                'user_email' => 'sometimes|required|email:rfc|max:254',
-            'code' => $usage->code->code ?? '',
+                'code' => $usage->code->code ?? '',
                 'template_name' => $usage->template->name ?? '',
                 'user_id' => $usage->user_id,
                 'user_email' => $usage->user->email ?? '',
