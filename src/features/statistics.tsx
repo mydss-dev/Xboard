@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import * as Popover from '@radix-ui/react-popover'
+import { ChevronDown } from 'lucide-react'
 import { useSession } from '@/app/session'
 import {
   recentDays,
@@ -26,6 +28,12 @@ import {
   TableCell,
 } from '@/components/ui/table'
 type StatisticsRange = { start: string; end: string }
+const rangePresets = [
+  [7, '近 7 天'],
+  [15, '近 15 天'],
+  [30, '近 30 天'],
+] as const
+type RangePreset = (typeof rangePresets)[number][0] | 'custom'
 
 function recentTrafficDays(days: number): StatisticsRange {
   const now = Math.floor(Date.now() / 1000)
@@ -43,78 +51,136 @@ function StatisticsRangeToolbar({
 }: {
   label: string
   inputType: 'date' | 'datetime-local'
-  defaultPreset: '7' | '30'
+  defaultPreset: 7 | 30
   range: StatisticsRange
   recent: (days: number) => StatisticsRange
   apply: (range: StatisticsRange) => void
   children?: ReactNode
 }) {
-  const [preset, setPreset] = useState<string>(defaultPreset)
-  const [draft, setDraft] = useState(range)
-  const [error, setError] = useState<unknown>(null)
+  const [preset, setPreset] = useState<RangePreset>(defaultPreset)
+  const [open, setOpen] = useState(false)
+  const [custom, setCustom] = useState(false)
+  const [draft, setDraft] = useState<StatisticsRange>({ start: '', end: '' })
+  const [error, setError] = useState('')
   const fields = inputType === 'date' ? ['开始日期', '结束日期'] : ['开始时间', '结束时间']
-  const format = (v: string) => v.replace('T', ' ')
+  const currentLabel =
+    preset === 'custom' ? '自定义' : rangePresets.find(([days]) => days === preset)?.[1]
+  const currentRange = `${range.start.replace('T', ' ')} 至 ${range.end.replace('T', ' ')}`
+
+  function updateDraft(key: keyof StatisticsRange, value: string) {
+    const next = { ...draft, [key]: value }
+    setDraft(next)
+    setError('')
+    if (!next.start || !next.end) return
+    try {
+      apply(next)
+      setPreset('custom')
+      setOpen(false)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '日期区间无效')
+    }
+  }
+
   return (
-    <>
-      <PageActions>
-        {children}
-        <NativeSelect
-          label="统计范围"
-          value={preset}
-          onChange={(value) => {
-            setPreset(value)
-            setError(null)
-            if (value === 'custom') setDraft(range)
-            else apply(recent(Number(value)))
-          }}
-          options={[
-            ['7', '近 7 天'],
-            ['15', '近 15 天'],
-            ['30', '近 30 天'],
-            ['custom', '自定义'],
-          ]}
-        />
-      </PageActions>
-      {preset === 'custom' && (
-        <form
-          className="toolbar data-panel mb-4"
-          onSubmit={(e) => {
-            e.preventDefault()
-            try {
-              apply({ ...draft })
-              setError(null)
-            } catch (err) {
-              setError(err)
-            }
-          }}
-        >
-          {(['start', 'end'] as const).map((key, index) => (
-            <label
-              key={key}
-              className="grid w-56 max-w-full min-w-0 gap-2 text-sm max-sm:col-span-full max-sm:w-full"
-            >
-              {fields[index]}
-              <Input
-                type={inputType}
-                aria-label={label + fields[index]}
-                value={draft[key]}
-                onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
-              />
-            </label>
-          ))}
-          <Button className="max-sm:col-span-full" variant="outline" type="submit">
-            查询
-          </Button>
-          <p
-            className="self-center text-xs text-muted-foreground max-sm:col-span-full"
-            role="status"
+    <PageActions>
+      {children}
+      <Popover.Root
+        open={open}
+        onOpenChange={(next) => {
+          if (next) {
+            setCustom(false)
+            setDraft({ start: '', end: '' })
+            setError('')
+          }
+          setOpen(next)
+        }}
+      >
+        <Popover.Trigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            aria-label={`统计范围：${currentLabel}`}
+            title={currentRange}
           >
-            当前区间：{format(range.start)} 至 {format(range.end)}
-          </p>
-        </form>
-      )}
-      {error !== null && <ErrorBox error={error} />}
-    </>
+            {currentLabel}
+            <ChevronDown aria-hidden="true" className="size-3.5 text-muted-foreground" />
+          </Button>
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content
+            align="end"
+            sideOffset={6}
+            collisionPadding={12}
+            aria-label="统计范围"
+            className="z-50 w-72 max-w-[calc(100vw-1.5rem)] rounded-lg border bg-popover p-3 text-popover-foreground shadow-md"
+          >
+            {custom ? (
+              <div className="grid gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-semibold">自定义区间</h2>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setCustom(false)}>
+                    返回
+                  </Button>
+                </div>
+                {(['start', 'end'] as const).map((key, index) => (
+                  <label key={key} className="grid min-w-0 gap-1.5 text-sm">
+                    {fields[index]}
+                    <Input
+                      type={inputType}
+                      aria-label={label + fields[index]}
+                      autoFocus={index === 0}
+                      className="min-h-11 w-full md:min-h-0"
+                      value={draft[key]}
+                      onChange={(e) => updateDraft(key, e.target.value)}
+                    />
+                  </label>
+                ))}
+                {error ? (
+                  <p role="alert" className="text-xs text-destructive">
+                    {error}
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">选完起止时间后自动刷新</p>
+                )}
+              </div>
+            ) : (
+              <>
+                <p className="px-2 py-1 text-xs text-muted-foreground">{currentRange}</p>
+                {rangePresets.map(([days, name]) => (
+                  <Button
+                    key={days}
+                    type="button"
+                    variant={preset === days ? 'secondary' : 'ghost'}
+                    aria-pressed={preset === days}
+                    className="w-full justify-start max-sm:min-h-11"
+                    onClick={() => {
+                      apply(recent(days))
+                      setPreset(days)
+                      setOpen(false)
+                    }}
+                  >
+                    {name}
+                  </Button>
+                ))}
+                <Button
+                  type="button"
+                  variant={preset === 'custom' ? 'secondary' : 'ghost'}
+                  aria-pressed={preset === 'custom'}
+                  className="w-full justify-start max-sm:min-h-11"
+                  onClick={() => {
+                    setDraft({ start: '', end: '' })
+                    setError('')
+                    setCustom(true)
+                  }}
+                >
+                  自定义
+                </Button>
+              </>
+            )}
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+    </PageActions>
   )
 }
 
@@ -170,7 +236,7 @@ function DailyStats() {
       <StatisticsRangeToolbar
         label="财务"
         inputType="date"
-        defaultPreset="30"
+        defaultPreset={30}
         range={range}
         recent={recentDays}
         apply={(next) => {
@@ -278,7 +344,7 @@ function Ranking() {
       <StatisticsRangeToolbar
         label="排行"
         inputType="datetime-local"
-        defaultPreset="7"
+        defaultPreset={7}
         range={range}
         recent={recentTrafficDays}
         apply={(next) => {
