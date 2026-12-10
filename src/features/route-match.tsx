@@ -27,7 +27,7 @@ export function RouteMatchEditor({
           匹配规则（每行一条）
           <textarea
             aria-label="匹配规则（每行一条）"
-            className="text-area min-h-32 max-h-72 resize-y font-mono text-base sm:text-sm"
+            className="text-area min-h-40 max-h-72 resize-y font-mono text-base sm:text-sm"
             value={text}
             onChange={(event) => {
               const next = event.target.value

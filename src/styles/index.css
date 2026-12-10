@@ -1337,3 +1337,7 @@ input[type='checkbox'] {
     grid-template-columns: 1fr;
   }
 }
+
+.route-rule-dialog {
+  max-width: 620px !important;
+}

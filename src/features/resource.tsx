@@ -20,6 +20,13 @@ import { RouteMatchEditor } from '@/features/route-match'
 import { eligibleRouteExits, routeActions, routePayload } from '@/domain/route-match'
 import { Button } from '@/components/ui/button'
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
   Table,
   TableBody,
   TableCell,
@@ -138,8 +145,15 @@ function ResourceEditor({
   const exitUserField = fields.find((field) => field.key === 'exit_user_id')
   return (
     <EditorDialog
-      size={spec.path.includes('/group/') ? 'compact' : 'default'}
-      title={(source.id != null ? '编辑' : '新增') + ' · ' + spec.title}
+      size={routes ? 'default' : 'compact'}
+      className={routes ? 'route-rule-dialog' : undefined}
+      title={
+        routes
+          ? source.id != null
+            ? '编辑规则'
+            : '新增规则'
+          : (source.id != null ? '编辑' : '新增') + ' · ' + spec.title
+      }
       description=""
       dirty={dirty || source.id == null}
       busy={operation.busy}
@@ -160,27 +174,25 @@ function ResourceEditor({
     >
       {routes ? (
         <div className="grid min-w-0 gap-5">
-          <div className="grid gap-2">
-            <fieldset className="min-w-0">
-              <legend className="mb-2 text-sm font-medium">动作</legend>
-              <div className="grid grid-cols-2 gap-2">
+          <RouteMatchEditor value={draft.match} onChange={(value) => changeField('match', value)} />
+          <div className="field min-w-0">
+            <span>动作</span>
+            <Select
+              value={unsupportedAction ? '' : String(draft.action)}
+              onValueChange={(value) => changeField('action', value)}
+              disabled={operation.busy}
+            >
+              <SelectTrigger aria-label="动作" className="w-full min-w-0 max-sm:min-h-11">
+                <SelectValue placeholder="请选择动作" />
+              </SelectTrigger>
+              <SelectContent className="min-w-(--radix-select-trigger-width)" collisionPadding={12}>
                 {routeActions.map(([value, label]) => (
-                  <label key={value} className="relative min-w-0">
-                    <input
-                      className="peer sr-only"
-                      type="radio"
-                      name="route-action"
-                      value={value}
-                      checked={draft.action === value}
-                      onChange={() => changeField('action', value)}
-                    />
-                    <span className="flex min-h-11 cursor-pointer items-center justify-center rounded-md border px-2 py-2 text-center text-sm peer-checked:border-primary peer-checked:bg-primary/10 peer-checked:font-medium peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:cursor-not-allowed">
-                      {label}
-                    </span>
-                  </label>
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
                 ))}
-              </div>
-            </fieldset>
+              </SelectContent>
+            </Select>
             {unsupportedAction && (
               <p role="alert" className="text-sm text-destructive">
                 这条规则使用了不再提供的动作。请选择上方的新动作后再保存。
@@ -188,8 +200,8 @@ function ResourceEditor({
             )}
           </div>
           {managedExit && (
-            <div className="grid min-w-0 gap-3 rounded-md border bg-muted/30 p-3">
-              <div className="field min-w-0">
+            <div className="grid min-w-0 items-start gap-x-4 gap-y-3 sm:grid-cols-2">
+              <div className="field min-w-0 [&_select]:w-full [&_select]:min-w-0">
                 <span>出口节点</span>
                 {exitNodes.isPending ? (
                   <Loading />
@@ -211,7 +223,6 @@ function ResourceEditor({
             </div>
           )}
           {draft.action === 'dns' && dnsField && renderField({ ...dnsField, required: true })}
-          <RouteMatchEditor value={draft.match} onChange={(value) => changeField('match', value)} />
           {remarksField && renderField(remarksField)}
         </div>
       ) : (
