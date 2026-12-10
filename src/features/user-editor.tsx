@@ -5,11 +5,10 @@ import { useSession } from '@/app/session'
 import { isRecord, type RecordData } from '@/api/client'
 import { fieldsToDraft, changedFields, parseDraft, type FieldSpec } from '@/domain/forms'
 import { canonical } from '@/domain/records'
-import { userDetail, userView, saveUser, generateUsers, resetUserSecret } from '@/domain/user'
+import { userDetail, userView, saveUser, generateUsers } from '@/domain/user'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
 import { Button } from '@/components/ui/button'
-import { confirmAction } from '@/components/confirm-action'
 import { Field, Loading, ErrorBox } from '@/components/common'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { date, traffic } from '@/domain/format'
@@ -62,17 +61,17 @@ const subscriptionPlan: FieldSpec[] = [
     kind: 'number',
     hint: '选择无套餐不会撤销现有节点访问权限。',
   },
+  { key: 'transfer_gib', label: '流量上限（GiB）', kind: 'number', min: 0, required: true },
+]
+const subscriptionLimits: FieldSpec[] = [
+  { key: 'speed_limit', label: '限速（Mbps）', kind: 'number', min: 0, integer: true },
+  { key: 'device_limit', label: '设备数量限制', kind: 'number', min: 0, integer: true },
   {
     key: 'expired_at',
     label: '到期时间',
     kind: 'datetime',
     hint: '留空为长期有效；日期按当前浏览器时区。',
   },
-]
-const subscriptionLimits: FieldSpec[] = [
-  { key: 'transfer_gib', label: '流量上限（GiB）', kind: 'number', min: 0, required: true },
-  { key: 'speed_limit', label: '限速（Mbps）', kind: 'number', min: 0, integer: true },
-  { key: 'device_limit', label: '设备数量限制', kind: 'number', min: 0, integer: true },
 ]
 const subscriptionUsage: FieldSpec[] = [
   { key: 'upload_gib', label: '已用上行（GiB）', kind: 'number', min: 0, required: true },
@@ -93,12 +92,12 @@ const fields = [
 ]
 export function UserEditor({
   id,
-  onViewInvited,
+  passwordOnly = false,
   onClose,
   onChanged,
 }: {
   id: unknown
-  onViewInvited: (id: unknown) => void
+  passwordOnly?: boolean
   onClose: () => void
   onChanged: () => void | Promise<unknown>
 }) {
@@ -112,8 +111,8 @@ export function UserEditor({
     return (
       <EditorDialog
         stableLayout
-        size="wide"
-        title="编辑用户"
+        size={passwordOnly ? 'compact' : 'wide'}
+        title={passwordOnly ? '修改用户密码' : '编辑用户'}
         description={'用户 ID ' + id}
         dirty={false}
         busy={false}
@@ -122,24 +121,16 @@ export function UserEditor({
         {q.error ? <ErrorBox error={q.error} retry={() => q.refetch()} /> : <Loading />}
       </EditorDialog>
     )
-  return (
-    <UserForm
-      key={String(id)}
-      onViewInvited={onViewInvited}
-      record={q.data}
-      onClose={onClose}
-      onChanged={onChanged}
-    />
-  )
+  if (passwordOnly)
+    return <UserPasswordDialog record={q.data} pendingDraft={false} onClose={onClose} />
+  return <UserForm key={String(id)} record={q.data} onClose={onClose} onChanged={onChanged} />
 }
 function UserForm({
   record,
-  onViewInvited,
   onClose,
   onChanged,
 }: {
   record: RecordData
-  onViewInvited: (id: unknown) => void
   onClose: () => void
   onChanged: () => void | Promise<unknown>
 }) {
@@ -148,8 +139,7 @@ function UserForm({
     [source, setSource] = useState(record),
     [draft, setDraft] = useState(() => fieldsToDraft(userView(record), fields))
   const [activeTab, setActiveTab] = useState('account')
-  const [action, setAction] = useState<'password' | 'traffic' | null>(null)
-  const [copying, setCopying] = useState(false)
+  const [resetTraffic, setResetTraffic] = useState(false)
   const plans = useQuery({
     queryKey: ['resource', 'plans'],
     queryFn: ({ signal }) => api.list('plan/fetch', signal),
@@ -226,56 +216,6 @@ function UserForm({
       toast.error(error instanceof Error ? error.message : '重新加载失败')
     }
   }
-  async function copySubscription() {
-    setCopying(true)
-    try {
-      const result = await api.paged('user', {
-        current: 1,
-        pageSize: 10,
-        filter: [{ id: 'id', value: 'eq:' + source.id }],
-      })
-      const row = result.data.find((r) => Number(r.id) === Number(source.id))
-      if (typeof row?.subscribe_url !== 'string' || !row.subscribe_url)
-        throw Error('未取得该用户的订阅链接')
-      await navigator.clipboard.writeText(row.subscribe_url)
-      toast.success('已复制订阅链接')
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : '复制失败')
-    } finally {
-      setCopying(false)
-    }
-  }
-  async function resetSubscription() {
-    if (
-      !(await confirmAction({
-        title: '重置订阅链接？',
-        description: '旧订阅链接和设备密钥将失效。',
-        confirmLabel: '确认重置',
-        destructive: true,
-      }))
-    )
-      return
-    await operation.run(
-      () => resetUserSecret(api, source.id),
-      async () => {
-        await onChanged()
-        toast.success('已重置订阅链接')
-      },
-    )
-  }
-  async function viewInvited() {
-    if (
-      dirty &&
-      !(await confirmAction({
-        title: '放弃未保存的更改？',
-        description: '离开后，未保存的用户资料更改将丢失。',
-        confirmLabel: '放弃更改',
-        destructive: true,
-      }))
-    )
-      return
-    onViewInvited(source.id)
-  }
   return (
     <>
       <EditorDialog
@@ -306,17 +246,7 @@ function UserForm({
             )}
             <p className="text-xs text-muted-foreground">最近登录：{date(source.last_login_at)}</p>
             <section className="space-y-3 border-t pt-3" aria-label="账户安全与权限">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-medium">安全与权限</h3>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setAction('password')}
-                >
-                  修改密码
-                </Button>
-              </div>
+              <h3 className="text-sm font-medium">安全与权限</h3>
               {render(roles, 'sm:grid-cols-3')}
             </section>
             {render(main.filter((field) => field.key === 'remarks'))}
@@ -342,69 +272,30 @@ function UserForm({
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => setAction('traffic')}
+                  onClick={() => setResetTraffic(true)}
                 >
                   清零已用流量
                 </Button>
               </div>
               {render(subscriptionUsage, 'sm:grid-cols-2')}
             </section>
-            <section
-              className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"
-              aria-label="订阅链接"
-            >
-              <h3 className="text-sm font-medium">订阅链接</h3>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={copying || operation.busy || operation.reviewRequired}
-                  onClick={() => void copySubscription()}
-                >
-                  复制订阅链接
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={copying || operation.busy || operation.reviewRequired}
-                  onClick={() => void resetSubscription()}
-                >
-                  重置订阅链接
-                </Button>
-              </div>
-            </section>
           </TabsContent>
           <TabsContent value="wallet" className="space-y-4">
             {render(wallet.slice(0, 2), 'sm:grid-cols-2')}
             <section className="space-y-3 border-t pt-3" aria-label="折扣与佣金">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-medium">折扣与佣金</h3>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => void viewInvited()}
-                >
-                  查看邀请用户
-                </Button>
-              </div>
+              <h3 className="text-sm font-medium">折扣与佣金</h3>
               {render(wallet.slice(2), 'sm:grid-cols-3')}
             </section>
           </TabsContent>
         </Tabs>
         <OperationFeedback operation={{ ...operation, verified: false }} />
       </EditorDialog>
-      {action === 'password' && (
-        <UserPasswordDialog record={source} pendingDraft={dirty} onClose={() => setAction(null)} />
-      )}
-      {action === 'traffic' && (
+      {resetTraffic && (
         <TrafficResetDialog
           id={String(source.id)}
           pendingDraft={dirty}
           backLabel="取消"
-          onClose={() => setAction(null)}
+          onClose={() => setResetTraffic(false)}
           onReset={(saved) => {
             setSource((previous) => ({ ...previous, ...saved }))
             setDraft((previous) => ({

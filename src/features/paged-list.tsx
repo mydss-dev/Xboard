@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { removeUser, userDetail } from '@/domain/user'
+import { removeUser, userDetail, resetUserSecret } from '@/domain/user'
 import { confirmAction } from '@/components/confirm-action'
 import { useOperation } from '@/hooks/use-operation'
 import { OperationFeedback } from '@/components/editor-dialog'
@@ -58,6 +58,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   const routeSearch = useSearch({ strict: false }) as { user_id?: number }
   const [assignment, setAssignment] = useState<{ id: number; email: string } | null>(null)
   const [loadingAssignment, setLoadingAssignment] = useState(false)
+  const [copying, setCopying] = useState(false)
   const [page, setPage] = useState(1)
   const [size, setSize] = useState(20)
   const [draft, setDraft] = useState('')
@@ -69,7 +70,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   const [orderType, setOrderType] = useState('all')
   const [orderPeriod, setOrderPeriod] = useState('all')
   const [commissionState, setCommissionState] = useState('all')
-  const [detailId, setDetailId] = useState<unknown>(null)
+  const [detail, setDetail] = useState<{ id: unknown; action: 'detail' | 'password' } | null>(null)
   const [creating, setCreating] = useState(false)
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [banDraft, setBanDraft] = useState<{ filters: RecordData[]; ids: number[] } | null>(null)
@@ -121,13 +122,42 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
     if (q.data && !q.error && page > q.data.last_page) setPage(q.data.last_page)
   }, [q.data, q.error, page])
   useEffect(() => setSelected(new Set()), [search, status, resource, conditions])
-  function viewInvited(id: unknown) {
-    setDetailId(null)
-    setSearch('')
-    setDraft('')
-    setStatus('all')
-    setConditions([{ field: 'invite_user_id', operator: 'eq', value: String(id), logic: 'and' }])
-    setPage(1)
+  async function copySubscription(id: unknown) {
+    setCopying(true)
+    try {
+      const result = await api.paged('user', {
+        current: 1,
+        pageSize: 10,
+        filter: [{ id: 'id', value: 'eq:' + id }],
+      })
+      const row = result.data.find((r) => Number(r.id) === Number(id))
+      if (typeof row?.subscribe_url !== 'string' || !row.subscribe_url)
+        throw Error('未取得该用户的订阅链接')
+      await navigator.clipboard.writeText(row.subscribe_url)
+      toast.success('已复制订阅链接')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '复制失败')
+    } finally {
+      setCopying(false)
+    }
+  }
+  async function resetSubscription(id: unknown, email: unknown) {
+    if (
+      !(await confirmAction({
+        title: '重置订阅链接？',
+        description: String(email) + ' 的旧订阅链接和设备密钥将失效。',
+        confirmLabel: '确认重置',
+        destructive: true,
+      }))
+    )
+      return
+    await operation.run(
+      () => resetUserSecret(api, id),
+      async () => {
+        await q.refetch()
+        toast.success('已重置订阅链接')
+      },
+    )
   }
   async function startAssignment(id: number) {
     setLoadingAssignment(true)
@@ -587,8 +617,23 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                               {
                                 label: '编辑信息',
                                 run: () => {
-                                  setDetailId(row.id)
+                                  setDetail({ id: row.id, action: 'detail' })
                                 },
+                              },
+                              {
+                                label: '复制订阅链接',
+                                disabled: copying,
+                                run: () => void copySubscription(row.id),
+                              },
+                              {
+                                label: '重置订阅链接',
+                                disabled: copying,
+                                destructive: true,
+                                run: () => void resetSubscription(row.id, row.email),
+                              },
+                              {
+                                label: '修改密码',
+                                run: () => setDetail({ id: row.id, action: 'password' }),
                               },
                               {
                                 label: '删除用户',
@@ -612,7 +657,10 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                               },
                             ]
                           : [
-                              { label: '查看详情', run: () => setDetailId(row.id) },
+                              {
+                                label: '查看详情',
+                                run: () => setDetail({ id: row.id, action: 'detail' }),
+                              },
                               ...(Number(row.status) === 0
                                 ? (['paid', 'cancel'] as const).map((action) => ({
                                     label: action === 'paid' ? '标记已支付' : '取消订单',
@@ -691,18 +739,18 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
           />
         )}
       </section>
-      {detailId != null &&
+      {detail != null &&
         (users ? (
           <UserEditor
-            id={detailId}
-            onViewInvited={viewInvited}
-            onClose={() => setDetailId(null)}
+            id={detail.id}
+            passwordOnly={detail.action === 'password'}
+            onClose={() => setDetail(null)}
             onChanged={() => q.refetch()}
           />
         ) : (
           <OrderDetail
-            id={detailId}
-            onClose={() => setDetailId(null)}
+            id={detail.id}
+            onClose={() => setDetail(null)}
             onChanged={() => q.refetch()}
           />
         ))}
