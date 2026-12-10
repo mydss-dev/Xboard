@@ -2,6 +2,7 @@ import { RowActions } from '@/components/row-actions'
 import { confirmAction } from '@/components/confirm-action'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { Plus } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/app/session'
 import {
@@ -329,6 +330,7 @@ export function MailTemplates() {
               disabled={frozen || !q.data}
               onClick={() => setEditing({ mode: 'new', name: 'verify', id: null })}
             >
+              <Plus size={16} aria-hidden="true" />
               新增模板
             </Button>
           </>
@@ -343,37 +345,34 @@ export function MailTemplates() {
         ) : !q.data.length ? (
           <Empty />
         ) : (
-          <Table columns={['text', 'actions']} className="min-w-0 table-fixed">
+          <Table columns={['text', 'text', 'actions']} className="min-w-0 table-fixed">
             <TableHeader>
               <TableRow>
+                <TableHead scope="col" className="w-[32%]">
+                  用途
+                </TableHead>
                 <TableHead scope="col">模板名称</TableHead>
                 <TableHead scope="col">操作</TableHead>
               </TableRow>
             </TableHeader>
-            {purposes.map(([name, label]) => (
-              <TableBody key={name} aria-label={label}>
-                <TableRow className="border-t">
-                  <TableHead
-                    scope="rowgroup"
-                    colSpan={2}
-                    className="h-8! bg-muted/45! font-semibold"
-                  >
-                    {label}
-                  </TableHead>
-                </TableRow>
-                {q.data
+            <TableBody>
+              {purposes.flatMap(([name, label]) =>
+                q.data
                   .filter((row) => row.name === name)
                   .map((row) => (
-                    <TableRow key={row.id ?? name}>
-                      <TableCell className="py-2!">
+                    <TableRow key={name + ':' + (row.id ?? 'builtin')}>
+                      <TableCell className="font-medium">
+                        <span className="whitespace-normal [overflow-wrap:anywhere]">{label}</span>
+                      </TableCell>
+                      <TableCell>
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="min-w-0 break-words whitespace-normal font-medium [overflow-wrap:anywhere]">
+                          <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">
                             {row.label}
                           </span>
                           {row.active && <Badge variant="secondary">当前使用</Badge>}
                         </div>
                       </TableCell>
-                      <TableCell className="row-actions-cell py-2!">
+                      <TableCell className="row-actions-cell">
                         <RowActions
                           label={label + ' ' + row.label + '操作'}
                           disabled={frozen}
@@ -407,9 +406,9 @@ export function MailTemplates() {
                         />
                       </TableCell>
                     </TableRow>
-                  ))}
-              </TableBody>
-            ))}
+                  )),
+              )}
+            </TableBody>
           </Table>
         )}
       </section>
