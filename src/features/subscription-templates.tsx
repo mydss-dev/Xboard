@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { Plus } from 'lucide-react'
 import { isRecord, records, type XboardApi } from '@/api/client'
 import { useSession } from '@/app/session'
 import { Empty, ErrorBox, Loading, NativeSelect, PageTitle, Refresh } from '@/components/common'
@@ -10,14 +11,6 @@ import { RowActions } from '@/components/row-actions'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
@@ -299,6 +292,7 @@ export function SubscriptionTemplates() {
               disabled={disabled || !q.data}
               onClick={() => setDraft({ client: 'singbox', name: '', content: '' })}
             >
+              <Plus size={16} aria-hidden="true" />
               新增模板
             </Button>
           </>
@@ -312,39 +306,32 @@ export function SubscriptionTemplates() {
       ) : !q.data.length ? (
         <Empty />
       ) : (
-        <section className="data-panel">
-          <Table columns={['text', 'actions']} className="min-w-0 table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">模板名称</TableHead>
-                <TableHead scope="col">操作</TableHead>
-              </TableRow>
-            </TableHeader>
-            {clientOptions.map(([client, label]) => {
-              const rows = q.data.filter((row) => row.client === client)
-              const active = rows.find((row) => row.active)!
-              return (
-                <TableBody key={client} aria-label={label}>
-                  <TableRow className="border-t">
-                    <TableHead
-                      scope="rowgroup"
-                      colSpan={2}
-                      className="h-8! bg-muted/45! font-semibold"
-                    >
-                      {label}
-                    </TableHead>
-                  </TableRow>
+        <div
+          aria-label="客户端模板"
+          className="grid items-start gap-4 min-[1120px]:grid-cols-2 min-[1600px]:grid-cols-3"
+        >
+          {clientOptions.map(([client, label]) => {
+            const rows = q.data.filter((row) => row.client === client)
+            const active = rows.find((row) => row.active)!
+            const headingId = `subscription-group-${client}`
+            return (
+              <section className="data-panel min-w-0" aria-labelledby={headingId} key={client}>
+                <h2 id={headingId} className="border-b bg-muted/35 px-4 py-3 text-sm font-semibold">
+                  {label}
+                </h2>
+                <ul className="divide-y">
                   {rows.map((row) => (
-                    <TableRow key={row.id ?? 'builtin'}>
-                      <TableCell className="py-2!">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="min-w-0 break-words whitespace-normal font-medium [overflow-wrap:anywhere]">
-                            {row.name}
-                          </span>
-                          {row.active && <Badge variant="secondary">当前使用</Badge>}
-                        </div>
-                      </TableCell>
-                      <TableCell className="row-actions-cell py-2!">
+                    <li
+                      key={row.id ?? 'builtin'}
+                      className="flex min-w-0 items-center justify-between gap-2 py-1.5 ps-4 pe-2"
+                    >
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">
+                          {row.name}
+                        </span>
+                        {row.active && <Badge variant="secondary">当前使用</Badge>}
+                      </div>
+                      <div className="shrink-0">
                         <RowActions
                           label={`${label} ${row.name}操作`}
                           disabled={disabled}
@@ -367,14 +354,14 @@ export function SubscriptionTemplates() {
                               : []),
                           ]}
                         />
-                      </TableCell>
-                    </TableRow>
+                      </div>
+                    </li>
                   ))}
-                </TableBody>
-              )
-            })}
-          </Table>
-        </section>
+                </ul>
+              </section>
+            )
+          })}
+        </div>
       )}
       {draft && (
         <TemplateEditor
