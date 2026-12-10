@@ -337,81 +337,85 @@ export function MailTemplates() {
         }
       />
       <OperationFeedback operation={operation} />
-      <section className="data-panel">
-        {q.isPending ? (
-          <Loading />
-        ) : q.isLoadingError ? (
-          <ErrorBox error={q.error} retry={() => q.refetch()} />
-        ) : !q.data.length ? (
-          <Empty />
-        ) : (
-          <Table columns={['text', 'text', 'actions']} className="min-w-0 table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col" className="w-[32%]">
-                  用途
-                </TableHead>
-                <TableHead scope="col">模板名称</TableHead>
-                <TableHead scope="col">操作</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {purposes.flatMap(([name, label]) =>
-                q.data
-                  .filter((row) => row.name === name)
-                  .map((row) => (
-                    <TableRow key={name + ':' + (row.id ?? 'builtin')}>
-                      <TableCell className="font-medium">
-                        <span className="whitespace-normal [overflow-wrap:anywhere]">{label}</span>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">
+      {q.isPending ? (
+        <Loading />
+      ) : q.isLoadingError ? (
+        <ErrorBox error={q.error} retry={() => q.refetch()} />
+      ) : !q.data.length ? (
+        <Empty />
+      ) : (
+        <div className="grid gap-4">
+          {purposes.map(([name, label]) => (
+            <section className="data-panel" key={name} aria-labelledby={`mail-template-${name}`}>
+              <div className="toolbar">
+                <h2 id={`mail-template-${name}`} className="font-semibold">
+                  {label}
+                </h2>
+              </div>
+              <Table columns={['text', 'status', 'actions']} className="min-w-0 table-fixed">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead scope="col">模板名称</TableHead>
+                    <TableHead scope="col" className="w-[26%]">
+                      状态
+                    </TableHead>
+                    <TableHead scope="col">操作</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {q.data
+                    .filter((row) => row.name === name)
+                    .map((row) => (
+                      <TableRow key={row.id ?? 'builtin'}>
+                        <TableCell className="font-medium">
+                          <span className="whitespace-normal [overflow-wrap:anywhere]">
                             {row.label}
                           </span>
+                        </TableCell>
+                        <TableCell>
                           {row.active && <Badge variant="secondary">当前使用</Badge>}
-                        </div>
-                      </TableCell>
-                      <TableCell className="row-actions-cell">
-                        <RowActions
-                          label={label + ' ' + row.label + '操作'}
-                          disabled={frozen}
-                          actions={[
-                            {
-                              label: row.id === null ? '查看模板' : '编辑模板',
-                              run: () => setEditing({ mode: 'existing', name, id: row.id }),
-                            },
-                            ...(row.id === null
-                              ? [
-                                  {
-                                    label: '复制为自定义',
-                                    run: () => setEditing({ mode: 'copy', name, id: row.id }),
-                                  },
-                                ]
-                              : []),
-                            { label: '测试发送', run: () => setTesting(row) },
-                            ...(!row.active
-                              ? [{ label: '设为当前使用', run: () => void activate(row) }]
-                              : []),
-                            ...(row.id !== null && !row.active
-                              ? [
-                                  {
-                                    label: '删除模板',
-                                    destructive: true,
-                                    run: () => void remove(row),
-                                  },
-                                ]
-                              : []),
-                          ]}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  )),
-              )}
-            </TableBody>
-          </Table>
-        )}
-      </section>
+                        </TableCell>
+                        <TableCell className="row-actions-cell">
+                          <RowActions
+                            label={label + ' ' + row.label + '操作'}
+                            disabled={frozen}
+                            actions={[
+                              {
+                                label: row.id === null ? '查看模板' : '编辑模板',
+                                run: () => setEditing({ mode: 'existing', name, id: row.id }),
+                              },
+                              ...(row.id === null
+                                ? [
+                                    {
+                                      label: '复制为自定义',
+                                      run: () => setEditing({ mode: 'copy', name, id: row.id }),
+                                    },
+                                  ]
+                                : []),
+                              { label: '测试发送', run: () => setTesting(row) },
+                              ...(!row.active
+                                ? [{ label: '设为当前使用', run: () => void activate(row) }]
+                                : []),
+                              ...(row.id !== null && !row.active
+                                ? [
+                                    {
+                                      label: '删除模板',
+                                      destructive: true,
+                                      run: () => void remove(row),
+                                    },
+                                  ]
+                                : []),
+                            ]}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                </TableBody>
+              </Table>
+            </section>
+          ))}
+        </div>
+      )}
       {editing && (
         <MailEditor
           key={editing.mode + ':' + editing.name + ':' + editing.id}
