@@ -192,6 +192,28 @@ function DailyStats() {
               hint={text(s.commission_count) + ' 笔佣金'}
             />
           </div>
+          <section className="data-panel mb-4 p-4">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-semibold">每日趋势 · {amount ? '金额' : '笔数'}</h2>
+              <NativeSelect
+                label="趋势指标"
+                value={measure}
+                onChange={(v) => setMeasure(v as OrderMetric)}
+                options={metrics}
+              />
+            </div>
+            <MetricTrend
+              dates={rows.map((row) => row.date)}
+              values={values}
+              amount={amount}
+              range={range}
+            />
+            {!lastDay ? (
+              <p className="mt-2 text-xs text-muted-foreground">该区间暂无每日统计记录</p>
+            ) : rows.length < (Date.parse(range.end) - Date.parse(range.start)) / 86_400_000 + 1 ? (
+              <p className="mt-2 text-xs text-muted-foreground">未返回记录的日期留空，不计为 0。</p>
+            ) : null}
+          </section>
           <section className="data-panel">
             <div className="toolbar">
               <h2 className="font-semibold">每日明细</h2>
@@ -240,39 +262,6 @@ function DailyStats() {
                 setPage(1)
               }}
             />
-          </section>
-          <section className="data-panel mt-4 p-4">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-semibold">每日趋势 · {amount ? '金额' : '笔数'}</h2>
-              <NativeSelect
-                label="趋势指标"
-                value={measure}
-                onChange={(v) => setMeasure(v as OrderMetric)}
-                options={metrics}
-              />
-            </div>
-            {!lastDay ? (
-              <p className="text-sm text-muted-foreground">该区间暂无每日统计记录</p>
-            ) : (
-              <>
-                {values.length === 1 && values[0] !== 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    {lastDay} · {metrics.find(([key]) => key === measure)?.[1]}：
-                    {amount ? '¥' + money(values[0], 'cent') : values[0] + ' 笔'}
-                  </p>
-                ) : values.some((value) => value !== 0) ? (
-                  <MetricTrend dates={rows.map((r) => r.date)} values={values} amount={amount} />
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    已有记录的日期，{metrics.find(([key]) => key === measure)?.[1]}均为{' '}
-                    {amount ? '¥0.00' : '0 笔'}。
-                  </p>
-                )}
-                {lastDay !== range.end && (
-                  <p className="mt-2 text-xs text-muted-foreground">每日统计记录截至 {lastDay}</p>
-                )}
-              </>
-            )}
           </section>
         </>
       )}
