@@ -1,3 +1,4 @@
+import { nodeCopy } from '@/domain/business-copy'
 import { NodeEditor } from '@/features/node-editor'
 import { newNode, updateNodes } from '@/domain/node-operations'
 import { RowActions } from '@/components/row-actions'
@@ -490,14 +491,16 @@ function MachineDetail({
                         <TableCell>{text(n.name)}</TableCell>
                         <TableCell>{text(n.type)}</TableCell>
                         <TableCell>{text(n.port)}</TableCell>
-                        <TableCell>{n.enabled ? '已开启' : '已关闭'}</TableCell>
+                        <TableCell>{n.enabled ? '已启用' : '已停用'}</TableCell>
                         <TableCell className="row-actions-cell">
                           <RowActions
                             label={'节点 ' + n.name + ' 更多操作'}
                             actions={[
                               { label: '编辑信息', run: () => editNode(n), disabled: blocked },
                               {
-                                label: n.enabled ? '关闭节点' : '开启节点',
+                                label: n.enabled
+                                  ? nodeCopy.pauseExecution
+                                  : nodeCopy.allowExecution,
                                 run: () =>
                                   operation.run(
                                     () => updateNodes(api, [n], { enabled: !n.enabled }),

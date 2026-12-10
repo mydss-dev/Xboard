@@ -251,8 +251,14 @@ export function Nodes() {
           disabled={blocked || q.isFetching}
           onClear={() => setSelected(new Set())}
           actions={[
-            { label: '启用节点', run: () => update(chosen, { enabled: true }, '启用节点') },
-            { label: '停用节点', run: () => update(chosen, { enabled: false }, '停用节点') },
+            {
+              label: nodeCopy.allowExecution,
+              run: () => update(chosen, { enabled: true }, nodeCopy.allowExecution),
+            },
+            {
+              label: nodeCopy.pauseExecution,
+              run: () => update(chosen, { enabled: false }, nodeCopy.pauseExecution),
+            },
             { label: '清零已用流量', run: () => reset(chosen) },
             { label: '删除节点', run: () => remove(chosen) },
           ]}
@@ -355,7 +361,7 @@ export function Nodes() {
                   <TableCell>
                     <Badge variant="secondary">
                       {!n.enabled
-                        ? '已关闭'
+                        ? '已停用'
                         : (['离线', '在线未推送', '正常'][Number(n.available_status)] ?? '未知')}
                     </Badge>
                   </TableCell>

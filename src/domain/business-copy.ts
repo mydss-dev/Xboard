@@ -15,9 +15,9 @@ export const nodeCopy = {
   removeFromSubscription: '关闭订阅展示',
   inSubscription: '已开启',
   outsideSubscription: '已关闭',
-  execution: '开启节点',
-  allowExecution: '开启节点',
-  pauseExecution: '关闭节点',
+  execution: '启用节点',
+  allowExecution: '启用节点',
+  pauseExecution: '停用节点',
 } as const
 
 export const paymentCopy = {
