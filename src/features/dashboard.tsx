@@ -5,8 +5,7 @@ import { useSession } from '@/app/session'
 import { isRecord } from '@/api/client'
 import { PageTitle, ErrorBox, Loading, Refresh, NativeSelect, Empty } from '@/components/common'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { DateRangeCalendar } from '@/components/date-range-calendar'
 import { MetricTrend } from '@/components/metric-trend'
 import {
   defaultDays,
@@ -20,9 +19,7 @@ import { money, traffic, text } from '@/domain/format'
 export function Dashboard() {
   const { api } = useSession(),
     [range, setRange] = useState(defaultDays),
-    [draft, setDraft] = useState(range),
     [preset, setPreset] = useState('30'),
-    [error, setError] = useState<unknown>(null),
     [measure, setMeasure] = useState<OrderMetric>('paid_total')
   const q = useQuery({
       queryKey: ['overview'],
@@ -102,9 +99,7 @@ export function Dashboard() {
                 setPreset(value)
                 if (value !== 'custom') {
                   const next = recentDays(Number(value))
-                  setDraft(next)
                   setRange(next)
-                  setError(null)
                 }
               }}
               options={[
@@ -119,52 +114,15 @@ export function Dashboard() {
           </CardHeader>
           <CardContent>
             {preset === 'custom' && (
-              <form
-                className="grid grid-cols-2 items-end gap-3 mb-5"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  try {
-                    dayRange(draft.start, draft.end)
-                    setError(null)
-                    setRange({ ...draft })
-                  } catch (e) {
-                    setError(e)
-                  }
-                }}
-              >
-                <label className="grid min-w-0 gap-2 text-sm">
-                  开始日期
-                  <Input
-                    type="date"
-                    aria-label="收入开始日期"
-                    value={draft.start}
-                    onChange={(e) => {
-                      setPreset('custom')
-                      setDraft({ ...draft, start: e.target.value })
-                    }}
-                  />
-                </label>
-                <label className="grid min-w-0 gap-2 text-sm">
-                  结束日期
-                  <Input
-                    type="date"
-                    aria-label="收入结束日期"
-                    value={draft.end}
-                    onChange={(e) => {
-                      setPreset('custom')
-                      setDraft({ ...draft, end: e.target.value })
-                    }}
-                  />
-                </label>
-                <Button
-                  type="submit"
-                  variant="outline"
-                  className="col-span-2 justify-self-end"
-                  disabled={chart.isFetching}
-                >
-                  查询
-                </Button>
-              </form>
+              <div className="mb-4 w-full max-w-72 rounded-lg border p-2">
+                <DateRangeCalendar
+                  initialDate={range.end}
+                  onSelect={(start, end) => {
+                    dayRange(start, end)
+                    setRange({ start, end })
+                  }}
+                />
+              </div>
             )}
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <NativeSelect
@@ -182,7 +140,6 @@ export function Dashboard() {
                 {range.start} 至 {range.end}
               </span>
             </div>
-            {error != null && <ErrorBox error={error} />}
             {chart.isPending ? (
               <Loading shape="chart" />
             ) : chart.isError ? (

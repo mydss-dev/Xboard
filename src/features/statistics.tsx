@@ -15,6 +15,7 @@ import { money, traffic, text } from '@/domain/format'
 import { localDateTime } from '@/domain/forms'
 import { Refresh, ErrorBox, Loading, Empty, Pager, NativeSelect } from '@/components/common'
 import { Button } from '@/components/ui/button'
+import { DateRangeCalendar } from '@/components/date-range-calendar'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { PageLayout, PageActions } from '@/components/page-layout'
@@ -41,7 +42,6 @@ function recentTrafficDays(days: number): StatisticsRange {
 }
 
 function StatisticsRangeToolbar({
-  label,
   inputType,
   defaultPreset,
   range,
@@ -49,7 +49,6 @@ function StatisticsRangeToolbar({
   apply,
   children,
 }: {
-  label: string
   inputType: 'date' | 'datetime-local'
   defaultPreset: 7 | 30
   range: StatisticsRange
@@ -60,26 +59,10 @@ function StatisticsRangeToolbar({
   const [preset, setPreset] = useState<RangePreset>(defaultPreset)
   const [open, setOpen] = useState(false)
   const [custom, setCustom] = useState(false)
-  const [draft, setDraft] = useState<StatisticsRange>({ start: '', end: '' })
-  const [error, setError] = useState('')
-  const fields = inputType === 'date' ? ['开始日期', '结束日期'] : ['开始时间', '结束时间']
+  const [times, setTimes] = useState({ start: '00:00', end: '23:59' })
   const currentLabel =
     preset === 'custom' ? '自定义' : rangePresets.find(([days]) => days === preset)?.[1]
   const currentRange = `${range.start.replace('T', ' ')} 至 ${range.end.replace('T', ' ')}`
-
-  function updateDraft(key: keyof StatisticsRange, value: string) {
-    const next = { ...draft, [key]: value }
-    setDraft(next)
-    setError('')
-    if (!next.start || !next.end) return
-    try {
-      apply(next)
-      setPreset('custom')
-      setOpen(false)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '日期区间无效')
-    }
-  }
 
   return (
     <PageActions>
@@ -89,8 +72,6 @@ function StatisticsRangeToolbar({
         onOpenChange={(next) => {
           if (next) {
             setCustom(false)
-            setDraft({ start: '', end: '' })
-            setError('')
           }
           setOpen(next)
         }}
@@ -122,26 +103,32 @@ function StatisticsRangeToolbar({
                     返回
                   </Button>
                 </div>
-                {(['start', 'end'] as const).map((key, index) => (
-                  <label key={key} className="grid min-w-0 gap-1.5 text-sm">
-                    {fields[index]}
-                    <Input
-                      type={inputType}
-                      aria-label={label + fields[index]}
-                      autoFocus={index === 0}
-                      className="min-h-11 w-full md:min-h-0"
-                      value={draft[key]}
-                      onChange={(e) => updateDraft(key, e.target.value)}
-                    />
-                  </label>
-                ))}
-                {error ? (
-                  <p role="alert" className="text-xs text-destructive">
-                    {error}
-                  </p>
-                ) : (
-                  <p className="text-xs text-muted-foreground">选完起止时间后自动刷新</p>
+                {inputType === 'datetime-local' && (
+                  <div className="grid grid-cols-2 gap-2">
+                    {(['start', 'end'] as const).map((key) => (
+                      <label key={key} className="grid min-w-0 gap-1 text-xs">
+                        {key === 'start' ? '开始时间' : '结束时间'}
+                        <Input
+                          type="time"
+                          value={times[key]}
+                          onChange={(event) => setTimes({ ...times, [key]: event.target.value })}
+                        />
+                      </label>
+                    ))}
+                  </div>
                 )}
+                <DateRangeCalendar
+                  initialDate={range.end.slice(0, 10)}
+                  autoFocus
+                  onSelect={(start, end) => {
+                    if (inputType === 'datetime-local') {
+                      if (!times.start || !times.end) throw Error('请填写开始和结束时间')
+                      apply({ start: start + 'T' + times.start, end: end + 'T' + times.end })
+                    } else apply({ start, end })
+                    setPreset('custom')
+                    setOpen(false)
+                  }}
+                />
               </div>
             ) : (
               <>
@@ -168,8 +155,10 @@ function StatisticsRangeToolbar({
                   aria-pressed={preset === 'custom'}
                   className="w-full justify-start max-sm:min-h-11"
                   onClick={() => {
-                    setDraft({ start: '', end: '' })
-                    setError('')
+                    setTimes({
+                      start: range.start.slice(11, 16) || '00:00',
+                      end: range.end.slice(11, 16) || '23:59',
+                    })
                     setCustom(true)
                   }}
                 >
@@ -201,9 +190,9 @@ const metrics: [string, string][] = [
   ['paid_count', '收款笔数'],
   ['commission_count', '佣金笔数'],
 ]
-function revenueCardHint(count: unknown, average: unknown, label: string) {
+function revenueAverage(count: unknown, average: unknown) {
   const formatted = money(average, 'cent')
-  return `${text(count)} 笔${label} · 平均每笔 ${count && formatted !== '—' ? '¥' + formatted : '—'}`
+  return count && formatted !== '—' ? '¥' + formatted : '—'
 }
 
 function DailyStats() {
@@ -234,7 +223,6 @@ function DailyStats() {
         <Refresh errors={[q.error]} busy={q.isFetching} onClick={() => void q.refetch()} />
       </PageActions>
       <StatisticsRangeToolbar
-        label="财务"
         inputType="date"
         defaultPreset={30}
         range={range}
@@ -251,17 +239,34 @@ function DailyStats() {
         <ErrorBox error={q.error} retry={() => q.refetch()} />
       ) : (
         <>
-          <div className="my-4 grid gap-4 sm:grid-cols-2">
-            <StatCard
-              label="收款金额"
-              value={'¥' + money(s.paid_total, 'cent')}
-              hint={revenueCardHint(s.paid_count, s.avg_paid_amount, '收款')}
-            />
-            <StatCard
-              label="已发佣金"
-              value={'¥' + money(s.commission_total, 'cent')}
-              hint={revenueCardHint(s.commission_count, s.avg_commission_amount, '佣金')}
-            />
+          <div className="my-4 grid gap-x-5 gap-y-4 xl:grid-cols-2">
+            {[
+              {
+                title: '收款',
+                items: [
+                  ['收款金额', '¥' + money(s.paid_total, 'cent')],
+                  ['收款笔数', text(s.paid_count)],
+                  ['平均每笔收款', revenueAverage(s.paid_count, s.avg_paid_amount)],
+                ],
+              },
+              {
+                title: '佣金',
+                items: [
+                  ['已发佣金', '¥' + money(s.commission_total, 'cent')],
+                  ['佣金笔数', text(s.commission_count)],
+                  ['平均每笔佣金', revenueAverage(s.commission_count, s.avg_commission_amount)],
+                ],
+              },
+            ].map(({ title, items }) => (
+              <section key={title} aria-label={title} className="min-w-0">
+                <h2 className="mb-2 text-sm font-semibold">{title}</h2>
+                <div className="grid grid-cols-3 gap-2 [&_.metric]:min-w-0 [&_.metric]:p-3 [&_.metric_span]:text-xs [&_.metric_strong]:mt-2 [&_.metric_strong]:text-base sm:gap-3 sm:[&_.metric]:p-4 sm:[&_.metric_strong]:text-xl">
+                  {items.map(([label, value]) => (
+                    <StatCard key={label} label={label} value={value} />
+                  ))}
+                </div>
+              </section>
+            ))}
           </div>
           <section className="data-panel mb-4 p-4">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -292,11 +297,16 @@ function DailyStats() {
             {!rows.length ? (
               <Empty />
             ) : (
-              <Table columns={['text', 'number']} className="min-w-0">
+              <Table columns={['text', 'number', 'metric', 'number', 'metric', 'number', 'number']}>
                 <TableHeader>
                   <TableRow>
                     <TableHead>日期</TableHead>
                     <TableHead>收款金额（元）</TableHead>
+                    <TableHead>收款笔数</TableHead>
+                    <TableHead>已发佣金（元）</TableHead>
+                    <TableHead>佣金笔数</TableHead>
+                    <TableHead>平均收款（元）</TableHead>
+                    <TableHead>平均佣金（元）</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -304,6 +314,11 @@ function DailyStats() {
                     <TableRow key={r.date}>
                       <TableCell>{r.date}</TableCell>
                       <TableCell>{money(r.paid_total, 'cent')}</TableCell>
+                      <TableCell>{r.paid_count}</TableCell>
+                      <TableCell>{money(r.commission_total, 'cent')}</TableCell>
+                      <TableCell>{r.commission_count}</TableCell>
+                      <TableCell>{money(r.avg_order_amount, 'cent')}</TableCell>
+                      <TableCell>{money(r.avg_commission_amount, 'cent')}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -342,7 +357,6 @@ function Ranking() {
         <Refresh errors={[q.error]} busy={q.isFetching} onClick={() => void q.refetch()} />
       </PageActions>
       <StatisticsRangeToolbar
-        label="排行"
         inputType="datetime-local"
         defaultPreset={7}
         range={range}
