@@ -23,6 +23,9 @@ class RequestLog
             }
 
             $action = $this->resolveAction($request->path());
+            if ($action === 'user.sendMail' && $request->boolean('preview')) {
+                return $response;
+            }
             $body = $request->isJson() ? $request->json()->all() : $request->request->all();
             $data = AuditRedaction::payload($body, $action);
 

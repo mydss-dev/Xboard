@@ -610,71 +610,84 @@ class UserController extends Controller
 
     public function sendMail(UserSendMail $request)
     {
-        ini_set('memory_limit', '-1');
-        $scopeInfo = $this->resolveScope($request);
-        $scope = $scopeInfo['scope'];
-        $userIds = $scopeInfo['user_ids'];
-
-        if ($scope === 'selected') {
-            if (empty($userIds)) {
-                return $this->fail([422, 'user_ids不能为空']);
-            }
-        }
-
-        $sortType = in_array($request->input('sort_type'), ['ASC', 'DESC']) ? $request->input('sort_type') : 'DESC';
-        $sort = $request->input('sort') ? $request->input('sort') : 'created_at';
-
-        $builder = User::query()
-            ->with('plan:id,name')
-            ->orderBy('id', 'desc');
+        $scope = $request->validated('scope');
+        $preview = $request->boolean('preview');
+        $builder = User::query()->orderBy('id');
 
         if ($scope === 'filtered') {
-            // filtered: apply filters/sort
-            $builder->orderBy($sort, $sortType);
-            $this->applyFiltersAndSorts($request, $builder);
+            $this->applyFilters($request, $builder);
         } elseif ($scope === 'selected') {
-            $builder->whereIn('id', $userIds);
-        } // all: ignore filter/sort
+            $builder->whereIn('id', $request->validated('user_ids'));
+        }
+
+        // Verify and send from the same snapshot, never repeat the scope query for dispatch.
+        $users = $preview
+            ? $builder->get(['id', 'email'])
+            : $builder->with('plan:id,name')->get([
+                'id', 'email', 'uuid', 'plan_id', 'expired_at', 'transfer_enable', 'u', 'd'
+            ]);
+        if ($scope === 'selected' && $users->count() !== count($request->validated('user_ids'))) {
+            return $this->fail([409, '选中用户已不存在或读取不完整，请重新选择']);
+        }
+
+        $digest = hash_init('sha256');
+        hash_update($digest, json_encode(['bulk-mail', $scope, $scope === 'filtered' ? $request->validated('filter') : null], JSON_THROW_ON_ERROR) . "\n");
+        foreach ($users as $user) {
+            if (!is_string($user->email) || trim($user->email) === '') {
+                return $this->fail([422, '收件人邮箱格式无效']);
+            }
+            hash_update($digest, json_encode([(int) $user->id, $user->email], JSON_THROW_ON_ERROR) . "\n");
+        }
+        $signature = hash_final($digest);
+
+        if ($preview) {
+            return $this->success([
+                'count' => $users->count(),
+                'rows' => $users->take($scope === 'selected' ? 500 : 20)
+                    ->map(fn ($user) => ['id' => (int) $user->id, 'email' => $user->email])->values(),
+                'signature' => $signature,
+            ]);
+        }
+
+        if ($users->isEmpty() || !hash_equals($signature, $request->validated('recipient_signature'))) {
+            return $this->fail([409, '收件范围已变化，请核对最新名单后再次发送']);
+        }
 
         $subject = $request->input('subject');
         $content = $request->input('content');
         $appName = admin_setting('app_name', 'XBoard');
         $appUrl = admin_setting('app_url');
 
-        $chunkSize = 1000;
+        foreach ($users as $user) {
+            $vars = [
+                'app.name' => $appName,
+                'app.url' => $appUrl,
+                'now' => now()->format('Y-m-d H:i:s'),
+                'user.id' => $user->id,
+                'user.email' => $user->email,
+                'user.uuid' => $user->uuid,
+                'user.plan_name' => $user->plan?->name ?? '',
+                'user.expired_at' => $user->expired_at ? date('Y-m-d H:i:s', $user->expired_at) : '',
+                'user.transfer_enable' => (int) ($user->transfer_enable ?? 0),
+                'user.transfer_used' => (int) (($user->u ?? 0) + ($user->d ?? 0)),
+                'user.transfer_left' => (int) (($user->transfer_enable ?? 0) - (($user->u ?? 0) + ($user->d ?? 0))),
+            ];
 
-        $builder->chunk($chunkSize, function ($users) use ($subject, $content, $appName, $appUrl) {
-            foreach ($users as $user) {
-                $vars = [
-                    'app.name' => $appName,
-                    'app.url' => $appUrl,
-                    'now' => now()->format('Y-m-d H:i:s'),
-                    'user.id' => $user->id,
-                    'user.email' => $user->email,
-                    'user.uuid' => $user->uuid,
-                    'user.plan_name' => $user->plan?->name ?? '',
-                    'user.expired_at' => $user->expired_at ? date('Y-m-d H:i:s', $user->expired_at) : '',
-                    'user.transfer_enable' => (int) ($user->transfer_enable ?? 0),
-                    'user.transfer_used' => (int) (($user->u ?? 0) + ($user->d ?? 0)),
-                    'user.transfer_left' => (int) (($user->transfer_enable ?? 0) - (($user->u ?? 0) + ($user->d ?? 0))),
-                ];
+            $templateValue = [
+                'name' => $appName,
+                'url' => $appUrl,
+                'content' => $content,
+                'vars' => $vars,
+                'content_mode' => 'text',
+            ];
 
-                $templateValue = [
-                    'name' => $appName,
-                    'url' => $appUrl,
-                    'content' => $content,
-                    'vars' => $vars,
-                    'content_mode' => 'text',
-                ];
-
-                dispatch(new SendEmailJob([
-                    'email' => $user->email,
-                    'subject' => $subject,
-                    'template_name' => 'notify',
-                    'template_value' => $templateValue
-                ], 'send_email_mass'));
-            }
-        });
+            dispatch(new SendEmailJob([
+                'email' => $user->email,
+                'subject' => $subject,
+                'template_name' => 'notify',
+                'template_value' => $templateValue
+            ], 'send_email_mass'));
+        }
 
         return $this->success(true);
     }
