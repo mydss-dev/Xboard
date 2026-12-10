@@ -32,7 +32,7 @@ export function UserFiltersDialog({
   }
   return (
     <EditorDialog
-      title="高级筛选"
+      title="筛选用户"
       description=""
       size="wide"
       dirty

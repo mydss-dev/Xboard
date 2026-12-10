@@ -93,7 +93,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   const activeDetail = detail ?? (linkedOrderId ? { id: linkedOrderId, action: 'detail' } : null)
   const filter: RecordData[] = []
   if (search) filter.push({ id: users ? 'email' : 'trade_no', value: `like:${search}` })
-  if (status !== 'all') filter.push({ id: users ? 'banned' : 'status', value: `eq:${status}` })
+  if (!users && status !== 'all') filter.push({ id: 'status', value: `eq:${status}` })
   if (users) filter.push(...userConditionsQuery(conditions))
   else
     for (const [id, value] of [
@@ -111,8 +111,8 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
     filter,
     sort: [
       {
-        id: users && sort.startsWith('online-') ? 'online_count' : users ? 'id' : 'created_at',
-        desc: sort === 'new' || sort === 'online-desc',
+        id: users ? 'id' : 'created_at',
+        desc: users || sort === 'new',
       },
     ],
   }
@@ -184,8 +184,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   }
   const filterSummary =
     (search ? '邮箱包含“' + search + '”；' : '邮箱不限；') +
-    (status === 'all' ? '账号状态不限。' : status === '1' ? '仅封禁账号。' : '仅正常账号。') +
-    (conditions.length ? `附加 ${conditions.length} 项筛选条件。` : '')
+    (conditions.length ? `附加 ${conditions.length} 项筛选条件。` : '无其他筛选。')
   function openMail(ids: number[] = []) {
     setMailDraft({ filters: filter.map((f) => ({ ...f })), summary: filterSummary, ids })
   }
@@ -210,6 +209,11 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                 }
               }}
             />
+            {users && (
+              <Button type="button" variant="outline" onClick={() => setFiltering(true)}>
+                筛选{conditions.length ? `（${conditions.length}）` : ''}
+              </Button>
+            )}
             <Button
               disabled={loadingAssignment}
               onClick={() =>
@@ -256,121 +260,102 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
       )}
       <section className="data-panel">
         <form className="toolbar toolbar-filters-first" onSubmit={submit}>
-          <ToolbarFilters
-            active={
-              Number(status !== 'all') +
-              conditions.length +
-              (!users
-                ? Number(orderType !== 'all') +
-                  Number(orderPeriod !== 'all') +
-                  Number(commissionState !== 'all') +
-                  Number(!!routeSearch.user_id)
-                : 0)
-            }
-          >
-            <NativeSelect
-              label={users ? '账号状态' : '订单状态'}
-              value={status}
-              onChange={(v) => {
-                setStatus(v)
-                setPage(1)
-              }}
-              options={
-                users
-                  ? [
-                      ['all', '全部状态'],
-                      ['0', '正常'],
-                      ['1', '已封禁'],
-                    ]
-                  : [
-                      ['all', '全部状态'],
-                      ...statuses.map((s, i) => [String(i), s] as [string, string]),
-                    ]
+          {!users && (
+            <ToolbarFilters
+              active={
+                Number(status !== 'all') +
+                Number(orderType !== 'all') +
+                Number(orderPeriod !== 'all') +
+                Number(commissionState !== 'all') +
+                Number(!!routeSearch.user_id)
               }
-            />
-            {users && (
-              <Button type="button" variant="outline" onClick={() => setFiltering(true)}>
-                高级筛选{conditions.length ? `（${conditions.length}）` : ''}
-              </Button>
-            )}
-            {!users && (
-              <>
-                {routeSearch.user_id && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => navigate({ to: '/orders', search: { user_id: undefined } })}
-                  >
-                    用户 #{routeSearch.user_id} · 清除筛选
-                  </Button>
-                )}
-                <NativeSelect
-                  label="订单类型"
-                  value={orderType}
-                  onChange={(v) => {
-                    setOrderType(v)
-                    setPage(1)
-                  }}
-                  options={[
-                    ['all', '全部类型'],
-                    ['1', '新购'],
-                    ['2', '续费'],
-                    ['3', '升级'],
-                    ['4', '流量重置'],
-                  ]}
-                />
-                <NativeSelect
-                  label="订阅周期"
-                  value={orderPeriod}
-                  onChange={(v) => {
-                    setOrderPeriod(v)
-                    setPage(1)
-                  }}
-                  options={[['all', '全部周期'], ...orderPeriods]}
-                />
-                <NativeSelect
-                  label="佣金状态"
-                  value={commissionState}
-                  onChange={(v) => {
-                    setCommissionState(v)
-                    setPage(1)
-                  }}
-                  options={[
-                    ['all', '全部佣金状态'],
-                    ['0', '待确认'],
-                    ['1', '发放中'],
-                    ['2', '已结算'],
-                    ['3', '无效'],
-                  ]}
-                />
-              </>
-            )}
-            {(status !== 'all' ||
-              conditions.length > 0 ||
-              (!users &&
-                (orderType !== 'all' || orderPeriod !== 'all' || commissionState !== 'all'))) && (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setDraft('')
-                  setSearch('')
-                  setStatus('all')
-                  setConditions([])
-                  setOrderType('all')
-                  setOrderPeriod('all')
-                  setCommissionState('all')
+            >
+              <NativeSelect
+                label="订单状态"
+                value={status}
+                onChange={(v) => {
+                  setStatus(v)
                   setPage(1)
-                  setSelected(new Set())
-                  if (!users && routeSearch.user_id)
-                    void navigate({ to: '/orders', search: { user_id: undefined } })
                 }}
-              >
-                清除筛选
-              </Button>
-            )}
-          </ToolbarFilters>
-          <div className="toolbar-query-pair">
+                options={[
+                  ['all', '全部状态'],
+                  ...statuses.map((value, i) => [String(i), value] as [string, string]),
+                ]}
+              />
+              {routeSearch.user_id && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => navigate({ to: '/orders', search: { user_id: undefined } })}
+                >
+                  用户 #{routeSearch.user_id} · 清除筛选
+                </Button>
+              )}
+              <NativeSelect
+                label="订单类型"
+                value={orderType}
+                onChange={(v) => {
+                  setOrderType(v)
+                  setPage(1)
+                }}
+                options={[
+                  ['all', '全部类型'],
+                  ['1', '新购'],
+                  ['2', '续费'],
+                  ['3', '升级'],
+                  ['4', '流量重置'],
+                ]}
+              />
+              <NativeSelect
+                label="订阅周期"
+                value={orderPeriod}
+                onChange={(v) => {
+                  setOrderPeriod(v)
+                  setPage(1)
+                }}
+                options={[['all', '全部周期'], ...orderPeriods]}
+              />
+              <NativeSelect
+                label="佣金状态"
+                value={commissionState}
+                onChange={(v) => {
+                  setCommissionState(v)
+                  setPage(1)
+                }}
+                options={[
+                  ['all', '全部佣金状态'],
+                  ['0', '待确认'],
+                  ['1', '发放中'],
+                  ['2', '已结算'],
+                  ['3', '无效'],
+                ]}
+              />
+              {(status !== 'all' ||
+                orderType !== 'all' ||
+                orderPeriod !== 'all' ||
+                commissionState !== 'all') && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    setDraft('')
+                    setSearch('')
+                    setStatus('all')
+                    setOrderType('all')
+                    setOrderPeriod('all')
+                    setCommissionState('all')
+                    setPage(1)
+                    setSelected(new Set())
+                    if (routeSearch.user_id)
+                      void navigate({ to: '/orders', search: { user_id: undefined } })
+                  }}
+                >
+                  清除筛选
+                </Button>
+              )}
+            </ToolbarFilters>
+          )}
+          <div className="toolbar-query-pair" style={users ? { maxWidth: '22rem' } : undefined}>
             <SearchBox
               value={draft}
               onChange={setDraft}
@@ -389,27 +374,23 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
               查询
             </Button>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-sm whitespace-nowrap text-muted-foreground">列表排序</span>
-            <NativeSelect
-              label="列表排序"
-              value={sort}
-              onChange={(v) => {
-                setSort(v)
-                setPage(1)
-              }}
-              options={[
-                ['new', '最新优先'],
-                ['old', '最早优先'],
-                ...(users
-                  ? ([
-                      ['online-desc', '在线设备最多'],
-                      ['online-asc', '在线设备最少'],
-                    ] as [string, string][])
-                  : []),
-              ]}
-            />
-          </div>
+          {!users && (
+            <div className="flex items-center gap-2">
+              <span className="text-sm whitespace-nowrap text-muted-foreground">列表排序</span>
+              <NativeSelect
+                label="列表排序"
+                value={sort}
+                onChange={(v) => {
+                  setSort(v)
+                  setPage(1)
+                }}
+                options={[
+                  ['new', '最新优先'],
+                  ['old', '最早优先'],
+                ]}
+              />
+            </div>
+          )}
           {users && (
             <div
               ref={setSelectionAnchor}
@@ -457,7 +438,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
         ) : q.isLoadingError ? (
           <ErrorBox error={q.error} retry={() => q.refetch()} />
         ) : !rows.length ? (
-          <Empty filtered={!!search || status !== 'all'} />
+          <Empty filtered={!!search || (users ? conditions.length > 0 : status !== 'all')} />
         ) : (
           <Table
             columns={
