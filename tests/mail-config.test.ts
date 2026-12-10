@@ -18,6 +18,7 @@ import {
   verifyConfig,
   verifyConfigPreserved,
 } from '../src/domain/config'
+import { sendMailTest } from '../src/domain/mail-test'
 import { requiresReview } from '../src/domain/mutation'
 const raw = {
     name: 'verify',
@@ -275,6 +276,43 @@ it('does not retry interrupted saves or report success on false acknowledgements
         true,
       ).catch((e) => e),
     ),
+  ).toBe(true)
+})
+it('rejects malformed catalogue rows instead of caching an empty template list', async () => {
+  await expect(mailList(api(async () => json([{ name: 'verify' }])))).rejects.toThrow('格式')
+})
+it('rejects stale edits reported by the server without a retry or readback', async () => {
+  const f = vi.fn(
+    async () => new Response(JSON.stringify({ message: '模板已被修改' }), { status: 409 }),
+  )
+  await expect(saveMail(api(f), parseMail(custom), draft, false)).rejects.toThrow('模板已被修改')
+  expect(f).toHaveBeenCalledOnce()
+})
+it('keeps the built-in test explicitly separate from the active custom variant', async () => {
+  const f = vi.fn(async () => json(true))
+  await sendMailTest(api(f), { kind: 'template', name: 'verify', variantId: null, email: '' })
+  await sendMailTest(api(f), {
+    kind: 'template',
+    name: 'verify',
+    variantId: 23,
+    email: 'test@example.invalid',
+  })
+  const calls = f.mock.calls as unknown as [string, RequestInit][]
+  expect(JSON.parse(String(calls[0][1].body))).toEqual({ name: 'verify', id: null })
+  expect(JSON.parse(String(calls[1][1].body))).toEqual({
+    name: 'verify',
+    id: 23,
+    email: 'test@example.invalid',
+  })
+})
+it('requires review if activation turns on a different version from the requested revision', async () => {
+  const after = [
+    { ...custom, active: true, revision: 'c'.repeat(64) },
+    ...catalogue.map((r) => (r.name === 'verify' ? { ...r, active: false } : r)),
+  ]
+  const f = vi.fn().mockResolvedValueOnce(json(true)).mockResolvedValueOnce(json(after))
+  expect(
+    requiresReview(await activateMail(api(f), parseMail(custom), detail).catch((e) => e)),
   ).toBe(true)
 })
 it('renders sample variables and fallback values without rewriting unknown placeholders', () => {
