@@ -744,7 +744,7 @@ export function Machines() {
           ? '允许「' + row.name + '」重新接入后台。'
           : '将拒绝「' +
             row.name +
-            '」接入后台，可能影响关联节点的配置同步和上报。不会关闭服务器。',
+            '」重新接入面板。关联节点的配置同步和上报可能中断，用户连接可能受影响。不会关闭服务器，已有连接不一定立即断开。',
         confirmLabel: label,
         destructive: !active,
       }))
