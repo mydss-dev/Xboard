@@ -126,9 +126,9 @@ add('subscribe_url', '订阅域名', 'textarea', {
 add('email_from_address', '发信邮箱', 'email')
 add('email_encryption', 'SMTP 加密方式', 'text', {
   options: [
-    ['', '不指定'],
-    ['ssl', 'SSL'],
-    ['tls', 'TLS'],
+    ['', '自动（按服务器协商）'],
+    ['ssl', 'SSL（直接加密）'],
+    ['tls', 'STARTTLS（必须加密）'],
   ],
 })
 add('captcha_type', '人机验证服务', 'text', {
