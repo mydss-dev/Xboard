@@ -215,6 +215,12 @@ export function Dashboard() {
                 )}
               </>
             )}
+            <Link
+              to="/statistics/revenue"
+              className="mt-4 inline-block text-sm underline underline-offset-4"
+            >
+              查看收入统计
+            </Link>
           </CardContent>
         </Card>
         <Card>
@@ -242,8 +248,8 @@ export function Dashboard() {
               </dl>
             )}
             <div className="mt-6 grid gap-3 border-t pt-5">
-              <Link to="/statistics" className="text-sm underline underline-offset-4">
-                查看详细统计与流量排行
+              <Link to="/statistics/traffic" className="text-sm underline underline-offset-4">
+                查看流量统计
               </Link>
               <Link to="/nodes" className="text-sm underline underline-offset-4">
                 查看节点状态

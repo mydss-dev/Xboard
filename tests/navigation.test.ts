@@ -9,9 +9,9 @@ import {
   navigationLabel,
 } from '../src/app/navigation'
 
-it('retains nineteen core sidebar destinations plus overview, with optional pages mapped to their parent', () => {
+it('retains twenty core sidebar destinations plus overview, with optional pages mapped to their parent', () => {
   const paths = navigation.flatMap((group) => group.items.map(([path]) => path))
-  expect(new Set(paths).size).toBe(19)
+  expect(new Set(paths).size).toBe(20)
   expect(paths).toEqual(
     expect.arrayContaining([
       '/users',
@@ -21,7 +21,8 @@ it('retains nineteen core sidebar destinations plus overview, with optional page
       '/settings',
       '/plugins',
       '/audit',
-      '/statistics',
+      '/statistics/revenue',
+      '/statistics/traffic',
       '/system',
     ]),
   )
@@ -36,6 +37,9 @@ it('retains nineteen core sidebar destinations plus overview, with optional page
   expect(sectionForPath('/plans')).toBe('subscriptions')
   expect(sectionForPath('/orders')).toBe('subscriptions')
   expect(sectionForPath('/coupons')).toBe('marketing')
+  expect(sectionForPath('/statistics/revenue')).toBe('statistics')
+  expect(sectionForPath('/statistics/traffic')).toBe('statistics')
+  expect(paths).not.toContain('/statistics')
   expect(sectionForPath('/gift-cards')).toBe('marketing')
   expect(paths.slice().sort()).toEqual(
     [
@@ -56,7 +60,8 @@ it('retains nineteen core sidebar destinations plus overview, with optional page
       '/knowledge',
       '/plugins',
       '/system',
-      '/statistics',
+      '/statistics/revenue',
+      '/statistics/traffic',
       '/audit',
     ].sort(),
   )

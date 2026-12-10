@@ -86,12 +86,20 @@ export const navigation: NavigationSection[] = [
     ],
   },
   {
+    id: 'statistics',
+    label: '数据统计',
+    icon: Activity,
+    items: [
+      ['/statistics/revenue', '收入统计', ReceiptText],
+      ['/statistics/traffic', '流量统计', Network],
+    ],
+  },
+  {
     id: 'operations',
     label: '数据运维',
     icon: Activity,
     items: [
       ['/system', '运行状态', Activity],
-      ['/statistics', '详细统计', Activity],
       ['/audit', '审计日志', FileText],
     ],
   },

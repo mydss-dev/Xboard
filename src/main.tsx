@@ -31,7 +31,14 @@ const ResourcePage = lazyRouteComponent(() => import('@/features/resource'), 'Re
 const Settings = lazyRouteComponent(() => import('@/features/settings'), 'Settings')
 const MailTemplates = lazyRouteComponent(() => import('@/features/mail-templates'), 'MailTemplates')
 const Themes = lazyRouteComponent(() => import('@/features/themes'), 'Themes')
-const Statistics = lazyRouteComponent(() => import('@/features/statistics'), 'Statistics')
+const RevenueStatistics = lazyRouteComponent(
+  () => import('@/features/statistics'),
+  'RevenueStatistics',
+)
+const TrafficStatistics = lazyRouteComponent(
+  () => import('@/features/statistics'),
+  'TrafficStatistics',
+)
 const TrafficRecords = lazyRouteComponent(
   () => import('@/features/traffic-records'),
   'TrafficRecords',
@@ -125,7 +132,16 @@ const routes = [
   createRoute({ getParentRoute: () => root, path: '/settings', component: Settings }),
   createRoute({ getParentRoute: () => root, path: '/mail-templates', component: MailTemplates }),
   createRoute({ getParentRoute: () => root, path: '/themes', component: Themes }),
-  createRoute({ getParentRoute: () => root, path: '/statistics', component: Statistics }),
+  createRoute({
+    getParentRoute: () => root,
+    path: '/statistics/revenue',
+    component: RevenueStatistics,
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: '/statistics/traffic',
+    component: TrafficStatistics,
+  }),
   createRoute({
     getParentRoute: () => root,
     path: '/traffic-records',

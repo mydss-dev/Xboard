@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '@/app/session'
-import { isRecord } from '@/api/client'
 import {
   defaultDays,
   dayRange,
   orderStatistics,
-  statisticsOverview,
   trafficRanking,
   rankQuery,
   type OrderMetric,
@@ -17,7 +15,6 @@ import { Refresh, ErrorBox, Loading, Empty, Pager, NativeSelect } from '@/compon
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { PageLayout, PageActions } from '@/components/page-layout'
 import { MetricTrend } from '@/components/metric-trend'
 import {
@@ -28,7 +25,7 @@ import {
   TableRow,
   TableCell,
 } from '@/components/ui/table'
-export function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <Card className="py-0">
       <CardContent className="metric">
@@ -317,103 +314,18 @@ function Ranking() {
     </>
   )
 }
-function Overview() {
-  const { api } = useSession(),
-    q = useQuery({
-      queryKey: ['detailed-overview'],
-      queryFn: ({ signal }) => statisticsOverview(api, signal),
-    }),
-    d = q.data ?? {}
+export function RevenueStatistics() {
   return (
-    <>
-      <PageActions>
-        <Refresh errors={[q.error]} busy={q.isFetching} onClick={() => void q.refetch()} />
-      </PageActions>
-      {q.isPending ? (
-        <Loading />
-      ) : q.isError ? (
-        <ErrorBox error={q.error} retry={() => q.refetch()} />
-      ) : (
-        <>
-          <div className="metric-grid">
-            {[
-              ['今日收入', 'todayIncome'],
-              ['本月收入', 'currentMonthIncome'],
-              ['上月收入', 'lastMonthIncome'],
-              ['本月佣金发放', 'currentMonthCommissionPayout'],
-              ['上月佣金发放', 'lastMonthCommissionPayout'],
-            ].map(([label, key]) => (
-              <StatCard key={key} label={label} value={'¥' + money(d[key], 'cent')} />
-            ))}
-            {[
-              ['本月新增用户', 'currentMonthNewUsers'],
-              ['总用户', 'totalUsers'],
-              ['未到期用户', 'activeUsers'],
-              ['在线用户', 'onlineUsers'],
-              ['在线设备', 'onlineDevices'],
-              ['在线节点', 'onlineNodes'],
-              ['待处理佣金订单', 'commissionPendingTotal'],
-            ].map(([label, key]) => (
-              <StatCard key={key} label={label} value={text(d[key])} />
-            ))}
-          </div>
-          <section className="data-panel mt-5">
-            <Table columns={['text', 'metric', 'metric', 'metric']}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>流量区间</TableHead>
-                  <TableHead>上传</TableHead>
-                  <TableHead>下载</TableHead>
-                  <TableHead>合计</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {[
-                  ['今日', 'todayTraffic'],
-                  ['本月', 'monthTraffic'],
-                  ['全部记录', 'totalTraffic'],
-                ].map(([label, key]) => {
-                  const t = isRecord(d[key]) ? d[key] : {}
-                  return (
-                    <TableRow key={key}>
-                      <TableCell>{label}</TableCell>
-                      <TableCell>{traffic(t.upload)}</TableCell>
-                      <TableCell>{traffic(t.download)}</TableCell>
-                      <TableCell>{traffic(t.total)}</TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </section>
-        </>
-      )}
-    </>
+    <PageLayout title="收入统计" description="">
+      <DailyStats />
+    </PageLayout>
   )
 }
-export function Statistics() {
-  const [tab, setTab] = useState('daily')
+
+export function TrafficStatistics() {
   return (
-    <PageLayout
-      title="详细统计"
-      description="查看每日收款、已发佣金、用户与节点流量排行，以及固定区间概况。"
-    >
-      <Tabs value={tab} onValueChange={setTab}>
-        <TabsList>
-          <TabsTrigger value="daily">收款与佣金</TabsTrigger>
-          <TabsTrigger value="ranking">流量排行</TabsTrigger>
-          <TabsTrigger value="overview">统计概况</TabsTrigger>
-        </TabsList>
-        <TabsContent value="daily">
-          <DailyStats />
-        </TabsContent>
-        <TabsContent value="ranking">
-          <Ranking />
-        </TabsContent>
-        <TabsContent value="overview">
-          <Overview />
-        </TabsContent>
-      </Tabs>
+    <PageLayout title="流量统计" description="">
+      <Ranking />
     </PageLayout>
   )
 }
