@@ -17,7 +17,7 @@ import { type ResourceSpec, resourceSpecs } from '@/features/resource-specs'
 import { canonical, upsertRecord } from '@/domain/records'
 import { text } from '@/domain/format'
 import { RouteMatchEditor } from '@/features/route-match'
-import { eligibleRouteExits, routePayload } from '@/domain/route-match'
+import { eligibleRouteExits, routeActions, routePayload } from '@/domain/route-match'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -58,6 +58,7 @@ function ResourceEditor({
     [draft, setDraft] = useState(() => fieldsToDraft(record, fields))
   const routes = spec.path === 'server/route/fetch'
   const managedExit = routes && draft.action === 'proxy_node'
+  const unsupportedAction = routes && !routeActions.some(([action]) => action === draft.action)
   const exitNodes = useQuery({
     queryKey: ['nodes'],
     queryFn: ({ signal }) => api.list('server/manage/getNodes', signal),
@@ -118,6 +119,23 @@ function ResourceEditor({
       toast.error(error instanceof Error ? error.message : '重新加载失败')
     }
   }
+  function renderField(field: (typeof fields)[number]) {
+    return (
+      <Field
+        key={field.key}
+        spec={field}
+        value={draft[field.key]}
+        onChange={(value) => changeField(field.key, value)}
+      />
+    )
+  }
+  function changeField(key: string, value: unknown) {
+    setDraft((current) => ({ ...current, [key]: value }))
+    operation.clearVerified()
+  }
+  const remarksField = fields.find((field) => field.key === 'remarks')
+  const dnsField = fields.find((field) => field.key === 'action_value')
+  const exitUserField = fields.find((field) => field.key === 'exit_user_id')
   return (
     <EditorDialog
       size={spec.path.includes('/group/') ? 'compact' : 'default'}
@@ -125,7 +143,11 @@ function ResourceEditor({
       description=""
       dirty={dirty || source.id == null}
       busy={operation.busy}
-      blocked={operation.reviewRequired || (managedExit && (!exitAvailable || exitNodes.isError))}
+      blocked={
+        operation.reviewRequired ||
+        unsupportedAction ||
+        (managedExit && (!exitAvailable || exitNodes.isError))
+      }
       onClose={onClose}
       onSave={save}
       saveLabel={
@@ -136,12 +158,39 @@ function ResourceEditor({
       reloadNeeded={operation.reviewRequired || !!operation.error}
       onReload={reload}
     >
-      <div className="grid gap-5">
-        {fields.map((field) =>
-          routes && field.key === 'exit_node_id' ? (
-            managedExit && (
-              <div key={field.key} className="grid gap-2">
-                <span className="text-sm font-medium">出口节点</span>
+      {routes ? (
+        <div className="grid min-w-0 gap-5">
+          <div className="grid gap-2">
+            <fieldset className="min-w-0">
+              <legend className="mb-2 text-sm font-medium">动作</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {routeActions.map(([value, label]) => (
+                  <label key={value} className="relative min-w-0">
+                    <input
+                      className="peer sr-only"
+                      type="radio"
+                      name="route-action"
+                      value={value}
+                      checked={draft.action === value}
+                      onChange={() => changeField('action', value)}
+                    />
+                    <span className="flex min-h-11 cursor-pointer items-center justify-center rounded-md border px-2 py-2 text-center text-sm peer-checked:border-primary peer-checked:bg-primary/10 peer-checked:font-medium peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:cursor-not-allowed">
+                      {label}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            {unsupportedAction && (
+              <p role="alert" className="text-sm text-destructive">
+                这条规则使用了不再提供的动作。请选择上方的新动作后再保存。
+              </p>
+            )}
+          </div>
+          {managedExit && (
+            <div className="grid min-w-0 gap-3 rounded-md border bg-muted/30 p-3">
+              <div className="field min-w-0">
+                <span>出口节点</span>
                 {exitNodes.isPending ? (
                   <Loading />
                 ) : exitNodes.isError ? (
@@ -151,53 +200,23 @@ function ResourceEditor({
                     label="出口节点"
                     options={exitOptions}
                     value={String(draft.exit_node_id ?? '')}
-                    onChange={(value) => {
-                      setDraft({ ...draft, exit_node_id: value ? Number(value) : null })
-                      operation.clearVerified()
-                    }}
+                    onChange={(value) => changeField('exit_node_id', value ? Number(value) : null)}
                   />
                 )}
                 {!exitNodes.isPending && !exitNodes.isError && exitOptions.length === 1 && (
                   <p className="text-sm text-muted-foreground">没有可用的 VLESS TCP 出口节点。</p>
                 )}
               </div>
-            )
-          ) : routes && field.key === 'exit_user_id' && !managedExit ? null : spec.path ===
-              'server/route/fetch' &&
-            field.key === 'action_value' &&
-            !['dns', 'proxy'].includes(String(draft.action)) ? null : spec.path ===
-              'server/route/fetch' && field.key === 'match' ? (
-            <RouteMatchEditor
-              key={field.key}
-              value={draft.match}
-              onChange={(value) => {
-                setDraft({ ...draft, match: value })
-                operation.clearVerified()
-              }}
-            />
-          ) : (
-            <Field
-              key={field.key}
-              spec={
-                spec.path === 'server/route/fetch' && field.key === 'action_value'
-                  ? {
-                      ...field,
-                      label: draft.action === 'dns' ? 'DNS 服务器' : '出站标签',
-                      required: true,
-                    }
-                  : routes && field.key === 'action' && source.action !== 'proxy'
-                    ? { ...field, options: field.options?.filter(([value]) => value !== 'proxy') }
-                    : field
-              }
-              value={draft[field.key]}
-              onChange={(value) => {
-                setDraft({ ...draft, [field.key]: value })
-                operation.clearVerified()
-              }}
-            />
-          ),
-        )}
-      </div>
+              {exitUserField && renderField({ ...exitUserField, required: true })}
+            </div>
+          )}
+          {draft.action === 'dns' && dnsField && renderField({ ...dnsField, required: true })}
+          <RouteMatchEditor value={draft.match} onChange={(value) => changeField('match', value)} />
+          {remarksField && renderField(remarksField)}
+        </div>
+      ) : (
+        <div className="grid gap-5">{fields.map(renderField)}</div>
+      )}
       <OperationFeedback operation={operation} />
     </EditorDialog>
   )

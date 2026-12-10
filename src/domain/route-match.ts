@@ -4,15 +4,14 @@ export const routeActions: [string, string][] = [
   ['direct', '直连'],
   ['dns', '指定 DNS 解析'],
   ['proxy_node', '转发到节点'],
-  ['proxy', '转发到标签（已有规则）'],
 ]
 export function routePayload(values: RecordData): RecordData {
   const match = routeMatches(values.match).filter((line) => line.trim() !== '')
   if (!match.length) throw Error('匹配规则需要至少一条非空字符串')
   if (!routeActions.some(([key]) => key === values.action)) throw Error('请选择有效的路由动作')
-  const needsValue = ['dns', 'proxy'].includes(String(values.action))
+  const needsValue = values.action === 'dns'
   if (needsValue && (typeof values.action_value !== 'string' || !values.action_value.trim()))
-    throw Error(values.action === 'dns' ? '请填写 DNS 服务器' : '请填写出站标签')
+    throw Error('请填写 DNS 服务器')
   const managed = values.action === 'proxy_node'
   if (managed && (!validRouteId(values.exit_node_id) || !validRouteId(values.exit_user_id)))
     throw Error('请选择出口节点，并填写专用出口账号 ID')

@@ -42,7 +42,7 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
   },
   routes: {
     title: '路由规则',
-    description: '沿用现有匹配规则与动作，由节点引用规则 ID。',
+    description: '配置匹配条件和流量动作，由节点引用规则 ID。',
     path: 'server/route/fetch',
     save: 'server/route/save',
     drop: 'server/route/drop',
@@ -62,7 +62,7 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
         options: routeActions,
         required: true,
       },
-      { key: 'action_value', label: '动作值 / 出站标签' },
+      { key: 'action_value', label: 'DNS 服务器' },
       { key: 'exit_node_id', label: '出口节点', kind: 'number', integer: true, min: 1 },
       {
         key: 'exit_user_id',
@@ -90,7 +90,10 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
       },
       {
         label: '动作',
-        render: (r) => routeActions.find(([key]) => key === r.action)?.[1] ?? text(r.action),
+        render: (r) =>
+          r.action === 'proxy'
+            ? '旧标签转发'
+            : (routeActions.find(([key]) => key === r.action)?.[1] ?? text(r.action)),
       },
       {
         label: '目标',

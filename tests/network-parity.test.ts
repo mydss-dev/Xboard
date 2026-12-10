@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { nodeFormChanges, nodeFormView, nodePayload } from '../src/domain/node'
 import { newNode } from '../src/domain/node-operations'
-import { eligibleRouteExits, routePayload } from '../src/domain/route-match'
+import { eligibleRouteExits, routeActions, routePayload } from '../src/domain/route-match'
 it('edits GiB without rescaling untouched byte values and sends only real node fields', () => {
   const node = {
     ...newNode(),
@@ -29,17 +29,21 @@ it('edits GiB without rescaling untouched byte values and sends only real node f
   expect(nodeFormChanges(node, { transfer_gib: null })).toEqual({ transfer_enable: null })
   expect(() => nodeFormChanges(node, { transfer_gib: Number.MAX_SAFE_INTEGER })).toThrow('准确保存')
 })
-it.each(['dns', 'proxy'])(
-  'requires a target for %s without imposing an invented target syntax',
-  (action) => {
-    expect(() => routePayload({ match: ['example.test'], action, action_value: '' })).toThrow(
-      action === 'dns' ? 'DNS' : '出站',
-    )
-    expect(
-      routePayload({ match: ['example.test'], action, action_value: 'custom-target' }).action_value,
-    ).toBe('custom-target')
-  },
-)
+it('requires a DNS target without imposing an invented target syntax', () => {
+  expect(() => routePayload({ match: ['example.test'], action: 'dns', action_value: '' })).toThrow(
+    'DNS',
+  )
+  expect(
+    routePayload({ match: ['example.test'], action: 'dns', action_value: 'custom-target' })
+      .action_value,
+  ).toBe('custom-target')
+})
+it('does not offer or save the retired tag forwarding action', () => {
+  expect(routeActions.map(([key]) => key)).toEqual(['block', 'direct', 'dns', 'proxy_node'])
+  expect(() =>
+    routePayload({ match: ['example.test'], action: 'proxy', action_value: 'old-tag' }),
+  ).toThrow('路由动作')
+})
 it.each(['block', 'direct'])(
   'clears an unused target for %s and preserves nonempty match text, order and duplicates',
   (action) => {
