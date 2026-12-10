@@ -102,3 +102,22 @@ describe('XBoard API contract', () => {
     expect(() => connection({ apiOrigin, securePath: 'abc' })).toThrow()
   })
 })
+
+it('reports the server Date for a successful machine list without changing the payload', async () => {
+  const serverDate = 'Thu, 10 Dec 2026 11:22:28 GMT'
+  const readHeaders = vi.fn()
+  const api = new XboardApi(
+    config,
+    '',
+    vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ data: [{ id: 1 }] }), { headers: { date: serverDate } }),
+      ),
+  )
+  await expect(
+    api.admin('server/machine/fetch', undefined, { onResponseHeaders: readHeaders }),
+  ).resolves.toEqual([{ id: 1 }])
+  expect(readHeaders).toHaveBeenCalledOnce()
+  expect(readHeaders.mock.calls[0][0].get('date')).toBe(serverDate)
+})

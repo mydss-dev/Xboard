@@ -9,7 +9,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, Plus, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
-import { isRecord, type RecordData } from '@/api/client'
+import { isRecord, records, type RecordData } from '@/api/client'
+import { Switch } from '@/components/ui/switch'
 import {
   machines,
   saveMachine,
@@ -58,7 +59,7 @@ function MachineOnlineStatus({ online }: { online: boolean | null }) {
   if (online === null)
     return (
       <span className="text-muted-foreground" title="心跳状态暂不可用">
-        —
+        未获取
       </span>
     )
   return (
@@ -696,9 +697,23 @@ export function Machines() {
     [detail, setDetail] = useState<RecordData | null>(null),
     [opening, setOpening] = useState(false)
   useUnsaved(false, operation.busy)
+  const [serverNow, setServerNow] = useState(Number.NaN)
   const q = useQuery({
       queryKey: ['resource', 'machines'],
-      queryFn: ({ signal }) => api.list('server/machine/fetch', signal),
+      queryFn: async ({ signal }) => {
+        let serverNow = Number.NaN
+        const rows = records(
+          await api.admin('server/machine/fetch', undefined, {
+            signal,
+            onResponseHeaders: (headers) => {
+              serverNow = Date.parse(headers.get('date') ?? '')
+            },
+          }),
+        )
+        setServerNow(serverNow)
+        return rows
+      },
+      refetchOnMount: 'always',
     }),
     rows = (q.data ?? []).filter((r) =>
       `${r.name} ${r.id} ${r.notes ?? ''}`.toLowerCase().includes(search.toLowerCase()),
@@ -831,6 +846,7 @@ export function Machines() {
               'text',
               'text',
               'status',
+              'status',
               'metric',
               'text',
               'metric',
@@ -845,6 +861,7 @@ export function Machines() {
                   'ID',
                   '主机',
                   '在线状态',
+                  '是否启用',
                   '关联节点',
                   '最近心跳',
                   '负载摘要',
@@ -866,10 +883,21 @@ export function Machines() {
                   <TableCell>
                     <MachineOnlineStatus
                       online={
-                        q.isRefetchError
-                          ? null
-                          : machineHeartbeatOnline(r.last_seen_at, q.dataUpdatedAt)
+                        q.isRefetchError ? null : machineHeartbeatOnline(r.last_seen_at, serverNow)
                       }
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <Switch
+                      aria-label={r.name + ' 是否启用'}
+                      checked={r.is_active === true}
+                      disabled={
+                        typeof r.is_active !== 'boolean' ||
+                        opening ||
+                        operation.busy ||
+                        operation.reviewRequired
+                      }
+                      onCheckedChange={(active) => void changeAccess(r, active)}
                     />
                   </TableCell>
                   <TableCell>{text(r.servers_count)}</TableCell>
@@ -892,10 +920,6 @@ export function Machines() {
                           label: '编辑信息',
                           run: () => open(r),
                           disabled: opening || operation.busy || operation.reviewRequired,
-                        },
-                        {
-                          label: r.is_active ? '停用主机' : '启用主机',
-                          run: () => changeAccess(r, !r.is_active),
                         },
                         { label: '删除主机', run: () => drop(r) },
                       ]}
