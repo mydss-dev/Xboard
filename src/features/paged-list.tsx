@@ -38,6 +38,7 @@ import {
   updateCommission,
   changeOrderState,
   orderPeriodLabel,
+  orderCommissionLabel,
 } from '@/domain/order'
 import { date, money, traffic, text } from '@/domain/format'
 import { UserExportDialog } from '@/features/user-export'
@@ -531,10 +532,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                       <TableCell className="tabular-nums">
                         {money(row.commission_balance, 'cent')}
                       </TableCell>
-                      <TableCell>
-                        {['待确认', '发放中', '已结算', '无效'][Number(row.commission_status)] ??
-                          text(row.commission_status)}
-                      </TableCell>
+                      <TableCell>{orderCommissionLabel(row)}</TableCell>
                       <TableCell>{date(row.created_at)}</TableCell>
                     </>
                   )}

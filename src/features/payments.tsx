@@ -91,7 +91,10 @@ export function Payments() {
       flag(row.enable) &&
       !(await confirmAction({
         title: paymentCopy.pause + '？',
-        description: '停用「' + row.name + '」后，顾客将无法选择此渠道付款。',
+        description:
+          '停用「' +
+          row.name +
+          '」后不能发起新付款，已发起但未确认的付款也可能无法确认。请先处理在途付款。',
         confirmLabel: paymentCopy.pause,
       }))
     )
@@ -102,7 +105,7 @@ export function Payments() {
     if (
       await confirmAction({
         title: '删除支付渠道？',
-        description: '删除「' + row.name + '」？删除后无法恢复。',
+        description: '删除「' + row.name + '」会移除付款确认配置，无法恢复。请先处理在途付款。',
         confirmLabel: '删除支付渠道',
         destructive: true,
       })

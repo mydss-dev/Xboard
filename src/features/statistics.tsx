@@ -1,9 +1,5 @@
 import { useEffect, useState } from 'react'
-import {
-  StatisticsRangeToolbar,
-  StatCard,
-  type StatisticsRange,
-} from '@/components/statistics-parts'
+import { StatisticsRangeToolbar, StatCard } from '@/components/statistics-parts'
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '@/app/session'
 import {
@@ -15,7 +11,6 @@ import {
   type OrderMetric,
 } from '@/domain/statistics'
 import { money, traffic, text } from '@/domain/format'
-import { localDateTime } from '@/domain/forms'
 import { Refresh, ErrorBox, Loading, Empty, Pager, NativeSelect } from '@/components/common'
 import { PageLayout, PageActions } from '@/components/page-layout'
 import { MetricTrend } from '@/components/metric-trend'
@@ -27,11 +22,6 @@ import {
   TableRow,
   TableCell,
 } from '@/components/ui/table'
-function recentTrafficDays(days: number): StatisticsRange {
-  const now = Math.floor(Date.now() / 1000)
-  return { start: localDateTime(now - days * 86400), end: localDateTime(now) }
-}
-
 const metrics: [string, string][] = [
   ['paid_total', '收款金额'],
   ['commission_total', '已发佣金'],
@@ -172,7 +162,7 @@ function DailyStats() {
 function Ranking() {
   const { api } = useSession(),
     [type, setType] = useState<'user' | 'node'>('node'),
-    [range, setRange] = useState(() => recentTrafficDays(7)),
+    [range, setRange] = useState(() => recentDays(7)),
     q = useQuery({
       queryKey: ['traffic-ranking', type, range],
       queryFn: ({ signal }) => trafficRanking(api, type, range.start, range.end, signal),
@@ -186,10 +176,10 @@ function Ranking() {
         <Refresh errors={[q.error]} busy={q.isFetching} onClick={() => void q.refetch()} />
       </PageActions>
       <StatisticsRangeToolbar
-        inputType="datetime-local"
+        inputType="date"
         defaultPreset={7}
         range={range}
-        recent={recentTrafficDays}
+        recent={recentDays}
         apply={(next) => {
           rankQuery(type, next.start, next.end)
           setRange(next)

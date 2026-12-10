@@ -126,7 +126,7 @@ export function Audit() {
             }
             wrapperClassName="max-w-72"
             aria-label="请求关键词"
-            placeholder="URI 或请求数据关键词"
+            placeholder="搜索操作名"
             value={draft.keyword}
             onChange={(keyword) => setDraft({ ...draft, keyword })}
           />

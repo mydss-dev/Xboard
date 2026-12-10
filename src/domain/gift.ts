@@ -17,7 +17,7 @@ export const templateKeys = [
   'status',
 ]
 export const giftFlag = (v: unknown) => v === true || v === 1 || v === '1'
-export const giftCodeStates = ['未使用', '已使用', '已过期', '已关闭']
+export const giftCodeStates = ['未使用', '已使用或用完', '已过期', '已关闭']
 export type GiftResource = 'templates' | 'codes' | 'usages'
 export function giftObject(v: unknown, label = '配置'): RecordData {
   if (Array.isArray(v) && v.length === 0) return {}

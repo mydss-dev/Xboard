@@ -2,6 +2,14 @@ import { isRecord, type RecordData, XboardApi } from '@/api/client'
 import { ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
 import { canonicalEmail, toCents } from '@/domain/user'
+export function orderCommissionLabel(row: RecordData) {
+  if (row.commission_status == null) return '—'
+  if (Number(row.commission_status) === 0 && Number(row.commission_balance) === 0) return '无佣金'
+  return (
+    ['待确认', '发放中', '已结算', '无效'][Number(row.commission_status)] ??
+    String(row.commission_status)
+  )
+}
 export const orderStatuses = ['待支付', '开通中', '已取消', '已完成', '已折抵']
 export const orderPeriods: [string, string][] = [
   ['month_price', '月付'],

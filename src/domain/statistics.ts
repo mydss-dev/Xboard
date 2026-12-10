@@ -140,17 +140,7 @@ export async function orderStatistics(
 }
 export function rankQuery(type: 'user' | 'node', start: string, end: string) {
   if (!['user', 'node'].includes(type)) throw Error('排行类型无效')
-  const a = Math.floor(new Date(start).getTime() / 1000),
-    b = Math.floor(new Date(end).getTime() / 1000)
-  if (
-    !Number.isSafeInteger(a) ||
-    !Number.isSafeInteger(b) ||
-    a < 1_000_000_000 ||
-    b > 9_999_999_999 ||
-    a >= b
-  )
-    throw Error('请选择有效且开始早于结束的排行时间')
-  return queryString({ type, start_time: a, end_time: b })
+  return queryString({ type, ...dayRange(start, end) })
 }
 export async function trafficRanking(
   api: XboardApi,
