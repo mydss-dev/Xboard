@@ -11,6 +11,14 @@ import { RowActions } from '@/components/row-actions'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
@@ -36,6 +44,10 @@ type Draft = { client: Client; name: string; content: string; record?: Template 
 const clientOptions = Object.entries(clients) as [Client, string][]
 const root = 'subscription/template/'
 const queryKey = ['subscription-templates'] as const
+
+function displayName(row: Template) {
+  return row.active && (row.id === null || row.name === '迁移模板') ? '默认模板' : row.name
+}
 
 function parseRow(value: unknown): Template {
   if (
@@ -306,62 +318,69 @@ export function SubscriptionTemplates() {
       ) : !q.data.length ? (
         <Empty />
       ) : (
-        <div
-          aria-label="客户端模板"
-          className="grid items-start gap-4 min-[1120px]:grid-cols-2 min-[1600px]:grid-cols-3"
-        >
-          {clientOptions.map(([client, label]) => {
-            const rows = q.data.filter((row) => row.client === client)
-            const active = rows.find((row) => row.active)!
-            const headingId = `subscription-group-${client}`
-            return (
-              <section className="data-panel min-w-0" aria-labelledby={headingId} key={client}>
-                <h2 id={headingId} className="border-b bg-muted/35 px-4 py-3 text-sm font-semibold">
-                  {label}
-                </h2>
-                <ul className="divide-y">
-                  {rows.map((row) => (
-                    <li
-                      key={row.id ?? 'builtin'}
-                      className="flex min-w-0 items-center justify-between gap-2 py-1.5 ps-4 pe-2"
-                    >
-                      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">
-                          {row.name}
+        <section className="data-panel">
+          <Table columns={['text', 'text', 'actions']} className="min-w-0 table-fixed">
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col" className="w-[32%]">
+                  客户端
+                </TableHead>
+                <TableHead scope="col">模板名称</TableHead>
+                <TableHead scope="col">操作</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {clientOptions.flatMap(([client, label]) => {
+                const rows = q.data.filter((row) => row.client === client)
+                const active = rows.find((row) => row.active)!
+                const builtin = rows.find((row) => row.id === null)!
+                const shown = [active, ...rows.filter((row) => !row.active && row.id !== null)]
+                return shown.map((row) => (
+                  <TableRow key={client + ':' + (row.id ?? 'builtin')}>
+                    <TableCell className="font-medium">
+                      <span className="whitespace-normal [overflow-wrap:anywhere]">{label}</span>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">
+                          {displayName(row)}
                         </span>
                         {row.active && <Badge variant="secondary">当前使用</Badge>}
                       </div>
-                      <div className="shrink-0">
-                        <RowActions
-                          label={`${label} ${row.name}操作`}
-                          disabled={disabled}
-                          actions={[
-                            { label: row.id === null ? '查看' : '编辑', run: () => open(row) },
-                            ...(row.id === null
-                              ? [{ label: '复制为自定义', run: () => open(row, true) }]
-                              : []),
-                            ...(!row.active
-                              ? [{ label: '设为当前使用', run: () => change(row, active) }]
-                              : []),
-                            ...(!row.active && row.id !== null
-                              ? [
-                                  {
-                                    label: '删除模板',
-                                    destructive: true,
-                                    run: () => change(row, active, true),
-                                  },
-                                ]
-                              : []),
-                          ]}
-                        />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )
-          })}
-        </div>
+                    </TableCell>
+                    <TableCell className="row-actions-cell">
+                      <RowActions
+                        label={`${label} ${displayName(row)}操作`}
+                        disabled={disabled}
+                        actions={[
+                          { label: row.id === null ? '查看' : '编辑', run: () => open(row) },
+                          ...(row.id === null
+                            ? [{ label: '复制为自定义', run: () => open(row, true) }]
+                            : []),
+                          ...(row.active && row.id !== null
+                            ? [{ label: '恢复内置模板', run: () => change(builtin, active) }]
+                            : []),
+                          ...(!row.active
+                            ? [{ label: '设为当前使用', run: () => change(row, active) }]
+                            : []),
+                          ...(!row.active && row.id !== null
+                            ? [
+                                {
+                                  label: '删除模板',
+                                  destructive: true,
+                                  run: () => change(row, active, true),
+                                },
+                              ]
+                            : []),
+                        ]}
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))
+              })}
+            </TableBody>
+          </Table>
+        </section>
       )}
       {draft && (
         <TemplateEditor
