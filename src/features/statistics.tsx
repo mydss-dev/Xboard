@@ -239,33 +239,16 @@ function DailyStats() {
         <ErrorBox error={q.error} retry={() => q.refetch()} />
       ) : (
         <>
-          <div className="my-4 grid gap-x-5 gap-y-4 xl:grid-cols-2">
+          <div className="my-4 grid grid-cols-3 gap-2 [&_.metric]:min-w-0 [&_.metric]:p-3 [&_.metric_span]:text-xs [&_.metric_strong]:mt-2 [&_.metric_strong]:text-base sm:gap-3 sm:[&_.metric]:p-4 sm:[&_.metric_strong]:text-xl">
             {[
-              {
-                title: '收款',
-                items: [
-                  ['收款金额', '¥' + money(s.paid_total, 'cent')],
-                  ['收款笔数', text(s.paid_count)],
-                  ['平均每笔收款', revenueAverage(s.paid_count, s.avg_paid_amount)],
-                ],
-              },
-              {
-                title: '佣金',
-                items: [
-                  ['已发佣金', '¥' + money(s.commission_total, 'cent')],
-                  ['佣金笔数', text(s.commission_count)],
-                  ['平均每笔佣金', revenueAverage(s.commission_count, s.avg_commission_amount)],
-                ],
-              },
-            ].map(({ title, items }) => (
-              <section key={title} aria-label={title} className="min-w-0">
-                <h2 className="mb-2 text-sm font-semibold">{title}</h2>
-                <div className="grid grid-cols-3 gap-2 [&_.metric]:min-w-0 [&_.metric]:p-3 [&_.metric_span]:text-xs [&_.metric_strong]:mt-2 [&_.metric_strong]:text-base sm:gap-3 sm:[&_.metric]:p-4 sm:[&_.metric_strong]:text-xl">
-                  {items.map(([label, value]) => (
-                    <StatCard key={label} label={label} value={value} />
-                  ))}
-                </div>
-              </section>
+              ['收款金额', '¥' + money(s.paid_total, 'cent')],
+              ['收款笔数', text(s.paid_count)],
+              ['平均每笔收款', revenueAverage(s.paid_count, s.avg_paid_amount)],
+              ['已发佣金', '¥' + money(s.commission_total, 'cent')],
+              ['佣金笔数', text(s.commission_count)],
+              ['平均每笔佣金', revenueAverage(s.commission_count, s.avg_commission_amount)],
+            ].map(([label, value]) => (
+              <StatCard key={label} label={label} value={value} />
             ))}
           </div>
           <section className="data-panel mb-4 p-4">
