@@ -1361,7 +1361,7 @@ input[type='checkbox'] {
   gap: 4px;
   overflow: visible;
 }
-.editor-section-tabs > [role="tab"] {
+.editor-section-tabs > [role='tab'] {
   min-width: 0;
   height: 36px;
 }
@@ -1370,7 +1370,13 @@ input[type='checkbox'] {
     grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .editor-section-tabs > [role="tab"] {
+  .editor-section-tabs > [role='tab'] {
     height: 44px;
+  }
+}
+
+@media (min-width: 360px) and (max-width: 639px) {
+  .editor-dialog .user-editor-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

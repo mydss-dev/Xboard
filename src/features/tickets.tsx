@@ -153,30 +153,6 @@ export function Tickets() {
               Number((filters.level ?? 'all') !== 'all')
             }
           >
-            {(filters.status !== 'all' ||
-              filters.reply !== 'all' ||
-              (filters.level ?? 'all') !== 'all') && (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setKeyword('')
-                  setSearchField('subject')
-                  setError(null)
-                  setFilters({
-                    ...filters,
-                    current: 1,
-                    status: 'all',
-                    reply: 'all',
-                    level: 'all',
-                    subject: '',
-                    email: '',
-                  })
-                }}
-              >
-                清除筛选
-              </Button>
-            )}
             <NativeSelect
               label="工单状态"
               value={filters.status}
@@ -214,6 +190,30 @@ export function Tickets() {
                 ['2', '高'],
               ]}
             />
+            {(filters.status !== 'all' ||
+              filters.reply !== 'all' ||
+              (filters.level ?? 'all') !== 'all') && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setKeyword('')
+                  setSearchField('subject')
+                  setError(null)
+                  setFilters({
+                    ...filters,
+                    current: 1,
+                    status: 'all',
+                    reply: 'all',
+                    level: 'all',
+                    subject: '',
+                    email: '',
+                  })
+                }}
+              >
+                清除筛选
+              </Button>
+            )}
           </ToolbarFilters>
         </form>
         {q.isPending ? (

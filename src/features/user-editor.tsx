@@ -24,7 +24,6 @@ const main: FieldSpec[] = [
     kind: 'email',
     hint: '留空清除邀请关系，保存后生效。',
   },
-  { key: 'banned', label: '封禁账号', kind: 'boolean' },
   { key: 'remarks', label: '备注', kind: 'textarea' },
 ]
 const wallet: FieldSpec[] = [
@@ -76,6 +75,7 @@ const subscription: FieldSpec[] = [
   { key: 'device_limit', label: '设备数量限制', kind: 'number', min: 0, integer: true },
 ]
 const roles: FieldSpec[] = [
+  { key: 'banned', label: '封禁账号', kind: 'boolean' },
   { key: 'is_admin', label: '管理员权限', kind: 'boolean' },
   { key: 'is_staff', label: '员工身份', kind: 'boolean' },
 ]
@@ -157,9 +157,9 @@ function UserForm({
     setDraft(fieldsToDraft(userView(saved), fields))
     await onChanged()
   }
-  function render(specs: FieldSpec[], twoColumns = false) {
+  function render(specs: FieldSpec[], columns = '') {
     return (
-      <div className={'grid gap-5' + (twoColumns ? ' sm:grid-cols-2' : '')}>
+      <div className={'grid gap-4 ' + columns}>
         {specs.map((field) => {
           const spec = { ...field }
           if (field.key === 'plan_id') {
@@ -180,7 +180,7 @@ function UserForm({
           return (
             <div
               key={field.key}
-              className={twoColumns && field.key === 'expired_at' ? 'sm:col-span-2' : undefined}
+              className={columns && field.key === 'expired_at' ? 'sm:col-span-2' : undefined}
             >
               <Field
                 key={field.key}
@@ -297,53 +297,101 @@ function UserForm({
           </div>
         </div>
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="editor-section-tabs">
+          <TabsList className="editor-section-tabs user-editor-tabs">
             <TabsTrigger value="account">账户</TabsTrigger>
             <TabsTrigger value="subscription">订阅</TabsTrigger>
             <TabsTrigger value="wallet">余额与佣金</TabsTrigger>
-            <TabsTrigger value="access">权限</TabsTrigger>
           </TabsList>
           <TabsContent value="account" className="space-y-4">
-            {render(main)}
-            <Button type="button" variant="outline" onClick={() => setAction('password')}>
-              修改密码
-            </Button>
+            {render(
+              main.filter((field) => field.key !== 'remarks'),
+              'sm:grid-cols-2',
+            )}
+            <section className="space-y-3 border-t pt-3" aria-label="账户安全与权限">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-medium">安全与权限</h3>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setAction('password')}
+                >
+                  修改密码
+                </Button>
+              </div>
+              {render(roles, 'sm:grid-cols-3')}
+            </section>
+            {render(main.filter((field) => field.key === 'remarks'))}
           </TabsContent>
           <TabsContent value="subscription" className="space-y-4">
             {plans.error && <ErrorBox error={plans.error} retry={() => plans.refetch()} />}
             {!plans.error && planChanged && missingPlan && (
               <ErrorBox error={Error('所选套餐已不存在，请重新选择')} />
             )}
-            {render(subscription, true)}
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={copying || operation.reviewRequired}
-                onClick={() => void copySubscription()}
-              >
-                复制订阅链接
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={copying || operation.reviewRequired}
-                onClick={() => void resetSubscription()}
-              >
-                重置订阅链接
-              </Button>
-              <Button type="button" variant="outline" onClick={() => setAction('traffic')}>
-                清零已用流量
-              </Button>
-            </div>
+            <section className="space-y-3" aria-label="订阅链接">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-medium">订阅链接</h3>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={copying || operation.reviewRequired}
+                    onClick={() => void copySubscription()}
+                  >
+                    复制订阅链接
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    disabled={copying || operation.reviewRequired}
+                    onClick={() => void resetSubscription()}
+                  >
+                    重置订阅链接
+                  </Button>
+                </div>
+              </div>
+              {render(
+                subscription.filter(({ key }) => key !== 'upload_gib' && key !== 'download_gib'),
+                'sm:grid-cols-2',
+              )}
+            </section>
+            <section className="space-y-3 border-t pt-3" aria-label="已用流量">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-medium">已用流量</h3>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setAction('traffic')}
+                >
+                  清零已用流量
+                </Button>
+              </div>
+              {render(
+                subscription.filter(({ key }) => key === 'upload_gib' || key === 'download_gib'),
+                'sm:grid-cols-2',
+              )}
+            </section>
           </TabsContent>
           <TabsContent value="wallet" className="space-y-4">
-            {render(wallet)}
-            <Button type="button" variant="outline" onClick={() => void viewInvited()}>
-              查看邀请用户
-            </Button>
+            {render(wallet.slice(0, 2), 'sm:grid-cols-2')}
+            <section className="space-y-3 border-t pt-3" aria-label="折扣与佣金">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-medium">折扣与佣金</h3>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void viewInvited()}
+                >
+                  查看邀请用户
+                </Button>
+              </div>
+              {render(wallet.slice(2), 'sm:grid-cols-3')}
+            </section>
           </TabsContent>
-          <TabsContent value="access">{render(roles)}</TabsContent>
         </Tabs>
         <OperationFeedback operation={{ ...operation, verified: false }} />
       </EditorDialog>

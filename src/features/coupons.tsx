@@ -240,27 +240,6 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
           <ToolbarFilters
             active={Number(filters.state !== 'all') + Number((filters.type ?? 'all') !== 'all')}
           >
-            {(filters.state !== 'all' || (filters.type ?? 'all') !== 'all') && (
-              <Button
-                variant="ghost"
-                type="button"
-                onClick={() => {
-                  setSearch('')
-                  setSearchField('name')
-                  setFilters({
-                    ...filters,
-                    current: 1,
-                    field: 'name',
-                    search: '',
-                    state: 'all',
-                    type: 'all',
-                  })
-                  setSelectedIds(new Set())
-                }}
-              >
-                清除筛选
-              </Button>
-            )}
             <NativeSelect
               label="优惠券状态"
               value={filters.state}
@@ -285,6 +264,27 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                 ['2', '按比例减免'],
               ]}
             />
+            {(filters.state !== 'all' || (filters.type ?? 'all') !== 'all') && (
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={() => {
+                  setSearch('')
+                  setSearchField('name')
+                  setFilters({
+                    ...filters,
+                    current: 1,
+                    field: 'name',
+                    search: '',
+                    state: 'all',
+                    type: 'all',
+                  })
+                  setSelectedIds(new Set())
+                }}
+              >
+                清除筛选
+              </Button>
+            )}
           </ToolbarFilters>
           <div
             ref={setSelectionAnchor}
