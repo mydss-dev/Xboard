@@ -1,3 +1,4 @@
+import * as Popover from '@radix-ui/react-popover'
 import { nodeCopy } from '@/domain/business-copy'
 import { NodeEditor } from '@/features/node-editor'
 import { newNode, updateNodes } from '@/domain/node-operations'
@@ -43,7 +44,6 @@ import { IdChoices } from '@/components/id-choices'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 
-import { Badge } from '@/components/ui/badge'
 import {
   Table,
   TableHeader,
@@ -55,25 +55,48 @@ import {
 import { date, text, traffic } from '@/domain/format'
 const cpuPercent = (v: unknown) =>
   v != null && Number.isFinite(Number(v)) ? Number(v).toFixed(2) + '%' : '—'
-function MachineOnlineStatus({ online }: { online: boolean | null }) {
-  if (online === null)
-    return (
-      <span className="text-muted-foreground" title="心跳状态暂不可用">
-        未获取
-      </span>
-    )
+function MachineOnlineStatus({
+  online,
+  name,
+  lastSeen,
+}: {
+  online: boolean | null
+  name: unknown
+  lastSeen: unknown
+}) {
+  const label = online === null ? '未获取' : online ? '在线' : '离线'
+  const color =
+    online === null ? 'bg-muted-foreground/55' : online ? 'bg-emerald-500' : 'bg-rose-500'
   return (
-    <Badge variant="outline" title="最近 5 分钟内收到心跳即为在线">
-      <span
-        aria-hidden="true"
-        className={
-          online
-            ? 'size-1.5 rounded-full bg-emerald-500'
-            : 'size-1.5 rounded-full bg-muted-foreground'
-        }
-      />
-      {online ? '在线' : '离线'}
-    </Badge>
+    <Popover.Root>
+      <Popover.Trigger
+        type="button"
+        aria-label={text(name) + '：' + label}
+        title={label}
+        className="inline-flex size-6 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <span aria-hidden="true" className={'size-2 rounded-full ' + color} />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          aria-label={text(name) + '在线状态'}
+          align="start"
+          sideOffset={6}
+          collisionPadding={12}
+          className="z-[80] w-60 max-w-[calc(100vw-24px)] rounded-md border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md"
+        >
+          <p className="font-medium">{label}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {online === null
+              ? '暂时无法确认主机心跳状态。'
+              : online
+                ? '最近 5 分钟内收到主机心跳。'
+                : '最近 5 分钟内没有收到主机心跳。'}
+          </p>
+          <p className="mt-2 text-xs text-muted-foreground">最近心跳：{date(lastSeen)}</p>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   )
 }
 const fields: FieldSpec[] = [
@@ -844,9 +867,8 @@ export function Machines() {
           <Table
             columns={[
               'text',
+              'status',
               'text',
-              'status',
-              'status',
               'metric',
               'text',
               'metric',
@@ -859,9 +881,8 @@ export function Machines() {
               <TableRow>
                 {[
                   'ID',
-                  '主机',
                   '是否启用',
-                  '在线状态',
+                  '主机',
                   '关联节点',
                   '最近心跳',
                   '负载摘要',
@@ -878,9 +899,6 @@ export function Machines() {
                 <TableRow key={String(r.id)}>
                   <TableCell className="w-20 text-muted-foreground">{text(r.id)}</TableCell>
                   <TableCell>
-                    <strong className="font-medium">{text(r.name)}</strong>
-                  </TableCell>
-                  <TableCell>
                     <Switch
                       aria-label={r.name + ' 是否启用'}
                       checked={r.is_active === true}
@@ -894,11 +912,18 @@ export function Machines() {
                     />
                   </TableCell>
                   <TableCell>
-                    <MachineOnlineStatus
-                      online={
-                        q.isRefetchError ? null : machineHeartbeatOnline(r.last_seen_at, serverNow)
-                      }
-                    />
+                    <div className="flex items-center gap-0.5">
+                      <MachineOnlineStatus
+                        name={r.name}
+                        lastSeen={r.last_seen_at}
+                        online={
+                          q.isRefetchError
+                            ? null
+                            : machineHeartbeatOnline(r.last_seen_at, serverNow)
+                        }
+                      />
+                      <strong className="font-medium">{text(r.name)}</strong>
+                    </div>
                   </TableCell>
                   <TableCell>{text(r.servers_count)}</TableCell>
                   <TableCell>{date(r.last_seen_at)}</TableCell>
