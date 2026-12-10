@@ -56,7 +56,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   const { api } = useSession(),
     navigate = useNavigate(),
     operation = useOperation()
-  const routeSearch = useSearch({ strict: false }) as { user_id?: number }
+  const routeSearch = useSearch({ strict: false }) as { user_id?: number; order_id?: number }
   const [assignment, setAssignment] = useState<{ id: number; email: string } | null>(null)
   const [loadingAssignment, setLoadingAssignment] = useState(false)
   const [copying, setCopying] = useState(false)
@@ -89,6 +89,8 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
     ids: number[]
   } | null>(null)
   const users = resource === 'user'
+  const linkedOrderId = users ? undefined : routeSearch.order_id
+  const activeDetail = detail ?? (linkedOrderId ? { id: linkedOrderId, action: 'detail' } : null)
   const filter: RecordData[] = []
   if (search) filter.push({ id: users ? 'email' : 'trade_no', value: `like:${search}` })
   if (status !== 'all') filter.push({ id: users ? 'banned' : 'status', value: `eq:${status}` })
@@ -746,20 +748,28 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
           />
         )}
       </section>
-      {detail != null &&
-        (detail.action === 'traffic-reset' ? (
-          <TrafficResetDialog id={String(detail.id)} onClose={() => setDetail(null)} />
+      {activeDetail != null &&
+        (activeDetail.action === 'traffic-reset' ? (
+          <TrafficResetDialog id={String(activeDetail.id)} onClose={() => setDetail(null)} />
         ) : users ? (
           <UserEditor
-            id={detail.id}
-            passwordOnly={detail.action === 'password'}
+            id={activeDetail.id}
+            passwordOnly={activeDetail.action === 'password'}
             onClose={() => setDetail(null)}
             onChanged={() => q.refetch()}
           />
         ) : (
           <OrderDetail
-            id={detail.id}
-            onClose={() => setDetail(null)}
+            id={activeDetail.id}
+            onClose={() => {
+              setDetail(null)
+              if (linkedOrderId)
+                void navigate({
+                  to: '/orders',
+                  search: { user_id: routeSearch.user_id, order_id: undefined },
+                  replace: true,
+                })
+            }}
             onChanged={() => q.refetch()}
           />
         ))}

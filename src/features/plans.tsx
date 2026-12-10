@@ -1,6 +1,5 @@
 import { planCopy } from '@/domain/business-copy'
 import { RowActions } from '@/components/row-actions'
-import { ToolbarFilters } from '@/components/toolbar-filters'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
@@ -20,16 +19,7 @@ import { upsertRecord } from '@/domain/records'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
 import { PlanEditor } from '@/features/plan-editor'
-import {
-  PageTitle,
-  Refresh,
-  SearchBox,
-  NativeSelect,
-  Pager,
-  Loading,
-  ErrorBox,
-  Empty,
-} from '@/components/common'
+import { PageTitle, Refresh, SearchBox, Pager, Loading, ErrorBox, Empty } from '@/components/common'
 import { OperationFeedback } from '@/components/editor-dialog'
 
 import { Button } from '@/components/ui/button'
@@ -54,7 +44,6 @@ export function Plans() {
     cache = useQueryClient(),
     operation = useOperation(),
     [search, setSearch] = useState(''),
-    [state, setState] = useState('all'),
     [page, setPage] = useState(1),
     [size, setSize] = useState(20),
     [editing, setEditing] = useState<RecordData | null>(null),
@@ -65,9 +54,7 @@ export function Plans() {
     }),
     plans = q.data ?? [],
     rows = plans.filter(
-      (p) =>
-        (!search || `${p.name} ${p.id}`.toLowerCase().includes(search.toLowerCase())) &&
-        (state === 'all' || (state === 'selling' ? truth(p.sell) : !truth(p.sell))),
+      (p) => !search || `${p.name} ${p.id}`.toLowerCase().includes(search.toLowerCase()),
     )
   const current = Math.min(page, Math.max(1, Math.ceil(rows.length / size))),
     blocked = operation.busy || operation.reviewRequired || opening
@@ -75,7 +62,7 @@ export function Plans() {
   const [sorting, setSorting] = useState(false)
   const [selectionAnchor, setSelectionAnchor] = useState<HTMLDivElement | null>(null)
   const selection = useRecordSelection(
-    JSON.stringify([search, state]),
+    search,
     rows.slice((current - 1) * size, current * size),
     '套餐',
     blocked || q.isFetching,
@@ -137,6 +124,15 @@ export function Plans() {
                 refresh().catch((e) => toast.error(e.message))
               }}
             />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={blocked || q.isFetching || !!search || plans.length < 2}
+              title={search ? '清除搜索后，可调整完整套餐列表的顺序' : undefined}
+              onClick={() => setSorting(true)}
+            >
+              调整顺序
+            </Button>
             <Button disabled={blocked} onClick={() => setEditing(newPlan())}>
               <Plus size={16} />
               新增套餐
@@ -155,29 +151,6 @@ export function Plans() {
               setPage(1)
             }}
           />
-          <ToolbarFilters active={Number(state !== 'all')}>
-            <NativeSelect
-              label="购买设置"
-              value={state}
-              onChange={(v) => {
-                setState(v)
-                setPage(1)
-              }}
-              options={[
-                ['all', '全部状态'],
-                ['selling', planCopy.allowPurchase],
-                ['stopped', planCopy.pausePurchase],
-              ]}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              disabled={blocked || q.isFetching || !!search || state !== 'all' || plans.length < 2}
-              onClick={() => setSorting(true)}
-            >
-              调整顺序
-            </Button>
-          </ToolbarFilters>
           <div
             ref={setSelectionAnchor}
             className="selection-anchor ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
@@ -231,7 +204,7 @@ export function Plans() {
         ) : q.isLoadingError ? (
           <ErrorBox error={q.error} />
         ) : !rows.length ? (
-          <Empty filtered={!!search || state !== 'all'} />
+          <Empty filtered={!!search} />
         ) : (
           <Table
             columns={[

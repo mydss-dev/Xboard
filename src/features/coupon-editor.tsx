@@ -216,7 +216,7 @@ function CouponForm({
                 dirty &&
                 !(await confirmAction({
                   title: '放弃未保存的更改？',
-                  description: '打开用券订单后，未保存的优惠券修改将丢失。',
+                  description: '打开用券记录后，未保存的优惠券修改将丢失。',
                   confirmLabel: '放弃更改',
                   destructive: true,
                 }))
@@ -226,7 +226,7 @@ function CouponForm({
               onUsage(String(source.id))
             }}
           >
-            用券订单
+            用券记录
           </Button>
         )
       }

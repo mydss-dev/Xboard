@@ -22,7 +22,7 @@ import { useUnsaved } from '@/hooks/use-unsaved'
 import { SearchQuery } from '@/components/search-query'
 import { CouponEditor } from '@/features/coupon-editor'
 import { CouponGenerateDialog } from '@/features/coupon-generate'
-import { CouponReports } from '@/features/coupon-reports'
+import { CouponUsage } from '@/features/coupon-reports'
 import { CouponBulkDialog } from '@/features/coupon-bulk'
 import { type CouponBulkAction } from '@/domain/coupon-selection'
 import { exportSelectedCoupons } from '@/domain/coupon-export'
@@ -53,9 +53,9 @@ export function Coupons() {
     [selected, setSelected] = useState('')
   const [reportFilters, setReportFilters] = useState<CouponReportFilters | undefined>()
   const [reportKey, setReportKey] = useState(0)
-  function usage(id: string, filters?: CouponReportFilters) {
+  function usage(id: string) {
     setSelected(id)
-    setReportFilters(filters)
+    setReportFilters(undefined)
     setReportKey((k) => k + 1)
     setTab('usages')
   }
@@ -68,29 +68,16 @@ export function Coupons() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="coupons">优惠券</TabsTrigger>
-          <TabsTrigger value="usages">用券订单</TabsTrigger>
-          <TabsTrigger value="stats">统计</TabsTrigger>
+          <TabsTrigger value="usages">用券记录</TabsTrigger>
         </TabsList>
         <TabsContent value="coupons">
           <CouponList onUsage={usage} />
         </TabsContent>
         <TabsContent value="usages">
-          <CouponReports
+          <CouponUsage
             key={`usages-${reportKey}`}
-            mode="usages"
             couponId={selected}
             initial={reportFilters}
-            onUsage={usage}
-            onApplied={applied}
-          />
-        </TabsContent>
-        <TabsContent value="stats">
-          <CouponReports
-            key={`stats-${reportKey}`}
-            mode="stats"
-            couponId={selected}
-            initial={reportFilters}
-            onUsage={usage}
             onApplied={applied}
           />
         </TabsContent>

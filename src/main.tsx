@@ -130,6 +130,10 @@ const routes = [
         Number.isSafeInteger(Number(search.user_id)) && Number(search.user_id) > 0
           ? Number(search.user_id)
           : undefined,
+      order_id:
+        Number.isSafeInteger(Number(search.order_id)) && Number(search.order_id) > 0
+          ? Number(search.order_id)
+          : undefined,
     }),
     component: () => <PagedList resource="order" />,
   }),
