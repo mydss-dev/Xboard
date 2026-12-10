@@ -17,6 +17,7 @@ import {
   resetMachineToken,
   machineNodes,
   machineHistory,
+  machineHeartbeatOnline,
   changeMachineNodes,
   removeMachine,
   machineToken,
@@ -53,28 +54,41 @@ import {
 import { date, text, traffic } from '@/domain/format'
 const cpuPercent = (v: unknown) =>
   v != null && Number.isFinite(Number(v)) ? Number(v).toFixed(2) + '%' : '—'
+function MachineOnlineStatus({ online }: { online: boolean | null }) {
+  if (online === null)
+    return (
+      <span className="text-muted-foreground" title="心跳状态暂不可用">
+        —
+      </span>
+    )
+  return (
+    <Badge variant="outline" title="最近 5 分钟内收到心跳即为在线">
+      <span
+        aria-hidden="true"
+        className={
+          online
+            ? 'size-1.5 rounded-full bg-emerald-500'
+            : 'size-1.5 rounded-full bg-muted-foreground'
+        }
+      />
+      {online ? '在线' : '离线'}
+    </Badge>
+  )
+}
 const fields: FieldSpec[] = [
   { key: 'name', label: '主机名称', required: true },
-  {
-    key: 'is_active',
-    label: '开启主机',
-    kind: 'boolean',
-  },
   { key: 'notes', label: '备注', kind: 'textarea' },
 ]
-const editFields = fields.filter((field) => field.key !== 'is_active')
 function MachineFields({
   draft,
-  includeAccess = false,
   onChange,
 }: {
   draft: RecordData
-  includeAccess?: boolean
   onChange: (key: string, value: unknown) => void
 }) {
   return (
-    <div className={includeAccess ? 'form-grid' : 'grid gap-4'}>
-      {(includeAccess ? fields : editFields).map((f) => (
+    <div className="grid gap-4">
+      {fields.map((f) => (
         <Field key={f.key} spec={f} value={draft[f.key]} onChange={(v) => onChange(f.key, v)} />
       ))}
     </div>
@@ -124,7 +138,6 @@ function MachineCreateDialog({
       }}
     >
       <MachineFields
-        includeAccess
         draft={draft}
         onChange={(key, value) => setDraft({ ...draft, [key]: value })}
       />
@@ -200,7 +213,7 @@ function MachineDetail({
     cache = useQueryClient(),
     operation = useOperation(),
     [source, setSource] = useState(record),
-    [draft, setDraft] = useState(() => fieldsToDraft(record, editFields)),
+    [draft, setDraft] = useState(() => fieldsToDraft(record, fields)),
     [hours, setHours] = useState('1'),
     [secret, setSecret] = useState<{
       token: string
@@ -245,7 +258,7 @@ function MachineDetail({
         return
       }
       setSource(r)
-      setDraft(fieldsToDraft(r, editFields))
+      setDraft(fieldsToDraft(r, fields))
       onChanged(r)
       const [n, h] = await Promise.all([nodes.refetch(), history.refetch()])
       if (n.error) throw n.error
@@ -360,7 +373,7 @@ function MachineDetail({
         afterNodes,
       )
   }
-  const dirty = canonical(draft) !== canonical(fieldsToDraft(source, editFields))
+  const dirty = canonical(draft) !== canonical(fieldsToDraft(source, fields))
   if (addingNode)
     return (
       <NodeEditor
@@ -406,10 +419,10 @@ function MachineDetail({
         activeTab === 'profile'
           ? () =>
               operation.run(
-                () => saveMachine(api, source, parseDraft(draft, editFields)),
+                () => saveMachine(api, source, parseDraft(draft, fields)),
                 (saved) => {
                   setSource(saved)
-                  setDraft(fieldsToDraft(saved, editFields))
+                  setDraft(fieldsToDraft(saved, fields))
                   onChanged(saved)
                   toast.success('已保存主机')
                 },
@@ -831,7 +844,7 @@ export function Machines() {
                 {[
                   'ID',
                   '主机',
-                  '后台接入',
+                  '在线状态',
                   '关联节点',
                   '最近心跳',
                   '负载摘要',
@@ -851,7 +864,13 @@ export function Machines() {
                     <strong className="font-medium">{text(r.name)}</strong>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline">{r.is_active ? '已开启' : '已关闭'}</Badge>
+                    <MachineOnlineStatus
+                      online={
+                        q.isRefetchError
+                          ? null
+                          : machineHeartbeatOnline(r.last_seen_at, q.dataUpdatedAt)
+                      }
+                    />
                   </TableCell>
                   <TableCell>{text(r.servers_count)}</TableCell>
                   <TableCell>{date(r.last_seen_at)}</TableCell>

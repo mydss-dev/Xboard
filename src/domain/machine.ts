@@ -5,6 +5,16 @@ import { updateNodes } from '@/domain/node-operations'
 export const machineKeys = ['name', 'notes', 'is_active'] as const
 const prefix = 'server/machine/'
 export const machines = (api: XboardApi) => api.list(prefix + 'fetch')
+// Match the five-minute liveness window used by the server's node status.
+export function machineHeartbeatOnline(lastSeenAt: unknown, nowMs: number): boolean | null {
+  if (lastSeenAt === null) return false
+  if (typeof lastSeenAt !== 'number' || !Number.isSafeInteger(lastSeenAt) || lastSeenAt <= 0)
+    return null
+  const age = nowMs - lastSeenAt * 1000
+  // Allow a small clock difference between the panel and the browser.
+  if (!Number.isFinite(age) || age < -5000) return null
+  return age <= 300_000
+}
 export function machinePayload(original: RecordData, changes: RecordData) {
   const p = pick({ ...original, ...changes }, machineKeys)
   if (typeof p.name !== 'string' || !p.name.trim() || p.name.trim().length > 255)
