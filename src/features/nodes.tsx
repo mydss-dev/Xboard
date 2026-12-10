@@ -29,9 +29,8 @@ import {
   SearchBox,
   NativeSelect,
   Pager,
-  Field,
 } from '@/components/common'
-import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
+import { OperationFeedback } from '@/components/editor-dialog'
 
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -60,19 +59,12 @@ export function Nodes() {
     [size, setSize] = useState(20)
   const [editing, setEditing] = useState<RecordData | null>(null),
     [selected, setSelected] = useState<Set<string>>(new Set()),
-    [opening, setOpening] = useState(false),
-    [batchMachine, setBatchMachine] = useState(false),
-    [machineId, setMachineId] = useState<number | null>(null)
+    [opening, setOpening] = useState(false)
   const [sorting, setSorting] = useState(false)
   const [selectionAnchor, setSelectionAnchor] = useState<HTMLDivElement | null>(null)
   const q = useQuery({
     queryKey: ['nodes'],
     queryFn: ({ signal }) => api.list('server/manage/getNodes', signal),
-  })
-  const machines = useQuery({
-    queryKey: ['resource', 'machines'],
-    queryFn: ({ signal }) => api.list('server/machine/fetch', signal),
-    enabled: batchMachine,
   })
   const nodes = q.data ?? [],
     filtered = nodes.filter(
@@ -89,7 +81,6 @@ export function Nodes() {
   function accept(rows: RecordData[]) {
     cache.setQueryData(['nodes'], rows)
     setSelected(new Set())
-    setBatchMachine(false)
   }
   async function refresh() {
     const result = await q.refetch()
@@ -260,38 +251,10 @@ export function Nodes() {
           disabled={blocked || q.isFetching}
           onClear={() => setSelected(new Set())}
           actions={[
-            ...[
-              {
-                label: '加入订阅',
-                section: '订阅下发',
-                run: () => update(chosen, { show: true }, '加入订阅'),
-              },
-              {
-                label: '从订阅隐藏',
-                section: '订阅下发',
-                run: () => update(chosen, { show: false }, '从订阅隐藏'),
-              },
-              {
-                label: '启用节点',
-                section: '节点运行',
-                run: () => update(chosen, { enabled: true }, '启用节点'),
-              },
-              {
-                label: '停用节点',
-                section: '节点运行',
-                run: () => update(chosen, { enabled: false }, '停用节点'),
-              },
-              {
-                label: '关联主机',
-                section: '维护',
-                run: () => {
-                  setMachineId(null)
-                  setBatchMachine(true)
-                },
-              },
-              { label: '清零已用流量', section: '维护', run: () => reset(chosen) },
-              { label: '删除所选节点', run: () => remove(chosen) },
-            ],
+            { label: '启用节点', run: () => update(chosen, { enabled: true }, '启用节点') },
+            { label: '停用节点', run: () => update(chosen, { enabled: false }, '停用节点') },
+            { label: '清零已用流量', run: () => reset(chosen) },
+            { label: '删除节点', run: () => remove(chosen) },
           ]}
         />
         {q.isPending ? (
@@ -478,44 +441,6 @@ export function Nodes() {
             q.refetch()
           }}
         />
-      )}
-      {batchMachine && (
-        <EditorDialog
-          title="批量关联机器"
-          description={
-            '将修改所选 ' + chosen.length + ' 个节点。关联机器后，启用的节点可能由该机器进程加载。'
-          }
-          dirty
-          busy={operation.busy}
-          blocked={operation.reviewRequired || machines.isPending || !!machines.error}
-          onClose={() => setBatchMachine(false)}
-          onSave={() =>
-            !machines.isPending &&
-            !machines.error &&
-            operation.run(() => updateNodes(api, chosen, { machine_id: machineId }), accept)
-          }
-        >
-          <Field
-            spec={{
-              key: 'machine_id',
-              label: '目标机器',
-              disabled: operation.busy || machines.isPending || !!machines.error,
-              options: [
-                ['', '不关联机器'],
-                ...(machines.data ?? []).map(
-                  (m) => [String(m.id), String(m.name)] as [string, string],
-                ),
-              ],
-            }}
-            value={machineId}
-            onChange={(value) => setMachineId(value === '' ? null : Number(value))}
-          />
-          {machines.isPending && <Loading />}
-          {machines.error && (
-            <ErrorBox error={machines.error} retry={() => void machines.refetch()} />
-          )}
-          <OperationFeedback operation={operation} />
-        </EditorDialog>
       )}
     </>
   )
