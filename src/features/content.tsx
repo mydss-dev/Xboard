@@ -235,16 +235,16 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
           <Empty filtered={!!search || state !== 'all' || category !== 'all'} />
         ) : (
           <Table
-            columns={['text', 'text', 'text', 'status', 'text', 'actions']}
+            columns={['text', 'status', 'text', 'text', 'text', 'actions']}
             selection={selection.table}
           >
             <TableHeader>
               <TableRow>
                 {[
                   'ID',
+                  '发布状态',
                   '标题',
                   kind === 'notice' ? '标签' : '分类',
-                  '发布状态',
                   '更新于',
                   '操作',
                 ].map((t) => (
@@ -256,6 +256,14 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
               {rows.slice((current - 1) * size, current * size).map((r) => (
                 <TableRow key={String(r.id)} selectionKey={String(r.id)}>
                   <TableCell className="w-20 text-muted-foreground">{text(r.id)}</TableCell>
+                  <TableCell>
+                    <Switch
+                      aria-label={r.title + ' 发布状态'}
+                      checked={shown(r.show)}
+                      disabled={blocked || q.isFetching || q.isRefetchError}
+                      onCheckedChange={() => void toggle(r)}
+                    />
+                  </TableCell>
                   <TableCell className="max-w-sm whitespace-normal">
                     <strong className="font-medium">{text(r.title)}</strong>
                   </TableCell>
@@ -287,14 +295,6 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
                     ) : (
                       text(r.category)
                     )}
-                  </TableCell>
-                  <TableCell>
-                    <Switch
-                      aria-label={r.title + ' 发布状态'}
-                      checked={shown(r.show)}
-                      disabled={blocked || q.isFetching || q.isRefetchError}
-                      onCheckedChange={() => void toggle(r)}
-                    />
                   </TableCell>
                   <TableCell>{date(r.updated_at)}</TableCell>
                   <TableCell className="row-actions-cell">

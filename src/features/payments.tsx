@@ -215,12 +215,12 @@ export function Payments() {
           <Empty filtered={!!search || state !== 'all'} />
         ) : (
           <Table
-            columns={['text', 'text', 'text', 'status', 'number', 'text', 'actions']}
+            columns={['text', 'status', 'text', 'text', 'number', 'text', 'actions']}
             selection={selection.table}
           >
             <TableHeader>
               <TableRow>
-                {['ID', '渠道', '支付网关', '收款状态', '手续费', '通知地址', '操作'].map((t) => (
+                {['ID', '收款状态', '渠道', '支付网关', '手续费', '通知地址', '操作'].map((t) => (
                   <TableHead key={t}>{t}</TableHead>
                 ))}
               </TableRow>
@@ -230,18 +230,18 @@ export function Payments() {
                 <TableRow key={String(r.id)} selectionKey={String(r.id)}>
                   <TableCell className="w-20 text-muted-foreground">{text(r.id)}</TableCell>
                   <TableCell>
-                    <strong className="font-medium">{text(r.name)}</strong>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{text(r.payment)}</Badge>
-                  </TableCell>
-                  <TableCell>
                     <Switch
                       aria-label={r.name + ' 收款状态'}
                       checked={flag(r.enable)}
                       disabled={blocked || q.isFetching || q.isRefetchError}
                       onCheckedChange={() => void toggle(r)}
                     />
+                  </TableCell>
+                  <TableCell>
+                    <strong className="font-medium">{text(r.name)}</strong>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline">{text(r.payment)}</Badge>
                   </TableCell>
                   <TableCell>
                     {paymentFeeLabel(r.handling_fee_fixed, r.handling_fee_percent)}
