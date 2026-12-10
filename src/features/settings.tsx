@@ -22,13 +22,17 @@ import { MailTestDialog } from '@/features/mail-test'
 import { TelegramWebhookDialog } from '@/features/telegram-webhook'
 import { FormActions } from '@/components/form-actions'
 import { useQuery } from '@tanstack/react-query'
+const subscriptionGroup = 'subscribe_template'
+
 function SettingsForm({
   data,
+  templatesOnly,
   onDirtyChange,
   onBusyChange,
   onErrorChange,
 }: {
   data: RecordData
+  templatesOnly: boolean
   onDirtyChange: (dirty: boolean) => void
   onBusyChange: (busy: boolean) => void
   onErrorChange: (error: unknown) => void
@@ -36,7 +40,13 @@ function SettingsForm({
   const { api, acceptSecurePath } = useSession()
   const [source, setSource] = useState(data)
   const [activeGroup, setActiveGroup] = useState(
-    data.site ? 'site' : Object.entries(data).find(([, value]) => isRecord(value))?.[0],
+    templatesOnly
+      ? subscriptionGroup
+      : data.site
+        ? 'site'
+        : Object.entries(data).find(
+            ([key, value]) => key !== subscriptionGroup && isRecord(value),
+          )?.[0],
   )
   const [changes, setChanges] = useState<RecordData>({})
   const [testing, setTesting] = useState(false),
@@ -44,8 +54,9 @@ function SettingsForm({
     [testBusy, setTestBusy] = useState(false)
   const operation = useOperation(),
     busy = operation.busy || testBusy
-  const groups = Object.entries(source).filter((entry): entry is [string, RecordData] =>
-    isRecord(entry[1]),
+  const groups = Object.entries(source).filter(
+    (entry): entry is [string, RecordData] =>
+      isRecord(entry[1]) && (entry[0] === subscriptionGroup) === templatesOnly,
   )
   const trialPlans = useQuery({
     queryKey: ['resource', 'plans'],
@@ -122,18 +133,22 @@ function SettingsForm({
   return (
     <form onSubmit={save}>
       <Tabs value={activeGroup} onValueChange={setActiveGroup}>
-        <TabsList ref={tabs} className="settings-tabs" aria-label="设置分类">
-          {groups.map(([key]) => (
-            <TabsTrigger key={key} value={key}>
-              {names[key] ?? key}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        {groups.map(([group, values]) => (
-          <TabsContent key={group} value={group}>
-            <section className="settings-panel">
+        {!templatesOnly && (
+          <TabsList ref={tabs} className="settings-tabs" aria-label="设置分类">
+            {groups.map(([key]) => (
+              <TabsTrigger key={key} value={key}>
+                {names[key] ?? key}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        )}
+        {groups.map(([group, values]) => {
+          const panel = (
+            <section key={group} className="settings-panel">
               <div className="mb-6">
-                <h2 className="text-lg font-semibold">{names[group] ?? group}</h2>
+                {!templatesOnly && (
+                  <h2 className="text-lg font-semibold">{names[group] ?? group}</h2>
+                )}
                 {group === 'frontend' && (
                   <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
                     <Button variant="outline" asChild>
@@ -190,8 +205,15 @@ function SettingsForm({
                 })}
               </div>
             </section>
-          </TabsContent>
-        ))}
+          )
+          return templatesOnly ? (
+            panel
+          ) : (
+            <TabsContent key={group} value={group}>
+              {panel}
+            </TabsContent>
+          )
+        })}
       </Tabs>
       <OperationFeedback operation={operation} />
       <div className="sticky-save">
@@ -246,14 +268,14 @@ function SettingsForm({
             type="submit"
             disabled={!currentDirty || busy || operation.reviewRequired || trialBlocked}
           >
-            {busy ? '保存中…' : '保存当前分类'}
+            {busy ? '保存中…' : templatesOnly ? '保存模板' : '保存当前分类'}
           </Button>
         </FormActions>
       </div>
     </form>
   )
 }
-export function Settings() {
+function ConfigurationPage({ templatesOnly = false }: { templatesOnly?: boolean }) {
   const { api } = useSession()
   const [dirty, setDirty] = useState(false)
   const [operationError, setOperationError] = useState<unknown>(null)
@@ -269,6 +291,7 @@ export function Settings() {
       try {
         const result = await api.admin('config/fetch', undefined, { signal })
         if (!isRecord(result)) throw Error('配置格式不匹配')
+        if (templatesOnly && !isRecord(result[subscriptionGroup])) throw Error('后端未返回订阅模板')
         if (signal?.aborted) return
         setData(result)
         setRevision((v) => v + 1)
@@ -278,7 +301,7 @@ export function Settings() {
         if (!signal?.aborted) setLoading(false)
       }
     },
-    [api],
+    [api, templatesOnly],
   )
   useEffect(() => {
     const controller = new AbortController()
@@ -288,7 +311,7 @@ export function Settings() {
   return (
     <>
       <PageTitle
-        title="系统设置"
+        title={templatesOnly ? '订阅模板' : '系统设置'}
         description=""
         actions={
           operationError ? (
@@ -320,6 +343,7 @@ export function Settings() {
         <SettingsForm
           key={revision}
           data={data}
+          templatesOnly={templatesOnly}
           onDirtyChange={setDirty}
           onBusyChange={setSaving}
           onErrorChange={setOperationError}
@@ -329,4 +353,12 @@ export function Settings() {
       )}
     </>
   )
+}
+
+export function Settings() {
+  return <ConfigurationPage />
+}
+
+export function SubscriptionTemplates() {
+  return <ConfigurationPage templatesOnly />
 }

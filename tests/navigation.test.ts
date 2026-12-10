@@ -10,9 +10,9 @@ import {
   navigationLabel,
 } from '../src/app/navigation'
 
-it('retains twenty core sidebar destinations plus overview, with optional pages mapped to their parent', () => {
+it('retains twenty-one core sidebar destinations plus overview, with optional pages mapped to their parent', () => {
   const paths = navigation.flatMap((group) => group.items.map(([path]) => path))
-  expect(new Set(paths).size).toBe(20)
+  expect(new Set(paths).size).toBe(21)
   expect(paths).toEqual(
     expect.arrayContaining([
       '/users',
@@ -34,7 +34,11 @@ it('retains twenty core sidebar destinations plus overview, with optional pages 
   expect(navigationLabel('/themes')).toBe('内置主题')
   expect(sectionForPath('/notices')).toBe('content')
   expect(sectionForPath('/knowledge')).toBe('content')
-  expect(sectionForPath('/mail-templates')).toBe('content')
+  expect(sectionForPath('/mail-templates')).toBe('templates')
+  expect(sectionForPath('/subscription-templates')).toBe('templates')
+  expect(navigation.findIndex((group) => group.id === 'templates') + 1).toBe(
+    navigation.findIndex((group) => group.id === 'system'),
+  )
   expect(sectionForPath('/plans')).toBe('subscriptions')
   expect(sectionForPath('/orders')).toBe('subscriptions')
   expect(sectionForPath('/coupons')).toBe('marketing')
@@ -57,6 +61,7 @@ it('retains twenty core sidebar destinations plus overview, with optional pages 
       '/settings',
       '/payments',
       '/mail-templates',
+      '/subscription-templates',
       '/notices',
       '/knowledge',
       '/plugins',
@@ -92,7 +97,7 @@ it('only expands the target section, retaining other open and manually closed se
   expect(manual).toEqual({ users: false, network: true, system: false })
   expect(expandSection({}, sectionForPath('/'))).toEqual({})
   expect(expandSection({}, sectionForPath('/orders'))).toEqual({ subscriptions: true })
-  expect(expandSection({}, sectionForPath('/mail-templates'))).toEqual({ content: true })
+  expect(expandSection({}, sectionForPath('/mail-templates'))).toEqual({ templates: true })
   expect(expandSection({}, sectionForPath('/coupons'))).toEqual({ marketing: true })
 })
 it('ignores malformed or unrelated stored preferences, preserving only boolean section choices', () => {

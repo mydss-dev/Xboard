@@ -26,6 +26,8 @@ import {
   Banknote,
   ChartSpline,
   Mail,
+  Files,
+  FileCode,
   ScrollText,
   type LucideIcon,
 } from 'lucide-react'
@@ -92,7 +94,15 @@ export const navigation: NavigationSection[] = [
     items: [
       ['/notices', '公告管理', Bell],
       ['/knowledge', '知识文档', BookOpen],
+    ],
+  },
+  {
+    id: 'templates',
+    label: '模板管理',
+    icon: Files,
+    items: [
       ['/mail-templates', '邮件模板', Mail],
+      ['/subscription-templates', '订阅模板', FileCode],
     ],
   },
   {
