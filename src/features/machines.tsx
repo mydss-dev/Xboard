@@ -382,11 +382,10 @@ function MachineDetail({
     )
   return (
     <EditorDialog
-      stableLayout
       size="wide"
       title={'主机详情 · ' + source.name}
       description={
-        '主机 ID ' +
+        'ID ' +
         text(source.id) +
         ' · 最近心跳 ' +
         date(source.last_seen_at) +
@@ -423,13 +422,14 @@ function MachineDetail({
       onReload={reload}
     >
       <Tabs
+        className="gap-4"
         value={activeTab}
         onValueChange={(value) => {
           setActiveTab(value)
           if (value === 'credentials' && !secret && !loadingSecret) void readSecret()
         }}
       >
-        <TabsList>
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4 [&>button]:h-9 [&>button]:min-w-0">
           <TabsTrigger value="profile">基本信息</TabsTrigger>
           <TabsTrigger value="nodes">关联节点</TabsTrigger>
           <TabsTrigger value="history">负载历史</TabsTrigger>
@@ -445,13 +445,26 @@ function MachineDetail({
           />
         </TabsContent>
         <TabsContent value="nodes">
-          <div className="mb-5 flex flex-wrap gap-2">
-            <Button type="button" variant="outline" disabled={blocked} onClick={addNode}>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <Button type="button" disabled={blocked} onClick={addNode}>
               新增节点到此主机
             </Button>
             <Button
               type="button"
+              variant="outline"
+              disabled={blocked}
+              aria-expanded={linking}
+              onClick={() => {
+                setLinking(!linking)
+                setSelection([])
+              }}
+            >
+              {linking ? '收起节点选择' : '关联节点'}
+            </Button>
+            <Button
+              type="button"
               variant="ghost"
+              className="sm:ml-auto"
               disabled={blocked}
               onClick={() => navigate({ to: '/nodes' })}
             >
@@ -465,7 +478,9 @@ function MachineDetail({
           ) : (
             <>
               {!(nodes.data ?? []).length ? (
-                <p className="text-sm text-muted-foreground">暂无关联节点。</p>
+                <p className="rounded-md border border-dashed px-4 py-5 text-center text-sm text-muted-foreground">
+                  暂无关联节点，可新增节点或关联已有节点。
+                </p>
               ) : (
                 <Table columns={['text', 'text', 'text', 'text', 'status', 'actions']}>
                   <TableHeader>
@@ -478,7 +493,7 @@ function MachineDetail({
                   <TableBody>
                     {nodes.data!.map((n) => (
                       <TableRow key={String(n.id)}>
-                        <TableCell>{text(n.id)}</TableCell>
+                        <TableCell className="w-20 text-muted-foreground">{text(n.id)}</TableCell>
                         <TableCell>{text(n.name)}</TableCell>
                         <TableCell>{text(n.type)}</TableCell>
                         <TableCell>{text(n.port)}</TableCell>
@@ -508,18 +523,6 @@ function MachineDetail({
               )}
             </>
           )}
-          <Button
-            className="mt-5"
-            type="button"
-            variant="outline"
-            disabled={blocked}
-            onClick={() => {
-              setLinking(!linking)
-              setSelection([])
-            }}
-          >
-            {linking ? '收起节点选择' : '关联节点'}
-          </Button>
           {linking && (
             <div className="mt-5 space-y-4">
               {all.isPending ? (
@@ -792,7 +795,7 @@ export function Machines() {
         ) : (
           <Table
             columns={[
-              'number',
+              'text',
               'text',
               'status',
               'metric',
@@ -806,7 +809,7 @@ export function Machines() {
             <TableHeader>
               <TableRow>
                 {[
-                  '主机 ID',
+                  'ID',
                   '主机',
                   '后台接入',
                   '关联节点',
@@ -823,7 +826,7 @@ export function Machines() {
             <TableBody>
               {rows.slice((current - 1) * size, current * size).map((r) => (
                 <TableRow key={String(r.id)}>
-                  <TableCell className="tabular-nums">{text(r.id)}</TableCell>
+                  <TableCell className="w-20 text-muted-foreground">{text(r.id)}</TableCell>
                   <TableCell>
                     <strong className="font-medium">{text(r.name)}</strong>
                   </TableCell>
