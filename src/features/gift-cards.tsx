@@ -274,15 +274,25 @@ function GiftTable({
       },
     )
   }
+  function applySelect(key: 'template_id' | 'status' | 'type', value: string) {
+    setFilters(({ [key]: _old, ...rest }) =>
+      value && value !== 'all' ? { ...rest, [key]: value } : rest,
+    )
+    setPage(1)
+  }
   function query(e: React.FormEvent) {
     e.preventDefault()
-    const f: RecordData =
-      kind === 'templates'
-        ? { status: state, type }
-        : kind === 'codes'
-          ? { status: state, template_id: template, batch_id: batch.trim() }
-          : { template_id: template, ...giftRedemptionSearch(redemptionSearch) }
-    setFilters(f)
+    if (kind === 'codes') {
+      setFilters(({ batch_id: _batchId, ...rest }) => {
+        const batchId = batch.trim()
+        return batchId ? { ...rest, batch_id: batchId } : rest
+      })
+    } else if (kind === 'usages') {
+      setFilters(({ code: _code, user_id: _user, user_email: _email, ...rest }) => ({
+        ...rest,
+        ...giftRedemptionSearch(redemptionSearch),
+      }))
+    }
     setPage(1)
   }
   const refreshAction = (
@@ -323,7 +333,10 @@ function GiftTable({
             <NativeSelect
               label="礼品卡类型"
               value={type}
-              onChange={setType}
+              onChange={(value) => {
+                setType(value)
+                applySelect('type', value)
+              }}
               options={[
                 ['all', '全部类型'],
                 ['1', '通用礼品卡'],
@@ -337,12 +350,7 @@ function GiftTable({
               value={template}
               onChange={(value) => {
                 setTemplate(value)
-                if (kind === 'usages') {
-                  setFilters(({ template_id: _templateId, ...rest }) =>
-                    value ? { ...rest, template_id: value } : rest,
-                  )
-                  setPage(1)
-                }
+                applySelect('template_id', value)
               }}
               disabled={templateChoices.isPending || !!templateChoices.error}
               options={[
@@ -361,7 +369,10 @@ function GiftTable({
             <NativeSelect
               label={kind === 'templates' ? '模板状态' : '兑换码状态'}
               value={state}
-              onChange={setState}
+              onChange={(value) => {
+                setState(value)
+                applySelect('status', value)
+              }}
               options={
                 kind === 'templates'
                   ? [
@@ -419,9 +430,11 @@ function GiftTable({
               }
             />
           )}
-          <Button variant="outline" type="submit">
-            查询
-          </Button>
+          {kind !== 'templates' && (
+            <Button variant="outline" type="submit">
+              查询
+            </Button>
+          )}
           {[
             filters.status,
             filters.type,

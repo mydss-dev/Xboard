@@ -113,7 +113,11 @@ function ResetRecords() {
             <NativeSelect
               label="重置类型"
               value={draft.type}
-              onChange={(v) => setDraft({ ...draft, type: v })}
+              onChange={(type) => {
+                setDraft((d) => ({ ...d, type }))
+                setFilter((f) => ({ ...f, type, page: 1 }))
+                setError(null)
+              }}
               options={[['', '全部类型'], ...resetTypes]}
             />
           </div>
@@ -122,7 +126,11 @@ function ResetRecords() {
             <NativeSelect
               label="触发来源"
               value={draft.source}
-              onChange={(v) => setDraft({ ...draft, source: v })}
+              onChange={(source) => {
+                setDraft((d) => ({ ...d, source }))
+                setFilter((f) => ({ ...f, source, page: 1 }))
+                setError(null)
+              }}
               options={[['', '全部来源'], ...resetSources]}
             />
           </div>

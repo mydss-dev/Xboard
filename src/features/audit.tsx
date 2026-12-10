@@ -84,7 +84,12 @@ export function Audit() {
           <NativeSelect
             label="操作类型"
             value={draft.action}
-            onChange={(value) => setDraft({ ...draft, action: value })}
+            onChange={(action) => {
+              setDraft((d) => ({ ...d, action }))
+              setFilters((f) => ({ ...f, action, current: 1 }))
+              setDetail(null)
+              setError(null)
+            }}
             options={[
               ['', '全部操作'],
               ...Array.from(
