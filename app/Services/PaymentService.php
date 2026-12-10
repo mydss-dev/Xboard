@@ -74,9 +74,13 @@ class PaymentService
         if ($this->configuredMethod !== $this->method) {
             throw new ApiException('payment method mismatch');
         }
-        if (!$this->config['enable'])
-            throw new ApiException('gate is not enable');
+        // The channel switch controls new checkouts, not verification of existing payments.
         return $this->payment->notify($params);
+    }
+
+    public function paymentId(): int
+    {
+        return (int) $this->config['id'];
     }
 
     public function pay($order)

@@ -18,12 +18,12 @@ class PaymentController extends Controller
         try {
             $paymentService = new PaymentService($method, null, $uuid);
             $verify = $paymentService->notify($request->input());
-            if (!$verify) {
+            if (!is_array($verify) || empty($verify['trade_no']) || empty($verify['callback_no'])) {
                 HookManager::call('payment.notify.failed', [$method, $uuid, $request]);
                 return $this->fail([422, 'verify error']);
             }
             HookManager::call('payment.notify.verified', $verify);
-            if (!$this->handle($verify['trade_no'], $verify['callback_no'])) {
+            if (!$this->handle($verify['trade_no'], $verify['callback_no'], $paymentService->paymentId())) {
                 return $this->fail([400, 'handle error']);
             }
             return (isset($verify['custom_result']) ? $verify['custom_result'] : 'success');
@@ -33,20 +33,20 @@ class PaymentController extends Controller
         }
     }
 
-    private function handle($tradeNo, $callbackNo)
+    private function handle($tradeNo, $callbackNo, int $paymentId): bool
     {
         $order = Order::where('trade_no', $tradeNo)->first();
         if (!$order) {
-            return $this->fail([400202, 'order is not found']);
+            return false;
         }
-        if ($order->status !== Order::STATUS_PENDING)
-            return true;
         $orderService = new OrderService($order);
-        if (!$orderService->paid($callbackNo)) {
+        if (!$orderService->paid($callbackNo, $paymentId)) {
             return false;
         }
 
-        HookManager::call('payment.notify.success', $order);
+        if ((int) $order->status === Order::STATUS_PENDING) {
+            HookManager::call('payment.notify.success', $order);
+        }
         return true;
     }
 }

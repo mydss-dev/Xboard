@@ -323,13 +323,21 @@ class OrderService
         }
     }
 
-    public function paid(string $callbackNo)
+    public function paid(string $callbackNo, ?int $paymentId = null)
     {
         try {
-            [$order, $shouldDispatch] = DB::transaction(function () use ($callbackNo) {
+            [$order, $shouldDispatch] = DB::transaction(function () use ($callbackNo, $paymentId) {
                 $order = $this->lockCurrentOrder();
                 if (!$order) {
                     throw new \RuntimeException('Order not found.');
+                }
+                if ($paymentId !== null) {
+                    if ((int) $order->payment_id !== $paymentId) {
+                        throw new \RuntimeException('Order is not bound to this payment channel.');
+                    }
+                    if ((int) $order->status === Order::STATUS_CANCELLED) {
+                        throw new \RuntimeException('Cancelled order cannot be confirmed by a payment callback.');
+                    }
                 }
                 if ((int) $order->status !== Order::STATUS_PENDING) {
                     return [$order, false];
