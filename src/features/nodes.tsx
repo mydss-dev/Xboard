@@ -350,7 +350,7 @@ export function Nodes() {
               'selection',
               'text',
               'status',
-              'status',
+              'text',
               'status',
               'text',
               'text',
@@ -394,7 +394,9 @@ export function Nodes() {
                   '已用流量',
                   '操作',
                 ].map((h) => (
-                  <TableHead key={h}>{h}</TableHead>
+                  <TableHead key={h}>
+                    {h === '名称' ? <span className="block ps-6.5">{h}</span> : h}
+                  </TableHead>
                 ))}
               </TableRow>
             </TableHeader>
@@ -437,7 +439,7 @@ export function Nodes() {
                     />
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center justify-center gap-0.5 pe-6.5">
+                    <div className="flex items-center gap-0.5">
                       <NodeStatusDot node={n} status={runtime(n)} />
                       <strong className="font-medium">{text(n.name)}</strong>
                     </div>
