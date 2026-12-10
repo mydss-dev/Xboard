@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { resetUserSecret, removeUser } from '@/domain/user'
+import { removeUser, userDetail } from '@/domain/user'
 import { confirmAction } from '@/components/confirm-action'
 import { useOperation } from '@/hooks/use-operation'
 import { OperationFeedback } from '@/components/editor-dialog'
@@ -56,8 +56,8 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
     navigate = useNavigate(),
     operation = useOperation()
   const routeSearch = useSearch({ strict: false }) as { user_id?: number }
-  const [assignEmail, setAssignEmail] = useState<string | null>(null)
-  const [detailAction, setDetailAction] = useState<'edit' | 'traffic' | 'password'>('edit')
+  const [assignment, setAssignment] = useState<{ id: number; email: string } | null>(null)
+  const [loadingAssignment, setLoadingAssignment] = useState(false)
   const [page, setPage] = useState(1)
   const [size, setSize] = useState(20)
   const [draft, setDraft] = useState('')
@@ -121,6 +121,26 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
     if (q.data && !q.error && page > q.data.last_page) setPage(q.data.last_page)
   }, [q.data, q.error, page])
   useEffect(() => setSelected(new Set()), [search, status, resource, conditions])
+  function viewInvited(id: unknown) {
+    setDetailId(null)
+    setSearch('')
+    setDraft('')
+    setStatus('all')
+    setConditions([{ field: 'invite_user_id', operator: 'eq', value: String(id), logic: 'and' }])
+    setPage(1)
+  }
+  async function startAssignment(id: number) {
+    setLoadingAssignment(true)
+    try {
+      const target = await userDetail(api, id)
+      if (typeof target.email !== 'string' || !target.email.trim()) throw Error('未读取到用户邮箱')
+      setAssignment({ id, email: target.email })
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '读取用户失败')
+    } finally {
+      setLoadingAssignment(false)
+    }
+  }
   function submit(e: FormEvent) {
     e.preventDefault()
     setPage(1)
@@ -154,9 +174,16 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                 }
               }}
             />
-            <Button onClick={() => setCreating(true)}>
+            <Button
+              disabled={loadingAssignment}
+              onClick={() =>
+                !users && routeSearch.user_id
+                  ? void startAssignment(routeSearch.user_id)
+                  : setCreating(true)
+              }
+            >
               <Plus size={16} />
-              {users ? '新增用户' : '创建订单'}
+              {users ? '新增用户' : routeSearch.user_id ? '分配订单' : '创建订单'}
             </Button>
           </>
         }
@@ -547,28 +574,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                               {
                                 label: '编辑信息',
                                 run: () => {
-                                  setDetailAction('edit')
                                   setDetailId(row.id)
-                                },
-                              },
-                              {
-                                label: '修改密码',
-                                run: () => {
-                                  setDetailAction('password')
-                                  setDetailId(row.id)
-                                },
-                              },
-                              { label: '分配订单', run: () => setAssignEmail(String(row.email)) },
-                              {
-                                label: '复制订阅链接',
-                                disabled: !row.subscribe_url,
-                                run: async () => {
-                                  try {
-                                    await navigator.clipboard.writeText(String(row.subscribe_url))
-                                    toast.success('已复制订阅链接')
-                                  } catch {
-                                    toast.error('复制失败')
-                                  }
                                 },
                               },
                               {
@@ -577,56 +583,12 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                                   navigate({ to: '/orders', search: { user_id: Number(row.id) } }),
                               },
                               {
-                                label: '查看邀请用户',
-                                run: () => {
-                                  setSearch('')
-                                  setDraft('')
-                                  setStatus('all')
-                                  setConditions([
-                                    {
-                                      field: 'invite_user_id',
-                                      operator: 'eq',
-                                      value: String(row.id),
-                                      logic: 'and',
-                                    },
-                                  ])
-                                  setPage(1)
-                                },
-                              },
-                              {
                                 label: '查看流量记录',
                                 run: () =>
                                   navigate({
                                     to: '/traffic-records',
                                     search: { user_id: Number(row.id) },
                                   }),
-                              },
-                              {
-                                label: '清零已用流量',
-                                run: () => {
-                                  setDetailAction('traffic')
-                                  setDetailId(row.id)
-                                },
-                              },
-                              {
-                                label: '重置订阅链接',
-                                run: async () => {
-                                  if (
-                                    await confirmAction({
-                                      title: '重置订阅链接？',
-                                      description: '旧订阅链接和设备密钥将失效。',
-                                      confirmLabel: '确认重置',
-                                      destructive: true,
-                                    })
-                                  )
-                                    operation.run(
-                                      () => resetUserSecret(api, row.id),
-                                      () => {
-                                        void q.refetch()
-                                        toast.success('已重置订阅链接')
-                                      },
-                                    )
-                                },
                               },
                               {
                                 label: '删除用户',
@@ -733,7 +695,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
         (users ? (
           <UserEditor
             id={detailId}
-            initialAction={detailAction}
+            onViewInvited={viewInvited}
             onClose={() => setDetailId(null)}
             onChanged={() => q.refetch()}
           />
@@ -744,11 +706,11 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
             onChanged={() => q.refetch()}
           />
         ))}
-      {assignEmail && (
+      {!users && assignment && assignment.id === routeSearch.user_id && (
         <OrderCreateDialog
-          initialEmail={assignEmail}
-          onClose={() => setAssignEmail(null)}
-          onCreated={() => setAssignEmail(null)}
+          initialEmail={assignment.email}
+          onClose={() => setAssignment(null)}
+          onCreated={() => q.refetch()}
         />
       )}
       {creating &&

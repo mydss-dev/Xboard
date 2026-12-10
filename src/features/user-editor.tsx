@@ -5,9 +5,11 @@ import { useSession } from '@/app/session'
 import { isRecord, type RecordData } from '@/api/client'
 import { fieldsToDraft, changedFields, parseDraft, type FieldSpec } from '@/domain/forms'
 import { canonical } from '@/domain/records'
-import { userDetail, userView, saveUser, generateUsers } from '@/domain/user'
+import { userDetail, userView, saveUser, generateUsers, resetUserSecret } from '@/domain/user'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
+import { Button } from '@/components/ui/button'
+import { confirmAction } from '@/components/confirm-action'
 import { Field, Loading, ErrorBox } from '@/components/common'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { date, traffic } from '@/domain/format'
@@ -80,12 +82,12 @@ const roles: FieldSpec[] = [
 const fields = [...main, ...wallet, ...subscription, ...roles]
 export function UserEditor({
   id,
-  initialAction = 'edit',
+  onViewInvited,
   onClose,
   onChanged,
 }: {
   id: unknown
-  initialAction?: 'edit' | 'traffic' | 'password'
+  onViewInvited: (id: unknown) => void
   onClose: () => void
   onChanged: () => void | Promise<unknown>
 }) {
@@ -99,20 +101,8 @@ export function UserEditor({
     return (
       <EditorDialog
         stableLayout
-        size={
-          initialAction === 'traffic'
-            ? 'default'
-            : initialAction === 'password'
-              ? 'compact'
-              : 'wide'
-        }
-        title={
-          initialAction === 'traffic'
-            ? '流量重置'
-            : initialAction === 'password'
-              ? '修改用户密码'
-              : '用户详情'
-        }
+        size="wide"
+        title="用户详情"
         description={'用户 ID ' + id}
         dirty={false}
         busy={false}
@@ -124,7 +114,7 @@ export function UserEditor({
   return (
     <UserForm
       key={String(id)}
-      initialAction={initialAction}
+      onViewInvited={onViewInvited}
       record={q.data}
       onClose={onClose}
       onChanged={onChanged}
@@ -133,12 +123,12 @@ export function UserEditor({
 }
 function UserForm({
   record,
-  initialAction,
+  onViewInvited,
   onClose,
   onChanged,
 }: {
   record: RecordData
-  initialAction?: 'edit' | 'traffic' | 'password'
+  onViewInvited: (id: unknown) => void
   onClose: () => void
   onChanged: () => void | Promise<unknown>
 }) {
@@ -147,6 +137,8 @@ function UserForm({
     [source, setSource] = useState(record),
     [draft, setDraft] = useState(() => fieldsToDraft(userView(record), fields))
   const [activeTab, setActiveTab] = useState('account')
+  const [action, setAction] = useState<'password' | 'traffic' | null>(null)
+  const [copying, setCopying] = useState(false)
   const plans = useQuery({
     queryKey: ['resource', 'plans'],
     queryFn: ({ signal }) => api.list('plan/fetch', signal),
@@ -227,70 +219,155 @@ function UserForm({
       toast.error(error instanceof Error ? error.message : '重新加载失败')
     }
   }
-  if (initialAction === 'password')
-    return <UserPasswordDialog record={source} pendingDraft={dirty} onClose={onClose} />
-  if (initialAction === 'traffic')
-    return (
-      <TrafficResetDialog
-        id={String(source.id)}
-        pendingDraft={dirty}
-        backLabel="取消"
-        onClose={onClose}
-        onReset={(saved) => {
-          setSource((previous) => ({ ...previous, ...saved }))
-          setDraft((previous) => ({
-            ...previous,
-            upload_gib: userView(saved).upload_gib,
-            download_gib: userView(saved).download_gib,
-          }))
-        }}
-      />
+  async function copySubscription() {
+    setCopying(true)
+    try {
+      const result = await api.paged('user', {
+        current: 1,
+        pageSize: 10,
+        filter: [{ id: 'id', value: 'eq:' + source.id }],
+      })
+      const row = result.data.find((r) => Number(r.id) === Number(source.id))
+      if (typeof row?.subscribe_url !== 'string' || !row.subscribe_url)
+        throw Error('未取得该用户的订阅链接')
+      await navigator.clipboard.writeText(row.subscribe_url)
+      toast.success('已复制订阅链接')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '复制失败')
+    } finally {
+      setCopying(false)
+    }
+  }
+  async function resetSubscription() {
+    if (
+      !(await confirmAction({
+        title: '重置订阅链接？',
+        description: '旧订阅链接和设备密钥将失效。',
+        confirmLabel: '确认重置',
+        destructive: true,
+      }))
     )
+      return
+    await operation.run(
+      () => resetUserSecret(api, source.id),
+      async () => {
+        await onChanged()
+        toast.success('已重置订阅链接')
+      },
+    )
+  }
+  async function viewInvited() {
+    if (
+      dirty &&
+      !(await confirmAction({
+        title: '放弃未保存的更改？',
+        description: '离开后，未保存的用户资料更改将丢失。',
+        confirmLabel: '放弃更改',
+        destructive: true,
+      }))
+    )
+      return
+    onViewInvited(source.id)
+  }
   return (
-    <EditorDialog
-      className="editor-dialog-fit"
-      size="wide"
-      title={'用户详情 · ' + source.email}
-      description={'用户 ID ' + source.id + ' · 创建于 ' + date(source.created_at)}
-      dirty={dirty}
-      busy={operation.busy}
-      blocked={operation.reviewRequired || (planChanged && (planUnavailable || !!missingPlan))}
-      onClose={onClose}
-      onSave={save}
-      saveLabel="保存更改"
-      reloadNeeded={operation.reviewRequired || !!operation.error}
-      onReload={reload}
-    >
-      <div className="mb-5 grid grid-cols-2 gap-4 rounded-lg border p-4 text-sm">
-        <div>
-          <span className="text-muted-foreground">已用流量</span>
-          <p className="mt-1 font-medium">{traffic(Number(source.u) + Number(source.d))}</p>
+    <>
+      <EditorDialog
+        className="editor-dialog-fit"
+        size="wide"
+        title={'用户详情 · ' + source.email}
+        description={'用户 ID ' + source.id + ' · 创建于 ' + date(source.created_at)}
+        dirty={dirty}
+        confirmDiscard
+        busy={operation.busy}
+        blocked={operation.reviewRequired || (planChanged && (planUnavailable || !!missingPlan))}
+        onClose={onClose}
+        onSave={save}
+        saveLabel="保存更改"
+        reloadNeeded={operation.reviewRequired || !!operation.error}
+        onReload={reload}
+      >
+        <div className="mb-5 grid grid-cols-2 gap-4 rounded-lg border p-4 text-sm">
+          <div>
+            <span className="text-muted-foreground">已用流量</span>
+            <p className="mt-1 font-medium">{traffic(Number(source.u) + Number(source.d))}</p>
+          </div>
+          <div>
+            <span className="text-muted-foreground">最近登录</span>
+            <p className="mt-1">{date(source.last_login_at)}</p>
+          </div>
         </div>
-        <div>
-          <span className="text-muted-foreground">最近登录</span>
-          <p className="mt-1">{date(source.last_login_at)}</p>
-        </div>
-      </div>
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="editor-section-tabs">
-          <TabsTrigger value="account">账户</TabsTrigger>
-          <TabsTrigger value="subscription">订阅</TabsTrigger>
-          <TabsTrigger value="wallet">余额与佣金</TabsTrigger>
-          <TabsTrigger value="access">权限</TabsTrigger>
-        </TabsList>
-        <TabsContent value="account">{render(main)}</TabsContent>
-        <TabsContent value="subscription">
-          {plans.error && <ErrorBox error={plans.error} retry={() => plans.refetch()} />}
-          {!plans.error && planChanged && missingPlan && (
-            <ErrorBox error={Error('所选套餐已不存在，请重新选择')} />
-          )}
-          {render(subscription, true)}
-        </TabsContent>
-        <TabsContent value="wallet">{render(wallet)}</TabsContent>
-        <TabsContent value="access">{render(roles)}</TabsContent>
-      </Tabs>
-      <OperationFeedback operation={{ ...operation, verified: false }} />
-    </EditorDialog>
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="editor-section-tabs">
+            <TabsTrigger value="account">账户</TabsTrigger>
+            <TabsTrigger value="subscription">订阅</TabsTrigger>
+            <TabsTrigger value="wallet">余额与佣金</TabsTrigger>
+            <TabsTrigger value="access">权限</TabsTrigger>
+          </TabsList>
+          <TabsContent value="account" className="space-y-4">
+            {render(main)}
+            <Button type="button" variant="outline" onClick={() => setAction('password')}>
+              修改密码
+            </Button>
+          </TabsContent>
+          <TabsContent value="subscription" className="space-y-4">
+            {plans.error && <ErrorBox error={plans.error} retry={() => plans.refetch()} />}
+            {!plans.error && planChanged && missingPlan && (
+              <ErrorBox error={Error('所选套餐已不存在，请重新选择')} />
+            )}
+            {render(subscription, true)}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={copying || operation.reviewRequired}
+                onClick={() => void copySubscription()}
+              >
+                复制订阅链接
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={copying || operation.reviewRequired}
+                onClick={() => void resetSubscription()}
+              >
+                重置订阅链接
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setAction('traffic')}>
+                清零已用流量
+              </Button>
+            </div>
+          </TabsContent>
+          <TabsContent value="wallet" className="space-y-4">
+            {render(wallet)}
+            <Button type="button" variant="outline" onClick={() => void viewInvited()}>
+              查看邀请用户
+            </Button>
+          </TabsContent>
+          <TabsContent value="access">{render(roles)}</TabsContent>
+        </Tabs>
+        <OperationFeedback operation={{ ...operation, verified: false }} />
+      </EditorDialog>
+      {action === 'password' && (
+        <UserPasswordDialog record={source} pendingDraft={dirty} onClose={() => setAction(null)} />
+      )}
+      {action === 'traffic' && (
+        <TrafficResetDialog
+          id={String(source.id)}
+          pendingDraft={dirty}
+          backLabel="取消"
+          onClose={() => setAction(null)}
+          onReset={(saved) => {
+            setSource((previous) => ({ ...previous, ...saved }))
+            setDraft((previous) => ({
+              ...previous,
+              upload_gib: userView(saved).upload_gib,
+              download_gib: userView(saved).download_gib,
+            }))
+            void onChanged()
+          }}
+        />
+      )}
+    </>
   )
 }
 export function UserCreateDialog({
