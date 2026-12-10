@@ -25,6 +25,7 @@ import {
   deleteGiftCode,
   exportGiftBatch,
   giftTemplateCodeCounts,
+  giftRedemptionSearch,
   type GiftResource,
 } from '@/domain/gift'
 import { canonical } from '@/domain/records'
@@ -102,8 +103,7 @@ function GiftTable({
     [state, setState] = useState('all'),
     [template, setTemplate] = useState(''),
     [batch, setBatch] = useState(initialBatch),
-    [user, setUser] = useState(''),
-    [redeemCode, setRedeemCode] = useState(''),
+    [redemptionSearch, setRedemptionSearch] = useState(''),
     [type, setType] = useState('all'),
     [filters, setFilters] = useState<RecordData>(initialBatch ? { batch_id: initialBatch } : {}),
     [editing, setEditing] = useState<{
@@ -281,13 +281,7 @@ function GiftTable({
         ? { status: state, type }
         : kind === 'codes'
           ? { status: state, template_id: template, batch_id: batch.trim() }
-          : {
-              template_id: template,
-              ...(/^\d+$/.test(user.trim())
-                ? { user_id: user.trim() }
-                : { user_email: user.trim() }),
-              code: redeemCode.trim(),
-            }
+          : { template_id: template, ...giftRedemptionSearch(redemptionSearch) }
     setFilters(f)
     setPage(1)
   }
@@ -341,7 +335,15 @@ function GiftTable({
             <NativeSelect
               label="礼品卡模板筛选"
               value={template}
-              onChange={setTemplate}
+              onChange={(value) => {
+                setTemplate(value)
+                if (kind === 'usages') {
+                  setFilters(({ template_id: _templateId, ...rest }) =>
+                    value ? { ...rest, template_id: value } : rest,
+                  )
+                  setPage(1)
+                }
+              }}
               disabled={templateChoices.isPending || !!templateChoices.error}
               options={[
                 ['', templateChoices.isPending ? '正在读取模板…' : '全部模板'],
@@ -394,47 +396,28 @@ function GiftTable({
             />
           )}
           {kind === 'usages' && (
-            <>
-              <ClearableInput
-                wrapperClassName="max-w-52"
-                aria-label="按完整兑换码查询"
-                placeholder="输入完整兑换码"
-                maxLength={32}
-                autoComplete="off"
-                spellCheck={false}
-                value={redeemCode}
-                onChange={(e) => setRedeemCode(e.target.value)}
-                onClear={
-                  redeemCode || filters.code
-                    ? () => {
-                        setRedeemCode('')
-                        setFilters(({ code: _code, ...rest }) => rest)
-                        setPage(1)
-                      }
-                    : undefined
-                }
-              />
-              <ClearableInput
-                wrapperClassName="max-w-40"
-                type="text"
-                autoComplete="off"
-                spellCheck={false}
-                maxLength={254}
-                onClear={
-                  user || filters.user_id || filters.user_email
-                    ? () => {
-                        setUser('')
-                        setFilters(({ user_id: _userId, user_email: _userEmail, ...rest }) => rest)
-                        setPage(1)
-                      }
-                    : undefined
-                }
-                aria-label="按用户邮箱或 ID 查询"
-                placeholder="用户邮箱或 ID"
-                value={user}
-                onChange={(e) => setUser(e.target.value)}
-              />
-            </>
+            <ClearableInput
+              wrapperClassName="w-full sm:w-72"
+              aria-label="按兑换码、用户邮箱或 ID 查询"
+              placeholder="兑换码、用户邮箱或 ID"
+              title="长数字用户 ID 可加 # 前缀"
+              maxLength={254}
+              autoComplete="off"
+              spellCheck={false}
+              value={redemptionSearch}
+              onChange={(e) => setRedemptionSearch(e.target.value)}
+              onClear={
+                redemptionSearch || filters.code || filters.user_id || filters.user_email
+                  ? () => {
+                      setRedemptionSearch('')
+                      setFilters(
+                        ({ code: _code, user_id: _userId, user_email: _email, ...rest }) => rest,
+                      )
+                      setPage(1)
+                    }
+                  : undefined
+              }
+            />
           )}
           <Button variant="outline" type="submit">
             查询
@@ -455,8 +438,7 @@ function GiftTable({
                 setType('all')
                 setTemplate('')
                 setBatch('')
-                setUser('')
-                setRedeemCode('')
+                setRedemptionSearch('')
                 setFilters({})
                 setPage(1)
                 if (kind === 'codes' && initialBatch) onBatch('')
@@ -465,10 +447,12 @@ function GiftTable({
               清除筛选
             </Button>
           )}
-          <div
-            ref={setSelectionAnchor}
-            className="selection-anchor ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
-          />
+          {kind !== 'usages' && (
+            <div
+              ref={setSelectionAnchor}
+              className="selection-anchor ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
+            />
+          )}
         </form>
         {kind !== 'templates' && templateChoices.error && (
           <ErrorBox error={templateChoices.error} retry={() => void templateChoices.refetch()} />

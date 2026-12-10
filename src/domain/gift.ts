@@ -24,6 +24,17 @@ export function giftObject(v: unknown, label = '配置'): RecordData {
   if (!isRecord(v)) throw Error(label + '需要 JSON 对象')
   return v
 }
+export function giftRedemptionSearch(input: string): RecordData {
+  const term = input.trim()
+  if (!term) return {}
+  if (term.includes('@')) return { user_email: term }
+  // Generated codes have at least 12 characters and may be entirely numeric.
+  // An explicit # keeps long numeric user IDs unambiguous.
+  if (/^#\d+$/.test(term) || /^\d{1,11}$/.test(term)) {
+    return { user_id: term.replace(/^#/, '') }
+  }
+  return { code: term }
+}
 export function giftQuery(
   resource: GiftResource,
   page: number,

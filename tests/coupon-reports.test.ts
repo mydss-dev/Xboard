@@ -7,6 +7,7 @@ import {
   couponOrderStatistics,
   couponLabels,
   recentCouponDays,
+  resolveCouponOrderSearch,
   type CouponReportFilters,
 } from '../src/domain/coupon-reports'
 
@@ -288,4 +289,39 @@ it('looks up only visible coupon IDs, keeps missing identities as IDs, and strip
       [7],
     ),
   ).rejects.toThrow('不匹配')
+})
+
+it('resolves exact coupon codes and email addresses into the existing numeric order filters', async () => {
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(response([{ id: 7, code: 'SAVE20' }]))
+    .mockResolvedValueOnce(response([{ id: 9, email: 'user@fixture.invalid' }]))
+    .mockResolvedValueOnce(response([{ id: 5, code: '12345' }]))
+  const a = api(f)
+  expect(await resolveCouponOrderSearch(a, ' SAVE20 ')).toEqual({ couponId: '7' })
+  expect(await resolveCouponOrderSearch(a, ' USER@fixture.invalid ')).toEqual({ userId: '9' })
+  expect(await resolveCouponOrderSearch(a, '码:12345')).toEqual({ couponId: '5' })
+  expect(await resolveCouponOrderSearch(a, '9')).toEqual({ userId: '9' })
+  expect(await resolveCouponOrderSearch(a, '券#7')).toEqual({ couponId: '7' })
+  expect(f).toHaveBeenCalledTimes(3)
+  expect(f.mock.calls.every(([url]) => !new URL(url).search)).toBe(true)
+  expect(JSON.parse(f.mock.calls[0][1].body).filter).toEqual([{ id: 'code', value: ['SAVE20'] }])
+  expect(JSON.parse(f.mock.calls[1][1].body).filter).toEqual([
+    { id: 'email', value: 'eq:user@fixture.invalid' },
+  ])
+})
+
+it('does not widen a missing or mismatched coupon lookup to all orders', async () => {
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(response([]))
+    .mockResolvedValueOnce(response([{ id: 13, code: 'UNRELATED' }]))
+    .mockResolvedValueOnce(response([]))
+  const a = api(f)
+  await expect(resolveCouponOrderSearch(a, 'MISSING')).rejects.toThrow('没找到这个优惠码')
+  await expect(resolveCouponOrderSearch(a, 'MISMATCH')).rejects.toThrow('查询结果不匹配')
+  await expect(resolveCouponOrderSearch(a, 'missing@fixture.invalid')).rejects.toThrow(
+    '没找到这个邮箱',
+  )
+  expect(f).toHaveBeenCalledTimes(3)
 })

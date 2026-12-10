@@ -1,5 +1,6 @@
 import { pagination, type PageData, type RecordData, type XboardApi } from '@/api/client'
 import { calendarDay, dayRange, localDay, metric, validatePage } from '@/domain/statistics'
+import { findUser } from '@/domain/user'
 
 export interface CouponReportFilters {
   start: string
@@ -32,6 +33,37 @@ function integer(v: unknown, label: string, minimum = 0): number {
 function idFilter(v: string, label: string) {
   if (!/^[1-9]\d*$/.test(v)) throw Error(label + '必须是正整数')
   return integer(v, label, 1)
+}
+export async function resolveCouponOrderSearch(api: XboardApi, input: string) {
+  const term = input.trim()
+  const couponId = /^券#(\d+)$/.exec(term)
+  if (couponId) return { couponId: String(idFilter(couponId[1], '优惠券 ID')) }
+  const forcedCode = /^码[:：]\s*(.+)$/.exec(term)
+  if (!forcedCode && term.includes('@')) {
+    const row = await findUser(api, term)
+    if (!row) throw Error('没找到这个邮箱对应的用户')
+    return { userId: String(integer(row.id, '用户 ID', 1)) }
+  }
+  if (!forcedCode && /^#?\d+$/.test(term)) {
+    return { userId: String(idFilter(term.replace(/^#/, ''), '用户 ID')) }
+  }
+  const code = forcedCode?.[1].trim() ?? term
+  if (!code || code.length > 255) throw Error('优惠码格式无效')
+  const result = pagination(
+    await api.admin(
+      'coupon/fetch',
+      { current: 1, pageSize: 10, filter: [{ id: 'code', value: [code] }] },
+      { envelope: true, mutating: false },
+    ),
+  )
+  if (result.total === 0 && result.data.length === 0) throw Error('没找到这个优惠码')
+  if (
+    result.total !== 1 ||
+    result.data.length !== 1 ||
+    String(result.data[0].code).toLowerCase() !== code.toLowerCase()
+  )
+    throw Error('优惠码查询结果不匹配')
+  return { couponId: String(integer(result.data[0].id, '优惠券 ID', 1)) }
 }
 export function couponReportRange(f: CouponReportFilters) {
   dayRange(f.start, f.end)

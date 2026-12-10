@@ -19,6 +19,7 @@ import {
   deleteGiftCode,
   exportGiftBatch,
   giftTemplateCodeCounts,
+  giftRedemptionSearch,
 } from '../src/domain/gift'
 import { requiresReview } from '../src/domain/mutation'
 import { giftRewardSummary } from '../src/domain/gift-summary'
@@ -485,4 +486,15 @@ it('rejects a stale backend that ignores an exact redemption filter', async () =
   await expect(giftList(api(f), 'usages', 1, 20, { code: 'GCAAA123' })).rejects.toThrow(
     '查询条件不符',
   )
+})
+
+it.each([
+  ['', {}],
+  [' abc@fixture.test ', { user_email: 'abc@fixture.test' }],
+  [' 123 ', { user_id: '123' }],
+  ['#123456789012', { user_id: '123456789012' }],
+  ['123456789012', { code: '123456789012' }],
+  ['  GCABCDEF1234  ', { code: 'GCABCDEF1234' }],
+])('routes the single redemption search for %j to the appropriate exact filter', (term, filter) => {
+  expect(giftRedemptionSearch(term)).toEqual(filter)
 })

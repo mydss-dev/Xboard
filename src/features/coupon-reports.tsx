@@ -9,11 +9,20 @@ import {
   couponOrderStatistics,
   couponLabels,
   recentCouponDays,
+  resolveCouponOrderSearch,
   type CouponReportFilters,
 } from '@/domain/coupon-reports'
 import { orderStatuses } from '@/domain/order'
 import { date, money } from '@/domain/format'
-import { ErrorBox, Loading, Empty, NativeSelect, Pager, Refresh } from '@/components/common'
+import {
+  ClearableInput,
+  ErrorBox,
+  Loading,
+  Empty,
+  NativeSelect,
+  Pager,
+  Refresh,
+} from '@/components/common'
 import { StatisticsRangeToolbar } from '@/components/statistics-parts'
 import { Input } from '@/components/ui/input'
 import { ContextHelp } from '@/components/common'
@@ -51,7 +60,10 @@ export function CouponReports({
     couponId,
   }))
   const [draft, setDraft] = useState(applied),
-    [error, setError] = useState<unknown>(null)
+    [error, setError] = useState<unknown>(null),
+    [keyword, setKeyword] = useState(''),
+    [searching, setSearching] = useState(false),
+    [lookupFailed, setLookupFailed] = useState(false)
   const [page, setPage] = useState(1),
     [size, setSize] = useState(20)
   const defaultDates = recentCouponDays(30)
@@ -101,12 +113,34 @@ export function CouponReports({
       const clean = { ...next, couponId: next.couponId.trim(), userId: next.userId.trim() }
       couponOrderQuery(clean, 1, size)
       setError(null)
+      setLookupFailed(false)
       setDraft(clean)
       setApplied(clean)
       onApplied(clean)
       setPage(1)
     } catch (e) {
       setError(e)
+    }
+  }
+  async function submit() {
+    if (searching) return
+    if (mode !== 'usages' || !keyword.trim()) {
+      apply(draft)
+      return
+    }
+    setSearching(true)
+    setError(null)
+    setLookupFailed(false)
+    try {
+      couponOrderQuery(draft, 1, size)
+      const filter = await resolveCouponOrderSearch(api, keyword)
+      apply({ ...draft, ...filter })
+      setKeyword('')
+    } catch (e) {
+      setError(e)
+      setLookupFailed(true)
+    } finally {
+      setSearching(false)
     }
   }
   function couponLabel(id: number) {
@@ -128,7 +162,9 @@ export function CouponReports({
         defaultPreset={datePreset}
         range={applied}
         recent={recentCouponDays}
-        apply={(range) => apply({ ...draft, ...range })}
+        apply={(range) => {
+          if (!searching) apply({ ...draft, ...range })
+        }}
       >
         <Refresh
           errors={[query.error]}
@@ -140,38 +176,65 @@ export function CouponReports({
         className="toolbar rounded-lg border"
         onSubmit={(e) => {
           e.preventDefault()
-          apply(draft)
+          void submit()
         }}
       >
-        <Input
-          inputMode="numeric"
-          aria-label="优惠券 ID 筛选"
-          placeholder="优惠券 ID（全部）"
-          className="w-full sm:w-44"
-          value={draft.couponId}
-          onChange={(e) => setDraft({ ...draft, couponId: e.target.value })}
-        />
-        <Input
-          inputMode="numeric"
-          aria-label="用券用户 ID 筛选"
-          placeholder="用户 ID（全部）"
-          className="w-full sm:w-44"
-          value={draft.userId}
-          onChange={(e) => setDraft({ ...draft, userId: e.target.value })}
-        />
+        {mode === 'usages' ? (
+          <ClearableInput
+            wrapperClassName="w-full sm:w-72"
+            aria-label="按优惠码、用户邮箱或 ID 查询"
+            placeholder="优惠码、用户邮箱或 ID"
+            title="纯数字优惠码用「码:」开头；优惠券 ID 用「券#」开头"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            onClear={
+              keyword
+                ? () => {
+                    setKeyword('')
+                    setError(null)
+                    setLookupFailed(false)
+                  }
+                : undefined
+            }
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={257}
+            disabled={searching}
+          />
+        ) : (
+          <>
+            <Input
+              inputMode="numeric"
+              aria-label="优惠券 ID 筛选"
+              placeholder="优惠券 ID（全部）"
+              className="w-full sm:w-44"
+              value={draft.couponId}
+              onChange={(e) => setDraft({ ...draft, couponId: e.target.value })}
+            />
+            <Input
+              inputMode="numeric"
+              aria-label="用券用户 ID 筛选"
+              placeholder="用户 ID（全部）"
+              className="w-full sm:w-44"
+              value={draft.userId}
+              onChange={(e) => setDraft({ ...draft, userId: e.target.value })}
+            />
+          </>
+        )}
         {mode === 'usages' && (
           <NativeSelect
             label="用券订单状态"
+            disabled={searching}
             value={draft.status}
-            onChange={(status) => setDraft({ ...draft, status })}
+            onChange={(status) => apply({ ...applied, status })}
             options={[
               ['all', '全部状态'],
               ...orderStatuses.map((name, i): [string, string] => [String(i), name]),
             ]}
           />
         )}
-        <Button variant="outline" type="submit">
-          查询
+        <Button variant="outline" type="submit" disabled={searching}>
+          {searching ? '查询中…' : '查询'}
         </Button>
         {(applied.couponId ||
           applied.userId ||
@@ -181,17 +244,49 @@ export function CouponReports({
           <Button
             type="button"
             variant="ghost"
-            onClick={() =>
+            disabled={searching}
+            onClick={() => {
+              setKeyword('')
               apply({ ...recentCouponDays(30), couponId: '', userId: '', status: 'all' })
-            }
+            }}
           >
             清除筛选
           </Button>
         )}
       </form>
       <div className="my-3 flex items-center gap-2 text-xs text-muted-foreground">
-        {applied.couponId ? <span>优惠券 #{applied.couponId}</span> : null}
-        {applied.userId ? <span>用户 #{applied.userId}</span> : null}
+        {applied.couponId ? (
+          mode === 'usages' ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={searching}
+              aria-label="取消优惠券筛选"
+              onClick={() => apply({ ...draft, couponId: '' })}
+            >
+              优惠券 #{applied.couponId} ×
+            </Button>
+          ) : (
+            <span>优惠券 #{applied.couponId}</span>
+          )
+        ) : null}
+        {applied.userId ? (
+          mode === 'usages' ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={searching}
+              aria-label="取消用户筛选"
+              onClick={() => apply({ ...draft, userId: '' })}
+            >
+              用户 #{applied.userId} ×
+            </Button>
+          ) : (
+            <span>用户 #{applied.userId}</span>
+          )
+        ) : null}
         <ContextHelp label={mode === 'stats' ? '统计说明' : '金额说明'}>
           按本地时区的下单日期查询，含结束日期。
           已支付包括开通中、已完成和已折抵，按当前订单状态计算。待支付、已取消不计入成交。订单实付包含在线支付与余额支付，不含支付手续费及套餐折抵额。用券订单减免包含账户折扣，无法单独拆出优惠券减免；本页金额均为站点主货币。待支付和已取消订单的金额为下单金额，不代表已付款。
@@ -199,7 +294,7 @@ export function CouponReports({
       </div>
 
       {error !== null && <ErrorBox error={error} />}
-      {query.isPending || query.isFetching ? (
+      {lookupFailed ? null : searching || query.isPending || query.isFetching ? (
         <div role="status" className="p-12 text-center text-muted-foreground">
           {mode === 'stats' ? '正在汇总区间用券订单…' : '正在读取用券订单…'}
         </div>
