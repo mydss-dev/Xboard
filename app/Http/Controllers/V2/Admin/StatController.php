@@ -35,14 +35,17 @@ class StatController extends Controller
             ->count();
 
         // 获取今日流量统计
-        $todayStart = strtotime('today');
+        $now = Carbon::now(config('app.timezone'));
+        $todayStart = $now->copy()->startOfDay()->timestamp;
         $todayTraffic = StatServer::where('record_at', '>=', $todayStart)
             ->where('record_at', '<', time())
             ->selectRaw('SUM(u) as upload, SUM(d) as download, SUM(u + d) as total')
             ->first();
 
         // 获取本月流量统计
-        $monthStart = strtotime(date('Y-m-1'));
+        $month = $now->copy()->startOfMonth();
+        $monthStart = $month->timestamp;
+        $lastMonthStart = $month->copy()->subMonth()->timestamp;
         $monthTraffic = StatServer::where('record_at', '>=', $monthStart)
             ->where('record_at', '<', time())
             ->selectRaw('SUM(u) as upload, SUM(d) as download, SUM(u + d) as total')
@@ -54,9 +57,7 @@ class StatController extends Controller
 
         return [
             'data' => [
-                'month_income' => Order::where('created_at', '>=', strtotime(date('Y-m-1')))
-                    ->where('created_at', '<', time())
-                    ->whereNotIn('status', [0, 2])
+                'month_income' => Order::paidBetween($monthStart, $now->timestamp)
                     ->sum('total_amount'),
                 'month_register_total' => User::where('created_at', '>=', strtotime(date('Y-m-1')))
                     ->where('created_at', '<', time())
@@ -68,13 +69,9 @@ class StatController extends Controller
                     ->whereNotIn('status', [0, 2])
                     ->where('commission_balance', '>', 0)
                     ->count(),
-                'day_income' => Order::where('created_at', '>=', strtotime(date('Y-m-d')))
-                    ->where('created_at', '<', time())
-                    ->whereNotIn('status', [0, 2])
+                'day_income' => Order::paidBetween($todayStart, $now->timestamp)
                     ->sum('total_amount'),
-                'last_month_income' => Order::where('created_at', '>=', strtotime('-1 month', strtotime(date('Y-m-1'))))
-                    ->where('created_at', '<', strtotime(date('Y-m-1')))
-                    ->whereNotIn('status', [0, 2])
+                'last_month_income' => Order::paidBetween($lastMonthStart, $monthStart)
                     ->sum('total_amount'),
                 'commission_month_payout' => CommissionLog::where('created_at', '>=', strtotime(date('Y-m-1')))
                     ->where('created_at', '<', time())
@@ -258,13 +255,14 @@ class StatController extends Controller
      */
     public function getStats()
     {
-        $currentMonthStart = strtotime(date('Y-m-01'));
-        $lastMonthStart = strtotime('-1 month', $currentMonthStart);
-        $twoMonthsAgoStart = strtotime('-2 month', $currentMonthStart);
-
-        // Today's start timestamp
-        $todayStart = strtotime('today');
-        $yesterdayStart = strtotime('-1 day', $todayStart);
+        $now = Carbon::now(config('app.timezone'));
+        $month = $now->copy()->startOfMonth();
+        $currentMonthStart = $month->timestamp;
+        $lastMonthStart = $month->copy()->subMonth()->timestamp;
+        $twoMonthsAgoStart = $month->copy()->subMonths(2)->timestamp;
+        $today = $now->copy()->startOfDay();
+        $todayStart = $today->timestamp;
+        $yesterdayStart = $today->copy()->subDay()->timestamp;
 
         // 获取在线节点数
         $onlineNodes = Server::all()->filter(function ($server) {
@@ -294,27 +292,19 @@ class StatController extends Controller
             ->first();
 
         // Today's income
-        $todayIncome = Order::where('created_at', '>=', $todayStart)
-            ->where('created_at', '<', time())
-            ->whereNotIn('status', [0, 2])
+        $todayIncome = Order::paidBetween($todayStart, $now->timestamp)
             ->sum('total_amount');
 
         // Yesterday's income for day growth calculation
-        $yesterdayIncome = Order::where('created_at', '>=', $yesterdayStart)
-            ->where('created_at', '<', $todayStart)
-            ->whereNotIn('status', [0, 2])
+        $yesterdayIncome = Order::paidBetween($yesterdayStart, $todayStart)
             ->sum('total_amount');
 
         // Current month income
-        $currentMonthIncome = Order::where('created_at', '>=', $currentMonthStart)
-            ->where('created_at', '<', time())
-            ->whereNotIn('status', [0, 2])
+        $currentMonthIncome = Order::paidBetween($currentMonthStart, $now->timestamp)
             ->sum('total_amount');
 
         // Last month income
-        $lastMonthIncome = Order::where('created_at', '>=', $lastMonthStart)
-            ->where('created_at', '<', $currentMonthStart)
-            ->whereNotIn('status', [0, 2])
+        $lastMonthIncome = Order::paidBetween($lastMonthStart, $currentMonthStart)
             ->sum('total_amount');
 
         // Last month commission payout
@@ -342,9 +332,7 @@ class StatController extends Controller
         })->count();
 
         // Previous month income for growth calculation
-        $twoMonthsAgoIncome = Order::where('created_at', '>=', $twoMonthsAgoStart)
-            ->where('created_at', '<', $lastMonthStart)
-            ->whereNotIn('status', [0, 2])
+        $twoMonthsAgoIncome = Order::paidBetween($twoMonthsAgoStart, $lastMonthStart)
             ->sum('total_amount');
 
         // Previous month commission for growth calculation

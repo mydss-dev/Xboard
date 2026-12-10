@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -58,6 +59,13 @@ class Order extends Model
     const STATUS_CANCELLED = 2; // 已取消
     const STATUS_COMPLETED = 3; // 已完成
     const STATUS_DISCOUNTED = 4; // 已折抵
+
+    public function scopePaidBetween(Builder $query, int $start, int $end): Builder
+    {
+        return $query->where('paid_at', '>=', $start)
+            ->where('paid_at', '<', $end)
+            ->whereNotIn('status', [self::STATUS_PENDING, self::STATUS_CANCELLED]);
+    }
 
     public static $statusMap = [
         self::STATUS_PENDING => '待支付',

@@ -12,6 +12,8 @@ use App\Models\User;
 use App\Services\GiftCardService;
 use App\Services\OrderService;
 use App\Services\PlanService;
+use App\Services\StatisticalService;
+use Illuminate\Support\Carbon;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
@@ -152,6 +154,63 @@ class AdminAuditFixesTest extends TestCase
             ->assertOk()->assertJsonPath('data.0.value', 120)->assertJsonPath('data.0.previousValue', 90);
         $this->getJson($this->admin . '/stat/getTrafficRank?type=node&start_date=2026-12-10')
             ->assertUnprocessable();
+    }
+
+    public function test_dashboard_and_daily_income_agree_across_midnight_and_month_boundary(): void
+    {
+        $this->setupNetwork();
+        DB::table('v2_server')->delete();
+        Redis::shouldReceive('connection')->andReturn(new \stdClass());
+        $zone = 'Asia/Shanghai';
+        $at = fn (string $when) => Carbon::parse($when, $zone)->timestamp;
+        $previousZone = date_default_timezone_get();
+        date_default_timezone_set($zone);
+        Carbon::setTestNow(Carbon::parse('2026-12-01 12:00:00', $zone));
+        try {
+            foreach ([
+                ['2026-11-30 23:58:00', '2026-12-01 00:00:00', 100, Order::STATUS_COMPLETED],
+                ['2026-11-30 23:50:00', '2026-11-30 23:59:59', 300, Order::STATUS_PROCESSING],
+                ['2026-12-01 01:00:00', null, 900, Order::STATUS_PENDING],
+                ['2026-12-01 02:00:00', '2026-12-01 02:01:00', 500, Order::STATUS_CANCELLED],
+                ['2026-11-01 00:00:00', null, 700, Order::STATUS_COMPLETED],
+            ] as $i => [$created, $paid, $amount, $status]) {
+                DB::table('v2_order')->insert([
+                    'user_id' => 1, 'plan_id' => 1, 'trade_no' => 'REVENUE-' . $i,
+                    'type' => Order::TYPE_NEW_PURCHASE, 'period' => 'monthly', 'total_amount' => $amount,
+                    'status' => $status, 'created_at' => $at($created), 'updated_at' => $at($created),
+                    'paid_at' => $paid === null ? null : $at($paid),
+                ]);
+            }
+            $stat = app(StatisticalService::class);
+            foreach ([
+                ['2026-11-30', '2026-12-01', 2, 300],
+                ['2026-12-01', '2026-12-02', 2, 100],
+            ] as [$from, $to, $createdCount, $paidAmount]) {
+                $stat->setStartAt($at($from));
+                $stat->setEndAt($at($to));
+                $data = $stat->generateStatData();
+                $this->assertSame($createdCount, $data['order_count']);
+                $this->assertSame(1, $data['paid_count']);
+                $this->assertSame($paidAmount, (int) $data['paid_total']);
+                DB::table('v2_stat')->insert($data + [
+                    'record_at' => $at($from), 'record_type' => 'd',
+                    'created_at' => $at($from), 'updated_at' => $at($from),
+                ]);
+            }
+            $this->getJson($this->admin . '/stat/getStats')->assertOk()
+                ->assertJsonPath('data.todayIncome', 100)
+                ->assertJsonPath('data.currentMonthIncome', 100)
+                ->assertJsonPath('data.lastMonthIncome', 300);
+            $this->getJson($this->admin . '/stat/getOverride')->assertOk()
+                ->assertJsonPath('data.day_income', 100)
+                ->assertJsonPath('data.month_income', 100)
+                ->assertJsonPath('data.last_month_income', 300);
+            $this->getJson($this->admin . '/stat/getOrder?start_date=2026-12-01&end_date=2026-12-01')
+                ->assertOk()->assertJsonPath('data.summary.paid_total', 100);
+        } finally {
+            Carbon::setTestNow();
+            date_default_timezone_set($previousZone);
+        }
     }
 
     public function test_closed_new_purchase_still_allows_an_eligible_renewal(): void
