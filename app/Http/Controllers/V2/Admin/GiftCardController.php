@@ -13,6 +13,16 @@ use Illuminate\Support\Facades\DB;
 
 class GiftCardController extends Controller
 {
+    private function fetchKeywordPattern(Request $request): ?string
+    {
+        if (!$request->isMethod('POST')) {
+            return null;
+        }
+        $params = $request->validate(['keyword' => ['sometimes', 'nullable', 'string', 'max:254']]);
+        $keyword = trim($params['keyword'] ?? '');
+        return $keyword === '' ? null : '%' . strtr($keyword, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+    }
+
     /**
      * 获取礼品卡模板列表
      */
@@ -26,6 +36,9 @@ class GiftCardController extends Controller
         ]);
 
         $query = GiftCardTemplate::query();
+        if (($pattern = $this->fetchKeywordPattern($request)) !== null) {
+            $query->whereRaw("name LIKE ? ESCAPE '!'", [$pattern]);
+        }
 
         if ($request->has('type')) {
             $query->where('type', $request->input('type'));
@@ -348,6 +361,12 @@ class GiftCardController extends Controller
         ]);
 
         $query = GiftCardCode::with(['template', 'user']);
+        if (($pattern = $this->fetchKeywordPattern($request)) !== null) {
+            $query->where(function ($query) use ($pattern) {
+                $query->whereRaw("code LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("batch_id LIKE ? ESCAPE '!'", [$pattern]);
+            });
+        }
 
         if ($request->has('template_id')) {
             $query->where('template_id', $request->input('template_id'));

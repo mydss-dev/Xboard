@@ -107,6 +107,55 @@ class AdminKeywordSearchTest extends TestCase
         $this->assertKeywordRedacted('ticket.fetch', 'sensitive@fixture.test');
     }
 
+    public function test_gift_codes_and_templates_use_keyword_with_existing_filters_and_pages(): void
+    {
+        (require database_path('migrations/2025_07_01_122908_create_gift_card_tables.php'))->up();
+        foreach ([
+            [1, 'Spring voucher', 1, 1], [2, 'Summer voucher', 1, 1],
+            [3, 'Spring other type', 2, 1], [4, 'Spring archived', 1, 0],
+        ] as [$id, $name, $type, $status]) {
+            DB::table('v2_gift_card_template')->insert([
+                'id' => $id, 'name' => $name, 'type' => $type, 'status' => $status, 'admin_id' => 1,
+                'rewards' => '{"balance":100}', 'created_at' => 100 + $id, 'updated_at' => 100 + $id,
+            ]);
+        }
+        foreach ([
+            [1, 1, 'SPRING_CODE', 'BATCH123', 0], [2, 1, 'CODE456', 'SPRINGBATCH', 0],
+            [3, 2, 'SPRING_WRONG_TEMPLATE', 'BATCH222', 0], [4, 1, 'SPRING_INACTIVE', 'BATCH345', 3],
+            [5, 1, 'OTHER', 'NOSPRINGEND', 0],
+        ] as [$id, $template, $code, $batch, $status]) {
+            DB::table('v2_gift_card_code')->insert([
+                'id' => $id, 'template_id' => $template, 'code' => $code, 'batch_id' => $batch,
+                'status' => $status, 'created_at' => 100 + $id, 'updated_at' => 100 + $id,
+            ]);
+        }
+
+        $codes = $this->admin . '/gift-card/codes';
+        $templates = $this->admin . '/gift-card/templates';
+        $query = ['keyword' => '  spring  ', 'template_id' => 1, 'status' => 0, 'per_page' => 2];
+        $this->postJson($codes, $query + ['page' => 1])->assertOk()->assertJsonPath('total', 3)
+            ->assertJsonPath('data.0.id', 5)->assertJsonPath('data.1.id', 2);
+        $this->postJson($codes, $query + ['page' => 2])->assertOk()->assertJsonPath('total', 3)
+            ->assertJsonPath('data.0.id', 1);
+        $this->getJson($codes . '?batch_id=SPRINGBATCH&template_id=1')->assertOk()
+            ->assertJsonPath('total', 1)->assertJsonPath('data.0.id', 2);
+        $this->postJson($codes, ['keyword' => 'BATCH'])->assertOk()->assertJsonPath('total', 4);
+        $this->postJson($codes, ['keyword' => 'SPRING_'])->assertOk()->assertJsonPath('total', 3);
+        $this->postJson($codes . '?keyword=URI_CANARY_ONLY', ['keyword' => 'GIFT_CODE_CANARY'])
+            ->assertOk()->assertJsonPath('total', 0);
+        $this->assertKeywordRedacted('gift_card.codes', 'GIFT_CODE_CANARY');
+
+        $this->postJson($templates, ['keyword' => '  Spring ', 'type' => 1, 'status' => 1, 'per_page' => 1])
+            ->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.id', 1);
+        $this->postJson($templates, ['keyword' => 'CODE456'])->assertOk()->assertJsonPath('total', 0);
+        $this->getJson($templates . '?type=2&status=1')->assertOk()->assertJsonPath('total', 1)
+            ->assertJsonPath('data.0.id', 3);
+        $this->postJson($templates, ['keyword' => str_repeat('N', 255)])->assertUnprocessable();
+        $this->postJson($templates . '?keyword=URI_CANARY_ONLY', ['keyword' => 'GIFT_TEMPLATE_CANARY'])
+            ->assertOk()->assertJsonPath('total', 0);
+        $this->assertKeywordRedacted('gift_card.templates', 'GIFT_TEMPLATE_CANARY');
+    }
+
     private function assertKeywordRedacted(string $action, string $literal): void
     {
         $audit = DB::table('v2_admin_audit_log')->where('action', $action)->latest('id')->first();

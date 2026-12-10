@@ -25,7 +25,7 @@ class RequestLog
 
             $action = $this->resolveAction($request->path());
             $giftLookup = $action === 'gift_card.usages';
-            $keywordLookup = $request->has('keyword') && in_array($action, ['coupon.fetch', 'ticket.fetch'], true);
+            $keywordLookup = $request->has('keyword') && in_array($action, ['coupon.fetch', 'ticket.fetch', 'gift_card.codes', 'gift_card.templates'], true);
             $data = collect($request->all())->except(self::SENSITIVE_KEYS)
                 ->reject(fn ($value, $key) => str_starts_with((string) $key, 'subscribe_template_')
                     || ($action === 'subscription_template.save' && $key === 'content')
