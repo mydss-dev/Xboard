@@ -130,6 +130,14 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
               busy={q.isFetching || operation.busy}
               onClick={() => refresh().catch((e) => toast.error(e.message))}
             />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={blocked || q.isFetching || filtered || all.length < 2}
+              onClick={() => setSorting(true)}
+            >
+              调整顺序
+            </Button>
             <Button disabled={blocked} onClick={() => setEditing({ id: null })}>
               <Plus size={16} />
               新增{kind === 'notice' ? '公告' : '文档'}
@@ -139,15 +147,7 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
       />
       <OperationFeedback operation={operation} />
       <section className="data-panel">
-        <div className="toolbar">
-          <SearchBox
-            placeholder="搜索标题、分类或 ID"
-            value={search}
-            onChange={(v) => {
-              setSearch(v)
-              setPage(1)
-            }}
-          />
+        <div className="toolbar toolbar-filters-first">
           <ToolbarFilters
             active={Number(state !== 'all') + Number(kind === 'knowledge' && category !== 'all')}
           >
@@ -180,15 +180,15 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
                 ]}
               />
             )}
-            <Button
-              type="button"
-              variant="outline"
-              disabled={blocked || q.isFetching || filtered || all.length < 2}
-              onClick={() => setSorting(true)}
-            >
-              调整顺序
-            </Button>
           </ToolbarFilters>
+          <SearchBox
+            placeholder="搜索标题、分类或 ID"
+            value={search}
+            onChange={(v) => {
+              setSearch(v)
+              setPage(1)
+            }}
+          />
           <div
             ref={setSelectionAnchor}
             className="selection-anchor ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"

@@ -196,34 +196,12 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
       )}
       <section className="data-panel">
         <form
-          className="toolbar"
+          className="toolbar toolbar-filters-first"
           onSubmit={(e) => {
             e.preventDefault()
             setFilters({ ...filters, current: 1, field: searchField, search })
           }}
         >
-          <SearchQuery
-            field={searchField}
-            onFieldChange={(v) => setSearchField(v as CouponFilters['field'])}
-            options={[
-              ['name', '名称'],
-              ['code', '优惠码'],
-            ]}
-            value={search}
-            onChange={setSearch}
-            onClear={
-              search || filters.search
-                ? () => {
-                    setSearch('')
-                    setFilters({ ...filters, current: 1, search: '' })
-                  }
-                : undefined
-            }
-            placeholder={searchField === 'code' ? '输入优惠码' : '搜索优惠券'}
-          />
-          <Button variant="outline" type="submit">
-            查询
-          </Button>
           <ToolbarFilters
             active={Number(filters.state !== 'all') + Number((filters.type ?? 'all') !== 'all')}
           >
@@ -273,6 +251,30 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
               </Button>
             )}
           </ToolbarFilters>
+          <div className="toolbar-query-pair">
+            <SearchQuery
+              field={searchField}
+              onFieldChange={(v) => setSearchField(v as CouponFilters['field'])}
+              options={[
+                ['name', '名称'],
+                ['code', '优惠码'],
+              ]}
+              value={search}
+              onChange={setSearch}
+              onClear={
+                search || filters.search
+                  ? () => {
+                      setSearch('')
+                      setFilters({ ...filters, current: 1, search: '' })
+                    }
+                  : undefined
+              }
+              placeholder={searchField === 'code' ? '输入优惠码' : '搜索优惠券'}
+            />
+            <Button variant="outline" type="submit" className="shrink-0">
+              查询
+            </Button>
+          </div>
           <div
             ref={setSelectionAnchor}
             className="selection-anchor ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"

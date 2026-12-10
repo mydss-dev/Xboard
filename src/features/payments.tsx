@@ -129,6 +129,14 @@ export function Payments() {
                 refresh().catch((e) => toast.error(e.message))
               }}
             />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={blocked || q.isFetching || !!search || state !== 'all' || all.length < 2}
+              onClick={() => setSorting(true)}
+            >
+              调整顺序
+            </Button>
             <Button disabled={blocked} onClick={() => setEditing({ id: null })}>
               <Plus size={16} />
               新增渠道
@@ -138,15 +146,7 @@ export function Payments() {
       />
       <OperationFeedback operation={operation} />
       <section className="data-panel">
-        <div className="toolbar">
-          <SearchBox
-            value={search}
-            onChange={(v) => {
-              setSearch(v)
-              setPage(1)
-            }}
-            placeholder="搜索渠道名称、网关或 ID"
-          />
+        <div className="toolbar toolbar-filters-first">
           <ToolbarFilters active={Number(state !== 'all')}>
             <NativeSelect
               label="收款状态"
@@ -161,15 +161,15 @@ export function Payments() {
                 ['off', paymentCopy.inactive],
               ]}
             />
-            <Button
-              type="button"
-              variant="outline"
-              disabled={blocked || q.isFetching || !!search || state !== 'all' || all.length < 2}
-              onClick={() => setSorting(true)}
-            >
-              调整顺序
-            </Button>
           </ToolbarFilters>
+          <SearchBox
+            value={search}
+            onChange={(v) => {
+              setSearch(v)
+              setPage(1)
+            }}
+            placeholder="搜索渠道名称、网关或 ID"
+          />
           <div
             ref={setSelectionAnchor}
             className="selection-anchor ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"

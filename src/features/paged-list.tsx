@@ -255,28 +255,10 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
         />
       )}
       <section className="data-panel">
-        <form className="toolbar" onSubmit={submit}>
-          <SearchBox
-            value={draft}
-            onChange={setDraft}
-            onClear={
-              draft || search
-                ? () => {
-                    setDraft('')
-                    setSearch('')
-                    setPage(1)
-                  }
-                : undefined
-            }
-            placeholder={users ? '搜索用户邮箱' : '搜索订单号'}
-          />
-          <Button type="submit" variant="outline">
-            查询
-          </Button>
+        <form className="toolbar toolbar-filters-first" onSubmit={submit}>
           <ToolbarFilters
             active={
               Number(status !== 'all') +
-              Number(sort !== 'new') +
               conditions.length +
               (!users
                 ? Number(orderType !== 'all') +
@@ -305,24 +287,6 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                       ...statuses.map((s, i) => [String(i), s] as [string, string]),
                     ]
               }
-            />
-            <NativeSelect
-              label="排序"
-              value={sort}
-              onChange={(v) => {
-                setSort(v)
-                setPage(1)
-              }}
-              options={[
-                ['new', '最新优先'],
-                ['old', '最早优先'],
-                ...(users
-                  ? ([
-                      ['online-desc', '在线设备最多'],
-                      ['online-asc', '在线设备最少'],
-                    ] as [string, string][])
-                  : []),
-              ]}
             />
             {users && (
               <Button type="button" variant="outline" onClick={() => setFiltering(true)}>
@@ -406,6 +370,46 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
               </Button>
             )}
           </ToolbarFilters>
+          <div className="toolbar-query-pair">
+            <SearchBox
+              value={draft}
+              onChange={setDraft}
+              onClear={
+                draft || search
+                  ? () => {
+                      setDraft('')
+                      setSearch('')
+                      setPage(1)
+                    }
+                  : undefined
+              }
+              placeholder={users ? '搜索用户邮箱' : '搜索订单号'}
+            />
+            <Button type="submit" variant="outline" className="shrink-0">
+              查询
+            </Button>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm whitespace-nowrap text-muted-foreground">列表排序</span>
+            <NativeSelect
+              label="列表排序"
+              value={sort}
+              onChange={(v) => {
+                setSort(v)
+                setPage(1)
+              }}
+              options={[
+                ['new', '最新优先'],
+                ['old', '最早优先'],
+                ...(users
+                  ? ([
+                      ['online-desc', '在线设备最多'],
+                      ['online-asc', '在线设备最少'],
+                    ] as [string, string][])
+                  : []),
+              ]}
+            />
+          </div>
           {users && (
             <div
               ref={setSelectionAnchor}

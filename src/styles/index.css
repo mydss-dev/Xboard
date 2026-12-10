@@ -303,6 +303,19 @@
   border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
 }
+.toolbar-query-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 260px;
+  max-width: 36rem;
+}
+.toolbar-query-pair > :is([data-toolbar-search], .search-query) {
+  min-width: 0;
+  max-width: none;
+  flex: 1 1 0;
+}
 .toolbar-filters,
 .toolbar-filter-fields {
   display: contents;
@@ -1083,6 +1096,14 @@ label.field,
   }
   .toolbar-filters[data-open='true'] > .toolbar-filter-fields {
     display: grid;
+  }
+  .toolbar > .toolbar-query-pair {
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: none;
+  }
+  .toolbar-filters-first .toolbar-filter-fields {
+    order: 0;
   }
   .toolbar-filter-fields > * {
     min-width: 0;

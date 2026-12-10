@@ -234,6 +234,21 @@ export function Nodes() {
         actions={
           <>
             <Refresh errors={[q.error]} busy={q.isFetching || busy} onClick={refresh} />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={
+                blocked ||
+                q.isFetching ||
+                !!search ||
+                type !== 'all' ||
+                status !== 'all' ||
+                nodes.length < 2
+              }
+              onClick={() => setSorting(true)}
+            >
+              调整顺序
+            </Button>
             <Button disabled={blocked} onClick={() => setEditing(newNode())}>
               <Plus size={16} />
               新增节点
@@ -260,15 +275,7 @@ export function Nodes() {
       </div>
       <OperationFeedback operation={operation} />
       <section className="data-panel">
-        <div className="toolbar">
-          <SearchBox
-            value={search}
-            onChange={(value) => {
-              setSearch(value)
-              clearSelection()
-            }}
-            placeholder="搜索节点、地址或 ID"
-          />
+        <div className="toolbar toolbar-filters-first">
           <ToolbarFilters active={Number(type !== 'all') + Number(status !== 'all')}>
             <NativeSelect
               label="协议"
@@ -298,22 +305,15 @@ export function Nodes() {
                 ),
               ]}
             />
-            <Button
-              type="button"
-              variant="outline"
-              disabled={
-                blocked ||
-                q.isFetching ||
-                !!search ||
-                type !== 'all' ||
-                status !== 'all' ||
-                nodes.length < 2
-              }
-              onClick={() => setSorting(true)}
-            >
-              调整顺序
-            </Button>
           </ToolbarFilters>
+          <SearchBox
+            value={search}
+            onChange={(value) => {
+              setSearch(value)
+              clearSelection()
+            }}
+            placeholder="搜索节点、地址或 ID"
+          />
           <div
             ref={setSelectionAnchor}
             className="selection-anchor ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"

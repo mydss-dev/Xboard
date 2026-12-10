@@ -152,9 +152,19 @@ export function CouponUsage({
           void submit()
         }}
       >
-        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+        <NativeSelect
+          label="用券订单状态"
+          disabled={searching}
+          value={draft.status}
+          onChange={(status) => apply({ ...applied, status })}
+          options={[
+            ['all', '全部状态'],
+            ...orderStatuses.map((name, i): [string, string] => [String(i), name]),
+          ]}
+        />
+        <div className="toolbar-query-pair">
           <ClearableInput
-            wrapperClassName="min-w-0 flex-1 sm:w-72 sm:flex-none"
+            wrapperClassName="min-w-0 flex-1"
             aria-label="按优惠码、用户邮箱或 ID 查询"
             placeholder="优惠码、用户邮箱或 ID"
             title="纯数字优惠码用「码:」开头；优惠券 ID 用「券#」开头"
@@ -178,16 +188,6 @@ export function CouponUsage({
             {searching ? '查询中…' : '查询'}
           </Button>
         </div>
-        <NativeSelect
-          label="用券订单状态"
-          disabled={searching}
-          value={draft.status}
-          onChange={(status) => apply({ ...applied, status })}
-          options={[
-            ['all', '全部状态'],
-            ...orderStatuses.map((name, i): [string, string] => [String(i), name]),
-          ]}
-        />
         {(applied.couponId ||
           applied.userId ||
           applied.status !== 'all' ||

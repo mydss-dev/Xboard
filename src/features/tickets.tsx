@@ -121,31 +121,7 @@ export function Tickets() {
       {error != null && <ErrorBox error={error} />}
       <OperationFeedback operation={{ ...operation, verified: false }} />
       <section className="data-panel">
-        <form className="toolbar" onSubmit={search}>
-          <SearchQuery
-            field={searchField}
-            onFieldChange={setSearchField}
-            options={[
-              ['subject', '主题'],
-              ['email', '发起人邮箱'],
-            ]}
-            value={keyword}
-            onChange={setKeyword}
-            onClear={
-              keyword || filters.subject || filters.email
-                ? () => {
-                    setKeyword('')
-                    setError(null)
-                    setFilters({ ...filters, current: 1, subject: '', email: '' })
-                  }
-                : undefined
-            }
-            placeholder={searchField === 'subject' ? '搜索工单主题' : '输入完整发起人邮箱'}
-            inputType={searchField === 'email' ? 'email' : 'text'}
-          />
-          <Button variant="outline" type="submit">
-            查询
-          </Button>
+        <form className="toolbar toolbar-filters-first" onSubmit={search}>
           <ToolbarFilters
             active={
               Number(filters.status !== 'all') +
@@ -215,6 +191,32 @@ export function Tickets() {
               </Button>
             )}
           </ToolbarFilters>
+          <div className="toolbar-query-pair">
+            <SearchQuery
+              field={searchField}
+              onFieldChange={setSearchField}
+              options={[
+                ['subject', '主题'],
+                ['email', '发起人邮箱'],
+              ]}
+              value={keyword}
+              onChange={setKeyword}
+              onClear={
+                keyword || filters.subject || filters.email
+                  ? () => {
+                      setKeyword('')
+                      setError(null)
+                      setFilters({ ...filters, current: 1, subject: '', email: '' })
+                    }
+                  : undefined
+              }
+              placeholder={searchField === 'subject' ? '搜索工单主题' : '输入完整发起人邮箱'}
+              inputType={searchField === 'email' ? 'email' : 'text'}
+            />
+            <Button variant="outline" type="submit" className="shrink-0">
+              查询
+            </Button>
+          </div>
         </form>
         {q.isPending ? (
           <Loading />
