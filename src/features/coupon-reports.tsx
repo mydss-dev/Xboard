@@ -152,27 +152,32 @@ export function CouponUsage({
           void submit()
         }}
       >
-        <ClearableInput
-          wrapperClassName="w-full sm:w-72"
-          aria-label="按优惠码、用户邮箱或 ID 查询"
-          placeholder="优惠码、用户邮箱或 ID"
-          title="纯数字优惠码用「码:」开头；优惠券 ID 用「券#」开头"
-          value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
-          onClear={
-            keyword
-              ? () => {
-                  setKeyword('')
-                  setError(null)
-                  setLookupFailed(false)
-                }
-              : undefined
-          }
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={257}
-          disabled={searching}
-        />
+        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+          <ClearableInput
+            wrapperClassName="min-w-0 flex-1 sm:w-72 sm:flex-none"
+            aria-label="按优惠码、用户邮箱或 ID 查询"
+            placeholder="优惠码、用户邮箱或 ID"
+            title="纯数字优惠码用「码:」开头；优惠券 ID 用「券#」开头"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            onClear={
+              keyword
+                ? () => {
+                    setKeyword('')
+                    setError(null)
+                    setLookupFailed(false)
+                  }
+                : undefined
+            }
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={257}
+            disabled={searching}
+          />
+          <Button variant="outline" type="submit" className="shrink-0" disabled={searching}>
+            {searching ? '查询中…' : '查询'}
+          </Button>
+        </div>
         <NativeSelect
           label="用券订单状态"
           disabled={searching}
@@ -183,9 +188,6 @@ export function CouponUsage({
             ...orderStatuses.map((name, i): [string, string] => [String(i), name]),
           ]}
         />
-        <Button variant="outline" type="submit" disabled={searching}>
-          {searching ? '查询中…' : '查询'}
-        </Button>
         {(applied.couponId ||
           applied.userId ||
           applied.status !== 'all' ||
@@ -204,35 +206,34 @@ export function CouponUsage({
           </Button>
         )}
       </form>
-      <div className="my-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        {applied.couponId && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={searching}
-            aria-label="取消优惠券筛选"
-            onClick={() => apply({ ...draft, couponId: '' })}
-          >
-            优惠券 #{applied.couponId} ×
-          </Button>
-        )}
-        {applied.userId && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={searching}
-            aria-label="取消用户筛选"
-            onClick={() => apply({ ...draft, userId: '' })}
-          >
-            用户 #{applied.userId} ×
-          </Button>
-        )}
-        <ContextHelp label="用券时间说明">
-          用券时间以应用优惠券的订单创建时间为准。待支付和已取消记录不代表成交；点订单号可看详情。
-        </ContextHelp>
-      </div>
+      {(applied.couponId || applied.userId) && (
+        <div className="my-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          {applied.couponId && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={searching}
+              aria-label="取消优惠券筛选"
+              onClick={() => apply({ ...draft, couponId: '' })}
+            >
+              优惠券 #{applied.couponId} ×
+            </Button>
+          )}
+          {applied.userId && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={searching}
+              aria-label="取消用户筛选"
+              onClick={() => apply({ ...draft, userId: '' })}
+            >
+              用户 #{applied.userId} ×
+            </Button>
+          )}
+        </div>
+      )}
 
       {error !== null && <ErrorBox error={error} />}
       {lookupFailed ? null : searching || query.isPending || query.isFetching ? (
@@ -251,7 +252,14 @@ export function CouponUsage({
                 <TableRow>
                   <TableHead>用户</TableHead>
                   <TableHead>优惠券</TableHead>
-                  <TableHead>用券时间</TableHead>
+                  <TableHead>
+                    <span className="inline-flex items-center gap-1">
+                      用券时间
+                      <ContextHelp label="用券时间说明">
+                        用券时间以应用优惠券的订单创建时间为准。待支付和已取消记录不代表成交；点订单号可看详情。
+                      </ContextHelp>
+                    </span>
+                  </TableHead>
                   <TableHead>订单号</TableHead>
                 </TableRow>
               </TableHeader>
