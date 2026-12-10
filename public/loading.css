@@ -89,19 +89,6 @@
   width: 3ch;
   font-family: monospace;
   letter-spacing: 0;
-  animation: app-loading-dots 1.5s steps(1, end) infinite;
-}
-@keyframes app-loading-dots {
-  0%,
-  100% {
-    clip-path: inset(0 66.6667% 0 0);
-  }
-  33.3333% {
-    clip-path: inset(0 33.3333% 0 0);
-  }
-  66.6667% {
-    clip-path: inset(0);
-  }
 }
 @keyframes app-loading-turn {
   to {
@@ -229,7 +216,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .app-loading-orbit::before,
-  .app-loading-dots,
   .content-loading {
     animation: none;
   }
