@@ -30,7 +30,7 @@ const PagedList = lazyRouteComponent(() => import('@/features/paged-list'), 'Pag
 const ResourcePage = lazyRouteComponent(() => import('@/features/resource'), 'ResourcePage')
 const Settings = lazyRouteComponent(() => import('@/features/settings'), 'Settings')
 const SubscriptionTemplates = lazyRouteComponent(
-  () => import('@/features/settings'),
+  () => import('@/features/subscription-templates'),
   'SubscriptionTemplates',
 )
 const MailTemplates = lazyRouteComponent(() => import('@/features/mail-templates'), 'MailTemplates')
