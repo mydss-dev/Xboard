@@ -129,39 +129,6 @@ function DailyStats() {
               hint={text(s.commission_count) + ' 笔佣金'}
             />
           </div>
-          <section className="data-panel mb-4 p-4">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-semibold">每日趋势 · {amount ? '金额' : '笔数'}</h2>
-              <NativeSelect
-                label="趋势指标"
-                value={measure}
-                onChange={(v) => setMeasure(v as OrderMetric)}
-                options={metrics}
-              />
-            </div>
-            {!lastDay ? (
-              <p className="text-sm text-muted-foreground">该区间暂无每日统计记录</p>
-            ) : (
-              <>
-                {values.length === 1 && values[0] !== 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    {lastDay} · {metrics.find(([key]) => key === measure)?.[1]}：
-                    {amount ? '¥' + money(values[0], 'cent') : values[0] + ' 笔'}
-                  </p>
-                ) : values.some((value) => value !== 0) ? (
-                  <MetricTrend dates={rows.map((r) => r.date)} values={values} amount={amount} />
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    已有记录的日期，{metrics.find(([key]) => key === measure)?.[1]}均为{' '}
-                    {amount ? '¥0.00' : '0 笔'}。
-                  </p>
-                )}
-                {lastDay !== range.end && (
-                  <p className="mt-2 text-xs text-muted-foreground">每日统计记录截至 {lastDay}</p>
-                )}
-              </>
-            )}
-          </section>
           <section className="data-panel">
             <div className="toolbar">
               <h2 className="font-semibold">每日明细</h2>
@@ -211,6 +178,39 @@ function DailyStats() {
               }}
             />
           </section>
+          <section className="data-panel mt-4 p-4">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-semibold">每日趋势 · {amount ? '金额' : '笔数'}</h2>
+              <NativeSelect
+                label="趋势指标"
+                value={measure}
+                onChange={(v) => setMeasure(v as OrderMetric)}
+                options={metrics}
+              />
+            </div>
+            {!lastDay ? (
+              <p className="text-sm text-muted-foreground">该区间暂无每日统计记录</p>
+            ) : (
+              <>
+                {values.length === 1 && values[0] !== 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    {lastDay} · {metrics.find(([key]) => key === measure)?.[1]}：
+                    {amount ? '¥' + money(values[0], 'cent') : values[0] + ' 笔'}
+                  </p>
+                ) : values.some((value) => value !== 0) ? (
+                  <MetricTrend dates={rows.map((r) => r.date)} values={values} amount={amount} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    已有记录的日期，{metrics.find(([key]) => key === measure)?.[1]}均为{' '}
+                    {amount ? '¥0.00' : '0 笔'}。
+                  </p>
+                )}
+                {lastDay !== range.end && (
+                  <p className="mt-2 text-xs text-muted-foreground">每日统计记录截至 {lastDay}</p>
+                )}
+              </>
+            )}
+          </section>
         </>
       )}
     </>
@@ -228,7 +228,10 @@ function Ranking() {
     q = useQuery({
       queryKey: ['traffic-ranking', filter],
       queryFn: ({ signal }) => trafficRanking(api, filter.type, filter.start, filter.end, signal),
-    })
+    }),
+    rows = q.data ?? [],
+    currentTotal = rows.reduce((sum, row) => sum + row.value, 0),
+    previousTotal = rows.reduce((sum, row) => sum + row.previousValue, 0)
   return (
     <>
       <PageActions>
@@ -287,54 +290,68 @@ function Ranking() {
             查询
           </Button>
         </form>
-        <div className="space-y-3 p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h2 className="font-semibold">{filter.type === 'user' ? '用户排行' : '节点排行'}</h2>
-            <p className="text-xs text-muted-foreground">前 10 名 · 对比上一等长区间</p>
-          </div>
-          {error !== null && <ErrorBox error={error} />}
-          {q.isPending ? (
-            <Loading />
-          ) : q.isError ? (
-            <ErrorBox error={q.error} retry={() => q.refetch()} />
-          ) : !q.data.length ? (
-            <Empty />
-          ) : (
-            <ol className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {q.data.map((r, i) => (
-                <li key={r.id} className="min-w-0">
-                  <Card className="h-full py-0">
-                    <CardContent className="space-y-3 p-4">
-                      <h3 className="flex items-start gap-2 text-sm font-semibold">
-                        <span className="shrink-0 rounded-md bg-muted px-1.5 text-muted-foreground tabular-nums">
-                          #{i + 1}
-                        </span>
-                        <span className="min-w-0 break-all">{r.name}</span>
-                      </h3>
-                      <dl className="grid grid-cols-2 gap-x-2 gap-y-2 tabular-nums">
-                        <div className="col-span-2">
-                          <dt className="text-xs text-muted-foreground">区间流量</dt>
-                          <dd className="text-lg font-semibold">{traffic(r.value)}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-xs text-muted-foreground">上期流量</dt>
-                          <dd className="text-sm">{traffic(r.previousValue)}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-xs text-muted-foreground">变化</dt>
-                          <dd className="text-sm">
-                            {r.change == null ? '—' : `${r.change > 0 ? '+' : ''}${r.change}%`}
-                          </dd>
-                        </div>
-                      </dl>
-                    </CardContent>
-                  </Card>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
       </section>
+      {error !== null && <ErrorBox error={error} />}
+      {q.isPending ? (
+        <Loading />
+      ) : q.isError ? (
+        <ErrorBox error={q.error} retry={() => q.refetch()} />
+      ) : (
+        <>
+          {rows.length > 0 && (
+            <div className="my-4 grid gap-4 sm:grid-cols-2">
+              <StatCard
+                label="本期榜内流量"
+                value={traffic(currentTotal)}
+                hint={`共 ${rows.length} ${filter.type === 'user' ? '位用户' : '个节点'}`}
+              />
+              <StatCard
+                label="上期榜内流量"
+                value={traffic(previousTotal)}
+                hint="同一批对象，上一等长区间"
+              />
+            </div>
+          )}
+          <section className="data-panel mt-4">
+            <div className="toolbar flex-wrap">
+              <h2 className="font-semibold">{filter.type === 'user' ? '用户排行' : '节点排行'}</h2>
+              <p className="text-xs text-muted-foreground">前 10 名 · 按本期流量</p>
+            </div>
+            {!rows.length ? (
+              <Empty />
+            ) : (
+              <Table columns={['metric', 'text', 'metric', 'metric', 'metric']}>
+                <TableHeader>
+                  <TableRow>
+                    {[
+                      '名次',
+                      filter.type === 'user' ? '用户邮箱' : '节点名称',
+                      '区间流量',
+                      '上期流量',
+                      '变化',
+                    ].map((label) => (
+                      <TableHead key={label}>{label}</TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((row, i) => (
+                    <TableRow key={row.id}>
+                      <TableCell>{i + 1}</TableCell>
+                      <TableCell>{row.name}</TableCell>
+                      <TableCell>{traffic(row.value)}</TableCell>
+                      <TableCell>{traffic(row.previousValue)}</TableCell>
+                      <TableCell>
+                        {row.change == null ? '—' : `${row.change > 0 ? '+' : ''}${row.change}%`}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </section>
+        </>
+      )}
     </>
   )
 }
