@@ -57,6 +57,7 @@ function DailyStats() {
     s = q.data?.summary ?? {},
     rows = q.data?.rows ?? [],
     values = rows.map((r) => r[measure]),
+    lastDay = rows.at(-1)?.date,
     amount = measure.endsWith('total')
   useEffect(() => {
     setPage(1)
@@ -71,7 +72,7 @@ function DailyStats() {
         <Refresh errors={[q.error]} busy={q.isFetching} onClick={() => void q.refetch()} />
       </PageActions>
       <form
-        className="grid grid-cols-2 items-end gap-3 rounded-lg border p-4"
+        className="toolbar data-panel"
         onSubmit={(e) => {
           e.preventDefault()
           try {
@@ -84,7 +85,7 @@ function DailyStats() {
           }
         }}
       >
-        <label className="grid min-w-0 gap-2 text-sm">
+        <label className="grid w-48 max-w-full min-w-0 gap-2 text-sm">
           开始日期
           <Input
             type="date"
@@ -93,7 +94,7 @@ function DailyStats() {
             onChange={(e) => setDraft({ ...draft, start: e.target.value })}
           />
         </label>
-        <label className="grid min-w-0 gap-2 text-sm">
+        <label className="grid w-48 max-w-full min-w-0 gap-2 text-sm">
           结束日期
           <Input
             type="date"
@@ -102,18 +103,13 @@ function DailyStats() {
             onChange={(e) => setDraft({ ...draft, end: e.target.value })}
           />
         </label>
-        <Button
-          className="col-span-2 justify-self-end"
-          variant="outline"
-          type="submit"
-          disabled={q.isFetching}
-        >
+        <Button variant="outline" type="submit" disabled={q.isFetching}>
           查询
         </Button>
+        <p className="pb-2 text-xs text-muted-foreground" role="status">
+          统计区间：{range.start} 至 {range.end}
+        </p>
       </form>
-      <p className="my-4 text-sm text-muted-foreground">
-        统计区间：{range.start} 至 {range.end}
-      </p>
       {error !== null && <ErrorBox error={error} />}
       {q.isPending ? (
         <Loading />
@@ -121,18 +117,19 @@ function DailyStats() {
         <ErrorBox error={q.error} retry={() => q.refetch()} />
       ) : (
         <>
-          <div className="metric-grid">
-            <StatCard label="区间收款金额" value={'¥' + money(s.paid_total, 'cent')} />
-            <StatCard label="区间收款笔数" value={text(s.paid_count)} />
-            <StatCard label="区间已发佣金" value={'¥' + money(s.commission_total, 'cent')} />
-            <StatCard label="区间佣金笔数" value={text(s.commission_count)} />
+          <div className="my-4 grid gap-4 sm:grid-cols-2">
+            <StatCard
+              label="收款金额"
+              value={'¥' + money(s.paid_total, 'cent')}
+              hint={text(s.paid_count) + ' 笔收款'}
+            />
+            <StatCard
+              label="已发佣金"
+              value={'¥' + money(s.commission_total, 'cent')}
+              hint={text(s.commission_count) + ' 笔佣金'}
+            />
           </div>
-          <div className="my-4 flex flex-wrap gap-5 rounded-lg border p-4 text-sm">
-            <span>平均收款：{money(s.avg_paid_amount, 'cent')} 元</span>
-            <span>平均佣金：{money(s.avg_commission_amount, 'cent')} 元</span>
-            <span>佣金/收款：{s.commission_rate == null ? '—' : s.commission_rate + '%'}</span>
-          </div>
-          <section className="mb-5 rounded-lg border p-5">
+          <section className="data-panel mb-4 p-4">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-semibold">每日趋势 · {amount ? '金额' : '笔数'}</h2>
               <NativeSelect
@@ -142,15 +139,33 @@ function DailyStats() {
                 options={metrics}
               />
             </div>
-            {!rows.length ? (
-              <Empty />
+            {!lastDay ? (
+              <p className="text-sm text-muted-foreground">该区间暂无每日统计记录</p>
             ) : (
               <>
-                <MetricTrend dates={rows.map((r) => r.date)} values={values} amount={amount} />
+                {values.length === 1 && values[0] !== 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    {lastDay} · {metrics.find(([key]) => key === measure)?.[1]}：
+                    {amount ? '¥' + money(values[0], 'cent') : values[0] + ' 笔'}
+                  </p>
+                ) : values.some((value) => value !== 0) ? (
+                  <MetricTrend dates={rows.map((r) => r.date)} values={values} amount={amount} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    已有记录的日期，{metrics.find(([key]) => key === measure)?.[1]}均为{' '}
+                    {amount ? '¥0.00' : '0 笔'}。
+                  </p>
+                )}
+                {lastDay !== range.end && (
+                  <p className="mt-2 text-xs text-muted-foreground">每日统计记录截至 {lastDay}</p>
+                )}
               </>
             )}
           </section>
           <section className="data-panel">
+            <div className="toolbar">
+              <h2 className="font-semibold">每日明细</h2>
+            </div>
             {!rows.length ? (
               <Empty />
             ) : (
@@ -219,97 +234,106 @@ function Ranking() {
       <PageActions>
         <Refresh errors={[q.error]} busy={q.isFetching} onClick={() => void q.refetch()} />
       </PageActions>
-      <form
-        className="grid items-end gap-3 rounded-lg border p-4 sm:grid-cols-2 xl:grid-cols-4"
-        onSubmit={(e) => {
-          e.preventDefault()
-          try {
-            rankQuery(draft.type, draft.start, draft.end)
-            setError(null)
-            setFilter({ ...draft })
-          } catch (e) {
-            setError(e)
-          }
-        }}
-      >
-        <div className="grid gap-2 text-sm [&_select]:w-full">
-          <span>排行对象</span>
-          <NativeSelect
-            label="排行对象"
-            value={draft.type}
-            onChange={(v) => setDraft({ ...draft, type: v as 'user' | 'node' })}
-            options={[
-              ['node', '节点'],
-              ['user', '用户'],
-            ]}
-          />
-        </div>
-        <label className="grid min-w-0 gap-2 text-sm">
-          开始时间
-          <Input
-            type="datetime-local"
-            aria-label="排行开始时间"
-            value={draft.start}
-            onChange={(e) => setDraft({ ...draft, start: e.target.value })}
-          />
-        </label>
-        <label className="grid min-w-0 gap-2 text-sm">
-          结束时间
-          <Input
-            type="datetime-local"
-            aria-label="排行结束时间"
-            value={draft.end}
-            onChange={(e) => setDraft({ ...draft, end: e.target.value })}
-          />
-        </label>
-        <Button
-          className="justify-self-end"
-          variant="outline"
-          type="submit"
-          disabled={q.isFetching}
-        >
-          查询
-        </Button>
-      </form>
-      <p className="my-4 text-sm text-muted-foreground">前10名 · 对比上一等长区间</p>
-      {error !== null && <ErrorBox error={error} />}
       <section className="data-panel">
-        {q.isPending ? (
-          <Loading />
-        ) : q.isError ? (
-          <ErrorBox error={q.error} retry={() => q.refetch()} />
-        ) : !q.data.length ? (
-          <Empty />
-        ) : (
-          <Table columns={['metric', 'text', 'metric', 'metric', 'metric']}>
-            <TableHeader>
-              <TableRow>
-                {[
-                  '名次',
-                  filter.type === 'user' ? '用户邮箱' : '节点名称',
-                  '区间流量',
-                  '上期流量',
-                  '变化',
-                ].map((l) => (
-                  <TableHead key={l}>{l}</TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+        <form
+          className="toolbar"
+          onSubmit={(e) => {
+            e.preventDefault()
+            try {
+              rankQuery(draft.type, draft.start, draft.end)
+              setError(null)
+              setFilter({ ...draft })
+            } catch (e) {
+              setError(e)
+            }
+          }}
+        >
+          <div className="grid w-28 max-w-full gap-2 text-sm max-sm:col-span-full [&_select]:w-full">
+            <span>排行对象</span>
+            <NativeSelect
+              label="排行对象"
+              value={draft.type}
+              onChange={(v) => setDraft({ ...draft, type: v as 'user' | 'node' })}
+              options={[
+                ['node', '节点'],
+                ['user', '用户'],
+              ]}
+            />
+          </div>
+          <label className="grid w-56 max-w-full min-w-0 gap-2 text-sm max-sm:col-span-full max-sm:w-full">
+            开始时间
+            <Input
+              type="datetime-local"
+              aria-label="排行开始时间"
+              value={draft.start}
+              onChange={(e) => setDraft({ ...draft, start: e.target.value })}
+            />
+          </label>
+          <label className="grid w-56 max-w-full min-w-0 gap-2 text-sm max-sm:col-span-full max-sm:w-full">
+            结束时间
+            <Input
+              type="datetime-local"
+              aria-label="排行结束时间"
+              value={draft.end}
+              onChange={(e) => setDraft({ ...draft, end: e.target.value })}
+            />
+          </label>
+          <Button
+            className="max-sm:col-span-full"
+            variant="outline"
+            type="submit"
+            disabled={q.isFetching}
+          >
+            查询
+          </Button>
+        </form>
+        <div className="space-y-3 p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h2 className="font-semibold">{filter.type === 'user' ? '用户排行' : '节点排行'}</h2>
+            <p className="text-xs text-muted-foreground">前 10 名 · 对比上一等长区间</p>
+          </div>
+          {error !== null && <ErrorBox error={error} />}
+          {q.isPending ? (
+            <Loading />
+          ) : q.isError ? (
+            <ErrorBox error={q.error} retry={() => q.refetch()} />
+          ) : !q.data.length ? (
+            <Empty />
+          ) : (
+            <ol className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               {q.data.map((r, i) => (
-                <TableRow key={r.id}>
-                  <TableCell>{i + 1}</TableCell>
-                  <TableCell>{r.name}</TableCell>
-                  <TableCell>{traffic(r.value)}</TableCell>
-                  <TableCell>{traffic(r.previousValue)}</TableCell>
-                  <TableCell>
-                    {r.change == null ? '—' : `${r.change > 0 ? '+' : ''}${r.change}%`}
-                  </TableCell>
-                </TableRow>
+                <li key={r.id} className="min-w-0">
+                  <Card className="h-full py-0">
+                    <CardContent className="space-y-3 p-4">
+                      <h3 className="flex items-start gap-2 text-sm font-semibold">
+                        <span className="shrink-0 rounded-md bg-muted px-1.5 text-muted-foreground tabular-nums">
+                          #{i + 1}
+                        </span>
+                        <span className="min-w-0 break-all">{r.name}</span>
+                      </h3>
+                      <dl className="grid grid-cols-2 gap-x-2 gap-y-2 tabular-nums">
+                        <div className="col-span-2">
+                          <dt className="text-xs text-muted-foreground">区间流量</dt>
+                          <dd className="text-lg font-semibold">{traffic(r.value)}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-muted-foreground">上期流量</dt>
+                          <dd className="text-sm">{traffic(r.previousValue)}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-muted-foreground">变化</dt>
+                          <dd className="text-sm">
+                            {r.change == null ? '—' : `${r.change > 0 ? '+' : ''}${r.change}%`}
+                          </dd>
+                        </div>
+                      </dl>
+                    </CardContent>
+                  </Card>
+                </li>
               ))}
-            </TableBody>
-          </Table>
-        )}
+            </ol>
+          )}
+        </div>
       </section>
     </>
   )

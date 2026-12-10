@@ -1,7 +1,6 @@
 import {
   Users,
   Ticket,
-  FileText,
   Package,
   ReceiptText,
   Tag,
@@ -16,6 +15,18 @@ import {
   BookOpen,
   Blocks,
   Activity,
+  ChartNoAxesColumnIncreasing,
+  UserRound,
+  ShoppingCart,
+  Megaphone,
+  Share2,
+  LibraryBig,
+  SlidersHorizontal,
+  Wrench,
+  Banknote,
+  ChartSpline,
+  Mail,
+  ScrollText,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -32,14 +43,23 @@ export const navigation: NavigationSection[] = [
     label: '用户服务',
     icon: Users,
     items: [
-      ['/users', '用户管理', Users],
+      ['/users', '用户管理', UserRound],
       ['/tickets', '工单管理', Ticket],
+    ],
+  },
+  {
+    id: 'statistics',
+    label: '数据统计',
+    icon: ChartNoAxesColumnIncreasing,
+    items: [
+      ['/statistics/revenue', '收入统计', Banknote],
+      ['/statistics/traffic', '流量统计', ChartSpline],
     ],
   },
   {
     id: 'subscriptions',
     label: '订阅销售',
-    icon: Package,
+    icon: ShoppingCart,
     items: [
       ['/plans', '套餐管理', Package],
       ['/orders', '订单管理', ReceiptText],
@@ -48,7 +68,7 @@ export const navigation: NavigationSection[] = [
   {
     id: 'marketing',
     label: '优惠营销',
-    icon: Tag,
+    icon: Megaphone,
     items: [
       ['/coupons', '优惠券', Tag],
       ['/gift-cards', '礼品卡', Gift],
@@ -59,7 +79,7 @@ export const navigation: NavigationSection[] = [
     label: '节点网络',
     icon: Network,
     items: [
-      ['/nodes', '节点管理', Network],
+      ['/nodes', '节点管理', Share2],
       ['/machines', '主机管理', Server],
       ['/groups', '权限分组', Shield],
       ['/routes', '路由规则', Route],
@@ -68,17 +88,17 @@ export const navigation: NavigationSection[] = [
   {
     id: 'content',
     label: '内容管理',
-    icon: BookOpen,
+    icon: LibraryBig,
     items: [
       ['/notices', '公告管理', Bell],
       ['/knowledge', '知识文档', BookOpen],
-      ['/mail-templates', '邮件模板', FileText],
+      ['/mail-templates', '邮件模板', Mail],
     ],
   },
   {
     id: 'system',
     label: '系统配置',
-    icon: Settings2,
+    icon: SlidersHorizontal,
     items: [
       ['/settings', '系统设置', Settings2],
       ['/payments', '支付渠道', CreditCard],
@@ -86,21 +106,12 @@ export const navigation: NavigationSection[] = [
     ],
   },
   {
-    id: 'statistics',
-    label: '数据统计',
-    icon: Activity,
-    items: [
-      ['/statistics/revenue', '收入统计', ReceiptText],
-      ['/statistics/traffic', '流量统计', Network],
-    ],
-  },
-  {
     id: 'operations',
     label: '数据运维',
-    icon: Activity,
+    icon: Wrench,
     items: [
       ['/system', '运行状态', Activity],
-      ['/audit', '审计日志', FileText],
+      ['/audit', '审计日志', ScrollText],
     ],
   },
 ]

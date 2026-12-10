@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { LayoutDashboard } from 'lucide-react'
 import {
   navigation,
   menuTarget,
@@ -65,6 +66,21 @@ it('retains twenty core sidebar destinations plus overview, with optional pages 
       '/audit',
     ].sort(),
   )
+})
+it('places statistics below user services and leaves operations at the bottom', () => {
+  expect(navigation.slice(0, 3).map(({ id }) => id)).toEqual([
+    'users',
+    'statistics',
+    'subscriptions',
+  ])
+  expect(navigation.at(-1)?.id).toBe('operations')
+})
+it('assigns a distinct icon to each built-in sidebar group and destination', () => {
+  const icons = [
+    LayoutDashboard,
+    ...navigation.flatMap((group) => [group.icon, ...group.items.map((item) => item[2])]),
+  ]
+  expect(new Set(icons).size).toBe(icons.length)
 })
 it('only expands the target section, retaining other open and manually closed sections', () => {
   expect(navigation.every((group) => !sectionExpanded({}, group.id))).toBe(true)
