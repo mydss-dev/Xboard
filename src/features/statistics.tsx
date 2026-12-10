@@ -269,8 +269,6 @@ function DailyStats() {
             />
             {!lastDay ? (
               <p className="mt-2 text-xs text-muted-foreground">该区间暂无每日统计记录</p>
-            ) : rows.length < (Date.parse(range.end) - Date.parse(range.start)) / 86_400_000 + 1 ? (
-              <p className="mt-2 text-xs text-muted-foreground">未返回记录的日期留空，不计为 0。</p>
             ) : null}
           </section>
           <section className="data-panel">
