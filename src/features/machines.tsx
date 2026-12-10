@@ -386,7 +386,7 @@ function MachineDetail({
   return (
     <EditorDialog
       size="wide"
-      className="machine-editor-fit"
+      className="editor-dialog-fit"
       title={'编辑主机 · ' + source.name}
       description={
         'ID ' +
@@ -433,7 +433,7 @@ function MachineDetail({
           if (value === 'credentials' && !secret && !loadingSecret) void readSecret()
         }}
       >
-        <TabsList className="sticky top-0 z-10 grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4 [&>button]:h-9 [&>button]:min-w-0">
+        <TabsList className="editor-section-tabs">
           <TabsTrigger value="profile">基本信息</TabsTrigger>
           <TabsTrigger value="nodes">关联节点</TabsTrigger>
           <TabsTrigger value="history">负载历史</TabsTrigger>

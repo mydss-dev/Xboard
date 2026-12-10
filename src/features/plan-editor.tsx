@@ -126,7 +126,7 @@ export function PlanEditor({
   return (
     <EditorDialog
       size="wide"
-      stableLayout
+      className="editor-dialog-fit"
       title={creating ? '新增套餐' : '编辑套餐 · ' + source.name}
       description=""
       dirty={dirty}
@@ -183,7 +183,7 @@ export function PlanEditor({
       saveLabel={creating ? '创建套餐' : '保存更改'}
     >
       <Tabs defaultValue="basic">
-        <TabsList className="sticky top-0 z-10">
+        <TabsList className="editor-section-tabs">
           <TabsTrigger value="basic">基本与额度</TabsTrigger>
           <TabsTrigger value="prices">周期价格</TabsTrigger>
           <TabsTrigger value="content">说明与标签</TabsTrigger>

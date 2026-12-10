@@ -1338,13 +1338,39 @@ input[type='checkbox'] {
   }
 }
 
-/* Keep the host editor anchored while short tabs use only the height they need. */
-.machine-editor-fit {
-  --machine-editor-inset: clamp(16px, 6dvh, 64px);
-  top: var(--machine-editor-inset);
+/* Anchor tabbed editors without reserving space for the longest section. */
+.editor-dialog-fit {
+  --editor-dialog-inset: clamp(16px, 6dvh, 64px);
+  top: var(--editor-dialog-inset);
   translate: -50% 0;
-  max-height: calc(100dvh - var(--machine-editor-inset) - 16px);
+  max-height: calc(100dvh - var(--editor-dialog-inset) - 16px);
 }
-.machine-editor-fit > form {
-  max-height: calc(100dvh - var(--machine-editor-inset) - 18px);
+.editor-dialog-fit > form {
+  max-height: calc(100dvh - var(--editor-dialog-inset) - 18px);
+}
+
+.editor-dialog .editor-section-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: grid;
+  width: 100%;
+  height: auto;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  overflow: visible;
+}
+.editor-section-tabs > [role="tab"] {
+  min-width: 0;
+  height: 36px;
+}
+@media (max-width: 639px) {
+  .editor-dialog .editor-section-tabs {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .editor-section-tabs > [role="tab"] {
+    height: 44px;
+  }
 }

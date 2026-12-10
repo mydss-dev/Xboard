@@ -163,7 +163,7 @@ function TemplateForm({
   const configFields = giftConfigFields(plans.data ?? [], plans.isPending || !!plans.error)
   return (
     <EditorDialog
-      stableLayout
+      className="editor-dialog-fit"
       size="wide"
       title={source.id == null ? '新增礼品卡模板' : '模板 · ' + source.name}
       description=""
@@ -186,7 +186,7 @@ function TemplateForm({
       }
     >
       <Tabs defaultValue="basic">
-        <TabsList>
+        <TabsList className="editor-section-tabs">
           <TabsTrigger value="basic">模板信息</TabsTrigger>
           <TabsTrigger value="config">奖励与限制</TabsTrigger>
         </TabsList>

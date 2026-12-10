@@ -197,7 +197,7 @@ function ContentForm({
   }
   return (
     <EditorDialog
-      stableLayout
+      className="editor-dialog-fit"
       size="wide"
       title={(source.id == null ? '新增' : '编辑') + (kind === 'notice' ? '公告' : '文档')}
       description=""
@@ -211,7 +211,7 @@ function ContentForm({
       saveLabel={source.id == null ? '创建' + (kind === 'notice' ? '公告' : '文档') : '保存更改'}
     >
       <Tabs defaultValue="basic">
-        <TabsList>
+        <TabsList className="editor-section-tabs">
           <TabsTrigger value="basic">基本信息</TabsTrigger>
           <TabsTrigger value="body">正文</TabsTrigger>
         </TabsList>

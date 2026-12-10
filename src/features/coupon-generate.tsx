@@ -128,7 +128,7 @@ export function CouponGenerateDialog({
     )
   return (
     <EditorDialog
-      stableLayout
+      className="editor-dialog-fit"
       size="wide"
       title="生成优惠券"
       description="数量为1时生成单张，多张使用相同规则、不同优惠码。"
@@ -189,7 +189,7 @@ export function CouponGenerateDialog({
       busyLabel={`正在生成（${verified.length} / ${seeds.length}）…`}
     >
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList>
+        <TabsList className="editor-section-tabs">
           <TabsTrigger value="basic" disabled={operation.busy}>
             基本规则
           </TabsTrigger>

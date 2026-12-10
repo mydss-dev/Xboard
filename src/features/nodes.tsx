@@ -319,7 +319,7 @@ export function Nodes() {
                   '在线用户',
                   '倍率',
                   '已用流量',
-                  '用户订阅',
+                  nodeCopy.visibility,
                   '操作',
                 ].map((h) => (
                   <TableHead key={h}>{h}</TableHead>
@@ -371,7 +371,7 @@ export function Nodes() {
                   <TableCell>{traffic(Number(n.u) + Number(n.d))}</TableCell>
                   <TableCell>
                     <Switch
-                      aria-label={String(n.name) + ' 用户订阅'}
+                      aria-label={String(n.name) + ' ' + nodeCopy.visibility}
                       checked={n.show === true || n.show === 1 || n.show === '1'}
                       disabled={blocked || q.isFetching}
                       onCheckedChange={(show) =>

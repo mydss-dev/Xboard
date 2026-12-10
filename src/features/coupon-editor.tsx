@@ -188,7 +188,7 @@ function CouponForm({
   }
   return (
     <EditorDialog
-      stableLayout
+      className="editor-dialog-fit"
       size="wide"
       title={source.id == null ? '新增优惠券' : '优惠券 · ' + source.name}
       description=""
@@ -202,7 +202,7 @@ function CouponForm({
       saveLabel="保存更改"
     >
       <Tabs defaultValue="basic">
-        <TabsList>
+        <TabsList className="editor-section-tabs">
           <TabsTrigger value="basic">基本规则</TabsTrigger>
           <TabsTrigger value="limits">使用限制</TabsTrigger>
         </TabsList>

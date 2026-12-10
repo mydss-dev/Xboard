@@ -262,8 +262,7 @@ function PaymentForm({
   }
   return (
     <EditorDialog
-      stableLayout
-      className="payment-editor"
+      className="editor-dialog-fit payment-editor"
       size="wide"
       title={creating ? '新增支付渠道' : '编辑支付渠道 · ' + source.name}
       description=""
@@ -277,7 +276,7 @@ function PaymentForm({
       saveLabel={creating ? '创建渠道' : '保存更改'}
     >
       <Tabs defaultValue="basic">
-        <TabsList>
+        <TabsList className="editor-section-tabs">
           <TabsTrigger value="basic">渠道信息</TabsTrigger>
           <TabsTrigger value="config">网关配置</TabsTrigger>
         </TabsList>

@@ -248,7 +248,7 @@ function UserForm({
     )
   return (
     <EditorDialog
-      stableLayout
+      className="editor-dialog-fit"
       size="wide"
       title={'用户详情 · ' + source.email}
       description={'用户 ID ' + source.id + ' · 创建于 ' + date(source.created_at)}
@@ -272,7 +272,7 @@ function UserForm({
         </div>
       </div>
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
+        <TabsList className="editor-section-tabs">
           <TabsTrigger value="account">账户</TabsTrigger>
           <TabsTrigger value="subscription">订阅</TabsTrigger>
           <TabsTrigger value="wallet">余额与佣金</TabsTrigger>
