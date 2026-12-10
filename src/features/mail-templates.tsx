@@ -276,7 +276,7 @@ export function MailTemplates() {
                     <RowActions
                       label={'编辑模板 ' + row.name}
                       actions={[
-                        { label: '编辑信息', run: () => setEditing(row.name) },
+                        { label: '编辑', run: () => setEditing(row.name) },
                         {
                           label: '测试发送',
                           run: () => setTesting({ name: row.name, label: row.label }),

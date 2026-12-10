@@ -288,14 +288,14 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
           disabled={blocked || exporting || q.isFetching}
           onClear={() => setSelectedIds(new Set())}
           actions={[
-            { label: exporting ? '正在导出…' : '导出所选优惠券', run: exportSelection },
+            { label: exporting ? '正在导出…' : '导出优惠券', run: exportSelection },
             ...(['enable', 'disable', 'delete'] as const).map((action) => ({
               label:
                 action === 'enable'
-                  ? couponCopy.allow + '（所选优惠券）'
+                  ? couponCopy.allow
                   : action === 'disable'
-                    ? couponCopy.pause + '（所选优惠券）'
-                    : '删除所选优惠券',
+                    ? couponCopy.pause
+                    : '删除优惠券',
               run: () => setBulk({ action, ids: [...selectedIds] }),
             })),
           ]}
@@ -417,7 +417,7 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                       actions={[
                         { label: '使用记录', run: () => onUsage(String(r.id)), disabled: blocked },
                         {
-                          label: '编辑信息',
+                          label: '编辑',
                           run: () => setEditing({ id: r.id }),
                           disabled: blocked,
                         },

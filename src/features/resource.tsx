@@ -305,7 +305,7 @@ export function ResourcePage({ name }: { name: string }) {
                 onClick={() => setEditing(spec.defaults ?? {})}
               >
                 <Plus size={16} />
-                新增{name === 'groups' ? '权限组' : name === 'routes' ? '路由规则' : spec.title}
+                新增{name === 'groups' ? '权限组' : name === 'routes' ? '规则' : spec.title}
               </Button>
             )}
           </>
@@ -371,7 +371,7 @@ export function ResourcePage({ name }: { name: string }) {
                         disabled={busy || operation.busy || operation.reviewRequired}
                         actions={[
                           {
-                            label: '编辑信息',
+                            label: '编辑',
                             run: () => edit(r),
                             disabled: busy || operation.busy || operation.reviewRequired,
                           },

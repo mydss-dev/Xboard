@@ -707,7 +707,7 @@ export function Machines() {
     }
   }
   async function changeAccess(row: RecordData, active: boolean) {
-    const label = active ? '开启接入' : '关闭接入'
+    const label = active ? '启用主机' : '停用主机'
     if (
       !(await confirmAction({
         title: label + '？',
@@ -725,7 +725,7 @@ export function Machines() {
       () => saveMachine(api, row, { is_active: active }),
       (saved) => {
         accept(saved)
-        toast.success(active ? '已开启接入' : '已关闭接入')
+        toast.success(active ? '主机已启用' : '主机已停用')
       },
     )
   }
@@ -869,12 +869,12 @@ export function Machines() {
                       disabled={opening || operation.busy || operation.reviewRequired}
                       actions={[
                         {
-                          label: '编辑',
+                          label: '编辑信息',
                           run: () => open(r),
                           disabled: opening || operation.busy || operation.reviewRequired,
                         },
                         {
-                          label: r.is_active ? '关闭接入' : '开启接入',
+                          label: r.is_active ? '停用主机' : '启用主机',
                           run: () => changeAccess(r, !r.is_active),
                         },
                         { label: '删除主机', run: () => drop(r) },

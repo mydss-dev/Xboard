@@ -376,7 +376,7 @@ export function Nodes() {
                       label={`节点 ${n.name} 更多操作`}
                       disabled={blocked}
                       actions={[
-                        { label: '编辑信息', run: () => open(n), disabled: blocked },
+                        { label: '编辑', run: () => open(n), disabled: blocked },
                         ...[
                           {
                             label: '复制节点',

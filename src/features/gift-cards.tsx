@@ -132,36 +132,36 @@ function GiftTable({
     kind === 'templates'
       ? [
           {
-            label: giftCopy.allowTemplate + '（所选模板）',
+            label: giftCopy.allowTemplate,
             eligible: (r) => !giftFlag(r.status),
             run: async (r) => setGiftTemplateStatus(api, await fullTemplate(r)),
             warning: '开启模板后，关联兑换码仍需符合有效期和使用次数。',
           },
           {
-            label: giftCopy.pauseTemplate + '（所选模板）',
+            label: giftCopy.pauseTemplate,
             eligible: (r) => giftFlag(r.status),
             run: async (r) => setGiftTemplateStatus(api, await fullTemplate(r)),
           },
           {
-            label: '删除所选模板',
+            label: '删除模板',
             run: async (r) => deleteGiftTemplate(api, await fullTemplate(r)),
             warning: '删除所选模板；有关联兑换码时不能删除，删除无法恢复。',
           },
         ]
       : [
           {
-            label: giftCopy.allowCode + '（所选兑换码）',
+            label: giftCopy.allowCode,
             eligible: (r) => Number(r.status) === 3,
             run: async (r) => setGiftCodeStatus(api, await fullCode(r)),
             warning: '将所选兑换码设为开启，使用时仍需满足模板、有效期和次数限制。',
           },
           {
-            label: giftCopy.pauseCode + '（所选兑换码）',
+            label: giftCopy.pauseCode,
             eligible: (r) => [0, 1, 2].includes(Number(r.status)),
             run: async (r) => setGiftCodeStatus(api, await fullCode(r)),
           },
           {
-            label: '删除所选兑换码',
+            label: '删除兑换码',
             eligible: (r) => Number(r.status) !== 1,
             run: async (r) => deleteGiftCode(api, await fullCode(r)),
             warning: '已使用或存在使用记录的兑换码不能删除，删除无法恢复。',
@@ -498,7 +498,7 @@ function GiftTable({
                           disabled={blocked}
                           actions={[
                             {
-                              label: '编辑信息',
+                              label: '编辑',
                               run: () => setEditing({ id: row.id }),
                               disabled: blocked,
                             },
@@ -564,7 +564,7 @@ function GiftTable({
                           label={'兑换码 ' + row.id + ' 更多操作'}
                           disabled={blocked}
                           actions={[
-                            { label: '编辑信息', run: () => setCode(row), disabled: blocked },
+                            { label: '编辑', run: () => setCode(row), disabled: blocked },
                             ...[
                               {
                                 label: row.status === 3 ? giftCopy.allowCode : giftCopy.pauseCode,

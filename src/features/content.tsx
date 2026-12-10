@@ -209,18 +209,18 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
           onChanged={() => q.refetch()}
           actions={[
             {
-              label: '发布所选' + noun,
+              label: '发布' + noun,
               eligible: (r) => !shown(r.show),
               run: (r) => toggleContent(api, kind, r),
               warning: '将发布所选内容，用户端可见。请先确认正文和发布范围。',
             },
             {
-              label: '撤下所选' + noun,
+              label: '撤下' + noun,
               eligible: (r) => shown(r.show),
               run: (r) => toggleContent(api, kind, r),
             },
             {
-              label: '删除所选' + noun,
+              label: '删除' + noun,
               run: (r) => removeContent(api, kind, r),
               warning: '永久删除所选内容，用户端将不再显示，删除无法恢复。',
             },
@@ -272,7 +272,7 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
                       disabled={blocked}
                       actions={[
                         {
-                          label: '编辑信息',
+                          label: '编辑',
                           run: () => setEditing({ id: r.id }),
                           disabled: blocked,
                         },

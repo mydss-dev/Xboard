@@ -199,27 +199,27 @@ export function Plans() {
           onChanged={() => q.refetch()}
           actions={[
             {
-              label: planCopy.addToShop + '（所选套餐）',
+              label: planCopy.addToShop,
               eligible: (r) => !truth(r.show),
               run: (r) => updatePlanState(api, r, { show: true }),
             },
             {
-              label: planCopy.removeFromShop + '（所选套餐）',
+              label: planCopy.removeFromShop,
               eligible: (r) => truth(r.show),
               run: (r) => updatePlanState(api, r, { show: false }),
             },
             {
-              label: planCopy.allowPurchase + '（所选套餐）',
+              label: planCopy.allowPurchase,
               eligible: (r) => !truth(r.sell),
               run: (r) => updatePlanState(api, r, { sell: true }),
             },
             {
-              label: planCopy.pausePurchase + '（所选套餐）',
+              label: planCopy.pausePurchase,
               eligible: (r) => truth(r.sell),
               run: (r) => updatePlanState(api, r, { sell: false }),
             },
             {
-              label: '删除所选套餐',
+              label: '删除套餐',
               run: (r) => removePlan(api, r),
               warning: '永久删除所选套餐。存在用户或订单时会停止；已删除记录无法恢复。',
             },
@@ -313,7 +313,7 @@ export function Plans() {
                       label={'套餐 ' + row.name + ' 更多操作'}
                       disabled={blocked}
                       actions={[
-                        { label: '编辑信息', run: () => open(row), disabled: blocked },
+                        { label: '编辑', run: () => open(row), disabled: blocked },
                         ...[
                           {
                             label: truth(row.sell)

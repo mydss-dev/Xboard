@@ -114,7 +114,7 @@ export function Payments() {
             />
             <Button disabled={blocked} onClick={() => setEditing({ id: null })}>
               <Plus size={16} />
-              新增支付渠道
+              新增渠道
             </Button>
           </>
         }
@@ -173,18 +173,18 @@ export function Payments() {
           onChanged={() => q.refetch()}
           actions={[
             {
-              label: paymentCopy.allow + '（所选渠道）',
+              label: paymentCopy.allow,
               eligible: (r) => !flag(r.enable),
               run: (r) => togglePayment(api, r),
               warning: '开放后用户结算时可以选择这些支付方式。',
             },
             {
-              label: paymentCopy.pause + '（所选渠道）',
+              label: paymentCopy.pause,
               eligible: (r) => flag(r.enable),
               run: (r) => togglePayment(api, r),
             },
             {
-              label: '删除所选渠道',
+              label: '删除渠道',
               run: (r) => removePayment(api, r),
               warning: '删除所选支付渠道，此操作无法恢复。',
             },
@@ -237,7 +237,7 @@ export function Payments() {
                       disabled={blocked}
                       actions={[
                         {
-                          label: '编辑信息',
+                          label: '编辑',
                           run: () => setEditing({ id: r.id }),
                           disabled: blocked,
                         },
