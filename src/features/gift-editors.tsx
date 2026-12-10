@@ -192,23 +192,25 @@ function TemplateForm({
         </TabsList>
         <TabsContent value="basic">
           <div className="form-grid">
-            {basic.map((f) => {
-              const field = (
-                <Field
-                  key={f.key}
-                  spec={{ ...f, disabled: busy }}
-                  value={draft[f.key]}
-                  onChange={(v) => change(f.key, v)}
-                />
-              )
-              return f.kind === 'boolean' ? (
-                <div key={f.key} className="col-span-full">
-                  {field}
-                </div>
-              ) : (
-                field
-              )
-            })}
+            {basic
+              .filter((f) => source.id == null || f.key !== 'status')
+              .map((f) => {
+                const field = (
+                  <Field
+                    key={f.key}
+                    spec={{ ...f, disabled: busy }}
+                    value={draft[f.key]}
+                    onChange={(v) => change(f.key, v)}
+                  />
+                )
+                return f.kind === 'boolean' ? (
+                  <div key={f.key} className="col-span-full">
+                    {field}
+                  </div>
+                ) : (
+                  field
+                )
+              })}
           </div>
         </TabsContent>
         <TabsContent value="config">
