@@ -1,40 +1,63 @@
 import { isRecord, records, type XboardApi } from '@/api/client'
-import { canonical, ReadbackError } from '@/domain/records'
+import { ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
 import { matchesRequestText } from '@/domain/request-text'
-const names = ['verify', 'notify', 'remindExpire', 'remindTraffic', 'mailLogin']
-const nameOf = (name: unknown) => {
-  if (typeof name !== 'string' || !names.includes(name)) throw Error('邮件模板名称无效')
-  return name
+
+export const mailPurposes = {
+  verify: '邮箱验证码',
+  notify: '站点通知',
+  remindExpire: '到期提醒',
+  remindTraffic: '流量提醒',
+  mailLogin: '邮件登录',
 }
+export type MailPurpose = keyof typeof mailPurposes
+const root = 'mail/template/'
+const purposeOf = (name: unknown) => {
+  if (typeof name !== 'string' || !Object.hasOwn(mailPurposes, name)) throw Error('邮件用途无效')
+  return name as MailPurpose
+}
+export function parseMailRow(r: unknown) {
+  if (
+    !isRecord(r) ||
+    (r.id !== null && (!Number.isSafeInteger(r.id) || Number(r.id) <= 0)) ||
+    typeof r.label !== 'string' ||
+    typeof r.active !== 'boolean' ||
+    typeof r.revision !== 'string' ||
+    !/^[a-f0-9]{64}$/.test(r.revision)
+  )
+    throw Error('邮件模板格式不匹配')
+  return {
+    name: purposeOf(r.name),
+    id: r.id as number | null,
+    label: r.label,
+    active: r.active,
+    revision: r.revision,
+  }
+}
+export type MailRow = ReturnType<typeof parseMailRow>
+
 export async function mailList(api: XboardApi, signal?: AbortSignal) {
-  return records(await api.admin('mail/template/list', undefined, { signal })).map((r) => {
-    if (typeof r.customized !== 'boolean') throw Error('邮件模板状态格式不匹配')
-    return {
-      name: nameOf(r.name),
-      label: typeof r.label === 'string' ? r.label : String(r.name),
-      customized: r.customized === true,
-      updatedAt: typeof r.updated_at === 'number' ? r.updated_at : null,
-    }
-  })
+  const rows = records(await api.admin(root + 'catalogue', undefined, { signal })).map(parseMailRow)
+  for (const name of Object.keys(mailPurposes)) {
+    const group = rows.filter((r) => r.name === name)
+    const ids = new Set(group.map((r) => r.id))
+    if (!ids.has(null) || ids.size !== group.length || group.filter((r) => r.active).length !== 1)
+      throw Error('每种邮件用途应有一份内置模板和一个当前使用项')
+  }
+  return rows
 }
+
 const variables = (v: unknown) => {
   if (!Array.isArray(v) || v.some((x) => typeof x !== 'string' || !/^\w+$/.test(x)))
     throw Error('模板变量定义格式不匹配')
   return v as string[]
 }
 export function parseMail(d: unknown) {
-  if (
-    !isRecord(d) ||
-    typeof d.subject !== 'string' ||
-    typeof d.content !== 'string' ||
-    typeof d.customized !== 'boolean'
-  )
-    throw Error('邮件模板响应格式不匹配')
+  const row = parseMailRow(d)
+  if (!isRecord(d) || typeof d.subject !== 'string' || typeof d.content !== 'string')
+    throw Error('邮件模板正文格式不匹配')
   return {
-    name: nameOf(d.name),
-    label: typeof d.label === 'string' ? d.label : String(d.name),
-    customized: d.customized,
+    ...row,
     subject: d.subject,
     content: d.content,
     required: variables(d.required_vars),
@@ -42,64 +65,93 @@ export function parseMail(d: unknown) {
   }
 }
 export type MailDetail = ReturnType<typeof parseMail>
-export async function mailDetail(api: XboardApi, name: string, signal?: AbortSignal) {
-  const detail = parseMail(
-    await api.admin('mail/template/get?name=' + encodeURIComponent(nameOf(name)), undefined, {
-      signal,
-    }),
-  )
-  if (detail.name !== name) throw Error('邮件模板身份不匹配')
+export async function mailDetail(
+  api: XboardApi,
+  name: MailPurpose,
+  id: number | null,
+  signal?: AbortSignal,
+) {
+  const params = new URLSearchParams({ name })
+  if (id !== null) params.set('id', String(id))
+  const detail = parseMail(await api.admin(root + 'variant?' + params, undefined, { signal }))
+  if (detail.name !== name || detail.id !== id) throw Error('邮件模板身份不匹配')
   return detail
 }
-export function mailPayload(source: MailDetail, draft: { subject: string; content: string }) {
-  if (!draft.subject.trim() || draft.subject.length > 255) throw Error('邮件主题需要 1–255 个字符')
-  if (!draft.content.trim()) throw Error('邮件正文不能为空')
+export type MailDraft = { label: string; subject: string; content: string }
+export function mailPayload(source: MailDetail, draft: MailDraft) {
+  const label = draft.label.trim()
+  if (!label || label.length > 80 || label === '内置模板') throw Error('请输入有效的模板名称')
+  if (!draft.subject.trim() || draft.subject.length > 255 || /[\r\n]/.test(draft.subject))
+    throw Error('邮件主题需要 1–255 个字符且只能占一行')
+  if (!draft.content.trim() || draft.content.length > 500000)
+    throw Error('请填写邮件正文（最多 50 万字符）')
   const missing = source.required.filter((v) => !draft.content.includes('{{' + v + '}}'))
   if (missing.length)
     throw Error('正文缺少必要占位符：' + missing.map((v) => '{{' + v + '}}').join('、'))
-  return { name: nameOf(source.name), subject: draft.subject, content: draft.content }
-}
-async function fresh(api: XboardApi, source: MailDetail) {
-  const current = await mailDetail(api, source.name)
-  if (canonical(current) !== canonical(source))
-    throw Error('模板或变量定义已被其他操作更新，请重新加载')
-  return current
+  return { ...draft, label, name: source.name }
 }
 export async function saveMail(
   api: XboardApi,
   source: MailDetail,
-  draft: { subject: string; content: string },
+  draft: MailDraft,
+  create: boolean,
 ) {
-  const payload = mailPayload(source, draft)
-  await fresh(api, source)
+  const input = mailPayload(source, draft)
+  if (!create && source.id === null) throw Error('内置模板不能编辑')
+  const payload = create
+    ? input
+    : { ...input, id: source.id, revision: source.revision, confirm_active: source.active }
+  let response: unknown
   return verifiedMutation({
-    write: () => api.admin('mail/template/save', payload),
-    read: () => mailDetail(api, source.name),
+    write: async () => (response = await api.admin(root + 'save', payload)),
+    read: () => {
+      const written = parseMailRow(response)
+      if (
+        written.id === null ||
+        written.name !== source.name ||
+        (!create && written.id !== source.id)
+      )
+        throw new ReadbackError(['邮件模板身份'])
+      return mailDetail(api, written.name, written.id)
+    },
     verify: (saved) => {
       if (
-        !saved.customized ||
-        !matchesRequestText(payload.subject, saved.subject) ||
-        !matchesRequestText(payload.content, saved.content) ||
-        canonical(saved.required) !== canonical(source.required) ||
-        canonical(saved.optional) !== canonical(source.optional)
+        saved.active !== (create ? false : source.active) ||
+        saved.label !== input.label ||
+        !matchesRequestText(input.subject, saved.subject) ||
+        !matchesRequestText(input.content, saved.content) ||
+        saved.required.join(',') !== source.required.join(',') ||
+        saved.optional.join(',') !== source.optional.join(',')
       )
-        throw new ReadbackError(['邮件模板主题/正文/变量'])
+        throw new ReadbackError(['邮件模板名称/当前使用/主题/正文/变量'])
     },
   })
 }
-export async function resetMail(api: XboardApi, source: MailDetail) {
-  if (!source.customized) throw Error('当前已是默认模板')
-  await fresh(api, source)
+export async function activateMail(api: XboardApi, row: MailRow, expectedActive: MailRow) {
   return verifiedMutation({
-    write: () => api.admin('mail/template/reset', { name: source.name }),
-    read: () => mailDetail(api, source.name),
-    verify: (saved) => {
-      if (
-        saved.customized ||
-        canonical(saved.required) !== canonical(source.required) ||
-        canonical(saved.optional) !== canonical(source.optional)
-      )
-        throw new ReadbackError(['默认模板状态/变量'])
+    write: () =>
+      api.admin(root + 'activate', {
+        name: row.name,
+        id: row.id,
+        revision: row.revision,
+        expected_active_id: expectedActive.id,
+      }),
+    read: () => mailList(api),
+    verify: (rows) => {
+      const active = rows.find((candidate) => candidate.name === row.name && candidate.active)
+      if (active?.id !== row.id || active?.revision !== row.revision)
+        throw new ReadbackError(['当前使用的邮件模板'])
+    },
+  })
+}
+export async function dropMail(api: XboardApi, row: MailRow) {
+  if (row.active || row.id === null) throw Error('内置或正在使用的模板不能删除')
+  return verifiedMutation({
+    write: () => api.admin(root + 'drop', { name: row.name, id: row.id, revision: row.revision }),
+    read: () => mailList(api),
+    verify: (rows) => {
+      if (rows.some((candidate) => candidate.name === row.name && candidate.id === row.id))
+        throw new ReadbackError(['删除的邮件模板'])
     },
   })
 }
