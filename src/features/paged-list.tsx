@@ -58,6 +58,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   const routeSearch = useSearch({ strict: false }) as { user_id?: number }
   const [assignment, setAssignment] = useState<{ id: number; email: string } | null>(null)
   const [loadingAssignment, setLoadingAssignment] = useState(false)
+  const [copyingSubscription, setCopyingSubscription] = useState(false)
   const [page, setPage] = useState(1)
   const [size, setSize] = useState(20)
   const [draft, setDraft] = useState('')
@@ -128,6 +129,25 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
     setStatus('all')
     setConditions([{ field: 'invite_user_id', operator: 'eq', value: String(id), logic: 'and' }])
     setPage(1)
+  }
+  async function copySubscription(id: number) {
+    setCopyingSubscription(true)
+    try {
+      const result = await api.paged('user', {
+        current: 1,
+        pageSize: 10,
+        filter: [{ id: 'id', value: 'eq:' + id }],
+      })
+      const row = result.data.find((r) => Number(r.id) === id)
+      if (typeof row?.subscribe_url !== 'string' || !row.subscribe_url)
+        throw Error('未取得该用户的订阅链接')
+      await navigator.clipboard.writeText(row.subscribe_url)
+      toast.success('已复制订阅链接')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '复制失败')
+    } finally {
+      setCopyingSubscription(false)
+    }
   }
   async function startAssignment(id: number) {
     setLoadingAssignment(true)
@@ -589,6 +609,11 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                                 run: () => {
                                   setDetailId(row.id)
                                 },
+                              },
+                              {
+                                label: '复制订阅链接',
+                                disabled: copyingSubscription,
+                                run: () => void copySubscription(Number(row.id)),
                               },
                               {
                                 label: '查看用户订单',

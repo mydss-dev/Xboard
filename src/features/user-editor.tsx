@@ -55,31 +55,42 @@ const wallet: FieldSpec[] = [
     ],
   },
 ]
-const subscription: FieldSpec[] = [
+const subscriptionPlan: FieldSpec[] = [
   {
     key: 'plan_id',
     label: '套餐',
     kind: 'number',
     hint: '选择无套餐不会撤销现有节点访问权限。',
   },
-  { key: 'transfer_gib', label: '流量上限（GiB）', kind: 'number', min: 0, required: true },
-  { key: 'upload_gib', label: '已用上行（GiB）', kind: 'number', min: 0, required: true },
-  { key: 'download_gib', label: '已用下行（GiB）', kind: 'number', min: 0, required: true },
   {
     key: 'expired_at',
     label: '到期时间',
     kind: 'datetime',
     hint: '留空为长期有效；日期按当前浏览器时区。',
   },
+]
+const subscriptionLimits: FieldSpec[] = [
+  { key: 'transfer_gib', label: '流量上限（GiB）', kind: 'number', min: 0, required: true },
   { key: 'speed_limit', label: '限速（Mbps）', kind: 'number', min: 0, integer: true },
   { key: 'device_limit', label: '设备数量限制', kind: 'number', min: 0, integer: true },
+]
+const subscriptionUsage: FieldSpec[] = [
+  { key: 'upload_gib', label: '已用上行（GiB）', kind: 'number', min: 0, required: true },
+  { key: 'download_gib', label: '已用下行（GiB）', kind: 'number', min: 0, required: true },
 ]
 const roles: FieldSpec[] = [
   { key: 'banned', label: '封禁账号', kind: 'boolean' },
   { key: 'is_admin', label: '管理员权限', kind: 'boolean' },
   { key: 'is_staff', label: '员工身份', kind: 'boolean' },
 ]
-const fields = [...main, ...wallet, ...subscription, ...roles]
+const fields = [
+  ...main,
+  ...wallet,
+  ...subscriptionPlan,
+  ...subscriptionLimits,
+  ...subscriptionUsage,
+  ...roles,
+]
 export function UserEditor({
   id,
   onViewInvited,
@@ -102,7 +113,7 @@ export function UserEditor({
       <EditorDialog
         stableLayout
         size="wide"
-        title="用户详情"
+        title="编辑用户"
         description={'用户 ID ' + id}
         dirty={false}
         busy={false}
@@ -138,7 +149,6 @@ function UserForm({
     [draft, setDraft] = useState(() => fieldsToDraft(userView(record), fields))
   const [activeTab, setActiveTab] = useState('account')
   const [action, setAction] = useState<'password' | 'traffic' | null>(null)
-  const [copying, setCopying] = useState(false)
   const plans = useQuery({
     queryKey: ['resource', 'plans'],
     queryFn: ({ signal }) => api.list('plan/fetch', signal),
@@ -178,12 +188,8 @@ function UserForm({
             spec.disabled = planUnavailable
           }
           return (
-            <div
-              key={field.key}
-              className={columns && field.key === 'expired_at' ? 'sm:col-span-2' : undefined}
-            >
+            <div key={field.key} className="min-w-0">
               <Field
-                key={field.key}
                 spec={spec}
                 value={draft[field.key]}
                 onChange={(value) => {
@@ -217,25 +223,6 @@ function UserForm({
       operation.reset()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : '重新加载失败')
-    }
-  }
-  async function copySubscription() {
-    setCopying(true)
-    try {
-      const result = await api.paged('user', {
-        current: 1,
-        pageSize: 10,
-        filter: [{ id: 'id', value: 'eq:' + source.id }],
-      })
-      const row = result.data.find((r) => Number(r.id) === Number(source.id))
-      if (typeof row?.subscribe_url !== 'string' || !row.subscribe_url)
-        throw Error('未取得该用户的订阅链接')
-      await navigator.clipboard.writeText(row.subscribe_url)
-      toast.success('已复制订阅链接')
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : '复制失败')
-    } finally {
-      setCopying(false)
     }
   }
   async function resetSubscription() {
@@ -274,7 +261,7 @@ function UserForm({
       <EditorDialog
         className="editor-dialog-fit"
         size="wide"
-        title={'用户详情 · ' + source.email}
+        title={'编辑用户 · ' + source.email}
         description={'用户 ID ' + source.id + ' · 创建于 ' + date(source.created_at)}
         dirty={dirty}
         confirmDiscard
@@ -286,16 +273,6 @@ function UserForm({
         reloadNeeded={operation.reviewRequired || !!operation.error}
         onReload={reload}
       >
-        <div className="mb-5 grid grid-cols-2 gap-4 rounded-lg border p-4 text-sm">
-          <div>
-            <span className="text-muted-foreground">已用流量</span>
-            <p className="mt-1 font-medium">{traffic(Number(source.u) + Number(source.d))}</p>
-          </div>
-          <div>
-            <span className="text-muted-foreground">最近登录</span>
-            <p className="mt-1">{date(source.last_login_at)}</p>
-          </div>
-        </div>
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="editor-section-tabs user-editor-tabs">
             <TabsTrigger value="account">账户</TabsTrigger>
@@ -307,6 +284,7 @@ function UserForm({
               main.filter((field) => field.key !== 'remarks'),
               'sm:grid-cols-2',
             )}
+            <p className="text-xs text-muted-foreground">最近登录：{date(source.last_login_at)}</p>
             <section className="space-y-3 border-t pt-3" aria-label="账户安全与权限">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-medium">安全与权限</h3>
@@ -328,38 +306,18 @@ function UserForm({
             {!plans.error && planChanged && missingPlan && (
               <ErrorBox error={Error('所选套餐已不存在，请重新选择')} />
             )}
-            <section className="space-y-3" aria-label="订阅链接">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-medium">订阅链接</h3>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={copying || operation.reviewRequired}
-                    onClick={() => void copySubscription()}
-                  >
-                    复制订阅链接
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    disabled={copying || operation.reviewRequired}
-                    onClick={() => void resetSubscription()}
-                  >
-                    重置订阅链接
-                  </Button>
-                </div>
-              </div>
-              {render(
-                subscription.filter(({ key }) => key !== 'upload_gib' && key !== 'download_gib'),
-                'sm:grid-cols-2',
-              )}
+            <section className="space-y-4" aria-label="套餐与用量限制">
+              {render(subscriptionPlan, 'sm:grid-cols-2')}
+              {render(subscriptionLimits, 'sm:grid-cols-3')}
             </section>
             <section className="space-y-3 border-t pt-3" aria-label="已用流量">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-medium">已用流量</h3>
+                <h3 className="flex flex-wrap items-center gap-x-2 text-sm font-medium">
+                  已用流量
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {traffic(Number(source.u) + Number(source.d))}
+                  </span>
+                </h3>
                 <Button
                   type="button"
                   size="sm"
@@ -369,10 +327,22 @@ function UserForm({
                   清零已用流量
                 </Button>
               </div>
-              {render(
-                subscription.filter(({ key }) => key === 'upload_gib' || key === 'download_gib'),
-                'sm:grid-cols-2',
-              )}
+              {render(subscriptionUsage, 'sm:grid-cols-2')}
+            </section>
+            <section
+              className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"
+              aria-label="订阅链接"
+            >
+              <h3 className="text-sm font-medium">订阅链接</h3>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={operation.busy || operation.reviewRequired}
+                onClick={() => void resetSubscription()}
+              >
+                重置订阅链接
+              </Button>
             </section>
           </TabsContent>
           <TabsContent value="wallet" className="space-y-4">
