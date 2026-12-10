@@ -90,7 +90,21 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
       simple('remarks', '备注'),
       {
         label: '匹配规则',
-        render: (r) => (Array.isArray(r.match) ? r.match.map(String).join('、') : '—'),
+        render: (r) => {
+          if (!Array.isArray(r.match) || !r.match.length) return '—'
+          return (
+            <div className="grid min-w-0 max-w-72 gap-1">
+              {r.match.slice(0, 2).map((rule, index) => (
+                <span className="truncate" key={index} title={String(rule)}>
+                  {String(rule)}
+                </span>
+              ))}
+              {r.match.length > 2 && (
+                <span className="text-xs text-muted-foreground">共 {r.match.length} 条</span>
+              )}
+            </div>
+          )
+        },
       },
       {
         label: '动作',

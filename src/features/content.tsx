@@ -254,11 +254,33 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
                     <strong className="font-medium">{text(r.title)}</strong>
                   </TableCell>
                   <TableCell className="max-w-48 whitespace-normal">
-                    {kind === 'notice'
-                      ? Array.isArray(r.tags)
-                        ? r.tags.map(String).join('、') || '—'
-                        : '—'
-                      : text(r.category)}
+                    {kind === 'notice' ? (
+                      Array.isArray(r.tags) && r.tags.length ? (
+                        <div
+                          className="flex flex-wrap items-center gap-1"
+                          title={r.tags.map(String).join('、')}
+                        >
+                          {r.tags.slice(0, 2).map((tag, index) => (
+                            <Badge
+                              variant="outline"
+                              className="min-w-0 max-w-full rounded-full bg-muted/40 px-2"
+                              key={index}
+                            >
+                              <span className="min-w-0 truncate">{String(tag)}</span>
+                            </Badge>
+                          ))}
+                          {r.tags.length > 2 && (
+                            <Badge variant="secondary" className="rounded-full">
+                              +{r.tags.length - 2}
+                            </Badge>
+                          )}
+                        </div>
+                      ) : (
+                        '—'
+                      )
+                    ) : (
+                      text(r.category)
+                    )}
                   </TableCell>
                   <TableCell>
                     <Badge variant={shown(r.show) ? 'secondary' : 'outline'}>

@@ -21,10 +21,10 @@ export const nodeCopy = {
 } as const
 
 export const paymentCopy = {
-  allow: '开启',
-  pause: '关闭',
-  active: '已开启',
-  inactive: '已关闭',
+  allow: '启用渠道',
+  pause: '停用渠道',
+  active: '已启用',
+  inactive: '已停用',
 } as const
 
 export const couponCopy = {

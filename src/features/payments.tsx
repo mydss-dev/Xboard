@@ -8,7 +8,14 @@ import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
 import { type RecordData } from '@/api/client'
-import { paymentList, togglePayment, sortPayments, removePayment, flag } from '@/domain/payment'
+import {
+  paymentList,
+  togglePayment,
+  sortPayments,
+  removePayment,
+  flag,
+  paymentFeeLabel,
+} from '@/domain/payment'
 import { upsertRecord } from '@/domain/records'
 import { PaymentEditor } from '@/features/payment-editor'
 import { useOperation } from '@/hooks/use-operation'
@@ -36,7 +43,7 @@ import {
   TableRow,
   TableCell,
 } from '@/components/ui/table'
-import { money, text } from '@/domain/format'
+import { text } from '@/domain/format'
 import { useRecordSelection } from '@/hooks/use-record-selection'
 import { ListSelectionActions } from '@/components/list-selection-actions'
 export function Payments() {
@@ -224,7 +231,7 @@ export function Payments() {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    {money(r.handling_fee_fixed, 'cent')} 元 + {text(r.handling_fee_percent)}%
+                    {paymentFeeLabel(r.handling_fee_fixed, r.handling_fee_percent)}
                   </TableCell>
                   <TableCell className="min-w-64 max-w-80 whitespace-normal">
                     <span className="block font-mono text-xs break-all text-muted-foreground">

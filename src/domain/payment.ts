@@ -3,6 +3,7 @@ import { canonical, equivalent, pick, ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
 import { configObject } from '@/domain/dynamic'
 import { toCents } from '@/domain/user'
+import { money } from '@/domain/format'
 export const paymentKeys = [
   'name',
   'payment',
@@ -28,6 +29,21 @@ const summaryKeys = [
   'updated_at',
 ]
 export const flag = (v: unknown) => v === true || v === 1 || v === '1'
+function feeAmount(value: unknown) {
+  if (value == null || value === '') return 0
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return NaN
+  return Number(value)
+}
+export function paymentFeeLabel(fixed: unknown, percent: unknown): string {
+  const cents = feeAmount(fixed),
+    rate = feeAmount(percent)
+  if (!Number.isSafeInteger(cents) || cents < 0 || !Number.isFinite(rate) || rate < 0 || rate > 100)
+    return '手续费数据异常'
+  const parts: string[] = []
+  if (cents) parts.push(money(cents, 'cent') + ' 元')
+  if (rate) parts.push(rate + '%')
+  return parts.length ? parts.join(' + ') : '免手续费'
+}
 export function paymentSummary(row: RecordData) {
   return pick(row, summaryKeys)
 }
