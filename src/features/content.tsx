@@ -37,6 +37,7 @@ import { ListOrderDialog } from '@/components/list-order-dialog'
 import { OperationFeedback } from '@/components/editor-dialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Switch } from '@/components/ui/switch'
 import { useRecordSelection } from '@/hooks/use-record-selection'
 import { ListSelectionActions } from '@/components/list-selection-actions'
 import {
@@ -239,11 +240,16 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
           >
             <TableHeader>
               <TableRow>
-                {['ID', '标题', kind === 'notice' ? '标签' : '分类', '状态', '更新于', '操作'].map(
-                  (t) => (
-                    <TableHead key={t}>{t}</TableHead>
-                  ),
-                )}
+                {[
+                  'ID',
+                  '标题',
+                  kind === 'notice' ? '标签' : '分类',
+                  '发布状态',
+                  '更新于',
+                  '操作',
+                ].map((t) => (
+                  <TableHead key={t}>{t}</TableHead>
+                ))}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -283,9 +289,12 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
                     )}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={shown(r.show) ? 'secondary' : 'outline'}>
-                      {shown(r.show) ? '已发布' : '未发布'}
-                    </Badge>
+                    <Switch
+                      aria-label={r.title + ' 发布状态'}
+                      checked={shown(r.show)}
+                      disabled={blocked || q.isFetching || q.isRefetchError}
+                      onCheckedChange={() => void toggle(r)}
+                    />
                   </TableCell>
                   <TableCell>{date(r.updated_at)}</TableCell>
                   <TableCell className="row-actions-cell">
@@ -298,13 +307,7 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
                           run: () => setEditing({ id: r.id }),
                           disabled: blocked,
                         },
-                        ...[
-                          { label: (shown(r.show) ? '撤下' : '发布') + noun, run: () => toggle(r) },
-                          {
-                            label: kind === 'notice' ? '删除公告' : '删除文档',
-                            run: () => drop(r),
-                          },
-                        ],
+                        { label: '删除' + noun, run: () => drop(r) },
                       ]}
                     />
                   </TableCell>

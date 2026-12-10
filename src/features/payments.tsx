@@ -35,6 +35,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { ListOrderDialog } from '@/components/list-order-dialog'
 import { Badge } from '@/components/ui/badge'
+import { Switch } from '@/components/ui/switch'
 import {
   Table,
   TableHeader,
@@ -86,7 +87,16 @@ export function Payments() {
     selection.clear()
   }
   async function toggle(row: RecordData) {
-    operation.run(() => togglePayment(api, row), accept)
+    if (
+      flag(row.enable) &&
+      !(await confirmAction({
+        title: paymentCopy.pause + '？',
+        description: '停用「' + row.name + '」后，顾客将无法选择此渠道付款。',
+        confirmLabel: paymentCopy.pause,
+      }))
+    )
+      return
+    await operation.run(() => togglePayment(api, row), accept)
   }
   async function drop(row: RecordData) {
     if (
@@ -226,9 +236,12 @@ export function Payments() {
                     <Badge variant="outline">{text(r.payment)}</Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={flag(r.enable) ? 'secondary' : 'outline'}>
-                      {flag(r.enable) ? paymentCopy.active : paymentCopy.inactive}
-                    </Badge>
+                    <Switch
+                      aria-label={r.name + ' 收款状态'}
+                      checked={flag(r.enable)}
+                      disabled={blocked || q.isFetching || q.isRefetchError}
+                      onCheckedChange={() => void toggle(r)}
+                    />
                   </TableCell>
                   <TableCell>
                     {paymentFeeLabel(r.handling_fee_fixed, r.handling_fee_percent)}
@@ -248,13 +261,7 @@ export function Payments() {
                           run: () => setEditing({ id: r.id }),
                           disabled: blocked,
                         },
-                        ...[
-                          {
-                            label: flag(r.enable) ? paymentCopy.pause : paymentCopy.allow,
-                            run: () => toggle(r),
-                          },
-                          { label: '删除渠道', run: () => drop(r) },
-                        ],
+                        { label: '删除渠道', run: () => drop(r) },
                       ]}
                     />
                   </TableCell>
