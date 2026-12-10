@@ -369,7 +369,7 @@ export function MailTemplates() {
                       <TableRow key={row.id ?? 'builtin'}>
                         <TableCell className="font-medium">
                           <span className="whitespace-normal [overflow-wrap:anywhere]">
-                            {row.label}
+                            {row.active && row.id === null ? '默认模板' : row.label}
                           </span>
                         </TableCell>
                         <TableCell>
@@ -377,7 +377,12 @@ export function MailTemplates() {
                         </TableCell>
                         <TableCell className="row-actions-cell">
                           <RowActions
-                            label={label + ' ' + row.label + '操作'}
+                            label={
+                              label +
+                              ' ' +
+                              (row.active && row.id === null ? '默认模板' : row.label) +
+                              '操作'
+                            }
                             disabled={frozen}
                             actions={[
                               {
