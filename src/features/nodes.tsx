@@ -34,6 +34,7 @@ import { OperationFeedback } from '@/components/editor-dialog'
 
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Switch } from '@/components/ui/switch'
 import { Checkbox } from '@/components/ui/checkbox'
 import { SelectionToolbar } from '@/components/selection-toolbar'
 import { ToolbarFilters } from '@/components/toolbar-filters'
@@ -369,7 +370,19 @@ export function Nodes() {
                   <TableCell>{text(n.rate)}×</TableCell>
                   <TableCell>{traffic(Number(n.u) + Number(n.d))}</TableCell>
                   <TableCell>
-                    {n.show ? nodeCopy.inSubscription : nodeCopy.outsideSubscription}
+                    <Switch
+                      aria-label={String(n.name) + ' 用户订阅'}
+                      checked={n.show === true || n.show === 1 || n.show === '1'}
+                      disabled={blocked || q.isFetching}
+                      onCheckedChange={(show) =>
+                        operation.run(
+                          () => updateNodes(api, [n], { show }),
+                          (rows) => {
+                            cache.setQueryData(['nodes'], rows)
+                          },
+                        )
+                      }
+                    />
                   </TableCell>
                   <TableCell className="row-actions-cell">
                     <RowActions

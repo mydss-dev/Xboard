@@ -233,6 +233,7 @@ export function NodeEditor({
   return (
     <EditorDialog
       size="wide"
+      stableLayout
       title={
         (creating ? '新增节点' : '编辑节点') +
         ' · ' +
@@ -249,7 +250,7 @@ export function NodeEditor({
       saveLabel={creating ? '创建节点' : '保存更改'}
     >
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="h-auto flex-wrap justify-start">
+        <TabsList className="sticky top-0 z-10 h-auto flex-wrap justify-start">
           <TabsTrigger value="basic">基本信息</TabsTrigger>
           <TabsTrigger value="protocol">协议配置</TabsTrigger>
           <TabsTrigger value="routing">路由与权限</TabsTrigger>
@@ -284,7 +285,9 @@ export function NodeEditor({
               />
             </div>
           )}
-          {render(basics)}
+          {render(
+            creating ? basics : basics.filter(({ key }) => key !== 'show' && key !== 'enabled'),
+          )}
         </TabsContent>
         <TabsContent value="protocol">
           <Button
