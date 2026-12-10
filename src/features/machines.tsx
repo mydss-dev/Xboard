@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
 import { NodeEditor } from '@/features/node-editor'
 import { newNode, updateNodes } from '@/domain/node-operations'
 import { RowActions } from '@/components/row-actions'
@@ -62,16 +61,19 @@ const fields: FieldSpec[] = [
   },
   { key: 'notes', label: '备注', kind: 'textarea' },
 ]
+const editFields = fields.filter((field) => field.key !== 'is_active')
 function MachineFields({
   draft,
+  includeAccess = false,
   onChange,
 }: {
   draft: RecordData
+  includeAccess?: boolean
   onChange: (key: string, value: unknown) => void
 }) {
   return (
     <div className="form-grid">
-      {fields.map((f) => (
+      {(includeAccess ? fields : editFields).map((f) => (
         <Field key={f.key} spec={f} value={draft[f.key]} onChange={(v) => onChange(f.key, v)} />
       ))}
     </div>
@@ -121,6 +123,7 @@ function MachineCreateDialog({
       }}
     >
       <MachineFields
+        includeAccess
         draft={draft}
         onChange={(key, value) => setDraft({ ...draft, [key]: value })}
       />
@@ -195,9 +198,8 @@ function MachineDetail({
   const { api } = useSession(),
     cache = useQueryClient(),
     operation = useOperation(),
-    navigate = useNavigate(),
     [source, setSource] = useState(record),
-    [draft, setDraft] = useState(() => fieldsToDraft(record, fields)),
+    [draft, setDraft] = useState(() => fieldsToDraft(record, editFields)),
     [hours, setHours] = useState('1'),
     [secret, setSecret] = useState<{
       token: string
@@ -242,7 +244,7 @@ function MachineDetail({
         return
       }
       setSource(r)
-      setDraft(fieldsToDraft(r, fields))
+      setDraft(fieldsToDraft(r, editFields))
       onChanged(r)
       const [n, h] = await Promise.all([nodes.refetch(), history.refetch()])
       if (n.error) throw n.error
@@ -357,7 +359,7 @@ function MachineDetail({
         afterNodes,
       )
   }
-  const dirty = canonical(draft) !== canonical(fieldsToDraft(source, fields))
+  const dirty = canonical(draft) !== canonical(fieldsToDraft(source, editFields))
   if (addingNode)
     return (
       <NodeEditor
@@ -383,7 +385,7 @@ function MachineDetail({
   return (
     <EditorDialog
       size="wide"
-      title={'主机详情 · ' + source.name}
+      title={'编辑主机 · ' + source.name}
       description={
         'ID ' +
         text(source.id) +
@@ -402,10 +404,10 @@ function MachineDetail({
         activeTab === 'profile'
           ? () =>
               operation.run(
-                () => saveMachine(api, source, parseDraft(draft, fields)),
+                () => saveMachine(api, source, parseDraft(draft, editFields)),
                 (saved) => {
                   setSource(saved)
-                  setDraft(fieldsToDraft(saved, fields))
+                  setDraft(fieldsToDraft(saved, editFields))
                   onChanged(saved)
                   toast.success('已保存主机')
                 },
@@ -447,7 +449,7 @@ function MachineDetail({
         <TabsContent value="nodes">
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <Button type="button" disabled={blocked} onClick={addNode}>
-              新增节点到此主机
+              新增节点
             </Button>
             <Button
               type="button"
@@ -460,15 +462,6 @@ function MachineDetail({
               }}
             >
               {linking ? '收起节点选择' : '关联节点'}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className="sm:ml-auto"
-              disabled={blocked}
-              onClick={() => navigate({ to: '/nodes' })}
-            >
-              前往节点管理
             </Button>
           </div>
           {nodes.isPending ? (
@@ -710,6 +703,29 @@ export function Machines() {
       setOpening(false)
     }
   }
+  async function changeAccess(row: RecordData, active: boolean) {
+    const label = active ? '开启接入' : '关闭接入'
+    if (
+      !(await confirmAction({
+        title: label + '？',
+        description: active
+          ? '允许「' + row.name + '」重新接入后台。'
+          : '将拒绝「' +
+            row.name +
+            '」接入后台，可能影响关联节点的配置同步和上报。不会关闭服务器。',
+        confirmLabel: label,
+        destructive: !active,
+      }))
+    )
+      return
+    await operation.run(
+      () => saveMachine(api, row, { is_active: active }),
+      (saved) => {
+        accept(saved)
+        toast.success(active ? '已开启接入' : '已关闭接入')
+      },
+    )
+  }
   async function drop(row: RecordData) {
     setOpening(true)
     try {
@@ -850,11 +866,15 @@ export function Machines() {
                       disabled={opening || operation.busy || operation.reviewRequired}
                       actions={[
                         {
-                          label: '查看详情',
+                          label: '编辑',
                           run: () => open(r),
                           disabled: opening || operation.busy || operation.reviewRequired,
                         },
-                        ...[{ label: '删除主机', run: () => drop(r) }],
+                        {
+                          label: r.is_active ? '关闭接入' : '开启接入',
+                          run: () => changeAccess(r, !r.is_active),
+                        },
+                        { label: '删除主机', run: () => drop(r) },
                       ]}
                     />
                   </TableCell>
