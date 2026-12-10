@@ -25,18 +25,20 @@ class RequestLog
 
             $action = $this->resolveAction($request->path());
             $giftLookup = $action === 'gift_card.usages';
+            $keywordLookup = $request->has('keyword') && in_array($action, ['coupon.fetch', 'ticket.fetch'], true);
             $data = collect($request->all())->except(self::SENSITIVE_KEYS)
                 ->reject(fn ($value, $key) => str_starts_with((string) $key, 'subscribe_template_')
                     || ($action === 'subscription_template.save' && $key === 'content')
                     || ($action === 'mail_template.save' && in_array($key, ['subject', 'content'], true))
-                    || ($giftLookup && in_array($key, ['code', 'user_email'], true)))
+                    || ($giftLookup && in_array($key, ['code', 'user_email'], true))
+                    || ($keywordLookup && $key === 'keyword'))
                 ->toArray();
 
             AdminAuditLog::insert([
                 'admin_id' => $admin->id,
                 'action' => $action,
                 'method' => $request->method(),
-                'uri' => $giftLookup ? '/' . $request->path() : $request->getRequestUri(),
+                'uri' => $giftLookup || $keywordLookup ? '/' . $request->path() : $request->getRequestUri(),
                 'request_data' => json_encode($data, JSON_UNESCAPED_UNICODE),
                 'ip' => $request->getClientIp(),
                 'created_at' => time(),

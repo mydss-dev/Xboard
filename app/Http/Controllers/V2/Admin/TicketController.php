@@ -83,6 +83,24 @@ class TicketController extends Controller
                 });
             });
 
+        $params = $request->isMethod('POST')
+            ? $request->validate(['keyword' => ['sometimes', 'nullable', 'string', 'max:254']])
+            : [];
+        $keyword = trim($params['keyword'] ?? '');
+        if ($keyword !== '') {
+            $pattern = '%' . strtr($keyword, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+            $email = str_contains($keyword, '@') && validator(['email' => $keyword], ['email' => 'email:rfc'])->passes()
+                ? User::normalizeEmail($keyword)
+                : null;
+
+            $ticketModel->where(function ($query) use ($pattern, $email) {
+                $query->whereRaw("subject LIKE ? ESCAPE '!'", [$pattern]);
+                if ($email !== null) {
+                    $query->orWhereHas('user', fn ($user) => $user->where('email', $email));
+                }
+            });
+        }
+
         $this->applyFiltersAndSorts($request, $ticketModel);
         $tickets = $ticketModel
             ->latest('updated_at')

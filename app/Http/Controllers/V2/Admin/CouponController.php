@@ -42,6 +42,17 @@ class CouponController extends Controller
         $current = $request->input('current', 1);
         $pageSize = $request->input('pageSize', 10);
         $builder = Coupon::query();
+        $params = $request->isMethod('POST')
+            ? $request->validate(['keyword' => ['sometimes', 'nullable', 'string', 'max:254']])
+            : [];
+        $keyword = trim($params['keyword'] ?? '');
+        if ($keyword !== '') {
+            $pattern = '%' . strtr($keyword, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+            $builder->where(function ($query) use ($pattern) {
+                $query->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("code LIKE ? ESCAPE '!'", [$pattern]);
+            });
+        }
         $this->applyFiltersAndSorts($request, $builder);
         $coupons = $builder
             ->orderBy('created_at', 'desc')
