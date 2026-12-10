@@ -8,10 +8,12 @@ import {
   lazy,
   Suspense,
 } from 'react'
+import * as Popover from '@radix-ui/react-popover'
 import { useQueryClient } from '@tanstack/react-query'
 import { queryNeedsReload, recoveryNeeded, subscribeRefresh } from '@/app/auto-refresh'
 import {
   AlertCircle,
+  Info,
   RefreshCw,
   Search,
   Eye,
@@ -266,6 +268,7 @@ export function Field({
 }) {
   const id = useId()
   const hint = id + '-hint'
+  const help = id + '-help'
   const [showPassword, setShowPassword] = useState(false)
   return (
     <div
@@ -277,10 +280,42 @@ export function Field({
             : 'field'
       }
     >
-      <Label htmlFor={id}>
-        {spec.label}
-        {spec.required && ' *'}
-      </Label>
+      {spec.help ? (
+        <div className="flex min-w-0 items-center gap-1.5">
+          <Label htmlFor={id}>
+            {spec.label}
+            {spec.required && ' *'}
+          </Label>
+          {spec.help && (
+            <Popover.Root>
+              <Popover.Trigger
+                type="button"
+                aria-label={spec.label + '说明'}
+                className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <Info size={15} aria-hidden="true" />
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Content
+                  aria-label={spec.label + '说明'}
+                  aria-describedby={help}
+                  align="start"
+                  sideOffset={6}
+                  collisionPadding={12}
+                  className="z-[80] w-max max-w-[min(20rem,calc(100vw-24px))] rounded-md border bg-popover px-3 py-2 text-sm leading-relaxed text-popover-foreground shadow-md"
+                >
+                  <p id={help}>{spec.help}</p>
+                </Popover.Content>
+              </Popover.Portal>
+            </Popover.Root>
+          )}
+        </div>
+      ) : (
+        <Label htmlFor={id}>
+          {spec.label}
+          {spec.required && ' *'}
+        </Label>
+      )}
       {spec.kind === 'boolean' ? (
         <Switch
           id={id}

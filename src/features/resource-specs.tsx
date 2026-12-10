@@ -70,7 +70,8 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
         kind: 'number',
         integer: true,
         min: 1,
-        hint: '仅使用你控制的专用账号。该账号须有出口节点的权限；引用规则的节点会收到该账号的连接凭据。',
+        hint: '仅用有出口权限的专用账号。',
+        help: '仅使用你控制的专用账号。引用这条规则的节点会收到该账号的连接凭据。',
       },
     ],
     defaults: {

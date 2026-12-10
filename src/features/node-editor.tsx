@@ -29,13 +29,13 @@ const basics: FieldSpec[] = [
   {
     key: 'show',
     label: nodeCopy.visibility,
-    hint: '控制用户节点列表和新获取的订阅，不会删除节点。',
+    help: '控制用户节点列表和新获取的订阅是否展示此节点。关掉展示不会停用或删除节点。',
     kind: 'boolean',
   },
   {
     key: 'enabled',
     label: nodeCopy.execution,
-    hint: '控制关联主机是否加载此节点配置，与订阅展示分开设置。',
+    help: '控制关联主机是否加载此节点配置，与订阅展示分开设置。',
     kind: 'boolean',
   },
 ]

@@ -38,7 +38,8 @@ const basic: FieldSpec[] = [
     kind: 'number',
     integer: true,
     min: 0,
-    hint: '留空不限人数；0 会阻止新购，不会移除已有用户。',
+    hint: '留空不限；填 0 禁止新购。',
+    help: '人数限制只影响新购，不会移除已有用户。',
   },
   {
     key: 'reset_traffic_method',
