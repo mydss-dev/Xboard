@@ -119,6 +119,18 @@ export function Nodes() {
     )
       operation.run(() => updateNodes(api, rows, changes), accept)
   }
+  async function setNodeEnabled(row: RecordData, enabled: boolean) {
+    if (
+      !enabled &&
+      !(await confirmAction({
+        title: nodeCopy.pauseExecution + '？',
+        description: '停用「' + row.name + '」可能中断使用此节点的连接。',
+        confirmLabel: nodeCopy.pauseExecution,
+      }))
+    )
+      return
+    await update([row], { enabled }, enabled ? nodeCopy.allowExecution : nodeCopy.pauseExecution)
+  }
   async function remove(rows: RecordData[]) {
     if (
       await confirmAction({
@@ -280,6 +292,7 @@ export function Nodes() {
               'text',
               'text',
               'status',
+              'status',
               'metric',
               'metric',
               'metric',
@@ -315,6 +328,7 @@ export function Nodes() {
                   '协议',
                   '连接地址',
                   '端口',
+                  '是否启用',
                   '状态',
                   '在线用户',
                   '倍率',
@@ -360,6 +374,14 @@ export function Nodes() {
                   </TableCell>
                   <TableCell>{text(n.port)}</TableCell>
                   <TableCell>
+                    <Switch
+                      aria-label={String(n.name) + ' 是否启用'}
+                      checked={n.enabled === true || n.enabled === 1 || n.enabled === '1'}
+                      disabled={blocked || q.isFetching || q.isRefetchError || n.enabled == null}
+                      onCheckedChange={(enabled) => void setNodeEnabled(n, enabled)}
+                    />
+                  </TableCell>
+                  <TableCell>
                     <Badge variant="secondary">
                       {!n.enabled
                         ? '已停用'
@@ -400,15 +422,6 @@ export function Nodes() {
                                   cache.setQueryData(['nodes'], rows)
                                   toast.success('已复制节点')
                                 },
-                              ),
-                          },
-                          {
-                            label: n.enabled ? nodeCopy.pauseExecution : nodeCopy.allowExecution,
-                            run: () =>
-                              update(
-                                [n],
-                                { enabled: !n.enabled },
-                                n.enabled ? nodeCopy.pauseExecution : nodeCopy.allowExecution,
                               ),
                           },
                           { label: '清零已用流量', run: () => reset([n]) },
