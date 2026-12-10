@@ -35,10 +35,8 @@ import { TrafficResetDialog } from '@/features/traffic-reset'
 import { OrderDetail, OrderCreateDialog } from '@/features/order-detail'
 import {
   orderStatuses as statuses,
-  orderPeriods,
   updateCommission,
   changeOrderState,
-  orderPeriodFilter,
   orderPeriodLabel,
 } from '@/domain/order'
 import { date, money, traffic, text } from '@/domain/format'
@@ -68,8 +66,6 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   const [conditions, setConditions] = useState<UserCondition[]>([])
   const [filtering, setFiltering] = useState(false)
   const [orderType, setOrderType] = useState('all')
-  const [orderPeriod, setOrderPeriod] = useState('all')
-  const [commissionState, setCommissionState] = useState('all')
   const [detail, setDetail] = useState<{
     id: unknown
     action: 'detail' | 'password' | 'traffic-reset'
@@ -94,14 +90,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   if (search) filter.push({ id: users ? 'email' : 'trade_no', value: `like:${search}` })
   if (!users && status !== 'all') filter.push({ id: 'status', value: `eq:${status}` })
   if (users) filter.push(...userConditionsQuery(conditions))
-  else
-    for (const [id, value] of [
-      ['type', orderType],
-      ['period', orderPeriod],
-      ['commission_status', commissionState],
-    ])
-      if (value !== 'all')
-        filter.push({ id, value: id === 'period' ? orderPeriodFilter(value) : 'eq:' + value })
+  else if (orderType !== 'all') filter.push({ id: 'type', value: 'eq:' + orderType })
   if (!users && routeSearch.user_id)
     filter.push({ id: 'user_id', value: 'eq:' + routeSearch.user_id })
   const query = {
@@ -264,8 +253,6 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
               active={
                 Number(status !== 'all') +
                 Number(orderType !== 'all') +
-                Number(orderPeriod !== 'all') +
-                Number(commissionState !== 'all') +
                 Number(!!routeSearch.user_id)
               }
             >
@@ -305,34 +292,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                   ['4', '流量重置'],
                 ]}
               />
-              <NativeSelect
-                label="订阅周期"
-                value={orderPeriod}
-                onChange={(v) => {
-                  setOrderPeriod(v)
-                  setPage(1)
-                }}
-                options={[['all', '全部周期'], ...orderPeriods]}
-              />
-              <NativeSelect
-                label="佣金状态"
-                value={commissionState}
-                onChange={(v) => {
-                  setCommissionState(v)
-                  setPage(1)
-                }}
-                options={[
-                  ['all', '全部佣金状态'],
-                  ['0', '待确认'],
-                  ['1', '发放中'],
-                  ['2', '已结算'],
-                  ['3', '无效'],
-                ]}
-              />
-              {(status !== 'all' ||
-                orderType !== 'all' ||
-                orderPeriod !== 'all' ||
-                commissionState !== 'all') && (
+              {(status !== 'all' || orderType !== 'all') && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -341,8 +301,6 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                     setSearch('')
                     setStatus('all')
                     setOrderType('all')
-                    setOrderPeriod('all')
-                    setCommissionState('all')
                     setPage(1)
                     setSelected(new Set())
                     if (routeSearch.user_id)

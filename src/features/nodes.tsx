@@ -385,7 +385,7 @@ export function Nodes() {
                 {[
                   'ID',
                   nodeCopy.visibility,
-                  '节点',
+                  '名称',
                   '协议',
                   '连接地址',
                   '端口',
@@ -395,7 +395,7 @@ export function Nodes() {
                   '操作',
                 ].map((h) => (
                   <TableHead key={h}>
-                    {h === '节点' ? <span className="block text-center">{h}</span> : h}
+                    {h === '名称' ? <span className="block ps-6.5">{h}</span> : h}
                   </TableHead>
                 ))}
               </TableRow>
