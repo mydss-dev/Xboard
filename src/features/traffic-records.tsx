@@ -97,25 +97,6 @@ function ResetRecords() {
             }
           }}
         >
-          <label className="grid gap-2 text-sm">
-            <span>用户 ID</span>
-            <Input
-              aria-label="日志用户 ID"
-              inputMode="numeric"
-              placeholder="用户 ID"
-              value={draft.userId}
-              onChange={(e) => setDraft({ ...draft, userId: e.target.value })}
-            />
-          </label>
-          <label className="grid gap-2 text-sm">
-            <span>邮箱</span>
-            <SearchBox
-              aria-label="日志邮箱关键词"
-              placeholder="邮箱关键词"
-              value={draft.email}
-              onChange={(email) => setDraft({ ...draft, email })}
-            />
-          </label>
           <div className="grid gap-2 text-sm [&_select]:w-full">
             <span>重置类型</span>
             <NativeSelect
@@ -142,6 +123,25 @@ function ResetRecords() {
               options={[['', '全部来源'], ...resetSources]}
             />
           </div>
+          <label className="grid gap-2 text-sm">
+            <span>用户 ID</span>
+            <Input
+              aria-label="日志用户 ID"
+              inputMode="numeric"
+              placeholder="用户 ID"
+              value={draft.userId}
+              onChange={(e) => setDraft({ ...draft, userId: e.target.value })}
+            />
+          </label>
+          <label className="grid gap-2 text-sm">
+            <span>邮箱</span>
+            <SearchBox
+              aria-label="日志邮箱关键词"
+              placeholder="邮箱关键词"
+              value={draft.email}
+              onChange={(email) => setDraft({ ...draft, email })}
+            />
+          </label>
           <label className="grid min-w-0 gap-2 text-sm">
             <span>开始日期</span>
             <Input
