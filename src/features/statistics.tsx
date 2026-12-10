@@ -135,6 +135,11 @@ const metrics: [string, string][] = [
   ['paid_count', '收款笔数'],
   ['commission_count', '佣金笔数'],
 ]
+function revenueCardHint(count: unknown, average: unknown, label: string) {
+  const formatted = money(average, 'cent')
+  return `${text(count)} 笔${label} · 平均每笔 ${count && formatted !== '—' ? '¥' + formatted : '—'}`
+}
+
 function DailyStats() {
   const { api } = useSession(),
     [range, setRange] = useState(() => recentDays(30)),
@@ -184,12 +189,12 @@ function DailyStats() {
             <StatCard
               label="收款金额"
               value={'¥' + money(s.paid_total, 'cent')}
-              hint={text(s.paid_count) + ' 笔收款'}
+              hint={revenueCardHint(s.paid_count, s.avg_paid_amount, '收款')}
             />
             <StatCard
               label="已发佣金"
               value={'¥' + money(s.commission_total, 'cent')}
-              hint={text(s.commission_count) + ' 笔佣金'}
+              hint={revenueCardHint(s.commission_count, s.avg_commission_amount, '佣金')}
             />
           </div>
           <section className="data-panel mb-4 p-4">
@@ -221,20 +226,11 @@ function DailyStats() {
             {!rows.length ? (
               <Empty />
             ) : (
-              <Table columns={['text', 'number', 'metric', 'number', 'metric', 'number', 'number']}>
+              <Table columns={['text', 'number']} className="min-w-0">
                 <TableHeader>
                   <TableRow>
-                    {[
-                      '日期',
-                      '收款金额（元）',
-                      '收款笔数',
-                      '已发佣金（元）',
-                      '佣金笔数',
-                      '平均收款（元）',
-                      '平均佣金（元）',
-                    ].map((l) => (
-                      <TableHead key={l}>{l}</TableHead>
-                    ))}
+                    <TableHead>日期</TableHead>
+                    <TableHead>收款金额（元）</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -242,11 +238,6 @@ function DailyStats() {
                     <TableRow key={r.date}>
                       <TableCell>{r.date}</TableCell>
                       <TableCell>{money(r.paid_total, 'cent')}</TableCell>
-                      <TableCell>{r.paid_count}</TableCell>
-                      <TableCell>{money(r.commission_total, 'cent')}</TableCell>
-                      <TableCell>{r.commission_count}</TableCell>
-                      <TableCell>{money(r.avg_order_amount, 'cent')}</TableCell>
-                      <TableCell>{money(r.avg_commission_amount, 'cent')}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
