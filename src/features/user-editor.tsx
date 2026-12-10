@@ -149,6 +149,7 @@ function UserForm({
     [draft, setDraft] = useState(() => fieldsToDraft(userView(record), fields))
   const [activeTab, setActiveTab] = useState('account')
   const [action, setAction] = useState<'password' | 'traffic' | null>(null)
+  const [copying, setCopying] = useState(false)
   const plans = useQuery({
     queryKey: ['resource', 'plans'],
     queryFn: ({ signal }) => api.list('plan/fetch', signal),
@@ -223,6 +224,25 @@ function UserForm({
       operation.reset()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : '重新加载失败')
+    }
+  }
+  async function copySubscription() {
+    setCopying(true)
+    try {
+      const result = await api.paged('user', {
+        current: 1,
+        pageSize: 10,
+        filter: [{ id: 'id', value: 'eq:' + source.id }],
+      })
+      const row = result.data.find((r) => Number(r.id) === Number(source.id))
+      if (typeof row?.subscribe_url !== 'string' || !row.subscribe_url)
+        throw Error('未取得该用户的订阅链接')
+      await navigator.clipboard.writeText(row.subscribe_url)
+      toast.success('已复制订阅链接')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '复制失败')
+    } finally {
+      setCopying(false)
     }
   }
   async function resetSubscription() {
@@ -334,15 +354,26 @@ function UserForm({
               aria-label="订阅链接"
             >
               <h3 className="text-sm font-medium">订阅链接</h3>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={operation.busy || operation.reviewRequired}
-                onClick={() => void resetSubscription()}
-              >
-                重置订阅链接
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={copying || operation.busy || operation.reviewRequired}
+                  onClick={() => void copySubscription()}
+                >
+                  复制订阅链接
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={copying || operation.busy || operation.reviewRequired}
+                  onClick={() => void resetSubscription()}
+                >
+                  重置订阅链接
+                </Button>
+              </div>
             </section>
           </TabsContent>
           <TabsContent value="wallet" className="space-y-4">
