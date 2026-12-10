@@ -63,8 +63,24 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
         required: true,
       },
       { key: 'action_value', label: '动作值 / 出站标签' },
+      { key: 'exit_node_id', label: '出口节点', kind: 'number', integer: true, min: 1 },
+      {
+        key: 'exit_user_id',
+        label: '专用出口账号 ID',
+        kind: 'number',
+        integer: true,
+        min: 1,
+        hint: '仅使用你控制的专用账号。该账号须有出口节点的权限；引用规则的节点会收到该账号的连接凭据。',
+      },
     ],
-    defaults: { remarks: '', match: [], action: 'block', action_value: null },
+    defaults: {
+      remarks: '',
+      match: [],
+      action: 'block',
+      action_value: null,
+      exit_node_id: null,
+      exit_user_id: null,
+    },
     columns: [
       simple('id', 'ID'),
       simple('remarks', '备注'),
@@ -76,7 +92,11 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
         label: '动作',
         render: (r) => routeActions.find(([key]) => key === r.action)?.[1] ?? text(r.action),
       },
-      simple('action_value', '动作值'),
+      {
+        label: '目标',
+        render: (r) =>
+          r.action === 'proxy_node' ? `节点 #${r.exit_node_id}` : text(r.action_value),
+      },
     ],
   },
 }

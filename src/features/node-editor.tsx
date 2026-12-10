@@ -375,15 +375,20 @@ export function NodeEditor({
             </div>
             {Boolean(draft.rate_time_enable) &&
               render(advanced.filter((f) => f.key === 'rate_time_ranges'))}
-            {['custom_outbounds', 'custom_routes'].map((key) => {
-              const field = advanced.find((f) => f.key === key)!
-              return (
-                <details key={key} className="rounded-lg border p-4">
-                  <summary className="text-sm font-medium">{field.label}</summary>
-                  <div className="mt-4">{render([field])}</div>
-                </details>
+            {['custom_outbounds', 'custom_routes']
+              .filter(
+                (key) =>
+                  source[key] != null && (!Array.isArray(source[key]) || source[key].length > 0),
               )
-            })}
+              .map((key) => {
+                const field = advanced.find((f) => f.key === key)!
+                return (
+                  <details key={key} className="rounded-lg border p-4">
+                    <summary className="text-sm font-medium">{field.label}</summary>
+                    <div className="mt-4">{render([field])}</div>
+                  </details>
+                )
+              })}
           </div>
         </TabsContent>
         <TabsContent value="certificate">

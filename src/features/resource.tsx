@@ -17,7 +17,7 @@ import { type ResourceSpec, resourceSpecs } from '@/features/resource-specs'
 import { canonical, upsertRecord } from '@/domain/records'
 import { text } from '@/domain/format'
 import { RouteMatchEditor } from '@/features/route-match'
-import { routePayload } from '@/domain/route-match'
+import { eligibleRouteExits, routePayload } from '@/domain/route-match'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -56,6 +56,22 @@ function ResourceEditor({
     [source, setSource] = useState(record)
   const fields = spec.fields ?? [],
     [draft, setDraft] = useState(() => fieldsToDraft(record, fields))
+  const routes = spec.path === 'server/route/fetch'
+  const managedExit = routes && draft.action === 'proxy_node'
+  const exitNodes = useQuery({
+    queryKey: ['nodes'],
+    queryFn: ({ signal }) => api.list('server/manage/getNodes', signal),
+    enabled: managedExit,
+  })
+  const exitOptions: [string, string][] = [
+    ['', '请选择出口节点'],
+    ...eligibleRouteExits(exitNodes.data ?? []),
+  ]
+  if (draft.exit_node_id && !exitOptions.some(([id]) => id === String(draft.exit_node_id)))
+    exitOptions.push([String(draft.exit_node_id), `当前出口 #${draft.exit_node_id}（不可选）`])
+  const exitAvailable = exitOptions
+    .slice(1)
+    .some(([id, label]) => id === String(draft.exit_node_id) && !label.endsWith('（不可选）'))
   const dirty = canonical(draft) !== canonical(fieldsToDraft(source, fields))
   async function save() {
     await operation.run(
@@ -109,7 +125,7 @@ function ResourceEditor({
       description=""
       dirty={dirty || source.id == null}
       busy={operation.busy}
-      blocked={operation.reviewRequired}
+      blocked={operation.reviewRequired || (managedExit && (!exitAvailable || exitNodes.isError))}
       onClose={onClose}
       onSave={save}
       saveLabel={
@@ -122,9 +138,34 @@ function ResourceEditor({
     >
       <div className="grid gap-5">
         {fields.map((field) =>
-          spec.path === 'server/route/fetch' &&
-          field.key === 'action_value' &&
-          !['dns', 'proxy'].includes(String(draft.action)) ? null : spec.path ===
+          routes && field.key === 'exit_node_id' ? (
+            managedExit && (
+              <div key={field.key} className="grid gap-2">
+                <span className="text-sm font-medium">出口节点</span>
+                {exitNodes.isPending ? (
+                  <Loading />
+                ) : exitNodes.isError ? (
+                  <ErrorBox error={exitNodes.error} />
+                ) : (
+                  <NativeSelect
+                    label="出口节点"
+                    options={exitOptions}
+                    value={String(draft.exit_node_id ?? '')}
+                    onChange={(value) => {
+                      setDraft({ ...draft, exit_node_id: value ? Number(value) : null })
+                      operation.clearVerified()
+                    }}
+                  />
+                )}
+                {!exitNodes.isPending && !exitNodes.isError && exitOptions.length === 1 && (
+                  <p className="text-sm text-muted-foreground">没有可用的 VLESS TCP 出口节点。</p>
+                )}
+              </div>
+            )
+          ) : routes && field.key === 'exit_user_id' && !managedExit ? null : spec.path ===
+              'server/route/fetch' &&
+            field.key === 'action_value' &&
+            !['dns', 'proxy'].includes(String(draft.action)) ? null : spec.path ===
               'server/route/fetch' && field.key === 'match' ? (
             <RouteMatchEditor
               key={field.key}
@@ -144,7 +185,9 @@ function ResourceEditor({
                       label: draft.action === 'dns' ? 'DNS 服务器' : '出站标签',
                       required: true,
                     }
-                  : field
+                  : routes && field.key === 'action' && source.action !== 'proxy'
+                    ? { ...field, options: field.options?.filter(([value]) => value !== 'proxy') }
+                    : field
               }
               value={draft[field.key]}
               onChange={(value) => {

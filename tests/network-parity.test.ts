@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { nodeFormChanges, nodeFormView, nodePayload } from '../src/domain/node'
 import { newNode } from '../src/domain/node-operations'
-import { routePayload } from '../src/domain/route-match'
+import { eligibleRouteExits, routePayload } from '../src/domain/route-match'
 it('edits GiB without rescaling untouched byte values and sends only real node fields', () => {
   const node = {
     ...newNode(),
@@ -49,6 +49,8 @@ it.each(['block', 'direct'])(
       match: ['  geosite:category-ai  ', 'example.test', 'example.test', 'custom:future'],
       action,
       action_value: null,
+      exit_node_id: null,
+      exit_user_id: null,
     })
     expect(match).toHaveLength(5)
   },
@@ -56,4 +58,32 @@ it.each(['block', 'direct'])(
 it('rejects invalid route actions and empty matching scopes before submission', () => {
   expect(() => routePayload({ match: ['example.test'], action: 'invented' })).toThrow('路由动作')
   expect(() => routePayload({ match: [' ', ''], action: 'block' })).toThrow('非空')
+})
+
+it('saves the selected exit and account without a manually supplied label', () => {
+  expect(
+    routePayload({
+      match: ['example.test'],
+      action: 'proxy_node',
+      action_value: 'stale',
+      exit_node_id: 7,
+      exit_user_id: 32,
+    }),
+  ).toEqual({
+    match: ['example.test'],
+    action: 'proxy_node',
+    action_value: null,
+    exit_node_id: 7,
+    exit_user_id: 32,
+  })
+  expect(() =>
+    routePayload({ match: ['example.test'], action: 'proxy_node', exit_node_id: 7 }),
+  ).toThrow('专用出口账号')
+  expect(
+    eligibleRouteExits([
+      { id: 7, type: 'vless', name: 'US', enabled: true, protocol_settings: { network: 'tcp' } },
+      { id: 8, type: 'vless', name: 'WS', enabled: true, protocol_settings: { network: 'ws' } },
+      { id: 9, type: 'vless', name: 'OFF', enabled: false },
+    ]),
+  ).toEqual([['7', 'US (#7)']])
 })

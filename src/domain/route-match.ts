@@ -3,7 +3,8 @@ export const routeActions: [string, string][] = [
   ['block', '禁止访问'],
   ['direct', '直连'],
   ['dns', '指定 DNS 解析'],
-  ['proxy', '转发到标签'],
+  ['proxy_node', '转发到节点'],
+  ['proxy', '转发到标签（已有规则）'],
 ]
 export function routePayload(values: RecordData): RecordData {
   const match = routeMatches(values.match).filter((line) => line.trim() !== '')
@@ -12,7 +13,37 @@ export function routePayload(values: RecordData): RecordData {
   const needsValue = ['dns', 'proxy'].includes(String(values.action))
   if (needsValue && (typeof values.action_value !== 'string' || !values.action_value.trim()))
     throw Error(values.action === 'dns' ? '请填写 DNS 服务器' : '请填写出站标签')
-  return { ...values, match, action_value: needsValue ? values.action_value : null }
+  const managed = values.action === 'proxy_node'
+  if (managed && (!validRouteId(values.exit_node_id) || !validRouteId(values.exit_user_id)))
+    throw Error('请选择出口节点，并填写专用出口账号 ID')
+  return {
+    ...values,
+    match,
+    action_value: needsValue ? values.action_value : null,
+    exit_node_id: managed ? Number(values.exit_node_id) : null,
+    exit_user_id: managed ? Number(values.exit_user_id) : null,
+  }
+}
+function validRouteId(value: unknown) {
+  return (
+    (typeof value === 'string' || typeof value === 'number') &&
+    /^\d+$/.test(String(value)) &&
+    Number.isSafeInteger(Number(value)) &&
+    Number(value) > 0
+  )
+}
+export function eligibleRouteExits(nodes: RecordData[]): [string, string][] {
+  return nodes.flatMap((node) => {
+    if (
+      node.type !== 'vless' ||
+      ![true, 1, '1'].includes(node.enabled as boolean | number | string) ||
+      !validRouteId(node.id)
+    )
+      return []
+    const config = node.protocol_settings as RecordData | null
+    if (config?.network && config.network !== 'tcp') return []
+    return [[String(node.id), `${node.name} (#${node.id})`]]
+  })
 }
 export function routeMatches(value: unknown): string[] {
   if (!Array.isArray(value) || !value.every((v) => typeof v === 'string'))
