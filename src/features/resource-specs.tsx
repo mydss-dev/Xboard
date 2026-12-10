@@ -13,7 +13,11 @@ export interface ResourceSpec {
   drop?: string
   fields?: FieldSpec[]
   defaults?: RecordData
-  columns: { label: string; kind?: TableColumnKind; render: (r: RecordData) => ReactNode }[]
+  columns: {
+    label: string
+    kind?: TableColumnKind
+    render: (r: RecordData, exitLabels?: ReadonlyMap<string, string>) => ReactNode
+  }[]
   detail?: string
   create?: boolean
 }
@@ -70,8 +74,7 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
         kind: 'number',
         integer: true,
         min: 1,
-        hint: '仅用有出口权限的专用账号。',
-        help: '仅使用你控制的专用账号。引用这条规则的节点会收到该账号的连接凭据。',
+        help: '仅填你控制、且有出口节点权限的专用账号 ID。引用规则的节点会收到该账号的连接凭据。',
       },
     ],
     defaults: {
@@ -98,8 +101,10 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
       },
       {
         label: '目标',
-        render: (r) =>
-          r.action === 'proxy_node' ? `节点 #${r.exit_node_id}` : text(r.action_value),
+        render: (r, exitLabels) =>
+          r.action === 'proxy_node'
+            ? (exitLabels?.get(String(r.exit_node_id)) ?? `节点 #${r.exit_node_id}`)
+            : text(r.action_value),
       },
     ],
   },

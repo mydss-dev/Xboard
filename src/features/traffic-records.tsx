@@ -17,6 +17,7 @@ import { traffic, date, text } from '@/domain/format'
 import { Refresh, ErrorBox, Loading, Empty, Pager, NativeSelect } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { ClearableInput } from '@/components/common'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { PageLayout, PageActions } from '@/components/page-layout'
 import {
@@ -69,8 +70,18 @@ function UserRecords({ userId, clearUser }: { userId?: number; clearUser: () => 
             }
           }}
         >
-          <Input
-            className="max-w-60"
+          <ClearableInput
+            onClear={
+              id || filter
+                ? () => {
+                    setId('')
+                    setFilter(null)
+                    setError(null)
+                    clearUser()
+                  }
+                : undefined
+            }
+            wrapperClassName="max-w-60"
             aria-label="流量用户 ID"
             inputMode="numeric"
             placeholder="输入用户 ID"
@@ -79,18 +90,6 @@ function UserRecords({ userId, clearUser }: { userId?: number; clearUser: () => 
           />
           <Button variant="outline" type="submit" disabled={q.isFetching}>
             查询
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => {
-              setId('')
-              setFilter(null)
-              setError(null)
-              clearUser()
-            }}
-          >
-            重置
           </Button>
         </form>
         {error !== null && <ErrorBox error={error} />}
@@ -265,17 +264,24 @@ function ResetRecords() {
             <Button variant="outline" type="submit" disabled={q.isFetching}>
               查询
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setDraft(initial)
-                setFilter(initial)
-                setError(null)
-              }}
-            >
-              重置
-            </Button>
+            {(filter.userId ||
+              filter.email ||
+              filter.type ||
+              filter.source ||
+              filter.start ||
+              filter.end) && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setDraft({ ...initial, size: filter.size })
+                  setFilter({ ...initial, size: filter.size })
+                  setError(null)
+                }}
+              >
+                清除筛选
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -380,8 +386,17 @@ function UserHistory() {
             }
           }}
         >
-          <Input
-            className="max-w-60"
+          <ClearableInput
+            onClear={
+              id || filter
+                ? () => {
+                    setId('')
+                    setFilter(null)
+                    setError(null)
+                  }
+                : undefined
+            }
+            wrapperClassName="max-w-60"
             aria-label="历史用户 ID"
             placeholder="用户 ID"
             inputMode="numeric"
@@ -401,18 +416,20 @@ function UserHistory() {
           <Button variant="outline" type="submit" disabled={q.isFetching}>
             查询
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => {
-              setId('')
-              setLimit('10')
-              setFilter(null)
-              setError(null)
-            }}
-          >
-            重置
-          </Button>
+          {Number(filter?.limit ?? 10) !== 10 && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setId('')
+                setLimit('10')
+                setFilter(null)
+                setError(null)
+              }}
+            >
+              清除筛选
+            </Button>
+          )}
         </form>
         {error !== null && <ErrorBox error={error} />}{' '}
         {!filter ? (

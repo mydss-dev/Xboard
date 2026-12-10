@@ -28,8 +28,8 @@ export const paymentCopy = {
 } as const
 
 export const couponCopy = {
-  allow: '开启',
-  pause: '关闭',
+  allow: '启用此券',
+  pause: '停用此券',
   active: '已开启',
   inactive: '已关闭',
 } as const

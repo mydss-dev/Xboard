@@ -22,6 +22,7 @@ import {
 } from '@/components/common'
 import { EditorDialog } from '@/components/editor-dialog'
 import { Input } from '@/components/ui/input'
+import { ClearableInput } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -107,7 +108,17 @@ export function Audit() {
             value={draft.adminId}
             onChange={(e) => setDraft({ ...draft, adminId: e.target.value })}
           />
-          <Input
+          <ClearableInput
+            onClear={
+              draft.keyword || filters.keyword
+                ? () => {
+                    setDraft({ ...draft, keyword: '' })
+                    setFilters({ ...filters, current: 1, keyword: '' })
+                    setError(null)
+                    setDetail(null)
+                  }
+                : undefined
+            }
             className="max-w-72"
             aria-label="请求关键词"
             placeholder="URI 或请求数据关键词"
@@ -117,18 +128,20 @@ export function Audit() {
           <Button variant="outline" type="submit" disabled={q.isFetching}>
             查询
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setDraft(initial)
-              setFilters(initial)
-              setError(null)
-              setDetail(null)
-            }}
-          >
-            重置
-          </Button>
+          {(filters.action || filters.adminId) && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setDraft({ ...initial, pageSize: filters.pageSize })
+                setFilters({ ...initial, pageSize: filters.pageSize })
+                setError(null)
+                setDetail(null)
+              }}
+            >
+              清除筛选
+            </Button>
+          )}
         </form>
         {error != null && <ErrorBox error={error} />}
         {q.isPending ? (

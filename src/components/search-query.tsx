@@ -1,4 +1,4 @@
-import { Input } from '@/components/ui/input'
+import { ClearableInput } from '@/components/common'
 
 // Keep the query field and its value in one control across management lists.
 export function SearchQuery({
@@ -7,6 +7,7 @@ export function SearchQuery({
   options,
   value,
   onChange,
+  onClear,
   placeholder,
   inputType = 'text',
 }: {
@@ -16,6 +17,7 @@ export function SearchQuery({
   value: string
   onChange: (value: string) => void
   placeholder: string
+  onClear?: () => void
   inputType?: 'text' | 'email'
 }) {
   return (
@@ -32,7 +34,9 @@ export function SearchQuery({
           </option>
         ))}
       </select>
-      <Input
+      <ClearableInput
+        wrapperClassName="min-w-0 flex-1"
+        onClear={onClear}
         aria-label={placeholder}
         placeholder={placeholder}
         type={inputType}

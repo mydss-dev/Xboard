@@ -232,6 +232,18 @@ export function ResourcePage({ name }: { name: string }) {
     queryKey: ['resource', name],
     queryFn: ({ signal }) => api.list(spec.path, signal),
   })
+  const exitNodes = useQuery({
+    queryKey: ['nodes'],
+    queryFn: ({ signal }) => api.list('server/manage/getNodes', signal),
+    enabled: name === 'routes' && !!q.data?.some((row) => row.action === 'proxy_node'),
+  })
+  const exitLabels = new Map(
+    (exitNodes.data ?? []).flatMap((node): [string, string][] =>
+      node.id != null && typeof node.name === 'string' && node.name.trim()
+        ? [[String(node.id), node.name + ' (#' + node.id + ')']]
+        : [],
+    ),
+  )
   const rows = (name === 'groups' ? sortGroups(q.data ?? [], sort) : (q.data ?? [])).filter((r) =>
     [r.id, r.name, r.title, r.code, r.remarks].some((v) =>
       String(v ?? '')
@@ -355,7 +367,7 @@ export function ResourcePage({ name }: { name: string }) {
                 <TableRow key={text(r.id ?? r.code)}>
                   {spec.columns.map((c) => (
                     <TableCell className="max-w-sm whitespace-normal" key={c.label}>
-                      {c.render(r)}
+                      {c.render(r, exitLabels)}
                     </TableCell>
                   ))}
                   {spec.save && (

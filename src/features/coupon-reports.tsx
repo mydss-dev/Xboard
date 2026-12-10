@@ -16,6 +16,7 @@ import { date, money } from '@/domain/format'
 import { ErrorBox, Loading, Empty, NativeSelect, Pager, Refresh } from '@/components/common'
 import { PageActions } from '@/components/page-layout'
 import { Input } from '@/components/ui/input'
+import { ContextHelp } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
@@ -53,6 +54,7 @@ export function CouponReports({
     [error, setError] = useState<unknown>(null)
   const [page, setPage] = useState(1),
     [size, setSize] = useState(20)
+  const defaultDates = recentCouponDays(30)
   const [measure, setMeasure] = useState('orders')
   const records = useQuery({
     queryKey: ['coupon-reports', 'usages', applied, page, size],
@@ -186,29 +188,33 @@ export function CouponReports({
         >
           近30天
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() =>
-            apply({ ...recentCouponDays(30), couponId: '', userId: '', status: 'all' })
-          }
-        >
-          重置
-        </Button>
+        {(applied.couponId ||
+          applied.userId ||
+          applied.status !== 'all' ||
+          applied.start !== defaultDates.start ||
+          applied.end !== defaultDates.end) && (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() =>
+              apply({ ...recentCouponDays(30), couponId: '', userId: '', status: 'all' })
+            }
+          >
+            清除筛选
+          </Button>
+        )}
       </form>
       <p className="my-3 text-xs text-muted-foreground">
         已应用：{applied.start} 至 {applied.end} · 按下单日期（
         {Intl.DateTimeFormat().resolvedOptions().timeZone}），含结束日期
         {applied.couponId ? ` · 优惠券 #${applied.couponId}` : ''}
         {applied.userId ? ` · 用户 #${applied.userId}` : ''}
-      </p>
-      <details className="mb-4 rounded-lg border px-4 py-3 text-xs text-muted-foreground">
-        <summary className="cursor-pointer">统计口径</summary>
-        <p className="mt-2 leading-6">
+        <ContextHelp label="统计说明">
           已支付包括开通中、已完成和已折抵，按当前订单状态计算。待支付、已取消不计入成交。订单实付包含在线支付与余额支付，不含支付手续费及套餐折抵额。用券订单减免包含账户折扣，无法单独拆出优惠券减免；本页金额均为站点主货币。使用用户以用户
           ID 标识。
-        </p>
-      </details>
+        </ContextHelp>
+      </p>
+
       {error !== null && <ErrorBox error={error} />}
       {query.isPending || query.isFetching ? (
         <div role="status" className="p-12 text-center text-muted-foreground">

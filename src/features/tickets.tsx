@@ -131,6 +131,15 @@ export function Tickets() {
             ]}
             value={keyword}
             onChange={setKeyword}
+            onClear={
+              keyword || filters.subject || filters.email
+                ? () => {
+                    setKeyword('')
+                    setError(null)
+                    setFilters({ ...filters, current: 1, subject: '', email: '' })
+                  }
+                : undefined
+            }
             placeholder={searchField === 'subject' ? '搜索工单主题' : '输入完整发起人邮箱'}
             inputType={searchField === 'email' ? 'email' : 'text'}
           />
@@ -144,26 +153,30 @@ export function Tickets() {
               Number((filters.level ?? 'all') !== 'all')
             }
           >
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setKeyword('')
-                setSearchField('subject')
-                setError(null)
-                setFilters({
-                  ...filters,
-                  current: 1,
-                  status: 'all',
-                  reply: 'all',
-                  level: 'all',
-                  subject: '',
-                  email: '',
-                })
-              }}
-            >
-              重置
-            </Button>
+            {(filters.status !== 'all' ||
+              filters.reply !== 'all' ||
+              (filters.level ?? 'all') !== 'all') && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setKeyword('')
+                  setSearchField('subject')
+                  setError(null)
+                  setFilters({
+                    ...filters,
+                    current: 1,
+                    status: 'all',
+                    reply: 'all',
+                    level: 'all',
+                    subject: '',
+                    email: '',
+                  })
+                }}
+              >
+                清除筛选
+              </Button>
+            )}
             <NativeSelect
               label="工单状态"
               value={filters.status}

@@ -1,5 +1,6 @@
 import {
   type ReactNode,
+  type ComponentProps,
   type Ref,
   useId,
   useState,
@@ -20,6 +21,7 @@ import {
   EyeOff,
   ChevronLeft,
   ChevronRight,
+  X,
 } from 'lucide-react'
 import { ApiError } from '@/api/client'
 import { type FieldSpec } from '@/domain/forms'
@@ -142,23 +144,76 @@ export function Refresh({
     </Button>
   )
 }
+export function ContextHelp({ label, children }: { label: string; children: ReactNode }) {
+  const help = useId()
+  return (
+    <Popover.Root>
+      <Popover.Trigger
+        type="button"
+        aria-label={label}
+        className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <Info size={15} aria-hidden="true" />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          aria-label={label}
+          aria-describedby={help}
+          align="start"
+          sideOffset={6}
+          collisionPadding={12}
+          className="z-[80] w-max max-w-[min(20rem,calc(100vw-24px))] rounded-md border bg-popover px-3 py-2 text-sm leading-relaxed text-popover-foreground shadow-md"
+        >
+          <p id={help}>{children}</p>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  )
+}
+export function ClearableInput({
+  onClear,
+  wrapperClassName = '',
+  className = '',
+  ...props
+}: ComponentProps<typeof Input> & { onClear?: () => void; wrapperClassName?: string }) {
+  return (
+    <div className={`relative min-w-0 ${wrapperClassName}`}>
+      <Input {...props} className={`${className}${onClear ? ' pr-9' : ''}`} />
+      {onClear && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="清除搜索"
+          className="absolute right-0.5 top-1/2 size-8 -translate-y-1/2 text-muted-foreground"
+          onClick={onClear}
+        >
+          <X size={15} aria-hidden="true" />
+        </Button>
+      )}
+    </div>
+  )
+}
 export function SearchBox({
   value,
   onChange,
+  onClear,
   placeholder = '搜索名称或 ID',
 }: {
   value: string
   onChange: (v: string) => void
   placeholder?: string
+  onClear?: () => void
 }) {
   return (
     <div data-toolbar-search className="relative max-w-sm flex-1">
       <Search
         size={16}
-        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+        className="pointer-events-none absolute top-1/2 left-3 z-10 -translate-y-1/2 text-muted-foreground"
       />
-      <Input
+      <ClearableInput
         aria-label={placeholder}
+        onClear={onClear}
         className="pl-9"
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -268,7 +323,6 @@ export function Field({
 }) {
   const id = useId()
   const hint = id + '-hint'
-  const help = id + '-help'
   const [showPassword, setShowPassword] = useState(false)
   return (
     <div
@@ -286,29 +340,7 @@ export function Field({
             {spec.label}
             {spec.required && ' *'}
           </Label>
-          {spec.help && (
-            <Popover.Root>
-              <Popover.Trigger
-                type="button"
-                aria-label={spec.label + '说明'}
-                className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <Info size={15} aria-hidden="true" />
-              </Popover.Trigger>
-              <Popover.Portal>
-                <Popover.Content
-                  aria-label={spec.label + '说明'}
-                  aria-describedby={help}
-                  align="start"
-                  sideOffset={6}
-                  collisionPadding={12}
-                  className="z-[80] w-max max-w-[min(20rem,calc(100vw-24px))] rounded-md border bg-popover px-3 py-2 text-sm leading-relaxed text-popover-foreground shadow-md"
-                >
-                  <p id={help}>{spec.help}</p>
-                </Popover.Content>
-              </Popover.Portal>
-            </Popover.Root>
-          )}
+          <ContextHelp label={spec.label + '说明'}>{spec.help}</ContextHelp>
         </div>
       ) : (
         <Label htmlFor={id}>

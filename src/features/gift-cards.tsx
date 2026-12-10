@@ -38,6 +38,7 @@ import { OperationFeedback, EditorDialog } from '@/components/editor-dialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import { ClearableInput } from '@/components/common'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { PageLayout, PageActions } from '@/components/page-layout'
 import { useRecordSelection } from '@/hooks/use-record-selection'
@@ -340,8 +341,18 @@ function GiftTable({
             />
           )}
           {kind === 'codes' && (
-            <Input
-              className="max-w-xs"
+            <ClearableInput
+              wrapperClassName="max-w-xs"
+              onClear={
+                batch || filters.batch_id
+                  ? () => {
+                      setBatch('')
+                      setFilters(({ batch_id: _batchId, ...rest }) => rest)
+                      setPage(1)
+                      if (initialBatch) onBatch('')
+                    }
+                  : undefined
+              }
               aria-label="兑换批次筛选"
               placeholder="精确批次号"
               value={batch}
@@ -349,10 +360,19 @@ function GiftTable({
             />
           )}
           {kind === 'usages' && (
-            <Input
-              className="max-w-40"
+            <ClearableInput
+              wrapperClassName="max-w-40"
               type="number"
               min="1"
+              onClear={
+                user || filters.user_id
+                  ? () => {
+                      setUser('')
+                      setFilters(({ user_id: _userId, ...rest }) => rest)
+                      setPage(1)
+                    }
+                  : undefined
+              }
               aria-label="使用用户 ID 筛选"
               placeholder="用户 ID"
               value={user}
@@ -362,22 +382,26 @@ function GiftTable({
           <Button variant="outline" type="submit">
             查询
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => {
-              setState('all')
-              setType('all')
-              setTemplate('')
-              setBatch('')
-              setUser('')
-              setFilters({})
-              setPage(1)
-              if (kind === 'codes' && initialBatch) onBatch('')
-            }}
-          >
-            重置
-          </Button>
+          {[filters.status, filters.type, filters.template_id].some(
+            (value) => value != null && value !== '' && value !== 'all',
+          ) && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setState('all')
+                setType('all')
+                setTemplate('')
+                setBatch('')
+                setUser('')
+                setFilters({})
+                setPage(1)
+                if (kind === 'codes' && initialBatch) onBatch('')
+              }}
+            >
+              清除筛选
+            </Button>
+          )}
           <div
             ref={setSelectionAnchor}
             className="selection-anchor ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"

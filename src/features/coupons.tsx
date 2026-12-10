@@ -224,6 +224,14 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
             ]}
             value={search}
             onChange={setSearch}
+            onClear={
+              search || filters.search
+                ? () => {
+                    setSearch('')
+                    setFilters({ ...filters, current: 1, search: '' })
+                  }
+                : undefined
+            }
             placeholder={searchField === 'code' ? '输入优惠码' : '搜索优惠券'}
           />
           <Button variant="outline" type="submit">
@@ -232,25 +240,27 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
           <ToolbarFilters
             active={Number(filters.state !== 'all') + Number((filters.type ?? 'all') !== 'all')}
           >
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={() => {
-                setSearch('')
-                setSearchField('name')
-                setFilters({
-                  ...filters,
-                  current: 1,
-                  field: 'name',
-                  search: '',
-                  state: 'all',
-                  type: 'all',
-                })
-                setSelectedIds(new Set())
-              }}
-            >
-              重置
-            </Button>
+            {(filters.state !== 'all' || (filters.type ?? 'all') !== 'all') && (
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={() => {
+                  setSearch('')
+                  setSearchField('name')
+                  setFilters({
+                    ...filters,
+                    current: 1,
+                    field: 'name',
+                    search: '',
+                    state: 'all',
+                    type: 'all',
+                  })
+                  setSelectedIds(new Set())
+                }}
+              >
+                清除筛选
+              </Button>
+            )}
             <NativeSelect
               label="优惠券状态"
               value={filters.state}
@@ -415,7 +425,6 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                       label={'优惠券 ' + r.name + ' 更多操作'}
                       disabled={blocked}
                       actions={[
-                        { label: '使用记录', run: () => onUsage(String(r.id)), disabled: blocked },
                         {
                           label: '编辑信息',
                           run: () => setEditing({ id: r.id }),
@@ -463,6 +472,7 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
           onClose={() => setEditing(null)}
           onSaved={accept}
           onRefresh={refresh}
+          onUsage={onUsage}
         />
       )}
     </>

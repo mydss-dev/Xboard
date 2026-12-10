@@ -223,6 +223,15 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
           <SearchBox
             value={draft}
             onChange={setDraft}
+            onClear={
+              draft || search
+                ? () => {
+                    setDraft('')
+                    setSearch('')
+                    setPage(1)
+                  }
+                : undefined
+            }
             placeholder={users ? '搜索用户邮箱' : '搜索订单号'}
           />
           <Button type="submit" variant="outline">
@@ -241,26 +250,30 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                 : 0)
             }
           >
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setDraft('')
-                setSearch('')
-                setStatus('all')
-                setSort('new')
-                setConditions([])
-                setOrderType('all')
-                setOrderPeriod('all')
-                setCommissionState('all')
-                setPage(1)
-                setSelected(new Set())
-                if (!users && routeSearch.user_id)
-                  void navigate({ to: '/orders', search: { user_id: undefined } })
-              }}
-            >
-              重置
-            </Button>
+            {(status !== 'all' ||
+              conditions.length > 0 ||
+              (!users &&
+                (orderType !== 'all' || orderPeriod !== 'all' || commissionState !== 'all'))) && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setDraft('')
+                  setSearch('')
+                  setStatus('all')
+                  setConditions([])
+                  setOrderType('all')
+                  setOrderPeriod('all')
+                  setCommissionState('all')
+                  setPage(1)
+                  setSelected(new Set())
+                  if (!users && routeSearch.user_id)
+                    void navigate({ to: '/orders', search: { user_id: undefined } })
+                }}
+              >
+                清除筛选
+              </Button>
+            )}
             <NativeSelect
               label={users ? '账号状态' : '订单状态'}
               value={status}
