@@ -31,6 +31,8 @@ abstract class AbstractProtocol
      */
     protected $userAgent;
 
+    private ?string $templateCandidate;
+
     /**
      * @var array 协议标识
      */
@@ -55,15 +57,21 @@ abstract class AbstractProtocol
      * @param string|null $clientVersion 客户端版本
      * @param string|null $userAgent 原始 User-Agent
      */
-    public function __construct($user, $servers, $clientName = null, $clientVersion = null, $userAgent = null)
+    public function __construct($user, $servers, $clientName = null, $clientVersion = null, $userAgent = null, ?string $templateCandidate = null)
     {
         $this->user = $user;
         $this->servers = $servers;
         $this->clientName = $clientName;
         $this->clientVersion = $clientVersion;
         $this->userAgent = $userAgent;
+        $this->templateCandidate = $templateCandidate;
         $this->protocolRequirements = $this->normalizeProtocolRequirements($this->protocolRequirements);
         $this->servers = HookManager::filter('protocol.servers.filtered', $this->filterServersByVersion());
+    }
+
+    protected function template(string $client): ?string
+    {
+        return $this->templateCandidate ?? subscribe_template($client);
     }
 
     /**

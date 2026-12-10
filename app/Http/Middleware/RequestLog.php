@@ -24,7 +24,10 @@ class RequestLog
             }
 
             $action = $this->resolveAction($request->path());
-            $data = collect($request->all())->except(self::SENSITIVE_KEYS)->toArray();
+            $data = collect($request->all())->except(self::SENSITIVE_KEYS)
+                ->reject(fn ($value, $key) => str_starts_with((string) $key, 'subscribe_template_')
+                    || ($action === 'subscription_template.save' && $key === 'content'))
+                ->toArray();
 
             AdminAuditLog::insert([
                 'admin_id' => $admin->id,

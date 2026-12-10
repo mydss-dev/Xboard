@@ -3,6 +3,7 @@ namespace App\Http\Routes\V2;
 
 use App\Http\Controllers\V2\Admin\ConfigController;
 use App\Http\Controllers\V2\Admin\MailTemplateController;
+use App\Http\Controllers\V2\Admin\SubscriptionTemplateController;
 use App\Http\Controllers\V2\Admin\PlanController;
 use App\Http\Controllers\V2\Admin\Server\GroupController;
 use App\Http\Controllers\V2\Admin\Server\RouteController;
@@ -40,6 +41,14 @@ class AdminRoute
                 $router->get('/getThemeTemplate', [ConfigController::class, 'getThemeTemplate']);
                 $router->post('/setTelegramWebhook', [ConfigController::class, 'setTelegramWebhook']);
                 $router->post('/testSendMail', [ConfigController::class, 'testSendMail']);
+            });
+
+            $router->group(['prefix' => 'subscription/template'], function ($router) {
+                $router->get('/list', [SubscriptionTemplateController::class, 'index']);
+                $router->get('/get', [SubscriptionTemplateController::class, 'show']);
+                $router->post('/save', [SubscriptionTemplateController::class, 'save']);
+                $router->post('/activate', [SubscriptionTemplateController::class, 'activate']);
+                $router->post('/drop', [SubscriptionTemplateController::class, 'drop']);
             });
 
             // Mail Templates

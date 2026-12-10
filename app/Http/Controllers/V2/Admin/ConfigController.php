@@ -4,7 +4,6 @@ namespace App\Http\Controllers\V2\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ConfigSave;
-use App\Models\SubscribeTemplate;
 use App\Services\MailService;
 use App\Services\TelegramService;
 use App\Services\ThemeService;
@@ -212,20 +211,13 @@ class ConfigController extends Controller
     {
         $data = $request->validated();
 
-        $templateKeys = [
-            'subscribe_template_singbox' => 'singbox',
-            'subscribe_template_clash' => 'clash',
-            'subscribe_template_clashmeta' => 'clashmeta',
-            'subscribe_template_stash' => 'stash',
-            'subscribe_template_surge' => 'surge',
-            'subscribe_template_surfboard' => 'surfboard',
-        ];
+        foreach (array_keys($data) as $key) {
+            if (str_starts_with($key, 'subscribe_template_')) {
+                return $this->fail([409, '请在模板管理中编辑订阅模板']);
+            }
+        }
 
         foreach ($data as $k => $v) {
-            if (isset($templateKeys[$k])) {
-                SubscribeTemplate::setContent($templateKeys[$k], $v);
-                continue;
-            }
             if ($k === 'frontend_theme' && !config('app.api_only')) {
                 $themeService = app(ThemeService::class);
                 $themeService->switch($v);

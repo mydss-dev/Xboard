@@ -78,7 +78,7 @@ class Surge extends AbstractProtocol
         }
 
 
-        $config = subscribe_template('surge');
+        $config = $this->template('surge');
 
         // Subscription link
         $subsDomain = Helper::getPublicSubscribeDomain();

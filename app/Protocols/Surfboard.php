@@ -66,7 +66,7 @@ class Surfboard extends AbstractProtocol
             }
         }
 
-        $config = subscribe_template('surfboard');
+        $config = $this->template('surfboard');
         // Subscription link
         $subsURL = Helper::getPublicSubscribeUrl($user['token']);
         $subsDomain = Helper::getPublicSubscribeDomain();
