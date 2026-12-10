@@ -4,6 +4,7 @@ namespace App\Http\Controllers\V2\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdminAuditLog;
+use App\Utils\AuditRedaction;
 use App\Utils\CacheKey;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -103,19 +104,26 @@ class SystemController extends Controller
         $current = max(1, (int) $request->input('current', 1));
         $pageSize = max(10, (int) $request->input('page_size', 10));
 
+        $keyword = trim((string) ($request->validate(['keyword' => 'nullable|string|max:255'])['keyword'] ?? ''));
+
         $builder = AdminAuditLog::with('admin:id,email')
             ->orderBy('id', 'DESC')
             ->when($request->input('action'), fn($q, $v) => $q->where('action', $v))
             ->when($request->input('admin_id'), fn($q, $v) => $q->where('admin_id', $v))
-            ->when($request->input('keyword'), function ($q, $keyword) {
-                $q->where(function ($q) use ($keyword) {
-                    $q->where('uri', 'like', '%' . $keyword . '%')
-                      ->orWhere('request_data', 'like', '%' . $keyword . '%');
-                });
+            ->when($keyword !== '', function ($q) use ($keyword) {
+                $pattern = '%' . strtr($keyword, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+                $q->whereRaw("action LIKE ? ESCAPE '!'", [$pattern]);
             });
 
         $total = $builder->count();
-        $res = $builder->forPage($current, $pageSize)->get();
+        $res = $builder->forPage($current, $pageSize)->get()->each(function (AdminAuditLog $log) {
+            $stored = json_decode((string) $log->request_data, true);
+            parse_str((string) parse_url((string) $log->uri, PHP_URL_QUERY), $query);
+            $log->request_data = is_array($stored)
+                ? json_encode(AuditRedaction::payload(array_diff_key($stored, $query), $log->action), JSON_UNESCAPED_UNICODE)
+                : null;
+            $log->uri = AuditRedaction::uri((string) $log->uri);
+        });
 
         return response(['data' => $res, 'total' => $total]);
     }

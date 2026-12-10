@@ -9,6 +9,7 @@ use App\Models\ServerMachine;
 use App\Models\ServerMachineLoadHistory;
 use App\Services\NodeSyncService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class MachineController extends Controller
 {
@@ -131,15 +132,20 @@ class MachineController extends Controller
             'id' => 'required|integer|exists:v2_server_machine,id',
         ]);
 
-        $machine = ServerMachine::find($params['id']);
-        $machineId = $machine->id;
+        DB::transaction(function () use ($params) {
+            $machine = ServerMachine::query()->lockForUpdate()->find($params['id']);
+            if (!$machine) {
+                throw new ApiException('主机不存在');
+            }
 
-        // Detach nodes first (sets machine_id = null), then delete and notify
-        Server::where('machine_id', $machineId)->update(['machine_id' => null]);
-        $machine->delete();
+            Server::where('machine_id', $machine->id)->update(['machine_id' => null]);
+            if (!$machine->delete()) {
+                throw new ApiException('删除主机失败，未解除节点关联');
+            }
 
-        // Notify with empty node list so WS process cleans up registry
-        NodeSyncService::notifyMachineNodesChanged($machineId);
+            $machineId = $machine->id;
+            DB::afterCommit(fn () => NodeSyncService::notifyMachineNodesChanged($machineId));
+        });
 
         return $this->success(true);
     }

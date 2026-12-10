@@ -41,13 +41,15 @@ class TrafficResetService
 
         $nextResetTime = $this->calculateNextResetTime($user);
 
-        $user->update([
+        if (!$user->update([
           'u' => 0,
           'd' => 0,
           'last_reset_at' => time(),
           'reset_count' => $user->reset_count + 1,
           'next_reset_at' => $nextResetTime ? $nextResetTime->timestamp : null,
-        ]);
+        ])) {
+          throw new \RuntimeException(__('traffic_reset.reset_failed'));
+        }
 
         $this->recordResetLog($user, [
           'reset_type' => $this->getResetTypeFromPlan($user->plan),

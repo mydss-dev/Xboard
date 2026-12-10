@@ -3,12 +3,11 @@
 namespace App\Http\Middleware;
 
 use App\Models\AdminAuditLog;
+use App\Utils\AuditRedaction;
 use Closure;
 
 class RequestLog
 {
-    private const SENSITIVE_KEYS = ['password', 'token', 'secret', 'key', 'api_key'];
-
     public function handle($request, Closure $next)
     {
         if ($request->method() !== 'POST') {
@@ -24,21 +23,14 @@ class RequestLog
             }
 
             $action = $this->resolveAction($request->path());
-            $giftLookup = $action === 'gift_card.usages';
-            $keywordLookup = $request->has('keyword') && in_array($action, ['coupon.fetch', 'ticket.fetch', 'gift_card.codes', 'gift_card.templates'], true);
-            $data = collect($request->all())->except(self::SENSITIVE_KEYS)
-                ->reject(fn ($value, $key) => str_starts_with((string) $key, 'subscribe_template_')
-                    || ($action === 'subscription_template.save' && $key === 'content')
-                    || ($action === 'mail_template.save' && in_array($key, ['subject', 'content'], true))
-                    || ($giftLookup && in_array($key, ['code', 'user_email'], true))
-                    || ($keywordLookup && $key === 'keyword'))
-                ->toArray();
+            $body = $request->isJson() ? $request->json()->all() : $request->request->all();
+            $data = AuditRedaction::payload($body, $action);
 
             AdminAuditLog::insert([
                 'admin_id' => $admin->id,
                 'action' => $action,
                 'method' => $request->method(),
-                'uri' => $giftLookup || $keywordLookup ? '/' . $request->path() : $request->getRequestUri(),
+                'uri' => '/' . $request->path(),
                 'request_data' => json_encode($data, JSON_UNESCAPED_UNICODE),
                 'ip' => $request->getClientIp(),
                 'created_at' => time(),

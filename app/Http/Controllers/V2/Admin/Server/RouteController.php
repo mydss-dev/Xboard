@@ -81,6 +81,12 @@ class RouteController extends Controller
     {
         $route = ServerRoute::find($request->input('id'));
         if (!$route) throw new ApiException('路由不存在');
+        $linked = Server::query()->select(['id', 'name', 'route_ids'])
+            ->whereNotNull('route_ids')->cursor()
+            ->first(fn ($node) => in_array((int) $route->id, $node->route_ids ?? []));
+        if ($linked) {
+            throw new ApiException('规则仍被节点「' . $linked->name . '」引用，请先解除关联');
+        }
         if (!$route->delete()) throw new ApiException('删除失败');
         return [
             'data' => true

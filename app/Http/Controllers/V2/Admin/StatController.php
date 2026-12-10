@@ -13,6 +13,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Services\StatisticalService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class StatController extends Controller
 {
@@ -432,13 +433,26 @@ class StatController extends Controller
         $request->validate([
             'type' => 'required|in:node,user',
             'start_time' => 'nullable|integer|min:1000000000|max:9999999999',
-            'end_time' => 'nullable|integer|min:1000000000|max:9999999999'
+            'end_time' => 'nullable|integer|min:1000000000|max:9999999999',
+            'start_date' => 'required_with:end_date|date_format:Y-m-d',
+            'end_date' => 'required_with:start_date|date_format:Y-m-d|after_or_equal:start_date',
         ]);
 
         $type = $request->input('type');
-        $startDate = $request->input('start_time', strtotime('-7 days'));
-        $endDate = $request->input('end_time', time());
-        $previousStartDate = $startDate - ($endDate - $startDate);
+        if ($request->filled('start_date')) {
+            $zone = config('app.timezone');
+            $firstDay = Carbon::parse($request->input('start_date'), $zone)->startOfDay();
+            $lastDay = Carbon::parse($request->input('end_date'), $zone)->startOfDay();
+            $dayCount = (int) $firstDay->diffInDays($lastDay) + 1;
+            $startDate = $firstDay->timestamp;
+            $endDate = $lastDay->endOfDay()->timestamp;
+            $previousStartDate = $firstDay->copy()->subDays($dayCount)->timestamp;
+        } else {
+            // The original admin sends Unix timestamps.
+            $startDate = $request->input('start_time', strtotime('-7 days'));
+            $endDate = $request->input('end_time', time());
+            $previousStartDate = $startDate - ($endDate - $startDate);
+        }
         $previousEndDate = $startDate;
 
         if ($type === 'node') {

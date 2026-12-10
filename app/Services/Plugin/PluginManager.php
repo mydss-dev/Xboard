@@ -376,14 +376,15 @@ class PluginManager
         $this->loadViews($pluginCode);
 
         // 更新数据库状态
-        Plugin::query()
-            ->where('code', $pluginCode)
-            ->update([
-                'is_enabled' => true,
-                'updated_at' => now(),
-            ]);
-        // 初始化插件
-        $plugin->boot();
+        DB::transaction(function () use ($pluginCode, $plugin) {
+            Plugin::query()
+                ->where('code', $pluginCode)
+                ->update([
+                    'is_enabled' => true,
+                    'updated_at' => now(),
+                ]);
+            $plugin->boot();
+        });
 
         return true;
     }
@@ -398,14 +399,15 @@ class PluginManager
             throw new \Exception('Plugin not found');
         }
 
-        Plugin::query()
-            ->where('code', $pluginCode)
-            ->update([
-                'is_enabled' => false,
-                'updated_at' => now(),
-            ]);
-
-        $plugin->cleanup();
+        DB::transaction(function () use ($pluginCode, $plugin) {
+            Plugin::query()
+                ->where('code', $pluginCode)
+                ->update([
+                    'is_enabled' => false,
+                    'updated_at' => now(),
+                ]);
+            $plugin->cleanup();
+        });
 
         return true;
     }

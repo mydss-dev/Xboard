@@ -377,7 +377,35 @@ class GiftCardController extends Controller
         }
 
         if ($request->has('status')) {
-            $query->where('status', $request->input('status'));
+            $status = (int) $request->input('status');
+            $now = time();
+            if ($status === GiftCardCode::STATUS_DISABLED) {
+                $query->where('status', GiftCardCode::STATUS_DISABLED);
+            } elseif ($status === GiftCardCode::STATUS_EXPIRED) {
+                $query->whereColumn('usage_count', '<', 'max_usage')
+                    ->where(fn ($q) => $q->where('status', GiftCardCode::STATUS_EXPIRED)
+                        ->orWhere('expires_at', '<', $now));
+            } else {
+                $query->where('status', '!=', GiftCardCode::STATUS_DISABLED)
+                    ->where(function ($q) use ($now, $status) {
+                        $q->where(function ($current) use ($now, $status) {
+                            $current->whereColumn('usage_count', '<', 'max_usage')
+                                ->where('status', '!=', GiftCardCode::STATUS_EXPIRED)
+                                ->where(fn ($dates) => $dates->whereNull('expires_at')
+                                    ->orWhere('expires_at', '>=', $now));
+
+                            if ($status === GiftCardCode::STATUS_UNUSED) {
+                                $current->where('usage_count', 0)->where('status', '!=', GiftCardCode::STATUS_USED);
+                            } else {
+                                $current->where(fn ($usage) => $usage->where('usage_count', '>', 0)
+                                    ->orWhere('status', GiftCardCode::STATUS_USED));
+                            }
+                        });
+                        if ($status === GiftCardCode::STATUS_USED) {
+                            $q->orWhereColumn('usage_count', '>=', 'max_usage');
+                        }
+                    });
+            }
         }
 
         $perPage = $request->input('per_page', 15);
