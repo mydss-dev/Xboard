@@ -22,7 +22,6 @@ export function StatisticsRangeToolbar({
   recent,
   apply,
   children,
-  inline = false,
 }: {
   inputType: 'date' | 'datetime-local'
   defaultPreset: 7 | 30
@@ -30,7 +29,6 @@ export function StatisticsRangeToolbar({
   recent: (days: number) => StatisticsRange
   apply: (range: StatisticsRange) => void
   children?: ReactNode
-  inline?: boolean
 }) {
   const [preset, setPreset] = useState<RangePreset>(defaultPreset)
   const [open, setOpen] = useState(false)
@@ -147,11 +145,7 @@ export function StatisticsRangeToolbar({
       </Popover.Root>
     </>
   )
-  return inline ? (
-    <div className="flex flex-wrap items-center gap-2">{controls}</div>
-  ) : (
-    <PageActions>{controls}</PageActions>
-  )
+  return <PageActions>{controls}</PageActions>
 }
 
 export function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {

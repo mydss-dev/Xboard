@@ -4,9 +4,7 @@ import { CodeValue } from '@/components/code-value'
 import { confirmAction } from '@/components/confirm-action'
 import { navigationLabel } from '@/app/navigation'
 import { useEffect, useState } from 'react'
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { recentDays } from '@/domain/statistics'
-import { StatisticsRangeToolbar, StatCard } from '@/components/statistics-parts'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { type RecordData } from '@/api/client'
@@ -26,7 +24,7 @@ import {
   setGiftCodeStatus,
   deleteGiftCode,
   exportGiftBatch,
-  giftStatistics,
+  giftTemplateCodeCounts,
   type GiftResource,
 } from '@/domain/gift'
 import { canonical } from '@/domain/records'
@@ -68,7 +66,7 @@ export function GiftCards() {
         <TabsList>
           <TabsTrigger value="templates">兑换模板</TabsTrigger>
           <TabsTrigger value="codes">兑换码</TabsTrigger>
-          <TabsTrigger value="stats">使用统计</TabsTrigger>
+          <TabsTrigger value="usages">兑换记录</TabsTrigger>
         </TabsList>
         {(['templates', 'codes'] as const).map((kind) => (
           <TabsContent key={kind} value={kind}>
@@ -80,11 +78,8 @@ export function GiftCards() {
             />
           </TabsContent>
         ))}
-        <TabsContent value="stats">
-          <GiftStats />
-          <section aria-label="使用明细" className="mt-6 space-y-3">
-            <GiftTable kind="usages" initialBatch="" onBatch={openBatch} />
-          </section>
+        <TabsContent value="usages">
+          <GiftTable kind="usages" initialBatch="" onBatch={openBatch} />
         </TabsContent>
       </Tabs>
     </PageLayout>
@@ -192,6 +187,8 @@ function GiftTable({
   async function refresh() {
     const r = await q.refetch()
     if (r.error) throw r.error
+    if (kind === 'templates')
+      await cache.invalidateQueries({ queryKey: ['gift', 'template-code-counts'] })
     operation.reset()
     selection.clear()
   }
@@ -298,33 +295,26 @@ function GiftTable({
   )
   return (
     <>
-      {kind === 'usages' ? (
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-medium">使用明细</h2>
-          {refreshAction}
-        </div>
-      ) : (
-        <PageActions>
-          {refreshAction}
-          {kind === 'templates' && (
-            <Button disabled={blocked} onClick={() => setEditing({ id: null })}>
-              <Plus size={16} />
-              新增模板
-            </Button>
-          )}
-          {kind === 'codes' && (
-            <Button
-              disabled={blocked}
-              onClick={() => {
-                setGenerate({})
-              }}
-            >
-              <Plus size={16} />
-              生成兑换码
-            </Button>
-          )}
-        </PageActions>
-      )}
+      <PageActions>
+        {refreshAction}
+        {kind === 'templates' && (
+          <Button disabled={blocked} onClick={() => setEditing({ id: null })}>
+            <Plus size={16} />
+            新增模板
+          </Button>
+        )}
+        {kind === 'codes' && (
+          <Button
+            disabled={blocked}
+            onClick={() => {
+              setGenerate({})
+            }}
+          >
+            <Plus size={16} />
+            生成兑换码
+          </Button>
+        )}
+      </PageActions>
       <OperationFeedback operation={operation} />
       <section className="data-panel">
         <form className="toolbar" onSubmit={query}>
@@ -513,7 +503,7 @@ function GiftTable({
           <Table
             columns={
               kind === 'templates'
-                ? ['text', 'status', 'text', 'text', 'metric', 'actions']
+                ? ['text', 'status', 'text', 'text', 'metric', 'metric', 'actions']
                 : kind === 'codes'
                   ? [
                       'text',
@@ -533,7 +523,7 @@ function GiftTable({
             <TableHeader>
               <TableRow>
                 {(kind === 'templates'
-                  ? ['ID', '是否启用', '模板', '类型', '排序', '操作']
+                  ? ['ID', '是否启用', '模板', '类型', '已兑换 / 已生成', '排序', '操作']
                   : kind === 'codes'
                     ? [
                         'ID',
@@ -575,6 +565,7 @@ function GiftTable({
                         <strong>{text(row.name)}</strong>
                       </TableCell>
                       <TableCell>{types[Number(row.type)] ?? '未知类型'}</TableCell>
+                      <TemplateCodeCounts id={row.id} />
                       <TableCell>{text(row.sort)}</TableCell>
                       <TableCell className="row-actions-cell">
                         <RowActions
@@ -719,7 +710,7 @@ function GiftTable({
       )}
       {usage && (
         <EditorDialog
-          title={'使用记录 #' + usage.id}
+          title={'兑换记录 #' + usage.id}
           description=""
           dirty={false}
           busy={false}
@@ -763,99 +754,33 @@ function GiftTable({
     </>
   )
 }
-function GiftStats() {
-  const { api } = useSession(),
-    [range, setRange] = useState(() => recentDays(30)),
-    q = useQuery({
-      queryKey: ['gift', 'statistics', range],
-      queryFn: () => giftStatistics(api, range),
-      placeholderData: keepPreviousData,
-    })
-  const data = q.data as RecordData | undefined,
-    total = data?.total_stats as RecordData | undefined,
-    daily = Array.isArray(data?.daily_usages) ? (data.daily_usages as RecordData[]) : [],
-    typesData = Array.isArray(data?.type_stats) ? (data.type_stats as RecordData[]) : []
+function TemplateCodeCounts({ id }: { id: unknown }) {
+  const { api } = useSession()
+  const q = useQuery({
+    queryKey: ['gift', 'template-code-counts', id],
+    queryFn: ({ signal }) => giftTemplateCodeCounts(api, id, signal),
+  })
   return (
-    <>
-      {total && (
-        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
-          {[
-            ['templates_count', '模板数'],
-            ['active_templates_count', '开启的模板'],
-            ['codes_count', '兑换码数'],
-            ['used_codes_count', '已使用码'],
-            ['usages_count', '使用记录'],
-          ].map(([key, label]) => (
-            <StatCard key={key} label={label} value={text(total[key])} />
-          ))}
-        </div>
+    <TableCell className="whitespace-nowrap tabular-nums">
+      {q.error ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          title={q.error.message}
+          onClick={() => void q.refetch()}
+          disabled={q.isFetching}
+        >
+          读取失败 · 重试
+        </Button>
+      ) : q.isPending ? (
+        <span className="text-muted-foreground" aria-label="正在读取兑换码数量">
+          …
+        </span>
+      ) : (
+        <>
+          {q.data.redeemed} / {q.data.generated}
+        </>
       )}
-      <section aria-label="每日使用次数" className="data-panel mb-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <h2 className="font-medium">每日使用次数</h2>
-          <StatisticsRangeToolbar
-            inputType="date"
-            inline
-            defaultPreset={30}
-            range={range}
-            recent={recentDays}
-            apply={setRange}
-          >
-            <Refresh errors={[q.error]} busy={q.isFetching} onClick={() => void q.refetch()} />
-          </StatisticsRangeToolbar>
-        </div>
-        {q.isPending || q.isPlaceholderData ? (
-          <Loading />
-        ) : q.error ? (
-          <ErrorBox error={q.error} />
-        ) : daily.length ? (
-          <Table columns={['text', 'metric']}>
-            <TableHeader>
-              <TableRow>
-                <TableHead>日期</TableHead>
-                <TableHead>次数</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {daily.map((r) => (
-                <TableRow key={String(r.date)}>
-                  <TableCell>{text(r.date)}</TableCell>
-                  <TableCell>{text(r.count)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        ) : (
-          <Empty />
-        )}
-      </section>
-      {data && (
-        <section className="data-panel">
-          <h2 className="p-4 font-medium">历史模板使用分布</h2>
-          {typesData.length ? (
-            <Table columns={['text', 'text', 'metric']}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>模板</TableHead>
-                  <TableHead>类型</TableHead>
-                  <TableHead>次数</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {typesData.map((r, i) => (
-                  <TableRow key={i}>
-                    <TableCell>{text(r.template_name)}</TableCell>
-                    <TableCell>{text(r.type_name)}</TableCell>
-                    <TableCell>{text(r.count)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <Empty />
-          )}
-        </section>
-      )}
-    </>
+    </TableCell>
   )
 }

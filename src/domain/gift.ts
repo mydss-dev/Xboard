@@ -146,12 +146,24 @@ export async function giftList(
     ),
   }
 }
-export async function giftAll(api: XboardApi, resource: GiftResource, filters: RecordData = {}) {
-  const first = await giftPage(api, resource, 1, resource === 'templates' ? 1000 : 500, filters),
+export async function giftAll(
+  api: XboardApi,
+  resource: GiftResource,
+  filters: RecordData = {},
+  signal?: AbortSignal,
+) {
+  const first = await giftPage(
+      api,
+      resource,
+      1,
+      resource === 'templates' ? 1000 : 500,
+      filters,
+      signal,
+    ),
     rows = [...first.data]
   if (first.total > 10000) throw Error('数据超过本次核对上限，请缩小模板或批次范围')
   for (let p = 2; p <= first.last_page; p++) {
-    const next = await giftPage(api, resource, p, first.per_page, filters)
+    const next = await giftPage(api, resource, p, first.per_page, filters, signal)
     if (next.total !== first.total) throw Error('列表范围已变化，请重新读取')
     rows.push(...next.data)
   }
@@ -561,39 +573,28 @@ export async function exportGiftBatch(api: XboardApi, batch: string) {
     count: rows.length,
   }
 }
-export async function giftStatistics(api: XboardApi, dates: { start: string; end: string }) {
-  if (dates.start && dates.end && dates.end < dates.start) throw Error('结束日期不能早于开始日期')
-  const params = new URLSearchParams()
-  for (const [key, value] of [
-    ['start_date', dates.start],
-    ['end_date', dates.end],
-  ]) {
-    if (!value) continue
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw Error('统计日期格式不正确')
-    params.set(key, value)
-  }
-  const result = await api.admin('gift-card/statistics?' + params)
-  if (
-    !isRecord(result) ||
-    !isRecord(result.total_stats) ||
-    !Array.isArray(result.daily_usages) ||
-    !Array.isArray(result.type_stats)
-  )
-    throw Error('礼品卡统计结构不匹配')
-  for (const k of [
-    'templates_count',
-    'active_templates_count',
-    'codes_count',
-    'used_codes_count',
-    'usages_count',
-  ])
-    if (!Number.isSafeInteger(result.total_stats[k]) || Number(result.total_stats[k]) < 0)
-      throw Error('礼品卡统计缺少有效总数')
-  if (
-    [...result.daily_usages, ...result.type_stats].some(
-      (row) => !isRecord(row) || !Number.isSafeInteger(Number(row.count)) || Number(row.count) < 0,
+export async function giftTemplateCodeCounts(
+  api: XboardApi,
+  templateId: unknown,
+  signal?: AbortSignal,
+) {
+  const id = String(templateId)
+  if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) throw Error('模板编号无效')
+  const codes = await giftAll(api, 'codes', { template_id: id }, signal)
+  let redeemed = 0
+  const ids = new Set<string>()
+  for (const code of codes) {
+    const count = code.usage_count
+    if (
+      String(code.template_id) !== id ||
+      !/^[1-9]\d*$/.test(String(code.id)) ||
+      !/^\d+$/.test(String(count)) ||
+      !Number.isSafeInteger(Number(count))
     )
-  )
-    throw Error('礼品卡使用统计格式不匹配')
-  return result
+      throw Error('兑换码归属或已用次数无效')
+    if (ids.has(String(code.id))) throw Error('兑换码记录重复')
+    ids.add(String(code.id))
+    if (Number(count) > 0) redeemed++
+  }
+  return { redeemed, generated: codes.length }
 }
