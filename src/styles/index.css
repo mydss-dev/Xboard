@@ -1337,3 +1337,14 @@ input[type='checkbox'] {
     grid-template-columns: 1fr;
   }
 }
+
+/* Keep the host editor anchored while short tabs use only the height they need. */
+.machine-editor-fit {
+  --machine-editor-inset: clamp(16px, 6dvh, 64px);
+  top: var(--machine-editor-inset);
+  translate: -50% 0;
+  max-height: calc(100dvh - var(--machine-editor-inset) - 16px);
+}
+.machine-editor-fit > form {
+  max-height: calc(100dvh - var(--machine-editor-inset) - 18px);
+}

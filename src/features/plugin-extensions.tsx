@@ -316,7 +316,7 @@ function CrudPage({
                           ...(schema.actions.edit
                             ? [
                                 {
-                                  label: '编辑',
+                                  label: '编辑信息',
                                   run: () => setEditing({ id: r.id }),
                                   disabled: blocked,
                                 },

@@ -417,7 +417,7 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                       actions={[
                         { label: '使用记录', run: () => onUsage(String(r.id)), disabled: blocked },
                         {
-                          label: '编辑',
+                          label: '编辑信息',
                           run: () => setEditing({ id: r.id }),
                           disabled: blocked,
                         },

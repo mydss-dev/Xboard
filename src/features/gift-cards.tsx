@@ -498,7 +498,7 @@ function GiftTable({
                           disabled={blocked}
                           actions={[
                             {
-                              label: '编辑',
+                              label: '编辑信息',
                               run: () => setEditing({ id: row.id }),
                               disabled: blocked,
                             },
@@ -564,7 +564,7 @@ function GiftTable({
                           label={'兑换码 ' + row.id + ' 更多操作'}
                           disabled={blocked}
                           actions={[
-                            { label: '编辑', run: () => setCode(row), disabled: blocked },
+                            { label: '编辑信息', run: () => setCode(row), disabled: blocked },
                             ...[
                               {
                                 label: row.status === 3 ? giftCopy.allowCode : giftCopy.pauseCode,

@@ -386,7 +386,7 @@ function MachineDetail({
   return (
     <EditorDialog
       size="wide"
-      stableLayout
+      className="machine-editor-fit"
       title={'编辑主机 · ' + source.name}
       description={
         'ID ' +

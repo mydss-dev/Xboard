@@ -365,7 +365,7 @@ export function ResourcePage({ name }: { name: string }) {
                         disabled={busy || operation.busy || operation.reviewRequired}
                         actions={[
                           {
-                            label: '编辑',
+                            label: '编辑信息',
                             run: () => edit(r),
                             disabled: busy || operation.busy || operation.reviewRequired,
                           },
@@ -373,7 +373,7 @@ export function ResourcePage({ name }: { name: string }) {
                             ? [
                                 ...[
                                   {
-                                    label: name === 'groups' ? '删除权限组' : '删除路由规则',
+                                    label: name === 'groups' ? '删除权限组' : '删除规则',
                                     run: () => drop(r),
                                   },
                                 ],

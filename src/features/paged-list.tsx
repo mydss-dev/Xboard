@@ -545,7 +545,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                         users
                           ? [
                               {
-                                label: '编辑',
+                                label: '编辑信息',
                                 run: () => {
                                   setDetailAction('edit')
                                   setDetailId(row.id)

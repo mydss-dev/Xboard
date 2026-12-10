@@ -313,7 +313,7 @@ export function Plans() {
                       label={'套餐 ' + row.name + ' 更多操作'}
                       disabled={blocked}
                       actions={[
-                        { label: '编辑', run: () => open(row), disabled: blocked },
+                        { label: '编辑信息', run: () => open(row), disabled: blocked },
                         ...[
                           {
                             label: truth(row.sell)
