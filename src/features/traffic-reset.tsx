@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/app/session'
-import { type RecordData } from '@/api/client'
 import { resetContext, resetSingleUser } from '@/domain/admin-actions'
 import { requiresReview } from '@/domain/mutation'
 import { resetTypes, resetSourceLabel } from '@/domain/traffic-records'
@@ -20,19 +19,7 @@ import {
 } from '@/components/ui/table'
 import { ActionFeedback } from '@/features/admin-action-feedback'
 import { toast } from 'sonner'
-export function TrafficResetDialog({
-  id,
-  pendingDraft,
-  backLabel = '返回用户详情',
-  onClose,
-  onReset,
-}: {
-  id: string
-  pendingDraft: boolean
-  backLabel?: string
-  onClose: () => void
-  onReset: (user: RecordData) => void
-}) {
+export function TrafficResetDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const { api } = useSession(),
     cache = useQueryClient(),
     operation = useOperation()
@@ -59,14 +46,13 @@ export function TrafficResetDialog({
   return (
     <EditorDialog
       stableLayout
-      title="流量重置"
+      title="重置流量"
       description=""
       dirty={!!snapshot}
-      navigationDirty={pendingDraft}
       busy={operation.busy}
       blocked={frozen || !snapshot}
       onClose={onClose}
-      backLabel={backLabel}
+      backLabel="取消"
       reloadNeeded={operation.reviewRequired}
       reloadPreservesDraft
       onReload={() => {
@@ -87,7 +73,6 @@ export function TrafficResetDialog({
               })
               // A cache refresh failure must never make a verified reset retryable.
               if (result) {
-                onReset(result)
                 cache.removeQueries({
                   queryKey: ['user-detail', Number(id)],
                   exact: true,
@@ -107,7 +92,7 @@ export function TrafficResetDialog({
             }
           : undefined
       }
-      saveLabel="确认清零"
+      saveLabel="确认重置"
       busyLabel="清零中…"
     >
       {q.isPending || q.isFetching ? (

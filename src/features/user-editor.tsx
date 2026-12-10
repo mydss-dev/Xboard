@@ -8,12 +8,10 @@ import { canonical } from '@/domain/records'
 import { userDetail, userView, saveUser, generateUsers } from '@/domain/user'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
-import { Button } from '@/components/ui/button'
 import { Field, Loading, ErrorBox } from '@/components/common'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { date, traffic } from '@/domain/format'
 import { UserPasswordDialog } from '@/features/user-password'
-import { TrafficResetDialog } from '@/features/traffic-reset'
 
 const main: FieldSpec[] = [
   { key: 'email', label: '邮箱', kind: 'email', required: true },
@@ -139,7 +137,6 @@ function UserForm({
     [source, setSource] = useState(record),
     [draft, setDraft] = useState(() => fieldsToDraft(userView(record), fields))
   const [activeTab, setActiveTab] = useState('account')
-  const [resetTraffic, setResetTraffic] = useState(false)
   const plans = useQuery({
     queryKey: ['resource', 'plans'],
     queryFn: ({ signal }) => api.list('plan/fetch', signal),
@@ -217,97 +214,68 @@ function UserForm({
     }
   }
   return (
-    <>
-      <EditorDialog
-        className="editor-dialog-fit"
-        size="wide"
-        title={'编辑用户 · ' + source.email}
-        description={'用户 ID ' + source.id + ' · 创建于 ' + date(source.created_at)}
-        dirty={dirty}
-        confirmDiscard
-        busy={operation.busy}
-        blocked={operation.reviewRequired || (planChanged && (planUnavailable || !!missingPlan))}
-        onClose={onClose}
-        onSave={save}
-        saveLabel="保存更改"
-        reloadNeeded={operation.reviewRequired || !!operation.error}
-        onReload={reload}
-      >
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="editor-section-tabs user-editor-tabs">
-            <TabsTrigger value="account">账户</TabsTrigger>
-            <TabsTrigger value="subscription">订阅</TabsTrigger>
-            <TabsTrigger value="wallet">余额与佣金</TabsTrigger>
-          </TabsList>
-          <TabsContent value="account" className="space-y-4">
-            {render(
-              main.filter((field) => field.key !== 'remarks'),
-              'sm:grid-cols-2',
-            )}
-            <p className="text-xs text-muted-foreground">最近登录：{date(source.last_login_at)}</p>
-            <section className="space-y-3 border-t pt-3" aria-label="账户安全与权限">
-              <h3 className="text-sm font-medium">安全与权限</h3>
-              {render(roles, 'sm:grid-cols-3')}
-            </section>
-            {render(main.filter((field) => field.key === 'remarks'))}
-          </TabsContent>
-          <TabsContent value="subscription" className="space-y-4">
-            {plans.error && <ErrorBox error={plans.error} retry={() => plans.refetch()} />}
-            {!plans.error && planChanged && missingPlan && (
-              <ErrorBox error={Error('所选套餐已不存在，请重新选择')} />
-            )}
-            <section className="space-y-4" aria-label="套餐与用量限制">
-              {render(subscriptionPlan, 'sm:grid-cols-2')}
-              {render(subscriptionLimits, 'sm:grid-cols-3')}
-            </section>
-            <section className="space-y-3 border-t pt-3" aria-label="已用流量">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="flex flex-wrap items-center gap-x-2 text-sm font-medium">
-                  已用流量
-                  <span className="text-xs font-normal text-muted-foreground">
-                    {traffic(Number(source.u) + Number(source.d))}
-                  </span>
-                </h3>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setResetTraffic(true)}
-                >
-                  清零已用流量
-                </Button>
-              </div>
-              {render(subscriptionUsage, 'sm:grid-cols-2')}
-            </section>
-          </TabsContent>
-          <TabsContent value="wallet" className="space-y-4">
-            {render(wallet.slice(0, 2), 'sm:grid-cols-2')}
-            <section className="space-y-3 border-t pt-3" aria-label="折扣与佣金">
-              <h3 className="text-sm font-medium">折扣与佣金</h3>
-              {render(wallet.slice(2), 'sm:grid-cols-3')}
-            </section>
-          </TabsContent>
-        </Tabs>
-        <OperationFeedback operation={{ ...operation, verified: false }} />
-      </EditorDialog>
-      {resetTraffic && (
-        <TrafficResetDialog
-          id={String(source.id)}
-          pendingDraft={dirty}
-          backLabel="取消"
-          onClose={() => setResetTraffic(false)}
-          onReset={(saved) => {
-            setSource((previous) => ({ ...previous, ...saved }))
-            setDraft((previous) => ({
-              ...previous,
-              upload_gib: userView(saved).upload_gib,
-              download_gib: userView(saved).download_gib,
-            }))
-            void onChanged()
-          }}
-        />
-      )}
-    </>
+    <EditorDialog
+      className="editor-dialog-fit"
+      size="wide"
+      title={'编辑用户 · ' + source.email}
+      description={'用户 ID ' + source.id + ' · 创建于 ' + date(source.created_at)}
+      dirty={dirty}
+      confirmDiscard
+      busy={operation.busy}
+      blocked={operation.reviewRequired || (planChanged && (planUnavailable || !!missingPlan))}
+      onClose={onClose}
+      onSave={save}
+      saveLabel="保存更改"
+      reloadNeeded={operation.reviewRequired || !!operation.error}
+      onReload={reload}
+    >
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="editor-section-tabs user-editor-tabs">
+          <TabsTrigger value="account">账户</TabsTrigger>
+          <TabsTrigger value="subscription">订阅</TabsTrigger>
+          <TabsTrigger value="wallet">余额与佣金</TabsTrigger>
+        </TabsList>
+        <TabsContent value="account" className="space-y-4">
+          {render(
+            main.filter((field) => field.key !== 'remarks'),
+            'sm:grid-cols-2',
+          )}
+          <p className="text-xs text-muted-foreground">最近登录：{date(source.last_login_at)}</p>
+          <section className="space-y-3 border-t pt-3" aria-label="账户安全与权限">
+            <h3 className="text-sm font-medium">安全与权限</h3>
+            {render(roles, 'sm:grid-cols-3')}
+          </section>
+          {render(main.filter((field) => field.key === 'remarks'))}
+        </TabsContent>
+        <TabsContent value="subscription" className="space-y-4">
+          {plans.error && <ErrorBox error={plans.error} retry={() => plans.refetch()} />}
+          {!plans.error && planChanged && missingPlan && (
+            <ErrorBox error={Error('所选套餐已不存在，请重新选择')} />
+          )}
+          <section className="space-y-4" aria-label="套餐与用量限制">
+            {render(subscriptionPlan, 'sm:grid-cols-2')}
+            {render(subscriptionLimits, 'sm:grid-cols-3')}
+          </section>
+          <section className="space-y-3 border-t pt-3" aria-label="已用流量">
+            <h3 className="flex flex-wrap items-center gap-x-2 text-sm font-medium">
+              已用流量
+              <span className="text-xs font-normal text-muted-foreground">
+                {traffic(Number(source.u) + Number(source.d))}
+              </span>
+            </h3>
+            {render(subscriptionUsage, 'sm:grid-cols-2')}
+          </section>
+        </TabsContent>
+        <TabsContent value="wallet" className="space-y-4">
+          {render(wallet.slice(0, 2), 'sm:grid-cols-2')}
+          <section className="space-y-3 border-t pt-3" aria-label="折扣与佣金">
+            <h3 className="text-sm font-medium">折扣与佣金</h3>
+            {render(wallet.slice(2), 'sm:grid-cols-3')}
+          </section>
+        </TabsContent>
+      </Tabs>
+      <OperationFeedback operation={{ ...operation, verified: false }} />
+    </EditorDialog>
   )
 }
 export function UserCreateDialog({

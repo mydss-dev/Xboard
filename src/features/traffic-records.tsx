@@ -29,6 +29,7 @@ import {
   TableCell,
 } from '@/components/ui/table'
 import { toast } from 'sonner'
+import { TrafficResetDialog } from '@/features/traffic-reset'
 function UserRecords({ userId, clearUser }: { userId?: number; clearUser: () => void }) {
   const { api } = useSession(),
     [id, setId] = useState(userId ? String(userId) : ''),
@@ -354,6 +355,7 @@ function UserHistory() {
   const { api } = useSession(),
     [id, setId] = useState(''),
     [limit, setLimit] = useState('10'),
+    [resetId, setResetId] = useState<string | null>(null),
     [filter, setFilter] = useState<{ id: string; limit: number } | null>(null),
     [error, setError] = useState<unknown>(null),
     q = useQuery({
@@ -441,7 +443,16 @@ function UserHistory() {
         ) : (
           q.data && (
             <>
-              <dl className="detail-grid border-t p-4">
+              <div className="flex justify-end border-t px-4 pt-3">
+                <Button
+                  variant="outline"
+                  disabled={q.isFetching}
+                  onClick={() => setResetId(filter.id)}
+                >
+                  重置流量
+                </Button>
+              </div>
+              <dl className="detail-grid px-4 pb-4 pt-2">
                 <div>
                   <dt>用户</dt>
                   <dd>
@@ -492,6 +503,7 @@ function UserHistory() {
           )
         )}
       </section>
+      {resetId && <TrafficResetDialog id={resetId} onClose={() => setResetId(null)} />}
     </>
   )
 }
