@@ -11,8 +11,7 @@ import { useSession } from '@/app/session'
 import {
   couponList,
   couponEnabled,
-  couponAvailability,
-  couponStatusLabel,
+  couponUsageStatus,
   toggleCoupon,
   removeCoupon,
   type CouponFilters,
@@ -31,6 +30,7 @@ import { pageSelection, updateSelection } from '@/domain/selection'
 import { SelectionToolbar } from '@/components/selection-toolbar'
 import { ToolbarFilters } from '@/components/toolbar-filters'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Switch } from '@/components/ui/switch'
 import { type CouponReportFilters } from '@/domain/coupon-reports'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { OperationFeedback } from '@/components/editor-dialog'
@@ -327,6 +327,7 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
             columns={[
               'selection',
               'text',
+              'status',
               'text',
               'text',
               'number',
@@ -362,10 +363,11 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                 </TableHead>
                 {[
                   'ID',
+                  '是否启用',
                   '名称',
                   '优惠码',
                   '减免规则',
-                  '状态',
+                  '使用状态',
                   '剩余次数',
                   '每人上限',
                   '开始时间',
@@ -395,6 +397,14 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                     />
                   </TableCell>
                   <TableCell className="w-20 text-muted-foreground">{text(r.id)}</TableCell>
+                  <TableCell>
+                    <Switch
+                      aria-label={r.name + ' 是否启用'}
+                      checked={couponEnabled(r)}
+                      disabled={blocked || exporting || q.isFetching || q.isRefetchError}
+                      onCheckedChange={() => void toggle(r)}
+                    />
+                  </TableCell>
                   <TableCell className="max-w-56 whitespace-normal break-all">
                     <strong className="font-medium">{text(r.name)}</strong>
                   </TableCell>
@@ -407,12 +417,7 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                       : '减免 ' + r.value + '%'}
                   </TableCell>
                   <TableCell>
-                    <Badge
-                      variant={couponStatusLabel(r) === '可用' ? 'secondary' : 'outline'}
-                      title={couponAvailability(r)}
-                    >
-                      {couponStatusLabel(r)}
-                    </Badge>
+                    <Badge variant="outline">{couponUsageStatus(r)}</Badge>
                   </TableCell>
                   <TableCell>{r.limit_use == null ? '不限' : text(r.limit_use)}</TableCell>
                   <TableCell>
@@ -430,13 +435,7 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                           run: () => setEditing({ id: r.id }),
                           disabled: blocked,
                         },
-                        ...[
-                          {
-                            label: couponEnabled(r) ? couponCopy.pause : couponCopy.allow,
-                            run: () => toggle(r),
-                          },
-                          { label: '删除优惠券', run: () => drop(r) },
-                        ],
+                        { label: '删除优惠券', run: () => drop(r) },
                       ]}
                     />
                   </TableCell>

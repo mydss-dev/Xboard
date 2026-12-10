@@ -18,6 +18,7 @@ import {
   codeSummary,
   giftFlag,
   giftCodeStates,
+  giftCodeControl,
   setGiftTemplateStatus,
   deleteGiftTemplate,
   setGiftCodeStatus,
@@ -37,6 +38,7 @@ import { OperationFeedback, EditorDialog } from '@/components/editor-dialog'
 
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
 import { ClearableInput } from '@/components/common'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
@@ -152,14 +154,20 @@ function GiftTable({
       : [
           {
             label: giftCopy.allowCode,
-            eligible: (r) => Number(r.status) === 3,
-            run: async (r) => setGiftCodeStatus(api, await fullCode(r)),
+            eligible: (r) => {
+              const control = giftCodeControl(r)
+              return control.canToggle && control.enabled === false
+            },
+            run: async (r) => setGiftCodeStatus(api, await toggleableCode(r)),
             warning: '将所选兑换码设为开启，使用时仍需满足模板、有效期和次数限制。',
           },
           {
             label: giftCopy.pauseCode,
-            eligible: (r) => [0, 1, 2].includes(Number(r.status)),
-            run: async (r) => setGiftCodeStatus(api, await fullCode(r)),
+            eligible: (r) => {
+              const control = giftCodeControl(r)
+              return control.canToggle && control.enabled === true
+            },
+            run: async (r) => setGiftCodeStatus(api, await toggleableCode(r)),
           },
           {
             label: '删除兑换码',
@@ -206,8 +214,13 @@ function GiftTable({
     )
       operation.run(async () => deleteGiftTemplate(api, await fullTemplate(row)), accept)
   }
+  async function toggleableCode(row: RecordData) {
+    const fresh = await fullCode(row)
+    if (!giftCodeControl(fresh).canToggle) throw Error('此兑换码已过期、用完或状态不可确认')
+    return fresh
+  }
   async function codeToggle(row: RecordData) {
-    operation.run(async () => setGiftCodeStatus(api, await fullCode(row)), accept)
+    operation.run(async () => setGiftCodeStatus(api, await toggleableCode(row)), accept)
   }
   async function codeDrop(row: RecordData) {
     if (
@@ -478,7 +491,17 @@ function GiftTable({
               kind === 'templates'
                 ? ['text', 'text', 'text', 'status', 'metric', 'actions']
                 : kind === 'codes'
-                  ? ['text', 'text', 'text', 'text', 'status', 'metric', 'text', 'actions']
+                  ? [
+                      'text',
+                      'status',
+                      'text',
+                      'text',
+                      'text',
+                      'status',
+                      'metric',
+                      'text',
+                      'actions',
+                    ]
                   : ['text', 'text', 'text', 'text', 'text', 'text', 'actions']
             }
             selection={kind === 'usages' ? undefined : selection.table}
@@ -488,7 +511,17 @@ function GiftTable({
                 {(kind === 'templates'
                   ? ['ID', '模板', '类型', '状态', '排序', '操作']
                   : kind === 'codes'
-                    ? ['ID', '兑换码', '模板', '批次', '状态', '已用/上限', '到期时间', '操作']
+                    ? [
+                        'ID',
+                        '是否启用',
+                        '兑换码',
+                        '模板',
+                        '批次',
+                        '使用状态',
+                        '已用/上限',
+                        '到期时间',
+                        '操作',
+                      ]
                     : ['ID', '兑换码', '用户邮箱', '模板', '实际奖励', '时间', '操作']
                 ).map((t) => (
                   <TableHead key={t}>{t}</TableHead>
@@ -564,18 +597,32 @@ function GiftTable({
                     <>
                       <TableCell className="w-20 text-muted-foreground">{text(row.id)}</TableCell>
                       <TableCell>
+                        {(() => {
+                          const control = giftCodeControl(row)
+                          return control.enabled === null ? (
+                            <span title={control.usage} className="text-muted-foreground">
+                              —
+                            </span>
+                          ) : (
+                            <Switch
+                              aria-label={'兑换码 #' + row.id + ' 是否启用'}
+                              title={control.canToggle ? undefined : control.usage}
+                              checked={control.enabled}
+                              disabled={
+                                blocked || q.isFetching || q.isRefetchError || !control.canToggle
+                              }
+                              onCheckedChange={() => void codeToggle(row)}
+                            />
+                          )
+                        })()}
+                      </TableCell>
+                      <TableCell>
                         <CodeValue value={row.code} label={'兑换码 #' + row.id} />
                       </TableCell>
                       <TableCell>{text(row.template_name) || '—'}</TableCell>
                       <TableCell className="font-mono text-xs">{text(row.batch_id)}</TableCell>
                       <TableCell>
-                        <Badge variant={Number(row.status) === 0 ? 'secondary' : 'outline'}>
-                          {Number(row.status) === 0 &&
-                          row.expires_at != null &&
-                          Number(row.expires_at) < Date.now() / 1000
-                            ? '已过期'
-                            : (giftCodeStates[Number(row.status)] ?? '未知')}
-                        </Badge>
+                        <Badge variant="outline">{giftCodeControl(row).usage}</Badge>
                       </TableCell>
                       <TableCell>
                         {text(row.usage_count)} / {text(row.max_usage)}
@@ -589,17 +636,11 @@ function GiftTable({
                           disabled={blocked}
                           actions={[
                             { label: '编辑信息', run: () => setCode(row), disabled: blocked },
-                            ...[
-                              {
-                                label: row.status === 3 ? giftCopy.allowCode : giftCopy.pauseCode,
-                                run: () => codeToggle(row),
-                              },
-                              {
-                                label: '删除兑换码',
-                                disabled: Number(row.status) === 1,
-                                run: () => codeDrop(row),
-                              },
-                            ],
+                            {
+                              label: '删除兑换码',
+                              disabled: Number(row.status) === 1,
+                              run: () => codeDrop(row),
+                            },
                           ]}
                         />
                       </TableCell>

@@ -223,19 +223,27 @@ export async function removeCoupon(api: XboardApi, original: RecordData) {
     },
   })
 }
-export function couponAvailability(r: RecordData, now = Math.floor(Date.now() / 1000)) {
-  if (!couponEnabled(r)) return couponCopy.inactive
+function couponUsageCondition(r: RecordData, now: number) {
   if (now < Number(r.started_at)) return '尚未开始'
   if (now > Number(r.ended_at)) return '已过期'
   if (r.limit_use != null && Number(r.limit_use) <= 0) return '剩余次数为 0'
   if (r.limit_use_with_user != null && Number(r.limit_use_with_user) <= 0) return '每用户次数为 0'
   return '可用（仍需符合限制）'
 }
-export function couponStatusLabel(r: RecordData, now = Math.floor(Date.now() / 1000)) {
-  const state = couponAvailability(r, now)
-  if (state === '可用（仍需符合限制）') return '可用'
-  if (state === '尚未开始') return '未开始'
-  if (state === '剩余次数为 0') return '次数用完'
-  if (state === '每用户次数为 0') return '不可用'
-  return state
+export function couponAvailability(r: RecordData, now = Math.floor(Date.now() / 1000)) {
+  return couponEnabled(r) ? couponUsageCondition(r, now) : couponCopy.inactive
+}
+export function couponUsageStatus(r: RecordData, now = Math.floor(Date.now() / 1000)) {
+  switch (couponUsageCondition(r, now)) {
+    case '可用（仍需符合限制）':
+      return '有效期内'
+    case '尚未开始':
+      return '未开始'
+    case '剩余次数为 0':
+      return '已用完'
+    case '每用户次数为 0':
+      return '每人上限为 0'
+    default:
+      return '已过期'
+  }
 }

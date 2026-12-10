@@ -446,6 +446,38 @@ async function freshCode(api: XboardApi, original: RecordData) {
 export function unusedCode(r: RecordData) {
   return Number(r.usage_count) === 0 && r.user_id == null && r.used_at == null
 }
+export function giftCodeUsageStatus(r: RecordData, now = Math.floor(Date.now() / 1000)) {
+  const used = Number(r.usage_count)
+  const limit = Number(r.max_usage)
+  const status = Number(r.status)
+  if (
+    r.status == null ||
+    ![0, 1, 2, 3].includes(status) ||
+    r.usage_count == null ||
+    !Number.isSafeInteger(used) ||
+    used < 0 ||
+    r.max_usage == null ||
+    !Number.isSafeInteger(limit) ||
+    limit < 1 ||
+    (r.expires_at != null && (!Number.isFinite(Number(r.expires_at)) || Number(r.expires_at) <= 0))
+  )
+    return '未知'
+  if (used >= limit) return '已用完'
+  if (status === 2 || (r.expires_at != null && Number(r.expires_at) < now)) return '已过期'
+  return used > 0 || status === 1 ? '已使用' : '未使用'
+}
+
+export function giftCodeControl(r: RecordData, now = Math.floor(Date.now() / 1000)) {
+  const usage = giftCodeUsageStatus(r, now)
+  const status = r.status == null ? NaN : Number(r.status)
+  const enabled = status === 0 || status === 1 ? true : status === 3 ? false : null
+  return {
+    usage,
+    enabled,
+    canToggle: enabled !== null && (usage === '未使用' || usage === '已使用'),
+  }
+}
+
 export async function setGiftCodeStatus(api: XboardApi, original: RecordData) {
   const fresh = await freshCode(api, original),
     enable = fresh.status === 3
