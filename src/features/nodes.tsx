@@ -1,3 +1,5 @@
+import * as Popover from '@radix-ui/react-popover'
+import { nodeRuntime, nodeRuntimeStatus } from '@/domain/node-runtime'
 import { nodeCopy } from '@/domain/business-copy'
 import { RowActions } from '@/components/row-actions'
 import { confirmAction } from '@/components/confirm-action'
@@ -6,7 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Server, Wifi, Users, Settings2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
-import { type RecordData } from '@/api/client'
+import { records, type RecordData } from '@/api/client'
 import {
   newNode,
   duplicateNode,
@@ -16,7 +18,7 @@ import {
   sortNodes,
 } from '@/domain/node-operations'
 import { upsertRecord } from '@/domain/records'
-import { text, traffic } from '@/domain/format'
+import { date, text, traffic } from '@/domain/format'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
 import { NodeEditor } from '@/features/node-editor'
@@ -48,6 +50,49 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+function NodeStatusDot({
+  node,
+  status,
+}: {
+  node: RecordData
+  status: keyof typeof nodeRuntimeStatus
+}) {
+  const { label, dot } = nodeRuntimeStatus[status]
+  const detail = {
+    running: '节点端已上报内核运行。',
+    connected: '面板已收到节点联络，尚不能确认内核是否运行。',
+    pending: '还没收到本次配置后的运行确认，不代表启动失败。',
+    offline: '面板最近 5 分钟未收到节点联络。',
+    disabled: '此节点已停用。',
+    unknown: '暂时无法确认当前节点状态。',
+  }[status]
+  return (
+    <Popover.Root>
+      <Popover.Trigger
+        type="button"
+        aria-label={String(node.name) + '：' + label}
+        title={label}
+        className="inline-flex size-6 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <span aria-hidden="true" className={'size-2 rounded-full ' + dot} />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          aria-label={String(node.name) + '运行状态'}
+          align="start"
+          sideOffset={6}
+          collisionPadding={12}
+          className="z-[80] w-60 max-w-[calc(100vw-24px)] rounded-md border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md"
+        >
+          <p className="font-medium">{label}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
+          <p className="mt-2 text-xs text-muted-foreground">最近联络：{date(node.last_check_at)}</p>
+          <p className="text-xs text-muted-foreground">最近流量上报：{date(node.last_push_at)}</p>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  )
+}
 export function Nodes() {
   const { api } = useSession(),
     cache = useQueryClient(),
@@ -63,15 +108,30 @@ export function Nodes() {
     [opening, setOpening] = useState(false)
   const [sorting, setSorting] = useState(false)
   const [selectionAnchor, setSelectionAnchor] = useState<HTMLDivElement | null>(null)
+  const [serverNow, setServerNow] = useState(Number.NaN)
   const q = useQuery({
     queryKey: ['nodes'],
-    queryFn: ({ signal }) => api.list('server/manage/getNodes', signal),
+    queryFn: async ({ signal }) => {
+      let now = Number.NaN
+      const rows = records(
+        await api.admin('server/manage/getNodes', undefined, {
+          signal,
+          onResponseHeaders: (headers) => {
+            now = Date.parse(headers.get('date') ?? '') / 1000
+          },
+        }),
+      )
+      setServerNow(now)
+      return rows
+    },
+    refetchInterval: operation.busy || opening || editing || sorting ? false : 15000,
   })
+  const runtime = (node: RecordData) => nodeRuntime(node, serverNow, q.isRefetchError)
   const nodes = q.data ?? [],
     filtered = nodes.filter(
       (n) =>
         (type === 'all' || n.type === type) &&
-        (status === 'all' || String(Number(n.available_status)) === status) &&
+        (status === 'all' || runtime(n) === status) &&
         (!search || `${n.name} ${n.host} ${n.id}`.toLowerCase().includes(search.toLowerCase())),
     )
   const current = Math.min(page, Math.max(1, Math.ceil(filtered.length / size))),
@@ -182,7 +242,7 @@ export function Nodes() {
       <div className="node-summary">
         {[
           [Server, '全部节点', nodes.length],
-          [Wifi, '运行正常', nodes.filter((n) => Number(n.available_status) === 2).length],
+          [Wifi, '运行中', nodes.filter((n) => runtime(n) === 'running').length],
           [Users, '在线用户', nodes.reduce((a, n) => a + Number(n.online ?? 0), 0)],
           [Settings2, '协议类型', new Set(nodes.map((n) => n.type)).size],
         ].map(([Icon, label, value]) => {
@@ -231,9 +291,9 @@ export function Nodes() {
               }}
               options={[
                 ['all', '全部状态'],
-                ['2', '正常'],
-                ['1', '在线未推送'],
-                ['0', '离线'],
+                ...Object.entries(nodeRuntimeStatus).map(
+                  ([key, { label }]) => [key, label] as [string, string],
+                ),
               ]}
             />
             <Button
@@ -292,7 +352,6 @@ export function Nodes() {
               'text',
               'text',
               'status',
-              'status',
               'metric',
               'metric',
               'metric',
@@ -329,7 +388,6 @@ export function Nodes() {
                   '连接地址',
                   '端口',
                   '是否启用',
-                  '状态',
                   '在线用户',
                   '倍率',
                   '已用流量',
@@ -364,7 +422,10 @@ export function Nodes() {
                   </TableCell>
                   <TableCell className="w-20 text-muted-foreground">{text(n.id)}</TableCell>
                   <TableCell>
-                    <strong className="font-medium">{text(n.name)}</strong>
+                    <div className="flex items-center gap-0.5">
+                      <NodeStatusDot node={n} status={runtime(n)} />
+                      <strong className="font-medium">{text(n.name)}</strong>
+                    </div>
                   </TableCell>
                   <TableCell>
                     <Badge variant="outline">{text(n.type).toUpperCase()}</Badge>
@@ -380,13 +441,6 @@ export function Nodes() {
                       disabled={blocked || q.isFetching || q.isRefetchError || n.enabled == null}
                       onCheckedChange={(enabled) => void setNodeEnabled(n, enabled)}
                     />
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">
-                      {!n.enabled
-                        ? '已停用'
-                        : (['离线', '在线未推送', '正常'][Number(n.available_status)] ?? '未知')}
-                    </Badge>
                   </TableCell>
                   <TableCell>{text(n.online)}</TableCell>
                   <TableCell>{text(n.rate)}×</TableCell>
