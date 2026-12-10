@@ -20,13 +20,6 @@ import { RouteMatchEditor } from '@/features/route-match'
 import { eligibleRouteExits, routeActions, routePayload } from '@/domain/route-match'
 import { Button } from '@/components/ui/button'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import {
   Table,
   TableBody,
   TableCell,
@@ -146,7 +139,6 @@ function ResourceEditor({
   return (
     <EditorDialog
       size={routes ? 'default' : 'compact'}
-      className={routes ? 'route-rule-dialog' : undefined}
       title={
         routes
           ? source.id != null
@@ -174,25 +166,17 @@ function ResourceEditor({
     >
       {routes ? (
         <div className="grid min-w-0 gap-5">
+          {remarksField && renderField(remarksField)}
           <RouteMatchEditor value={draft.match} onChange={(value) => changeField('match', value)} />
-          <div className="field min-w-0">
+          <div className="field min-w-0 [&_select]:w-full [&_select]:min-w-0">
             <span>动作</span>
-            <Select
+            <NativeSelect
+              label="动作"
+              options={unsupportedAction ? [['', '请选择动作'], ...routeActions] : routeActions}
               value={unsupportedAction ? '' : String(draft.action)}
-              onValueChange={(value) => changeField('action', value)}
+              onChange={(value) => changeField('action', value)}
               disabled={operation.busy}
-            >
-              <SelectTrigger aria-label="动作" className="w-full min-w-0 max-sm:min-h-11">
-                <SelectValue placeholder="请选择动作" />
-              </SelectTrigger>
-              <SelectContent className="min-w-(--radix-select-trigger-width)" collisionPadding={12}>
-                {routeActions.map(([value, label]) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            />
             {unsupportedAction && (
               <p role="alert" className="text-sm text-destructive">
                 这条规则使用了不再提供的动作。请选择上方的新动作后再保存。
@@ -223,7 +207,6 @@ function ResourceEditor({
             </div>
           )}
           {draft.action === 'dns' && dnsField && renderField({ ...dnsField, required: true })}
-          {remarksField && renderField(remarksField)}
         </div>
       ) : (
         <div className="grid gap-5">{fields.map(renderField)}</div>

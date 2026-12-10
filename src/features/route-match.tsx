@@ -21,13 +21,13 @@ export function RouteMatchEditor({
     emitted.current = String(value)
   }, [value])
   return (
-    <div className="min-w-0">
+    <div className="col-span-full min-w-0 rounded-md border p-4">
       {rows ? (
         <label className="field">
           匹配规则（每行一条）
           <textarea
             aria-label="匹配规则（每行一条）"
-            className="text-area min-h-40 max-h-72 resize-y font-mono text-base sm:text-sm"
+            className="text-area min-h-64 font-mono text-sm"
             value={text}
             onChange={(event) => {
               const next = event.target.value
