@@ -93,6 +93,8 @@ function NodeStatusDot({
     </Popover.Root>
   )
 }
+const nodeEnabled = (node: RecordData) => [true, 1, '1'].includes(node.enabled as never)
+
 export function Nodes() {
   const { api } = useSession(),
     cache = useQueryClient(),
@@ -347,15 +349,14 @@ export function Nodes() {
             columns={[
               'selection',
               'text',
-              'text',
-              'text',
-              'text',
-              'text',
               'status',
+              'text',
+              'text',
+              'text',
+              'text',
               'metric',
               'metric',
               'metric',
-              'status',
               'actions',
             ]}
           >
@@ -383,15 +384,14 @@ export function Nodes() {
                 </TableHead>
                 {[
                   'ID',
+                  nodeCopy.visibility,
                   '节点',
                   '协议',
                   '连接地址',
                   '端口',
-                  '是否启用',
                   '在线用户',
                   '倍率',
                   '已用流量',
-                  nodeCopy.visibility,
                   '操作',
                 ].map((h) => (
                   <TableHead key={h}>{h}</TableHead>
@@ -422,30 +422,6 @@ export function Nodes() {
                   </TableCell>
                   <TableCell className="w-20 text-muted-foreground">{text(n.id)}</TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-0.5">
-                      <NodeStatusDot node={n} status={runtime(n)} />
-                      <strong className="font-medium">{text(n.name)}</strong>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{text(n.type).toUpperCase()}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    <span className="font-mono text-xs">{text(n.host)}</span>
-                  </TableCell>
-                  <TableCell>{text(n.port)}</TableCell>
-                  <TableCell>
-                    <Switch
-                      aria-label={String(n.name) + ' 是否启用'}
-                      checked={n.enabled === true || n.enabled === 1 || n.enabled === '1'}
-                      disabled={blocked || q.isFetching || q.isRefetchError || n.enabled == null}
-                      onCheckedChange={(enabled) => void setNodeEnabled(n, enabled)}
-                    />
-                  </TableCell>
-                  <TableCell>{text(n.online)}</TableCell>
-                  <TableCell>{text(n.rate)}×</TableCell>
-                  <TableCell>{traffic(Number(n.u) + Number(n.d))}</TableCell>
-                  <TableCell>
                     <Switch
                       aria-label={String(n.name) + ' ' + nodeCopy.visibility}
                       checked={n.show === true || n.show === 1 || n.show === '1'}
@@ -460,6 +436,22 @@ export function Nodes() {
                       }
                     />
                   </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-0.5">
+                      <NodeStatusDot node={n} status={runtime(n)} />
+                      <strong className="font-medium">{text(n.name)}</strong>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline">{text(n.type).toUpperCase()}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <span className="font-mono text-xs">{text(n.host)}</span>
+                  </TableCell>
+                  <TableCell>{text(n.port)}</TableCell>
+                  <TableCell>{text(n.online)}</TableCell>
+                  <TableCell>{text(n.rate)}×</TableCell>
+                  <TableCell>{traffic(Number(n.u) + Number(n.d))}</TableCell>
                   <TableCell className="row-actions-cell">
                     <RowActions
                       label={`节点 ${n.name} 更多操作`}
@@ -477,6 +469,13 @@ export function Nodes() {
                                   toast.success('已复制节点')
                                 },
                               ),
+                          },
+                          {
+                            label: nodeEnabled(n)
+                              ? nodeCopy.pauseExecution
+                              : nodeCopy.allowExecution,
+                            disabled: q.isFetching || q.isRefetchError || n.enabled == null,
+                            run: () => setNodeEnabled(n, !nodeEnabled(n)),
                           },
                           { label: '清零已用流量', run: () => reset([n]) },
                           { label: '删除节点', run: () => remove([n]) },
