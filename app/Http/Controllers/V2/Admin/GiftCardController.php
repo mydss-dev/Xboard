@@ -447,6 +447,8 @@ class GiftCardController extends Controller
         $request->validate([
             'template_id' => 'integer|exists:v2_gift_card_template,id',
             'user_id' => 'integer|exists:v2_user,id',
+            'user_email' => 'sometimes|required|email:rfc|max:254',
+            'code' => 'sometimes|required|string|max:32',
             'page' => 'integer|min:1',
             'per_page' => 'integer|min:1|max:500',
         ]);
@@ -461,14 +463,23 @@ class GiftCardController extends Controller
             $query->where('user_id', $request->input('user_id'));
         }
 
+        if ($request->has('user_email')) {
+            $query->whereHas('user', fn ($users) => $users->where('email', $request->input('user_email')));
+        }
+        if ($request->has('code')) {
+            $query->whereHas('code', fn ($codes) => $codes->where('code', $request->input('code')));
+        }
+
         $perPage = $request->input('per_page', 15);
-        $usages = $query->orderBy('created_at', 'desc')->paginate($perPage);
+        $usages = $query->orderByDesc('created_at')->orderByDesc('id')->paginate($perPage);
 
         $usages->transform(function ($usage) {
             return [
                 'id' => $usage->id,
-                'code' => $usage->code->code ?? '',
+                'user_email' => 'sometimes|required|email:rfc|max:254',
+            'code' => $usage->code->code ?? '',
                 'template_name' => $usage->template->name ?? '',
+                'user_id' => $usage->user_id,
                 'user_email' => $usage->user->email ?? '',
                 'invite_user_email' => $usage->inviteUser ? (substr($usage->inviteUser->email ?? '', 0, 3) . '***@***') : null,
                 'rewards_given' => $usage->rewards_given,
