@@ -84,7 +84,11 @@ class ClientController extends Controller
             'userAgent' => $clientInfo['flag'] ?? null
         ]);
 
-        return $protocolInstance->handle();
+        $response = $protocolInstance->handle();
+        if ($response instanceof \Symfony\Component\HttpFoundation\Response) {
+            $response->headers->set('Cache-Control', 'private, no-store');
+        }
+        return $response;
     }
 
     /**

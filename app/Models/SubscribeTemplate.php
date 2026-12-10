@@ -2,45 +2,41 @@
 
 namespace App\Models;
 
+use App\Protocols\Clash;
+use App\Protocols\ClashMeta;
+use App\Protocols\SingBox;
+use App\Protocols\Stash;
+use App\Protocols\Surge;
+use App\Protocols\Surfboard;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Cache;
 
 class SubscribeTemplate extends Model
 {
     protected $table = 'v2_subscribe_templates';
     protected $guarded = [];
-    protected $casts = [
-        'name' => 'string',
-        'content' => 'string',
+
+    public const CLIENTS = [
+        'singbox' => [SingBox::class, 'default.sing-box.json'],
+        'clash' => [Clash::class, 'default.clash.yaml'],
+        'clashmeta' => [ClashMeta::class, 'default.clash.yaml'],
+        'stash' => [Stash::class, 'default.clash.yaml'],
+        'surge' => [Surge::class, 'default.surge.conf'],
+        'surfboard' => [Surfboard::class, 'default.surfboard.conf'],
     ];
 
-    private static string $cachePrefix = 'subscribe_template:';
+    public static function builtin(string $client): string
+    {
+        $content = file_get_contents(resource_path('rules/' . self::CLIENTS[$client][1]));
+        if ($content === false || $content === '') {
+            throw new \RuntimeException('内置订阅模板不可读');
+        }
+        return $content;
+    }
 
     public static function getContent(string $name): ?string
     {
-        $cacheKey = self::$cachePrefix . $name;
-
-        return Cache::store('redis')->remember($cacheKey, 3600, function () use ($name) {
-            return self::where('name', $name)->value('content');
-        });
-    }
-
-    public static function setContent(string $name, ?string $content): void
-    {
-        self::updateOrCreate(
-            ['name' => $name],
-            ['content' => $content]
-        );
-        Cache::store('redis')->forget(self::$cachePrefix . $name);
-    }
-
-    public static function getAllContents(): array
-    {
-        return self::pluck('content', 'name')->toArray();
-    }
-
-    public static function flushCache(string $name): void
-    {
-        Cache::store('redis')->forget(self::$cachePrefix . $name);
+        // This indexed slot is written in the same transaction as catalog changes.
+        // Do not cache by client name: an in-flight read could restore stale content after activation.
+        return self::where('name', $name)->value('content');
     }
 }
