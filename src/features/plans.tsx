@@ -312,7 +312,7 @@ export function Plans() {
                     })()}
                   </TableCell>
                   <TableCell>
-                    <div className="flex flex-wrap items-center gap-1 whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1 whitespace-nowrap">
                       <Badge variant={truth(row.sell) ? 'secondary' : 'outline'}>
                         {row.sell == null ? '新购未知' : truth(row.sell) ? '新购开启' : '新购关闭'}
                       </Badge>

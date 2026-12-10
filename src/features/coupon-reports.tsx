@@ -14,7 +14,7 @@ import {
 import { orderStatuses } from '@/domain/order'
 import { date, money } from '@/domain/format'
 import { ErrorBox, Loading, Empty, NativeSelect, Pager, Refresh } from '@/components/common'
-import { PageActions } from '@/components/page-layout'
+import { StatisticsRangeToolbar } from '@/components/statistics-parts'
 import { Input } from '@/components/ui/input'
 import { ContextHelp } from '@/components/common'
 import { Button } from '@/components/ui/button'
@@ -55,6 +55,11 @@ export function CouponReports({
   const [page, setPage] = useState(1),
     [size, setSize] = useState(20)
   const defaultDates = recentCouponDays(30)
+  const datePreset =
+    ([7, 15, 30] as const).find((days) => {
+      const range = recentCouponDays(days)
+      return range.start === applied.start && range.end === applied.end
+    }) ?? 'custom'
   const [measure, setMeasure] = useState('orders')
   const records = useQuery({
     queryKey: ['coupon-reports', 'usages', applied, page, size],
@@ -116,13 +121,21 @@ export function CouponReports({
   const max = Math.max(1, ...values)
   return (
     <>
-      <PageActions>
+      <StatisticsRangeToolbar
+        key={applied.start + ':' + applied.end}
+        label="下单日期"
+        inputType="date"
+        defaultPreset={datePreset}
+        range={applied}
+        recent={recentCouponDays}
+        apply={(range) => apply({ ...draft, ...range })}
+      >
         <Refresh
           errors={[query.error]}
           busy={query.isFetching}
           onClick={() => void query.refetch()}
         />
-      </PageActions>
+      </StatisticsRangeToolbar>
       <form
         className="toolbar rounded-lg border"
         onSubmit={(e) => {
@@ -130,20 +143,6 @@ export function CouponReports({
           apply(draft)
         }}
       >
-        <Input
-          type="date"
-          aria-label="用券开始日期"
-          className="w-full sm:w-44"
-          value={draft.start}
-          onChange={(e) => setDraft({ ...draft, start: e.target.value })}
-        />
-        <Input
-          type="date"
-          aria-label="用券结束日期"
-          className="w-full sm:w-44"
-          value={draft.end}
-          onChange={(e) => setDraft({ ...draft, end: e.target.value })}
-        />
         <Input
           inputMode="numeric"
           aria-label="优惠券 ID 筛选"
@@ -174,20 +173,6 @@ export function CouponReports({
         <Button variant="outline" type="submit">
           查询
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => apply({ ...draft, ...recentCouponDays(7) })}
-        >
-          近7天
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => apply({ ...draft, ...recentCouponDays(30) })}
-        >
-          近30天
-        </Button>
         {(applied.couponId ||
           applied.userId ||
           applied.status !== 'all' ||
@@ -204,21 +189,19 @@ export function CouponReports({
           </Button>
         )}
       </form>
-      <p className="my-3 text-xs text-muted-foreground">
-        已应用：{applied.start} 至 {applied.end} · 按下单日期（
-        {Intl.DateTimeFormat().resolvedOptions().timeZone}），含结束日期
-        {applied.couponId ? ` · 优惠券 #${applied.couponId}` : ''}
-        {applied.userId ? ` · 用户 #${applied.userId}` : ''}
-        <ContextHelp label="统计说明">
-          已支付包括开通中、已完成和已折抵，按当前订单状态计算。待支付、已取消不计入成交。订单实付包含在线支付与余额支付，不含支付手续费及套餐折抵额。用券订单减免包含账户折扣，无法单独拆出优惠券减免；本页金额均为站点主货币。使用用户以用户
-          ID 标识。
+      <div className="my-3 flex items-center gap-2 text-xs text-muted-foreground">
+        {applied.couponId ? <span>优惠券 #{applied.couponId}</span> : null}
+        {applied.userId ? <span>用户 #{applied.userId}</span> : null}
+        <ContextHelp label={mode === 'stats' ? '统计说明' : '金额说明'}>
+          按本地时区的下单日期查询，含结束日期。
+          已支付包括开通中、已完成和已折抵，按当前订单状态计算。待支付、已取消不计入成交。订单实付包含在线支付与余额支付，不含支付手续费及套餐折抵额。用券订单减免包含账户折扣，无法单独拆出优惠券减免；本页金额均为站点主货币。待支付和已取消订单的金额为下单金额，不代表已付款。
         </ContextHelp>
-      </p>
+      </div>
 
       {error !== null && <ErrorBox error={error} />}
       {query.isPending || query.isFetching ? (
         <div role="status" className="p-12 text-center text-muted-foreground">
-          {mode === 'stats' ? '正在汇总区间用券订单…' : '正在读取使用记录…'}
+          {mode === 'stats' ? '正在汇总区间用券订单…' : '正在读取用券订单…'}
         </div>
       ) : query.isLoadingError ? (
         <ErrorBox error={query.error} retry={() => void query.refetch()} />
@@ -288,9 +271,6 @@ export function CouponReports({
                   setPage(1)
                 }}
               />
-              <p className="px-4 pb-4 text-xs text-muted-foreground">
-                待支付和已取消订单的金额为下单金额，不代表已付款。未返回名称的优惠券保留 ID。
-              </p>
             </section>
           ) : data ? (
             <>
@@ -438,10 +418,10 @@ export function CouponReports({
                           <TableCell>{money(r.amount, 'cent')}</TableCell>
                           <TableCell className="row-actions-cell">
                             <RowActions
-                              label={`查看优惠券 ${r.couponId} 使用记录`}
+                              label={`查看优惠券 ${r.couponId} 用券订单`}
                               actions={[
                                 {
-                                  label: '使用记录',
+                                  label: '用券订单',
                                   run: () =>
                                     onUsage(String(r.couponId), { ...applied, status: 'all' }),
                                 },

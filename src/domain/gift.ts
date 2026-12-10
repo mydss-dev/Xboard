@@ -44,12 +44,19 @@ export function giftQuery(
         ? ['type', 'status']
         : resource === 'codes'
           ? ['template_id', 'batch_id', 'status']
-          : ['template_id', 'user_id'],
+          : ['template_id', 'user_id', 'user_email', 'code'],
     query: RecordData = { page, per_page: size }
   for (const k of allowed) {
     const v = filters[k]
     if (v == null || v === '' || v === 'all') continue
-    if (k === 'batch_id') {
+    if (k === 'code') {
+      if (typeof v !== 'string' || v.trim().length > 32) throw Error('兑换码格式无效')
+      if (v.trim()) query[k] = v.trim()
+    } else if (k === 'user_email') {
+      if (typeof v !== 'string' || v.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))
+        throw Error('请输入完整邮箱或用户 ID')
+      query[k] = v
+    } else if (k === 'batch_id') {
       if (typeof v !== 'string' || v.length > 64) throw Error('批次格式无效')
       query[k] = v
     } else {
@@ -122,6 +129,10 @@ export async function giftPage(
 ): Promise<PageData> {
   const q = giftQuery(resource, page, size, filters),
     qs = new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)]))
+  if (resource === 'usages' && (q.code || q.user_email))
+    return pagination(
+      await api.admin('gift-card/usages', q, { envelope: true, signal, mutating: false }),
+    )
   return pagination(
     await api.admin('gift-card/' + resource + '?' + qs, undefined, { envelope: true, signal }),
   )
@@ -135,6 +146,24 @@ export async function giftList(
   signal?: AbortSignal,
 ) {
   const r = await giftPage(api, resource, page, size, filters, signal)
+  if (resource === 'usages') {
+    const code = String(filters.code ?? '')
+      .trim()
+      .toLowerCase()
+    const email = String(filters.user_email ?? '')
+      .trim()
+      .toLowerCase()
+    const id = Number(filters.user_id)
+    if (
+      r.data.some(
+        (row) =>
+          (code && usageSummary(row).code.toLowerCase() !== code) ||
+          (email && String(row.user_email ?? '').toLowerCase() !== email) ||
+          (id && row.user_id != null && Number(row.user_id) !== id),
+      )
+    )
+      throw Error('返回的记录与查询条件不符')
+  }
   return {
     ...r,
     data: r.data.map(

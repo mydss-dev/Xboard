@@ -452,3 +452,37 @@ it.each([{ template_id: 17 }, { usage_count: null }, { usage_count: false }, { u
     await expect(giftTemplateCodeCounts(api(f), 8)).rejects.toThrow('兑换码归属或已用次数无效')
   },
 )
+
+it('looks up redemption records in both directions without placing code or email in URL', async () => {
+  const row = {
+    id: 1,
+    code: 'GCAAA123',
+    user_id: 3,
+    user_email: 'user@fixture.invalid',
+    created_at: 100,
+  }
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(page([row]))
+    .mockResolvedValueOnce(page([row]))
+  expect((await giftList(api(f), 'usages', 1, 20, { code: ' GCAAA123 ' })).data[0]).toMatchObject(
+    row,
+  )
+  expect(
+    (await giftList(api(f), 'usages', 1, 20, { user_email: row.user_email })).data[0],
+  ).toMatchObject(row)
+  expect(f.mock.calls.map(([url]) => new URL(url).search)).toEqual(['', ''])
+  expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ page: 1, per_page: 20, code: 'GCAAA123' })
+  expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({
+    page: 1,
+    per_page: 20,
+    user_email: row.user_email,
+  })
+})
+
+it('rejects a stale backend that ignores an exact redemption filter', async () => {
+  const f = vi.fn().mockResolvedValueOnce(page([{ id: 1, code: 'GCDIFFERENT' }]))
+  await expect(giftList(api(f), 'usages', 1, 20, { code: 'GCAAA123' })).rejects.toThrow(
+    '查询条件不符',
+  )
+})

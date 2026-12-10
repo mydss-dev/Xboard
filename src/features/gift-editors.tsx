@@ -34,7 +34,6 @@ const basic: FieldSpec[] = [
       ],
     },
     { key: 'description', label: '描述', kind: 'textarea' },
-    { key: 'sort', label: '排序值', kind: 'number', min: 0, integer: true },
     { key: 'theme_color', label: '主题色', kind: 'color' },
     { key: 'icon', label: '图标标识' },
     { key: 'background_image', label: '背景图片地址' },

@@ -68,7 +68,7 @@ export function Coupons() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="coupons">优惠券</TabsTrigger>
-          <TabsTrigger value="usages">使用记录</TabsTrigger>
+          <TabsTrigger value="usages">用券订单</TabsTrigger>
           <TabsTrigger value="stats">统计</TabsTrigger>
         </TabsList>
         <TabsContent value="coupons">

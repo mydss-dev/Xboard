@@ -22,13 +22,15 @@ export function StatisticsRangeToolbar({
   recent,
   apply,
   children,
+  label = '统计范围',
 }: {
   inputType: 'date' | 'datetime-local'
-  defaultPreset: 7 | 30
+  defaultPreset: RangePreset
   range: StatisticsRange
   recent: (days: number) => StatisticsRange
   apply: (range: StatisticsRange) => void
   children?: ReactNode
+  label?: string
 }) {
   const [preset, setPreset] = useState<RangePreset>(defaultPreset)
   const [open, setOpen] = useState(false)
@@ -54,7 +56,7 @@ export function StatisticsRangeToolbar({
           <Button
             type="button"
             variant="outline"
-            aria-label={`统计范围：${currentLabel}`}
+            aria-label={`${label}：${currentLabel}`}
             title={currentRange}
           >
             {currentLabel}
@@ -66,7 +68,7 @@ export function StatisticsRangeToolbar({
             align="end"
             sideOffset={6}
             collisionPadding={12}
-            aria-label="统计范围"
+            aria-label={label}
             className="z-50 w-72 max-w-[calc(100vw-1.5rem)] rounded-lg border bg-popover p-3 text-popover-foreground shadow-md"
           >
             {custom ? (

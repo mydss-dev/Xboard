@@ -103,6 +103,7 @@ function GiftTable({
     [template, setTemplate] = useState(''),
     [batch, setBatch] = useState(initialBatch),
     [user, setUser] = useState(''),
+    [redeemCode, setRedeemCode] = useState(''),
     [type, setType] = useState('all'),
     [filters, setFilters] = useState<RecordData>(initialBatch ? { batch_id: initialBatch } : {}),
     [editing, setEditing] = useState<{
@@ -280,7 +281,13 @@ function GiftTable({
         ? { status: state, type }
         : kind === 'codes'
           ? { status: state, template_id: template, batch_id: batch.trim() }
-          : { template_id: template, user_id: user }
+          : {
+              template_id: template,
+              ...(/^\d+$/.test(user.trim())
+                ? { user_id: user.trim() }
+                : { user_email: user.trim() }),
+              code: redeemCode.trim(),
+            }
     setFilters(f)
     setPage(1)
   }
@@ -387,31 +394,59 @@ function GiftTable({
             />
           )}
           {kind === 'usages' && (
-            <ClearableInput
-              wrapperClassName="max-w-40"
-              type="number"
-              min="1"
-              onClear={
-                user || filters.user_id
-                  ? () => {
-                      setUser('')
-                      setFilters(({ user_id: _userId, ...rest }) => rest)
-                      setPage(1)
-                    }
-                  : undefined
-              }
-              aria-label="使用用户 ID 筛选"
-              placeholder="用户 ID"
-              value={user}
-              onChange={(e) => setUser(e.target.value)}
-            />
+            <>
+              <ClearableInput
+                wrapperClassName="max-w-52"
+                aria-label="按完整兑换码查询"
+                placeholder="输入完整兑换码"
+                maxLength={32}
+                autoComplete="off"
+                spellCheck={false}
+                value={redeemCode}
+                onChange={(e) => setRedeemCode(e.target.value)}
+                onClear={
+                  redeemCode || filters.code
+                    ? () => {
+                        setRedeemCode('')
+                        setFilters(({ code: _code, ...rest }) => rest)
+                        setPage(1)
+                      }
+                    : undefined
+                }
+              />
+              <ClearableInput
+                wrapperClassName="max-w-40"
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={254}
+                onClear={
+                  user || filters.user_id || filters.user_email
+                    ? () => {
+                        setUser('')
+                        setFilters(({ user_id: _userId, user_email: _userEmail, ...rest }) => rest)
+                        setPage(1)
+                      }
+                    : undefined
+                }
+                aria-label="按用户邮箱或 ID 查询"
+                placeholder="用户邮箱或 ID"
+                value={user}
+                onChange={(e) => setUser(e.target.value)}
+              />
+            </>
           )}
           <Button variant="outline" type="submit">
             查询
           </Button>
-          {[filters.status, filters.type, filters.template_id].some(
-            (value) => value != null && value !== '' && value !== 'all',
-          ) && (
+          {[
+            filters.status,
+            filters.type,
+            filters.template_id,
+            filters.code,
+            filters.user_id,
+            filters.user_email,
+          ].some((value) => value != null && value !== '' && value !== 'all') && (
             <Button
               type="button"
               variant="ghost"
@@ -421,6 +456,7 @@ function GiftTable({
                 setTemplate('')
                 setBatch('')
                 setUser('')
+                setRedeemCode('')
                 setFilters({})
                 setPage(1)
                 if (kind === 'codes' && initialBatch) onBatch('')
@@ -503,7 +539,7 @@ function GiftTable({
           <Table
             columns={
               kind === 'templates'
-                ? ['text', 'status', 'text', 'text', 'metric', 'metric', 'actions']
+                ? ['text', 'status', 'text', 'text', 'metric', 'actions']
                 : kind === 'codes'
                   ? [
                       'text',
@@ -523,7 +559,7 @@ function GiftTable({
             <TableHeader>
               <TableRow>
                 {(kind === 'templates'
-                  ? ['ID', '是否启用', '模板', '类型', '已兑换 / 已生成', '排序', '操作']
+                  ? ['ID', '是否启用', '模板', '类型', '已兑换 / 已生成', '操作']
                   : kind === 'codes'
                     ? [
                         'ID',
@@ -536,7 +572,7 @@ function GiftTable({
                         '到期时间',
                         '操作',
                       ]
-                    : ['ID', '兑换码', '用户邮箱', '模板', '实际奖励', '时间', '操作']
+                    : ['ID', '兑换码', '兑换用户', '模板', '实际奖励', '兑换时间', '操作']
                 ).map((t) => (
                   <TableHead key={t}>{t}</TableHead>
                 ))}
@@ -565,8 +601,9 @@ function GiftTable({
                         <strong>{text(row.name)}</strong>
                       </TableCell>
                       <TableCell>{types[Number(row.type)] ?? '未知类型'}</TableCell>
-                      <TemplateCodeCounts id={row.id} />
-                      <TableCell>{text(row.sort)}</TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        <TemplateCodeCounts id={row.id} />
+                      </TableCell>
                       <TableCell className="row-actions-cell">
                         <RowActions
                           label={'模板 ' + row.name + ' 更多操作'}
@@ -628,7 +665,9 @@ function GiftTable({
                       <TableCell>{text(row.template_name) || '—'}</TableCell>
                       <TableCell className="font-mono text-xs">{text(row.batch_id)}</TableCell>
                       <TableCell>
-                        <Badge variant="outline">{giftCodeControl(row).usage}</Badge>
+                        <Badge variant="outline" className="whitespace-nowrap">
+                          {giftCodeControl(row).usage}
+                        </Badge>
                       </TableCell>
                       <TableCell>
                         {text(row.usage_count)} / {text(row.max_usage)}
@@ -657,7 +696,9 @@ function GiftTable({
                       <TableCell>
                         <CodeValue value={row.code} label={'兑换记录 #' + row.id} />
                       </TableCell>
-                      <TableCell>{text(row.user_email)}</TableCell>
+                      <TableCell>
+                        {text(row.user_email) || (row.user_id ? '用户 #' + row.user_id : '—')}
+                      </TableCell>
                       <TableCell>{text(row.template_name)}</TableCell>
                       <TableCell className="max-w-xs">
                         <span className="block truncate text-sm">
@@ -668,7 +709,7 @@ function GiftTable({
                       <TableCell className="row-actions-cell">
                         <RowActions
                           label={'兑换记录操作'}
-                          actions={[{ label: '查看奖励', run: () => setUsage(row) }]}
+                          actions={[{ label: '查看详情', run: () => setUsage(row) }]}
                         />
                       </TableCell>
                     </>
@@ -718,6 +759,30 @@ function GiftTable({
         >
           <dl className="detail-grid mb-5">
             <div>
+              <dt>兑换码</dt>
+              <dd>
+                <CodeValue value={usage.code} label={'兑换记录 #' + usage.id} />
+              </dd>
+            </div>
+            <div>
+              <dt>用户邮箱</dt>
+              <dd className="break-all">{text(usage.user_email) || '—'}</dd>
+            </div>
+            <div>
+              <dt>用户 ID</dt>
+              <dd>{text(usage.user_id) || '—'}</dd>
+            </div>
+            <div>
+              <dt>模板</dt>
+              <dd>{text(usage.template_name) || '—'}</dd>
+            </div>
+            {!!usage.invite_user_email && (
+              <div>
+                <dt>邀请人</dt>
+                <dd className="break-all">{text(usage.invite_user_email)}</dd>
+              </div>
+            )}
+            <div>
               <dt>实际奖励</dt>
               <dd>{giftRewardSummary(usage.rewards_given)}</dd>
             </div>
@@ -761,7 +826,7 @@ function TemplateCodeCounts({ id }: { id: unknown }) {
     queryFn: ({ signal }) => giftTemplateCodeCounts(api, id, signal),
   })
   return (
-    <TableCell className="whitespace-nowrap tabular-nums">
+    <>
       {q.error ? (
         <Button
           size="sm"
@@ -781,6 +846,6 @@ function TemplateCodeCounts({ id }: { id: unknown }) {
           {q.data.redeemed} / {q.data.generated}
         </>
       )}
-    </TableCell>
+    </>
   )
 }
