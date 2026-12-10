@@ -437,7 +437,7 @@ export function Nodes() {
                     />
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center justify-center gap-0.5">
+                    <div className="flex items-center justify-center gap-0.5 pe-6.5">
                       <NodeStatusDot node={n} status={runtime(n)} />
                       <strong className="font-medium">{text(n.name)}</strong>
                     </div>
