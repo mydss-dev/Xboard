@@ -395,7 +395,7 @@ export function Nodes() {
                   '操作',
                 ].map((h) => (
                   <TableHead key={h}>
-                    {h === '名称' ? <span className="block ps-6.5">{h}</span> : h}
+                    {h === '名称' ? <span className="block text-center">{h}</span> : h}
                   </TableHead>
                 ))}
               </TableRow>
@@ -439,7 +439,7 @@ export function Nodes() {
                     />
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-0.5">
+                    <div className="flex items-center justify-center gap-0.5 pe-6.5">
                       <NodeStatusDot node={n} status={runtime(n)} />
                       <strong className="font-medium">{text(n.name)}</strong>
                     </div>
