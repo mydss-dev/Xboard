@@ -1,8 +1,8 @@
 // UI wording only. API field names and the independent business switches stay unchanged.
 export const planCopy = {
-  visibility: '上架',
-  addToShop: '上架套餐',
-  removeFromShop: '下架套餐',
+  visibility: '商城展示',
+  addToShop: '显示套餐',
+  removeFromShop: '隐藏套餐',
   allowPurchase: '开启新购',
   pausePurchase: '关闭新购',
   allowRenewal: '开启续费',

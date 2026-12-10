@@ -35,6 +35,7 @@ import { OperationFeedback } from '@/components/editor-dialog'
 import { Button } from '@/components/ui/button'
 import { confirmAction } from '@/components/confirm-action'
 import { Badge } from '@/components/ui/badge'
+import { Switch } from '@/components/ui/switch'
 import { ListOrderDialog } from '@/components/list-order-dialog'
 import {
   Table,
@@ -102,8 +103,8 @@ export function Plans() {
       setOpening(false)
     }
   }
-  async function stateChange(row: RecordData, key: string, _label: string) {
-    operation.run(() => updatePlanState(api, row, { [key]: !truth(row[key]) }), accept)
+  async function stateChange(row: RecordData, key: 'show' | 'sell' | 'renew', value: boolean) {
+    await operation.run(() => updatePlanState(api, row, { [key]: value }), accept)
   }
   async function drop(row: RecordData) {
     if (
@@ -235,6 +236,7 @@ export function Plans() {
           <Table
             columns={[
               'text',
+              'status',
               'text',
               'metric',
               'text',
@@ -250,12 +252,13 @@ export function Plans() {
               <TableRow>
                 {[
                   'ID',
+                  planCopy.visibility,
                   '套餐',
                   '流量额度',
                   '权限组',
                   '重置方式',
                   '周期价格（元）',
-                  '购买设置',
+                  '购买权限',
                   '用户（有效/总数）',
                   '操作',
                 ].map((h) => (
@@ -267,6 +270,14 @@ export function Plans() {
               {rows.slice((current - 1) * size, current * size).map((row) => (
                 <TableRow key={String(row.id)} selectionKey={String(row.id)}>
                   <TableCell className="w-20 text-muted-foreground">{text(row.id)}</TableCell>
+                  <TableCell>
+                    <Switch
+                      aria-label={row.name + ' ' + planCopy.visibility}
+                      checked={truth(row.show)}
+                      disabled={blocked || q.isFetching || q.isRefetchError || row.show == null}
+                      onCheckedChange={(show) => void stateChange(row, 'show', show)}
+                    />
+                  </TableCell>
                   <TableCell>
                     <strong className="font-medium">{text(row.name)}</strong>
                   </TableCell>
@@ -301,9 +312,18 @@ export function Plans() {
                     })()}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={truth(row.sell) ? 'secondary' : 'outline'}>
-                      {truth(row.sell) ? planCopy.allowPurchase : planCopy.pausePurchase}
-                    </Badge>
+                    <div className="flex flex-wrap items-center gap-1 whitespace-nowrap">
+                      <Badge variant={truth(row.sell) ? 'secondary' : 'outline'}>
+                        {row.sell == null ? '新购未知' : truth(row.sell) ? '新购开启' : '新购关闭'}
+                      </Badge>
+                      <Badge variant={truth(row.renew) ? 'secondary' : 'outline'}>
+                        {row.renew == null
+                          ? '续费未知'
+                          : truth(row.renew)
+                            ? '续费开启'
+                            : '续费关闭'}
+                      </Badge>
+                    </div>
                   </TableCell>
                   <TableCell>
                     {text(row.active_users_count)} / {text(row.users_count)}
@@ -319,30 +339,13 @@ export function Plans() {
                             label: truth(row.sell)
                               ? planCopy.pausePurchase
                               : planCopy.allowPurchase,
-                            run: () =>
-                              stateChange(
-                                row,
-                                'sell',
-                                truth(row.sell) ? planCopy.pausePurchase : planCopy.allowPurchase,
-                              ),
-                          },
-                          {
-                            label: truth(row.show) ? planCopy.removeFromShop : planCopy.addToShop,
-                            run: () =>
-                              stateChange(
-                                row,
-                                'show',
-                                truth(row.show) ? planCopy.removeFromShop : planCopy.addToShop,
-                              ),
+                            disabled: q.isFetching || q.isRefetchError || row.sell == null,
+                            run: () => stateChange(row, 'sell', !truth(row.sell)),
                           },
                           {
                             label: truth(row.renew) ? planCopy.pauseRenewal : planCopy.allowRenewal,
-                            run: () =>
-                              stateChange(
-                                row,
-                                'renew',
-                                truth(row.renew) ? planCopy.pauseRenewal : planCopy.allowRenewal,
-                              ),
+                            disabled: q.isFetching || q.isRefetchError || row.renew == null,
+                            run: () => stateChange(row, 'renew', !truth(row.renew)),
                           },
                           { label: '删除套餐', run: () => drop(row) },
                         ],
