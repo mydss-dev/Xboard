@@ -844,8 +844,8 @@ export function Machines() {
           <Table
             columns={[
               'text',
-              'text',
               'status',
+              'text',
               'status',
               'metric',
               'text',
@@ -859,9 +859,9 @@ export function Machines() {
               <TableRow>
                 {[
                   'ID',
+                  '是否启用',
                   '主机',
                   '在线状态',
-                  '是否启用',
                   '关联节点',
                   '最近心跳',
                   '负载摘要',
@@ -878,16 +878,6 @@ export function Machines() {
                 <TableRow key={String(r.id)}>
                   <TableCell className="w-20 text-muted-foreground">{text(r.id)}</TableCell>
                   <TableCell>
-                    <strong className="font-medium">{text(r.name)}</strong>
-                  </TableCell>
-                  <TableCell>
-                    <MachineOnlineStatus
-                      online={
-                        q.isRefetchError ? null : machineHeartbeatOnline(r.last_seen_at, serverNow)
-                      }
-                    />
-                  </TableCell>
-                  <TableCell>
                     <Switch
                       aria-label={r.name + ' 是否启用'}
                       checked={r.is_active === true}
@@ -898,6 +888,16 @@ export function Machines() {
                         operation.reviewRequired
                       }
                       onCheckedChange={(active) => void changeAccess(r, active)}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <strong className="font-medium">{text(r.name)}</strong>
+                  </TableCell>
+                  <TableCell>
+                    <MachineOnlineStatus
+                      online={
+                        q.isRefetchError ? null : machineHeartbeatOnline(r.last_seen_at, serverNow)
+                      }
                     />
                   </TableCell>
                   <TableCell>{text(r.servers_count)}</TableCell>
