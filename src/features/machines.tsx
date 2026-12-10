@@ -62,42 +62,49 @@ const fields: FieldSpec[] = [
   },
   { key: 'notes', label: '备注', kind: 'textarea' },
 ]
-function MachineEditor({
-  record,
+function MachineFields({
+  draft,
+  onChange,
+}: {
+  draft: RecordData
+  onChange: (key: string, value: unknown) => void
+}) {
+  return (
+    <div className="form-grid">
+      {fields.map((f) => (
+        <Field key={f.key} spec={f} value={draft[f.key]} onChange={(v) => onChange(f.key, v)} />
+      ))}
+    </div>
+  )
+}
+function MachineCreateDialog({
   onClose,
   onSaved,
   onRefresh,
 }: {
-  record: RecordData
   onClose: () => void
   onSaved: (r: RecordData) => void
   onRefresh: () => Promise<unknown>
 }) {
   const { api } = useSession(),
     operation = useOperation(),
-    [source, setSource] = useState(record),
-    [draft, setDraft] = useState(() => fieldsToDraft(record, fields)),
-    dirty = source.id == null || canonical(draft) !== canonical(fieldsToDraft(source, fields))
-  const accept = (r: RecordData) => {
-    setSource(r)
-    setDraft(fieldsToDraft(r, fields))
-    onSaved(r)
-  }
+    [source] = useState<RecordData>({ name: '', notes: null, is_active: true }),
+    [draft, setDraft] = useState(() => fieldsToDraft(source, fields))
   return (
     <EditorDialog
       size="compact"
-      title={source.id == null ? '新增主机' : '编辑主机 · ' + source.name}
+      title="新增主机"
       description=""
-      dirty={dirty}
+      dirty
       busy={operation.busy}
       blocked={operation.reviewRequired}
       onClose={onClose}
-      saveLabel={source.id == null ? '创建主机' : '保存更改'}
+      saveLabel="创建主机"
       onSave={() =>
         operation.run(
           () => saveMachine(api, source, parseDraft(draft, fields)),
           (saved) => {
-            accept(saved)
+            onSaved(saved)
             onClose()
             toast.success('已保存主机')
           },
@@ -106,33 +113,17 @@ function MachineEditor({
       reloadNeeded={operation.reviewRequired}
       onReload={async () => {
         try {
-          if (source.id == null) {
-            await onRefresh()
-            onClose()
-            return
-          }
-          const r = (await machines(api)).find((m) => m.id === source.id)
-          if (!r) throw Error('主机已不存在')
-          accept(r)
-          operation.reset()
+          await onRefresh()
+          onClose()
         } catch (e) {
           toast.error(e instanceof Error ? e.message : '读取失败')
         }
       }}
     >
-      <div className="form-grid">
-        {fields.map((f) => (
-          <Field
-            key={f.key}
-            spec={f}
-            value={draft[f.key]}
-            onChange={(v) => {
-              setDraft({ ...draft, [f.key]: v })
-              operation.clearVerified()
-            }}
-          />
-        ))}
-      </div>
+      <MachineFields
+        draft={draft}
+        onChange={(key, value) => setDraft({ ...draft, [key]: value })}
+      />
       <OperationFeedback operation={operation} />
     </EditorDialog>
   )
@@ -206,12 +197,13 @@ function MachineDetail({
     operation = useOperation(),
     navigate = useNavigate(),
     [source, setSource] = useState(record),
+    [draft, setDraft] = useState(() => fieldsToDraft(record, fields)),
     [hours, setHours] = useState('1'),
     [secret, setSecret] = useState<{
       token: string
       command: string
     } | null>(null),
-    [activeTab, setActiveTab] = useState('nodes'),
+    [activeTab, setActiveTab] = useState('profile'),
     [addingNode, setAddingNode] = useState<{ node: RecordData; nodes: RecordData[] } | null>(null),
     [loadingSecret, setLoadingSecret] = useState(false),
     [resetPending, setResetPending] = useState(false),
@@ -250,6 +242,7 @@ function MachineDetail({
         return
       }
       setSource(r)
+      setDraft(fieldsToDraft(r, fields))
       onChanged(r)
       const [n, h] = await Promise.all([nodes.refetch(), history.refetch()])
       if (n.error) throw n.error
@@ -364,6 +357,7 @@ function MachineDetail({
         afterNodes,
       )
   }
+  const dirty = canonical(draft) !== canonical(fieldsToDraft(source, fields))
   if (addingNode)
     return (
       <NodeEditor
@@ -392,11 +386,33 @@ function MachineDetail({
       size="wide"
       title={'主机详情 · ' + source.name}
       description={
-        '最近心跳 ' + date(source.last_seen_at) + ' · ' + (source.is_active ? '已开启' : '已关闭')
+        '主机 ID ' +
+        text(source.id) +
+        ' · 最近心跳 ' +
+        date(source.last_seen_at) +
+        ' · ' +
+        (source.is_active ? '已开启' : '已关闭')
       }
-      dirty={false}
+      dirty={dirty}
+      confirmDiscard
       busy={busy}
+      blocked={blocked}
       onClose={onClose}
+      backLabel="关闭"
+      onSave={
+        activeTab === 'profile'
+          ? () =>
+              operation.run(
+                () => saveMachine(api, source, parseDraft(draft, fields)),
+                (saved) => {
+                  setSource(saved)
+                  setDraft(fieldsToDraft(saved, fields))
+                  onChanged(saved)
+                  toast.success('已保存主机')
+                },
+              )
+          : undefined
+      }
       reloadNeeded={
         operation.reviewRequired ||
         resetPending ||
@@ -414,10 +430,20 @@ function MachineDetail({
         }}
       >
         <TabsList>
+          <TabsTrigger value="profile">基本信息</TabsTrigger>
           <TabsTrigger value="nodes">关联节点</TabsTrigger>
           <TabsTrigger value="history">负载历史</TabsTrigger>
           <TabsTrigger value="credentials">令牌与安装</TabsTrigger>
         </TabsList>
+        <TabsContent value="profile">
+          <MachineFields
+            draft={draft}
+            onChange={(key, value) => {
+              setDraft({ ...draft, [key]: value })
+              operation.clearVerified()
+            }}
+          />
+        </TabsContent>
         <TabsContent value="nodes">
           <div className="mb-5 flex flex-wrap gap-2">
             <Button type="button" variant="outline" disabled={blocked} onClick={addNode}>
@@ -653,7 +679,7 @@ export function Machines() {
     [search, setSearch] = useState(''),
     [page, setPage] = useState(1),
     [size, setSize] = useState(20),
-    [editing, setEditing] = useState<RecordData | null>(null),
+    [creating, setCreating] = useState(false),
     [detail, setDetail] = useState<RecordData | null>(null),
     [opening, setOpening] = useState(false)
   useUnsaved(false, operation.busy)
@@ -667,15 +693,14 @@ export function Machines() {
     current = Math.min(page, Math.max(1, Math.ceil(rows.length / size)))
   const accept = (saved: RecordData) =>
     cache.setQueryData<RecordData[]>(['resource', 'machines'], (old) => upsertRecord(old, saved))
-  async function open(row: RecordData, edit = false) {
+  async function open(row: RecordData) {
     setOpening(true)
     try {
       const all = await machines(api),
         fresh = all.find((m) => m.id === row.id)
       if (!fresh) throw Error('主机已不存在')
       cache.setQueryData(['resource', 'machines'], all)
-      if (edit) setEditing(fresh)
-      else setDetail(fresh)
+      setDetail(fresh)
     } catch (e) {
       toast.error(e instanceof Error ? e.message : '读取失败')
     } finally {
@@ -738,7 +763,7 @@ export function Machines() {
             />
             <Button
               disabled={opening || operation.busy || operation.reviewRequired}
-              onClick={() => setEditing({ name: '', notes: null, is_active: true })}
+              onClick={() => setCreating(true)}
             >
               <Plus size={16} />
               新增主机
@@ -766,18 +791,29 @@ export function Machines() {
           <Empty filtered={!!search} />
         ) : (
           <Table
-            columns={['text', 'text', 'status', 'metric', 'text', 'metric', 'text', 'actions']}
+            columns={[
+              'number',
+              'text',
+              'status',
+              'metric',
+              'text',
+              'metric',
+              'text',
+              'text',
+              'actions',
+            ]}
           >
             <TableHeader>
               <TableRow>
                 {[
+                  '主机 ID',
                   '主机',
-                  '备注',
                   '后台接入',
                   '关联节点',
                   '最近心跳',
                   '负载摘要',
                   '上报时间',
+                  '备注',
                   '操作',
                 ].map((t) => (
                   <TableHead key={t}>{t}</TableHead>
@@ -787,10 +823,10 @@ export function Machines() {
             <TableBody>
               {rows.slice((current - 1) * size, current * size).map((r) => (
                 <TableRow key={String(r.id)}>
+                  <TableCell className="tabular-nums">{text(r.id)}</TableCell>
                   <TableCell>
                     <strong className="font-medium">{text(r.name)}</strong>
                   </TableCell>
-                  <TableCell className="max-w-56 whitespace-normal">{text(r.notes)}</TableCell>
                   <TableCell>
                     <Badge variant="outline">{r.is_active ? '已开启' : '已关闭'}</Badge>
                   </TableCell>
@@ -804,16 +840,12 @@ export function Machines() {
                   <TableCell>
                     {isRecord(r.load_status) ? date(r.load_status.updated_at) : '—'}
                   </TableCell>
+                  <TableCell className="max-w-56 whitespace-normal">{text(r.notes)}</TableCell>
                   <TableCell className="row-actions-cell">
                     <RowActions
                       label={'主机 ' + r.name + ' 更多操作'}
                       disabled={opening || operation.busy || operation.reviewRequired}
                       actions={[
-                        {
-                          label: '编辑信息',
-                          run: () => open(r, true),
-                          disabled: opening || operation.busy || operation.reviewRequired,
-                        },
                         {
                           label: '查看详情',
                           run: () => open(r),
@@ -841,10 +873,9 @@ export function Machines() {
           />
         )}
       </section>
-      {editing && (
-        <MachineEditor
-          record={editing}
-          onClose={() => setEditing(null)}
+      {creating && (
+        <MachineCreateDialog
+          onClose={() => setCreating(false)}
           onSaved={(r) => {
             accept(r)
           }}
