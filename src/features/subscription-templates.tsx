@@ -312,62 +312,69 @@ export function SubscriptionTemplates() {
       ) : !q.data.length ? (
         <Empty />
       ) : (
-        <div className="grid gap-4">
-          {clientOptions.map(([client, label]) => {
-            const rows = q.data.filter((row) => row.client === client)
-            const active = rows.find((row) => row.active)!
-            return (
-              <section className="data-panel" key={client}>
-                <div className="toolbar">
-                  <h2 className="font-semibold">{label}</h2>
-                </div>
-                <Table columns={['text', 'status', 'actions']} className="min-w-0">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>模板名称</TableHead>
-                      <TableHead>状态</TableHead>
-                      <TableHead>操作</TableHead>
+        <section className="data-panel">
+          <Table columns={['text', 'actions']} className="min-w-0 table-fixed">
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">模板名称</TableHead>
+                <TableHead scope="col">操作</TableHead>
+              </TableRow>
+            </TableHeader>
+            {clientOptions.map(([client, label]) => {
+              const rows = q.data.filter((row) => row.client === client)
+              const active = rows.find((row) => row.active)!
+              return (
+                <TableBody key={client} aria-label={label}>
+                  <TableRow className="border-t">
+                    <TableHead
+                      scope="rowgroup"
+                      colSpan={2}
+                      className="h-8! bg-muted/45! font-semibold"
+                    >
+                      {label}
+                    </TableHead>
+                  </TableRow>
+                  {rows.map((row) => (
+                    <TableRow key={row.id ?? 'builtin'}>
+                      <TableCell className="py-2!">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="min-w-0 break-words whitespace-normal font-medium [overflow-wrap:anywhere]">
+                            {row.name}
+                          </span>
+                          {row.active && <Badge variant="secondary">当前使用</Badge>}
+                        </div>
+                      </TableCell>
+                      <TableCell className="row-actions-cell py-2!">
+                        <RowActions
+                          label={`${label} ${row.name}操作`}
+                          disabled={disabled}
+                          actions={[
+                            { label: row.id === null ? '查看' : '编辑', run: () => open(row) },
+                            ...(row.id === null
+                              ? [{ label: '复制为自定义', run: () => open(row, true) }]
+                              : []),
+                            ...(!row.active
+                              ? [{ label: '设为当前使用', run: () => change(row, active) }]
+                              : []),
+                            ...(!row.active && row.id !== null
+                              ? [
+                                  {
+                                    label: '删除模板',
+                                    destructive: true,
+                                    run: () => change(row, active, true),
+                                  },
+                                ]
+                              : []),
+                          ]}
+                        />
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rows.map((row) => (
-                      <TableRow key={row.id ?? 'builtin'}>
-                        <TableCell className="break-words font-medium">{row.name}</TableCell>
-                        <TableCell>
-                          {row.active ? <Badge variant="secondary">当前使用</Badge> : '—'}
-                        </TableCell>
-                        <TableCell className="row-actions-cell">
-                          <RowActions
-                            label={row.name + '操作'}
-                            disabled={disabled}
-                            actions={[
-                              { label: row.id === null ? '查看' : '编辑', run: () => open(row) },
-                              ...(row.id === null
-                                ? [{ label: '复制为自定义', run: () => open(row, true) }]
-                                : []),
-                              ...(!row.active
-                                ? [{ label: '设为当前使用', run: () => change(row, active) }]
-                                : []),
-                              ...(!row.active && row.id !== null
-                                ? [
-                                    {
-                                      label: '删除模板',
-                                      destructive: true,
-                                      run: () => change(row, active, true),
-                                    },
-                                  ]
-                                : []),
-                            ]}
-                          />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </section>
-            )
-          })}
-        </div>
+                  ))}
+                </TableBody>
+              )
+            })}
+          </Table>
+        </section>
       )}
       {draft && (
         <TemplateEditor
