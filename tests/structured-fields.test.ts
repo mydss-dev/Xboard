@@ -127,3 +127,23 @@ it('clones new object defaults instead of sharing mutable nested values', () => 
   expect(structuredDefault(spec)).toEqual({ flag: false, list: [0] })
   expect(() => readStructured('invalid')).toThrow()
 })
+
+it('keeps withdrawal methods ordered without modeling the email whitelist as a ranked list', () => {
+  const methods = ['支付宝', 'USDT', 'Paypal']
+  const domains = ['qq.com', 'gmail.com']
+  expect(configField('commission_withdraw_method', methods)).toMatchObject({
+    itemKind: 'text',
+    orderedTextItems: true,
+  })
+  expect(configField('email_whitelist_suffix', domains).orderedTextItems).toBeUndefined()
+  expect(
+    validateConfigValue(
+      'commission_withdraw_method',
+      JSON.stringify(moveStructuredItem(methods, 1, -1)),
+      methods,
+    ),
+  ).toEqual(['USDT', '支付宝', 'Paypal'])
+  expect(validateConfigValue('email_whitelist_suffix', JSON.stringify(domains), domains)).toEqual(
+    domains,
+  )
+})

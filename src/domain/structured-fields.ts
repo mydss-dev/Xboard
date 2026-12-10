@@ -12,7 +12,7 @@ export function changeStructuredKey(value: unknown, key: string, next: unknown) 
     ...(next === undefined ? [] : [[key, next]]),
   ])
 }
-export function moveStructuredItem(value: unknown[], index: number, direction: -1 | 1) {
+export function moveStructuredItem<T>(value: T[], index: number, direction: -1 | 1) {
   const target = index + direction
   if (target < 0 || target >= value.length) return value
   const next = [...value]

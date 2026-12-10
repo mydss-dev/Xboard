@@ -31,6 +31,7 @@ function basicFields(kind: ContentKind): FieldSpec[] {
           jsonShape: 'array',
           itemKind: 'text',
           itemLabel: '标签',
+          orderedTextItems: true,
         },
       ]
     : [

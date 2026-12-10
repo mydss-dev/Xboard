@@ -186,6 +186,7 @@ add('commission_withdraw_method', '允许的提现方式', 'json', {
   jsonShape: 'array',
   itemKind: 'text',
   itemLabel: '提现方式',
+  orderedTextItems: true,
   hint: '逐项添加，例如“支付宝”或“USDT”。',
 })
 for (const key of ['singbox', 'clash', 'clashmeta', 'stash', 'surge', 'surfboard'])
