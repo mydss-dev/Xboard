@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '@/app/session'
 import {
-  defaultDays,
+  recentDays,
   dayRange,
   orderStatistics,
   trafficRanking,
@@ -25,6 +25,99 @@ import {
   TableRow,
   TableCell,
 } from '@/components/ui/table'
+type StatisticsRange = { start: string; end: string }
+
+function recentTrafficDays(days: number): StatisticsRange {
+  const now = Math.floor(Date.now() / 1000)
+  return { start: localDateTime(now - days * 86400), end: localDateTime(now) }
+}
+
+function StatisticsRangeToolbar({
+  label,
+  inputType,
+  defaultPreset,
+  range,
+  recent,
+  apply,
+  children,
+}: {
+  label: string
+  inputType: 'date' | 'datetime-local'
+  defaultPreset: '7' | '30'
+  range: StatisticsRange
+  recent: (days: number) => StatisticsRange
+  apply: (range: StatisticsRange) => void
+  children?: ReactNode
+}) {
+  const [preset, setPreset] = useState<string>(defaultPreset)
+  const [draft, setDraft] = useState(range)
+  const [error, setError] = useState<unknown>(null)
+  const fields = inputType === 'date' ? ['开始日期', '结束日期'] : ['开始时间', '结束时间']
+  const format = (v: string) => v.replace('T', ' ')
+  return (
+    <>
+      <PageActions>
+        {children}
+        <NativeSelect
+          label="统计范围"
+          value={preset}
+          onChange={(value) => {
+            setPreset(value)
+            setError(null)
+            if (value === 'custom') setDraft(range)
+            else apply(recent(Number(value)))
+          }}
+          options={[
+            ['7', '近 7 天'],
+            ['15', '近 15 天'],
+            ['30', '近 30 天'],
+            ['custom', '自定义'],
+          ]}
+        />
+      </PageActions>
+      {preset === 'custom' && (
+        <form
+          className="toolbar data-panel mb-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            try {
+              apply({ ...draft })
+              setError(null)
+            } catch (err) {
+              setError(err)
+            }
+          }}
+        >
+          {(['start', 'end'] as const).map((key, index) => (
+            <label
+              key={key}
+              className="grid w-56 max-w-full min-w-0 gap-2 text-sm max-sm:col-span-full max-sm:w-full"
+            >
+              {fields[index]}
+              <Input
+                type={inputType}
+                aria-label={label + fields[index]}
+                value={draft[key]}
+                onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+              />
+            </label>
+          ))}
+          <Button className="max-sm:col-span-full" variant="outline" type="submit">
+            查询
+          </Button>
+          <p
+            className="self-center text-xs text-muted-foreground max-sm:col-span-full"
+            role="status"
+          >
+            当前区间：{format(range.start)} 至 {format(range.end)}
+          </p>
+        </form>
+      )}
+      {error !== null && <ErrorBox error={error} />}
+    </>
+  )
+}
+
 function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <Card className="py-0">
@@ -44,9 +137,7 @@ const metrics: [string, string][] = [
 ]
 function DailyStats() {
   const { api } = useSession(),
-    [range, setRange] = useState(defaultDays),
-    [draft, setDraft] = useState(range),
-    [error, setError] = useState<unknown>(null),
+    [range, setRange] = useState(() => recentDays(30)),
     [measure, setMeasure] = useState<OrderMetric>('paid_total'),
     [page, setPage] = useState(1),
     [size, setSize] = useState(10),
@@ -71,46 +162,18 @@ function DailyStats() {
       <PageActions>
         <Refresh errors={[q.error]} busy={q.isFetching} onClick={() => void q.refetch()} />
       </PageActions>
-      <form
-        className="toolbar data-panel"
-        onSubmit={(e) => {
-          e.preventDefault()
-          try {
-            dayRange(draft.start, draft.end)
-            setError(null)
-            setRange({ ...draft })
-            setPage(1)
-          } catch (e) {
-            setError(e)
-          }
+      <StatisticsRangeToolbar
+        label="财务"
+        inputType="date"
+        defaultPreset="30"
+        range={range}
+        recent={recentDays}
+        apply={(next) => {
+          dayRange(next.start, next.end)
+          setRange(next)
+          setPage(1)
         }}
-      >
-        <label className="grid w-48 max-w-full min-w-0 gap-2 text-sm">
-          开始日期
-          <Input
-            type="date"
-            aria-label="财务开始日期"
-            value={draft.start}
-            onChange={(e) => setDraft({ ...draft, start: e.target.value })}
-          />
-        </label>
-        <label className="grid w-48 max-w-full min-w-0 gap-2 text-sm">
-          结束日期
-          <Input
-            type="date"
-            aria-label="财务结束日期"
-            value={draft.end}
-            onChange={(e) => setDraft({ ...draft, end: e.target.value })}
-          />
-        </label>
-        <Button variant="outline" type="submit" disabled={q.isFetching}>
-          查询
-        </Button>
-        <p className="pb-2 text-xs text-muted-foreground" role="status">
-          统计区间：{range.start} 至 {range.end}
-        </p>
-      </form>
-      {error !== null && <ErrorBox error={error} />}
+      />
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
@@ -218,16 +281,11 @@ function DailyStats() {
 }
 function Ranking() {
   const { api } = useSession(),
-    [filter, setFilter] = useState(() => ({
-      type: 'node' as 'user' | 'node',
-      start: localDateTime(Math.floor(Date.now() / 1000) - 7 * 86400),
-      end: localDateTime(Math.floor(Date.now() / 1000)),
-    })),
-    [draft, setDraft] = useState(filter),
-    [error, setError] = useState<unknown>(null),
+    [type, setType] = useState<'user' | 'node'>('node'),
+    [range, setRange] = useState(() => recentTrafficDays(7)),
     q = useQuery({
-      queryKey: ['traffic-ranking', filter],
-      queryFn: ({ signal }) => trafficRanking(api, filter.type, filter.start, filter.end, signal),
+      queryKey: ['traffic-ranking', type, range],
+      queryFn: ({ signal }) => trafficRanking(api, type, range.start, range.end, signal),
     }),
     rows = q.data ?? [],
     currentTotal = rows.reduce((sum, row) => sum + row.value, 0),
@@ -237,61 +295,27 @@ function Ranking() {
       <PageActions>
         <Refresh errors={[q.error]} busy={q.isFetching} onClick={() => void q.refetch()} />
       </PageActions>
-      <section className="data-panel">
-        <form
-          className="toolbar"
-          onSubmit={(e) => {
-            e.preventDefault()
-            try {
-              rankQuery(draft.type, draft.start, draft.end)
-              setError(null)
-              setFilter({ ...draft })
-            } catch (e) {
-              setError(e)
-            }
-          }}
-        >
-          <div className="grid w-28 max-w-full gap-2 text-sm max-sm:col-span-full [&_select]:w-full">
-            <span>排行对象</span>
-            <NativeSelect
-              label="排行对象"
-              value={draft.type}
-              onChange={(v) => setDraft({ ...draft, type: v as 'user' | 'node' })}
-              options={[
-                ['node', '节点'],
-                ['user', '用户'],
-              ]}
-            />
-          </div>
-          <label className="grid w-56 max-w-full min-w-0 gap-2 text-sm max-sm:col-span-full max-sm:w-full">
-            开始时间
-            <Input
-              type="datetime-local"
-              aria-label="排行开始时间"
-              value={draft.start}
-              onChange={(e) => setDraft({ ...draft, start: e.target.value })}
-            />
-          </label>
-          <label className="grid w-56 max-w-full min-w-0 gap-2 text-sm max-sm:col-span-full max-sm:w-full">
-            结束时间
-            <Input
-              type="datetime-local"
-              aria-label="排行结束时间"
-              value={draft.end}
-              onChange={(e) => setDraft({ ...draft, end: e.target.value })}
-            />
-          </label>
-          <Button
-            className="max-sm:col-span-full"
-            variant="outline"
-            type="submit"
-            disabled={q.isFetching}
-          >
-            查询
-          </Button>
-        </form>
-      </section>
-      {error !== null && <ErrorBox error={error} />}
+      <StatisticsRangeToolbar
+        label="排行"
+        inputType="datetime-local"
+        defaultPreset="7"
+        range={range}
+        recent={recentTrafficDays}
+        apply={(next) => {
+          rankQuery(type, next.start, next.end)
+          setRange(next)
+        }}
+      >
+        <NativeSelect
+          label="排行对象"
+          value={type}
+          onChange={(value) => setType(value as 'user' | 'node')}
+          options={[
+            ['node', '节点排行'],
+            ['user', '用户排行'],
+          ]}
+        />
+      </StatisticsRangeToolbar>
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
@@ -303,7 +327,7 @@ function Ranking() {
               <StatCard
                 label="本期榜内流量"
                 value={traffic(currentTotal)}
-                hint={`共 ${rows.length} ${filter.type === 'user' ? '位用户' : '个节点'}`}
+                hint={`共 ${rows.length} ${type === 'user' ? '位用户' : '个节点'}`}
               />
               <StatCard
                 label="上期榜内流量"
@@ -314,7 +338,7 @@ function Ranking() {
           )}
           <section className="data-panel mt-4">
             <div className="toolbar flex-wrap">
-              <h2 className="font-semibold">{filter.type === 'user' ? '用户排行' : '节点排行'}</h2>
+              <h2 className="font-semibold">{type === 'user' ? '用户排行' : '节点排行'}</h2>
               <p className="text-xs text-muted-foreground">前 10 名 · 按本期流量</p>
             </div>
             {!rows.length ? (
@@ -325,7 +349,7 @@ function Ranking() {
                   <TableRow>
                     {[
                       '名次',
-                      filter.type === 'user' ? '用户邮箱' : '节点名称',
+                      type === 'user' ? '用户邮箱' : '节点名称',
                       '区间流量',
                       '上期流量',
                       '变化',
