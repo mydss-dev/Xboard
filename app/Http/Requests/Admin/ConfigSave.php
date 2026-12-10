@@ -64,7 +64,7 @@ class ConfigSave extends FormRequest
         'email_port' => '',
         'email_username' => '',
         'email_password' => '',
-        'email_encryption' => '',
+        'email_encryption' => 'nullable|string|in:ssl,tls',
         'email_from_address' => '',
         'remind_mail_enable' => '',
         // telegram
@@ -121,6 +121,15 @@ class ConfigSave extends FormRequest
     public function rules()
     {
         return self::RULES;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $mode = $this->input('email_encryption');
+        if (is_string($mode)) {
+            $mode = strtolower(trim($mode));
+            $this->merge(['email_encryption' => $mode === '' ? null : $mode]);
+        }
     }
 
     public function messages()

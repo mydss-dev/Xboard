@@ -8,7 +8,6 @@ use App\Models\MailTemplate;
 use App\Models\User;
 use App\Utils\CacheKey;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -251,15 +250,6 @@ class MailService
 
     private static function deliver(array $params, ?MailTemplate $dbTemplate)
     {
-        if (admin_setting('email_host')) {
-            Config::set('mail.host', admin_setting('email_host', config('mail.host')));
-            Config::set('mail.port', admin_setting('email_port', config('mail.port')));
-            Config::set('mail.encryption', admin_setting('email_encryption', config('mail.encryption')));
-            Config::set('mail.username', admin_setting('email_username', config('mail.username')));
-            Config::set('mail.password', admin_setting('email_password', config('mail.password')));
-            Config::set('mail.from.address', admin_setting('email_from_address', config('mail.from.address')));
-            Config::set('mail.from.name', admin_setting('app_name', 'XBoard'));
-        }
         $email = $params['email'];
         $subject = $params['subject'];
         $templateName = $params['template_name'];
@@ -283,19 +273,20 @@ class MailService
         $params['template_value'] = $templateValue;
 
         try {
+            $mailer = self::deliveryMailer();
             if ($dbTemplate) {
                 $renderVars = self::buildSafeVars($templateValue);
                 $renderedSubject = self::renderPlaceholders($dbTemplate->subject, $renderVars);
                 $renderedContent = self::renderPlaceholders($dbTemplate->content, $renderVars);
                 $subject = $renderedSubject ?: $subject;
 
-                Mail::html($renderedContent, function ($message) use ($email, $subject) {
+                $mailer->html($renderedContent, function ($message) use ($email, $subject) {
                     $message->to($email)->subject($subject);
                 });
                 $params['template_name'] = 'db:' . $templateName;
             } else {
                 $params['template_name'] = 'mail.default.' . $templateName;
-                Mail::send(
+                $mailer->send(
                     $params['template_name'],
                     $params['template_value'],
                     function ($message) use ($email, $subject) {
@@ -316,6 +307,44 @@ class MailService
         ];
         MailLog::create($log);
         return $log;
+    }
+
+    private static function deliveryMailer()
+    {
+        $host = admin_setting('email_host');
+        $setting = admin_setting('email_encryption', '');
+        $mode = is_string($setting) ? strtolower(trim($setting)) : null;
+        if (config('mail.driver') !== 'smtp' || (!$host && $mode === '')) {
+            return Mail::mailer();
+        }
+
+        if (!in_array($mode, ['', 'ssl', 'tls'], true)) {
+            throw new \InvalidArgumentException('SMTP 加密方式无效，请重新保存邮件配置');
+        }
+
+        $mailer = Mail::build([
+            'transport' => 'smtp',
+            'host' => $host ?: config('mail.host'),
+            'port' => (int) admin_setting('email_port', config('mail.port')),
+            'username' => admin_setting('email_username', config('mail.username')),
+            'password' => admin_setting('email_password', config('mail.password')),
+            'scheme' => match ($mode) {
+                'ssl' => 'smtps',
+                'tls' => 'smtp',
+                default => null,
+            },
+            'require_tls' => $mode === 'tls',
+        ]);
+        if ($mode === 'tls') {
+            // Symfony otherwise infers implicit TLS on port 465 even with an smtp scheme.
+            $mailer->getSymfonyTransport()->getStream()->disableTls();
+        }
+        $mailer->alwaysFrom(
+            admin_setting('email_from_address', config('mail.from.address')),
+            $host ? admin_setting('app_name', 'XBoard') : config('mail.from.name'),
+        );
+
+        return $mailer;
     }
 
     /**
