@@ -239,6 +239,18 @@ class MailService
      */
     public static function sendEmail(array $params)
     {
+        // The immutable Blade template is used when the purpose has no active override.
+        // Read the indexed effective slot instead of keeping stale copies in worker caches.
+        return self::deliver($params, MailTemplate::where('name', $params['template_name'])->first());
+    }
+
+    public static function sendSavedTemplateTest(array $params, ?MailTemplate $variant)
+    {
+        return self::deliver($params, $variant);
+    }
+
+    private static function deliver(array $params, ?MailTemplate $dbTemplate)
+    {
         if (admin_setting('email_host')) {
             Config::set('mail.host', admin_setting('email_host', config('mail.host')));
             Config::set('mail.port', admin_setting('email_port', config('mail.port')));
@@ -269,17 +281,6 @@ class MailService
         }
 
         $params['template_value'] = $templateValue;
-
-        // Check for DB template override (cached to avoid per-email queries in bulk sends).
-        // Cache 'none' sentinel for templates that don't exist in DB.
-        $cacheKey = "mail_template:{$templateName}";
-        $cached = Cache::get($cacheKey);
-        if ($cached === null) {
-            $dbTemplate = MailTemplate::where('name', $templateName)->first();
-            Cache::put($cacheKey, $dbTemplate ?: 'none', 3600);
-        } else {
-            $dbTemplate = ($cached === 'none') ? null : $cached;
-        }
 
         try {
             if ($dbTemplate) {
@@ -312,7 +313,6 @@ class MailService
             'subject' => $params['subject'],
             'template_name' => $params['template_name'],
             'error' => $error,
-            'config' => config('mail')
         ];
         MailLog::create($log);
         return $log;

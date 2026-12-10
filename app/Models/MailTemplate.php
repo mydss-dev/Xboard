@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class MailTemplate extends Model
 {
+    public const BUILTIN = '内置模板';
+
     protected $table = 'v2_mail_templates';
 
     protected $fillable = ['name', 'subject', 'content'];

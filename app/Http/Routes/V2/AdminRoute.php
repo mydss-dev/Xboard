@@ -57,8 +57,12 @@ class AdminRoute
             ], function ($router) {
                 $router->get('/list', [MailTemplateController::class, 'list']);
                 $router->get('/get', [MailTemplateController::class, 'get']);
+                $router->get('/catalogue', [MailTemplateController::class, 'catalogue']);
+                $router->get('/variant', [MailTemplateController::class, 'variant']);
                 $router->post('/save', [MailTemplateController::class, 'save']);
-                $router->post('/reset', [MailTemplateController::class, 'reset']);
+                $router->post('/reset', [MailTemplateController::class, 'retiredWrite']);
+                $router->post('/activate', [MailTemplateController::class, 'activate']);
+                $router->post('/drop', [MailTemplateController::class, 'drop']);
                 $router->post('/test', [MailTemplateController::class, 'test']);
             });
 

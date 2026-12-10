@@ -6,11 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\MailTemplate;
 use App\Services\MailService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Log;
 
 class MailTemplateController extends Controller
 {
+    private const CATALOGUE = 'v2_mail_template_library';
+
     public function list()
     {
         $dbTemplates = MailTemplate::all()->keyBy('name');
@@ -51,72 +54,229 @@ class MailTemplateController extends Controller
         ]);
     }
 
-    public function save(Request $request)
+    public function catalogue()
     {
-        $params = $request->validate([
-            'name' => 'required|string',
-            'subject' => 'required|string|max:255',
-            'content' => 'required|string',
-        ]);
-
-        $meta = MailTemplate::getMeta($params['name']);
-        if (!$meta) {
-            return $this->fail([404, '模板不存在']);
+        $groups = DB::table(self::CATALOGUE)->orderBy('id')->get()->groupBy('purpose');
+        $items = [];
+        foreach (MailTemplate::TEMPLATES as $purpose => $meta) {
+            $rows = $groups->get($purpose, collect());
+            $builtin = $rows->firstWhere('label', MailTemplate::BUILTIN);
+            abort_unless($builtin, 503, '邮件模板未完成迁移');
+            foreach ($rows as $row) {
+                $items[] = $this->item($row, $this->activeId($builtin));
+            }
         }
-
-        $errors = MailTemplate::validateContent($params['name'], $params['content']);
-        if (!empty($errors)) {
-            return $this->fail([422, implode('; ', $errors)]);
-        }
-
-        MailTemplate::updateOrCreate(
-            ['name' => $params['name']],
-            ['subject' => $params['subject'], 'content' => $params['content']]
-        );
-        Cache::forget("mail_template:{$params['name']}");
-
-        return $this->success(true);
+        return $this->success($items);
     }
 
-    public function reset(Request $request)
+    public function variant(Request $request)
     {
-        $name = $request->input('name');
-        $meta = MailTemplate::getMeta($name);
-        if (!$meta) {
-            return $this->fail([404, '模板不存在']);
+        $data = $request->validate($this->identity());
+        $row = $this->lookup($data['name'], $data['id'] ?? null);
+        $active = $this->activeId($this->lookup($data['name'], null));
+        $meta = MailTemplate::TEMPLATES[$data['name']];
+        return $this->success($this->item($row, $active) + [
+            'subject' => $row->subject ?? $this->getDefaultSubject($row->purpose),
+            'content' => $row->content ?? $this->getDefaultContent($row->purpose),
+            'required_vars' => $meta['required_vars'],
+            'optional_vars' => $meta['optional_vars'],
+        ]);
+    }
+
+    public function retiredWrite()
+    {
+        abort(409, '邮件模板已升级，请刷新管理后台后再操作');
+    }
+
+    public function save(Request $request)
+    {
+        // The still-cached older admin could otherwise overwrite today's effective template.
+        if (!$request->has('label')) {
+            return $this->retiredWrite();
         }
 
-        MailTemplate::where('name', $name)->delete();
-        Cache::forget("mail_template:{$name}");
-        return $this->success(true);
+        $data = $request->validate($this->identity() + [
+            'label' => ['required', 'string', 'max:80', Rule::notIn([MailTemplate::BUILTIN])],
+            'subject' => ['required', 'string', 'max:255'],
+            'content' => ['required', 'string', 'max:500000'],
+            'revision' => ['required_with:id', 'nullable', 'regex:/^[a-f0-9]{64}$/'],
+            'confirm_active' => ['sometimes', 'boolean'],
+        ]);
+        $id = isset($data['id']) ? (int) $data['id'] : null;
+        $name = $data['name'];
+        abort_if(strpbrk($data['subject'], "\r\n") !== false, 422, '邮件主题必须为单行');
+        $this->validateContent($name, $data['content']);
+
+        return DB::transaction(function () use ($data, $id, $name) {
+            $slot = $this->lockSlot($name);
+            $active = $this->activeId($slot);
+            $row = $id === null ? null : $this->lookup($name, $id);
+            if ($row) {
+                $this->checkRevision($row, $data['revision']);
+            }
+            $using = $id !== null && $id === $active;
+            abort_if($using && empty($data['confirm_active']), 409, '模板正在使用，请确认会影响后续邮件');
+
+            $duplicates = DB::table(self::CATALOGUE)->where('purpose', $name)->where('label', $data['label']);
+            if ($id !== null) {
+                $duplicates->where('id', '!=', $id);
+            }
+            abort_if($duplicates->exists(), 422, '该用途下已有同名模板');
+
+            $values = [
+                'label' => $data['label'], 'subject' => $data['subject'],
+                'content' => $data['content'], 'updated_at' => now(),
+            ];
+
+            if ($id === null) {
+                $id = DB::table(self::CATALOGUE)->insertGetId($values + ['purpose' => $name, 'created_at' => now()]);
+            } else {
+                DB::table(self::CATALOGUE)->where('id', $id)->update($values);
+            }
+            $saved = $this->lookup($name, $id);
+            if ($using) {
+                $this->setEffective($name, $saved);
+            }
+
+            return $this->success($this->item($saved, $active));
+        });
+    }
+
+    public function activate(Request $request)
+    {
+        $data = $request->validate(array_replace($this->identity(true), [
+            'revision' => ['required', 'regex:/^[a-f0-9]{64}$/'],
+            'expected_active_id' => ['present', 'nullable', 'integer', 'min:1'],
+        ]));
+        $name = $data['name'];
+        return DB::transaction(function () use ($data, $name) {
+            $slot = $this->lockSlot($name);
+            $expected = $data['expected_active_id'] === null ? null : (int) $data['expected_active_id'];
+            abort_if($this->activeId($slot) !== $expected, 409, '当前模板已变化，请刷新后重试');
+            $id = $data['id'] === null ? null : (int) $data['id'];
+            $row = $id === null ? $slot : $this->lookup($name, $id);
+            $this->checkRevision($row, $data['revision']);
+            if ($id !== null) {
+                $this->validateContent($name, $row->content);
+            }
+            $this->setEffective($name, $id === null ? null : $row);
+            DB::table(self::CATALOGUE)->where('id', $slot->id)->update(['active_custom_id' => $id]);
+
+            return $this->success($this->item($row, $id));
+        });
+    }
+
+    public function drop(Request $request)
+    {
+        $data = $request->validate($this->identity(true) + [
+            'revision' => ['required', 'regex:/^[a-f0-9]{64}$/'],
+        ]);
+        abort_if($data['id'] === null, 422, '内置模板不能删除');
+        $name = $data['name'];
+        $id = (int) $data['id'];
+        return DB::transaction(function () use ($data, $name, $id) {
+            $slot = $this->lockSlot($name);
+            $row = $this->lookup($name, $id);
+            abort_if($this->activeId($slot) === $id, 409, '请先切换当前使用的模板');
+            $this->checkRevision($row, $data['revision']);
+            DB::table(self::CATALOGUE)->where('id', $id)->delete();
+            return $this->success(true);
+        });
+    }
+
+    private function identity(bool $idRequired = false): array
+    {
+        return [
+            'name' => ['required', Rule::in(MailTemplate::getNames())],
+            'id' => [$idRequired ? 'present' : 'sometimes', 'nullable', 'integer', 'min:1'],
+        ];
+    }
+
+    private function lookup(string $purpose, int|string|null $id): object
+    {
+        $query = DB::table(self::CATALOGUE)->where('purpose', $purpose);
+        $row = $id === null
+            ? $query->where('label', MailTemplate::BUILTIN)->first()
+            : $query->where('label', '!=', MailTemplate::BUILTIN)->where('id', $id)->first();
+        abort_unless($row, $id === null ? 503 : 404, $id === null ? '邮件模板未完成迁移' : '该用途下没有此模板');
+        return $row;
+    }
+
+    private function lockSlot(string $purpose): object
+    {
+        $slot = DB::table(self::CATALOGUE)->where('purpose', $purpose)
+            ->where('label', MailTemplate::BUILTIN)->lockForUpdate()->first();
+        abort_unless($slot, 503, '邮件模板未完成迁移');
+        return $slot;
+    }
+
+    private function activeId(object $slot): ?int
+    {
+        return $slot->active_custom_id === null ? null : (int) $slot->active_custom_id;
+    }
+
+    private function item(object $row, ?int $active): array
+    {
+        $id = $row->label === MailTemplate::BUILTIN ? null : (int) $row->id;
+        return [
+            'name' => $row->purpose, 'purpose_label' => MailTemplate::TEMPLATES[$row->purpose]['label'],
+            'id' => $id, 'label' => $row->label, 'active' => $id === $active,
+            'revision' => $this->revision($row),
+        ];
+    }
+
+    private function revision(object $row): string
+    {
+        return hash('sha256', json_encode([$row->label, $row->subject, $row->content], JSON_THROW_ON_ERROR));
+    }
+
+    private function checkRevision(object $row, string $revision): void
+    {
+        abort_unless(hash_equals($this->revision($row), $revision), 409, '模板已被修改，请刷新后重试');
+    }
+
+    private function validateContent(string $name, string $content): void
+    {
+        $errors = MailTemplate::validateContent($name, $content);
+        abort_if($errors, 422, implode('；', $errors));
+    }
+
+    private function setEffective(string $name, ?object $variant): void
+    {
+        // Preserve the existing send path and keep it reversible with the previous code.
+        if ($variant === null) {
+            MailTemplate::where('name', $name)->delete();
+        } else {
+            MailTemplate::updateOrCreate(['name' => $name], [
+                'subject' => $variant->subject, 'content' => $variant->content,
+            ]);
+        }
     }
 
     public function test(Request $request)
     {
-        $name = $request->input('name');
-        $meta = MailTemplate::getMeta($name);
-        if (!$meta) {
-            return $this->fail([404, '模板不存在']);
-        }
-
-        $email = $request->input('email', $request->user()->email);
-        $testVars = $this->getTestVars($name);
+        $data = $request->validate($this->identity() + ['email' => ['sometimes', 'email:rfc', 'max:254']]);
+        $name = $data['name'];
+        $params = [
+            'email' => $data['email'] ?? $request->user()->email,
+            'subject' => $this->getTestSubject($name),
+            'template_name' => $name,
+            'template_value' => $this->getTestVars($name),
+        ];
+        $explicit = array_key_exists('id', $data);
+        $variant = $explicit ? $this->lookup($name, $data['id']) : null;
 
         try {
-            $log = MailService::sendEmail([
-                'email' => $email,
-                'subject' => $this->getTestSubject($name),
-                'template_name' => $name,
-                'template_value' => $testVars,
-            ]);
+            $log = $explicit
+                ? MailService::sendSavedTemplateTest($params, $data['id'] === null ? null : new MailTemplate([
+                    'subject' => $variant->subject, 'content' => $variant->content,
+                ]))
+                : MailService::sendEmail($params);
 
-            if ($log['error']) {
-                return $this->fail([500, '发送失败: ' . $log['error']]);
-            }
-            return $this->success(true);
+            return $log['error'] ? $this->fail([500, '测试邮件发送失败，请检查邮件服务日志']) : $this->success(true);
         } catch (\Exception $e) {
             Log::error($e);
-            return $this->fail([500, '发送失败: ' . $e->getMessage()]);
+            return $this->fail([500, '测试邮件发送失败，请检查邮件服务日志']);
         }
     }
 
