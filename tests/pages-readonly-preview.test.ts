@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import proxy from '../scripts/pages-proxy-readonly.mjs'
 const base = 'https://preview.example.test'
 const env = {
-  XBOARD_API_BASE: 'https://upstream.example.test',
+  XBOARD_PREVIEW_UPSTREAM: 'https://upstream.example.test',
   XBOARD_UPSTREAM_ADMIN_PATH: 'separate',
   ASSETS: { fetch: async () => new Response('asset') },
 }

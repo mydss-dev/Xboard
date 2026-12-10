@@ -43,7 +43,7 @@ export default {
     const user = path === userPath
     if (!login && (request.method !== 'GET' || (!key && !user)))
       return denied('只读预览：此操作不发送到正式后端。')
-    const base = env.XBOARD_API_BASE
+    const base = env.XBOARD_PREVIEW_UPSTREAM
     const adminPath = env.XBOARD_UPSTREAM_ADMIN_PATH
     let upstream
     try {
