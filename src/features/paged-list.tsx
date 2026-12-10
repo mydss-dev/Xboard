@@ -630,18 +630,16 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                                 run: () => void copySubscription(row.id),
                               },
                               {
-                                label: '重置订阅链接',
-                                disabled: copying,
-                                destructive: true,
-                                run: () => void resetSubscription(row.id, row.email),
-                              },
-                              {
                                 label: '修改密码',
                                 run: () => setDetail({ id: row.id, action: 'password' }),
                               },
                               {
+                                label: '重置订阅链接',
+                                disabled: copying,
+                                run: () => void resetSubscription(row.id, row.email),
+                              },
+                              {
                                 label: '重置流量',
-                                destructive: true,
                                 run: () => setDetail({ id: row.id, action: 'traffic-reset' }),
                               },
                               {
