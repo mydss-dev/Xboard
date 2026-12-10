@@ -262,29 +262,34 @@ export function Nodes() {
           actions={[
             ...[
               {
-                label: nodeCopy.addToSubscription + '（所选节点）',
-                run: () => update(chosen, { show: true }, nodeCopy.addToSubscription),
+                label: '加入订阅',
+                section: '订阅下发',
+                run: () => update(chosen, { show: true }, '加入订阅'),
               },
               {
-                label: nodeCopy.removeFromSubscription + '（所选节点）',
-                run: () => update(chosen, { show: false }, nodeCopy.removeFromSubscription),
+                label: '从订阅隐藏',
+                section: '订阅下发',
+                run: () => update(chosen, { show: false }, '从订阅隐藏'),
               },
               {
-                label: nodeCopy.allowExecution + '（所选节点）',
-                run: () => update(chosen, { enabled: true }, nodeCopy.allowExecution),
+                label: '启用节点',
+                section: '节点运行',
+                run: () => update(chosen, { enabled: true }, '启用节点'),
               },
               {
-                label: nodeCopy.pauseExecution + '（所选节点）',
-                run: () => update(chosen, { enabled: false }, nodeCopy.pauseExecution),
+                label: '停用节点',
+                section: '节点运行',
+                run: () => update(chosen, { enabled: false }, '停用节点'),
               },
               {
-                label: '关联机器',
+                label: '关联主机',
+                section: '维护',
                 run: () => {
                   setMachineId(null)
                   setBatchMachine(true)
                 },
               },
-              { label: '清零已用流量', run: () => reset(chosen) },
+              { label: '清零已用流量', section: '维护', run: () => reset(chosen) },
               { label: '删除所选节点', run: () => remove(chosen) },
             ],
           ]}
@@ -413,19 +418,6 @@ export function Nodes() {
                                   cache.setQueryData(['nodes'], rows)
                                   toast.success('已复制节点')
                                 },
-                              ),
-                          },
-                          {
-                            label: n.show
-                              ? nodeCopy.removeFromSubscription
-                              : nodeCopy.addToSubscription,
-                            run: () =>
-                              update(
-                                [n],
-                                { show: !n.show },
-                                n.show
-                                  ? nodeCopy.removeFromSubscription
-                                  : nodeCopy.addToSubscription,
                               ),
                           },
                           {

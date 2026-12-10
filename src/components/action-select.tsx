@@ -1,4 +1,5 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import { Fragment } from 'react'
 import { ChevronDown, MoreHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 export type MenuAction = {
@@ -6,6 +7,7 @@ export type MenuAction = {
   run: () => void
   disabled?: boolean
   destructive?: boolean
+  section?: string
 }
 type Action = MenuAction
 export function ActionSelect({
@@ -76,7 +78,19 @@ export function ActionSelect({
           loop
           className="z-[70] max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-44 max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
         >
-          {regular.map(item)}
+          {regular.map((action, index) => (
+            <Fragment key={action.label}>
+              {action.section && action.section !== regular[index - 1]?.section && (
+                <>
+                  {index > 0 && <DropdownMenu.Separator className="my-1 h-px bg-border" />}
+                  <DropdownMenu.Label className="px-3 py-1 text-xs font-medium text-muted-foreground">
+                    {action.section}
+                  </DropdownMenu.Label>
+                </>
+              )}
+              {item(action)}
+            </Fragment>
+          ))}
           {!!regular.length && !!destructive.length && (
             <DropdownMenu.Separator className="my-1 h-px bg-border" />
           )}
