@@ -9,9 +9,9 @@ import {
   navigationLabel,
 } from '../src/app/navigation'
 
-it('retains twenty core sidebar destinations plus overview, with optional pages mapped to their parent', () => {
+it('retains nineteen core sidebar destinations plus overview, with optional pages mapped to their parent', () => {
   const paths = navigation.flatMap((group) => group.items.map(([path]) => path))
-  expect(new Set(paths).size).toBe(20)
+  expect(new Set(paths).size).toBe(19)
   expect(paths).toEqual(
     expect.arrayContaining([
       '/users',
@@ -41,7 +41,6 @@ it('retains twenty core sidebar destinations plus overview, with optional pages 
     [
       '/users',
       '/tickets',
-      '/traffic-records',
       '/plans',
       '/orders',
       '/coupons',
