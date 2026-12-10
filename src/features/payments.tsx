@@ -168,7 +168,7 @@ export function Payments() {
               setSearch(v)
               setPage(1)
             }}
-            placeholder="搜索渠道名称、网关或 ID"
+            placeholder="搜索名称、网关或 ID"
           />
           <div
             ref={setSelectionAnchor}
@@ -182,7 +182,7 @@ export function Payments() {
           disabled={blocked || q.isFetching}
           columns={[
             ['id', 'ID'],
-            ['name', '渠道'],
+            ['name', '名称'],
             ['payment', '网关'],
             ['enable', '收款状态'],
           ]}
@@ -220,7 +220,7 @@ export function Payments() {
           >
             <TableHeader>
               <TableRow>
-                {['ID', '收款状态', '渠道', '支付网关', '手续费', '通知地址', '操作'].map((t) => (
+                {['ID', '收款状态', '名称', '支付网关', '手续费', '通知地址', '操作'].map((t) => (
                   <TableHead key={t}>{t}</TableHead>
                 ))}
               </TableRow>

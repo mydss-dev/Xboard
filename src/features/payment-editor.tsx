@@ -18,7 +18,7 @@ import { ErrorBox, Loading, Field } from '@/components/common'
 import { DynamicFields } from '@/components/dynamic-fields'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 const basic: FieldSpec[] = [
-  { key: 'name', label: '支付方式名称', required: true },
+  { key: 'name', label: '名称', required: true },
   { key: 'icon', label: '图标地址' },
   {
     key: 'notify_domain',
