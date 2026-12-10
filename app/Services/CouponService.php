@@ -46,6 +46,7 @@ class CouponService
                 return false;
             }
         }
+        $order->coupon_use_reserved = $this->coupon->limit_use !== null;
         return true;
     }
 

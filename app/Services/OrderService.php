@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\ApiException;
 use App\Jobs\OrderHandleJob;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Plan;
 use App\Models\TrafficResetLog;
@@ -385,6 +386,12 @@ class OrderService
                     if (!$userService->addBalance($order->user_id, $order->balance_amount)) {
                         throw new \RuntimeException('Failed to add balance.');
                     }
+                }
+
+                // Historical orders did not record whether their coupon had a finite limit.
+                // Only return an actual reservation, and do not alter deleted/unlimited coupons.
+                if ($order->paid_at === null && $order->coupon_use_reserved === true && $order->coupon_id !== null) {
+                    Coupon::whereKey($order->coupon_id)->whereNotNull('limit_use')->increment('limit_use');
                 }
 
                 return $order;

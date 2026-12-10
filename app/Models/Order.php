@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $status
  * @property array|null $surplus_order_ids
  * @property int|null $coupon_id
+ * @property bool|null $coupon_use_reserved
  * @property int $created_at
  * @property int $updated_at
  * @property int|null $commission_status
@@ -47,11 +48,13 @@ class Order extends Model
     protected $table = 'v2_order';
     protected $dateFormat = 'U';
     protected $guarded = ['id'];
+    protected $hidden = ['coupon_use_reserved'];
     protected $casts = [
         'created_at' => 'timestamp',
         'updated_at' => 'timestamp',
         'surplus_order_ids' => 'array',
-        'handling_amount' => 'integer'
+        'handling_amount' => 'integer',
+        'coupon_use_reserved' => 'boolean'
     ];
 
     const STATUS_PENDING = 0; // 待支付
