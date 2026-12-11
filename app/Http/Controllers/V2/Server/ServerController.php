@@ -82,6 +82,17 @@ class ServerController extends Controller
         return response()->json(['data' => true]);
     }
 
+    public function relayCertificate(Request $request): JsonResponse
+    {
+        $node = $request->attributes->get('node_info');
+        $machine = $request->attributes->get('machine_info');
+        abort_unless($machine && $node && IdentityRelayLinks::isConfiguredParticipant((int) $node->id),
+            403, 'This machine is not a configured relay participant');
+        $input = $request->validate(['csr' => 'required|string|max:4096']);
+
+        return response()->json(\App\Services\IdentityRelayCertificates::issue($node, (int) $machine->id, $input['csr']));
+    }
+
     public function relayUsers(Request $request): JsonResponse
     {
         $node = $this->relayExit($request);
@@ -99,6 +110,28 @@ class ServerController extends Controller
             'This machine is not a configured identity relay exit'
         );
         return $node;
+    }
+
+    public function relayUserUsage(Request $request): JsonResponse
+    {
+        $node = $this->relayExit($request);
+        $input = $request->validate([
+            'session_id' => 'required|uuid',
+            'users' => 'required|array|min:1|max:200',
+            'users.*' => 'required|array|size:2',
+            'users.*.0' => 'required|integer|min:0|max:9007199254740991',
+            'users.*.1' => 'required|integer|min:0|max:9007199254740991',
+        ]);
+
+        $samples = [];
+        foreach ($input['users'] as $uid => $pair) {
+            $id = filter_var($uid, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            abort_if($id === false || (string) $id !== (string) $uid || !array_is_list($pair), 422, 'Invalid relay traffic subscriber or sample');
+            $samples[$id] = [(int) $pair[0], (int) $pair[1]];
+        }
+        IdentityRelayUsage::recordUsers($node, $input['session_id'], $samples);
+
+        return response()->json(['data' => true]);
     }
 
     public function relayUsage(Request $request): JsonResponse

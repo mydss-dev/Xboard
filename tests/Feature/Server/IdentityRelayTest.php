@@ -25,7 +25,7 @@ class IdentityRelayTest extends TestCase
 
         return Server::create([
             'name' => $name, 'type' => 'vless', 'host' => 'test.example',
-            'port' => 443, 'server_port' => 443, 'rate' => 1.5, 'group_ids' => [1], 'enabled' => true,
+            'port' => 443, 'server_port' => 443, 'relay_port' => 28043, 'rate' => 1.5, 'group_ids' => [1], 'enabled' => true,
             'machine_id' => $machine->id, 'protocol_settings' => ['network' => 'tcp', 'tls' => 0],
         ]);
     }
@@ -37,6 +37,30 @@ class IdentityRelayTest extends TestCase
             'node_id' => $node->id,
             'token' => ServerMachine::findOrFail($node->machine_id)->token,
         ]);
+    }
+
+    public function test_admin_route_reports_only_bound_authenticated_link_checks(): void
+    {
+        Bus::fake();
+        $entry = $this->node('entry');
+        $otherEntry = $this->node('other entry');
+        $exit = $this->node('exit');
+        config(['identity_relay.links' => json_encode([$entry->id => [$exit->id], $otherEntry->id => [$exit->id]])]);
+        $route = ServerRoute::create(['remarks' => 'relay state', 'match' => ['service.example'],
+            'action' => 'proxy_relay', 'exit_node_id' => $exit->id]);
+        $entry->update(['route_ids' => [$route->id]]);
+        $otherEntry->update(['route_ids' => [$route->id]]);
+        $time = now()->timestamp;
+        ServerService::updateMetrics($entry, ['identity_relay' => ['targets' => [$exit->id], 'link_checks' => [
+            $exit->id => ['state' => 'certificate', 'checked_at' => $time, 'last_success_at' => $time - 10, 'error' => 'not public'],
+            $otherEntry->id => ['state' => 'ok', 'checked_at' => $time],
+        ]]]);
+        $this->withoutMiddleware();
+        $base = '/api/v2/' . admin_setting('secure_path', admin_setting('frontend_admin_path', hash('crc32b', config('app.key'))));
+        $data = $this->getJson($base . '/server/route/fetch')->assertOk()->json('data.0.relay_link_checks');
+        $this->assertSame([$entry->id => ['state' => 'certificate', 'checked_at' => $time, 'last_success_at' => $time - 10]], $data);
+        $entry->update(['route_ids' => []]);
+        $this->getJson($base . '/server/route/fetch')->assertOk()->assertJsonPath('data.0.relay_link_checks', []);
     }
 
     public function test_route_uses_no_subscriber_credentials_and_fails_closed_without_ready_link(): void
@@ -65,13 +89,26 @@ class IdentityRelayTest extends TestCase
         $expectedTag = 'xboard-relay-' . $exit->id;
         $response = $this->getJson($this->endpoint($entry, 'config'))->assertOk()
             ->assertJsonPath('routes.0.action', 'proxy')->assertJsonPath('routes.0.action_value', $expectedTag)
-            ->assertJsonPath('custom_outbounds.0.settings', ['exit_node_id' => $exit->id]);
+            ->assertJsonPath('custom_outbounds.0.settings', ['exit_node_id' => $exit->id, 'connect_port' => 28043]);
         $this->assertNotContains('uuid', array_keys($response->json('custom_outbounds.0.settings')));
-        Cache::flush();
+        $this->withoutMiddleware();
+        $payload = ['id' => $exit->id, 'name' => $exit->name, 'host' => $exit->host,
+            'port' => 443, 'server_port' => 443, 'type' => 'vless', 'rate' => 1.5,
+            'machine_id' => $exit->machine_id, 'protocol_settings' => ['tls' => 0, 'network' => 'tcp']];
+        $save = $base . '/server/manage/save';
+        $this->postJson($save, $payload + ['relay_port' => 443])->assertUnprocessable();
+        $this->postJson($save, $payload + ['relay_port' => 28443])->assertSuccessful();
+        $this->assertSame(28443, (int) $exit->fresh()->relay_port);
+        $this->withMiddleware();
+        $this->getJson($this->endpoint($entry, 'config'))->assertOk()
+            ->assertJsonPath('custom_outbounds.0.settings.connect_port', 28443);
+        $this->withoutMiddleware();
+        $this->postJson($save, $payload + ['relay_port' => null])->assertSuccessful();
+        $this->withMiddleware();
         $this->getJson($this->endpoint($entry, 'config'))->assertOk()->assertJsonPath('routes.0.action', 'block');
     }
 
-    public function test_relay_permissions_are_scoped_to_source_without_enabling_exit_direct_access(): void
+    public function test_relay_requires_permissions_on_both_nodes_without_granting_exit_access(): void
     {
         Bus::fake();
         $entry = $this->node('relay source');
@@ -94,8 +131,15 @@ class IdentityRelayTest extends TestCase
         $this->assertTrue(ServerService::getAvailableUsers($entry)->contains('id', $user->id));
         $this->assertFalse(ServerService::getAvailableUsers($exit)->contains('id', $user->id));
         $endpoint = $this->endpoint($exit, 'relay-users');
-        $this->postJson($endpoint)->assertOk()->assertJsonPath("sources.{$entry->id}.0", $user->id);
+        $this->postJson($endpoint)->assertOk()->assertJsonPath("sources.{$entry->id}", []);
         $this->postJson($this->endpoint($entry, 'relay-users'))->assertForbidden();
+
+        $exit->update(['group_ids' => [1, 2]]);
+        $this->postJson($endpoint)->assertOk()->assertJsonPath("sources.{$entry->id}.0", $user->id);
+        // The exit alone cannot authorize a user through an ineligible entry.
+        $entry->update(['group_ids' => [2]]);
+        $this->postJson($endpoint)->assertOk()->assertJsonPath("sources.{$entry->id}", []);
+        $entry->update(['group_ids' => [1]]);
         $user->update(['banned' => 1]);
         $this->postJson($endpoint)->assertOk()->assertJsonPath("sources.{$entry->id}", []);
     }
@@ -131,5 +175,36 @@ class IdentityRelayTest extends TestCase
         $this->assertSame(130, (int) $exit->fresh()->u);
         $this->assertSame(27, (int) $exit->fresh()->d);
         $this->assertDatabaseHas('v2_stat_server', ['server_id' => $exit->id, 'u' => 130, 'd' => 27]);
+    }
+    public function test_exit_meter_charges_the_same_user_once_per_cumulative_delta(): void
+    {
+        $entry = $this->node('entry');
+        $exit = $this->node('exit');
+        $exit->update(['rate' => 2]);
+        config(['identity_relay.links' => json_encode([$entry->id => [$exit->id]])]);
+        $u = User::create([
+            'email' => 'billed-relay@example.test', 'password' => 'test-only',
+            'uuid' => (string) Str::uuid(), 'token' => Str::random(32),
+            'group_id' => 1, 'transfer_enable' => 100000, 'expired_at' => null,
+        ]);
+        Redis::shouldReceive('sadd')->times(3)->with('traffic:pending_check', $u->id);
+        (new TrafficFetchJob($entry->toArray(), [$u->id => [100, 20]], $entry->type, time()))->handle();
+        $session = (string) Str::uuid();
+        $sample = ['session_id' => $session, 'users' => [$u->id => [100, 20]]];
+        $this->postJson($this->endpoint($entry, 'relay-user-usage'), $sample)->assertForbidden();
+        $endpoint = $this->endpoint($exit, 'relay-user-usage');
+        $this->postJson($endpoint, ['session_id' => $session, 'users' => ['bad' => [100, 20]]])->assertUnprocessable();
+        $this->postJson($endpoint, $sample)->assertOk();
+        $this->postJson($endpoint, $sample)->assertOk();
+        $this->postJson($endpoint, ['session_id' => $session, 'users' => [$u->id => [90, 10]]])->assertOk();
+        // A late report does not lose already-sent bytes on user revocation.
+        $u->update(['banned' => 1]);
+        $this->postJson($endpoint, ['session_id' => $session, 'users' => [$u->id => [130, 27]]])->assertOk();
+
+        $this->assertSame(410, (int) $u->fresh()->u);
+        $this->assertSame(84, (int) $u->fresh()->d);
+        $this->assertSame(130, (int) $exit->fresh()->u);
+        $this->assertSame(27, (int) $exit->fresh()->d);
+        $this->assertDatabaseHas('identity_relay_user_usage', ['user_id' => $u->id, 'node_id' => $exit->id, 'u' => 130, 'd' => 27]);
     }
 }

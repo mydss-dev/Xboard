@@ -10,6 +10,7 @@ use App\Models\ServerGroup;
 use App\Services\ServerService;
 use App\Services\RouteExit;
 use App\Services\IdentityRelayLinks;
+use App\Services\NodeSyncService;
 use App\Models\ServerRoute;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -63,11 +64,18 @@ class ManageController extends Controller
             RouteExit::validateNodeAssignment($server, $params['route_ids'] ?? $server->route_ids ?? []);
             $proposed = clone $server;
             $proposed->fill($params);
+            IdentityRelayLinks::validateConnectPort($proposed);
+            $relayChanged = $proposed->isDirty('relay_port');
             if ($proposed->isDirty(['route_ids', 'machine_id', 'enabled'])) {
                 IdentityRelayLinks::validateAssignment($proposed, $proposed->route_ids ?? []);
             }
             try {
                 $server->update($params);
+                if ($relayChanged) {
+                    foreach (IdentityRelayLinks::configuredSources((int) $server->id) as $source) {
+                        NodeSyncService::notifyConfigUpdated($source);
+                    }
+                }
                 return $this->success(true);
             } catch (\Exception $e) {
                 Log::error($e);
@@ -75,6 +83,7 @@ class ManageController extends Controller
             }
         }
 
+        IdentityRelayLinks::validateConnectPort(new Server($params));
         IdentityRelayLinks::validateAssignment(new Server($params), $params['route_ids'] ?? []);
         try {
             Server::create($params);

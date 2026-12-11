@@ -241,6 +241,7 @@ class ServerService
             'updated_at' => now()->timestamp,
             'kernel_status' => (bool) ($metrics['kernel_status'] ?? false),
             'identity_relay' => [
+                'link_checks' => IdentityRelayLinks::sanitizeLinkChecks((int) $nodeId, (array) data_get($metrics, 'identity_relay.link_checks', [])),
                 'listener' => data_get($metrics, 'identity_relay.listener') === true,
                 'targets' => array_values(array_filter(
                     array_slice((array) data_get($metrics, 'identity_relay.targets', []), 0, 128),
@@ -405,7 +406,10 @@ class ServerService
                         $outbound = $generated[$key] ??= [
                             'tag' => 'xboard-relay-' . $target->id,
                             'protocol' => IdentityRelayLinks::PROTOCOL,
-                            'settings' => ['exit_node_id' => (int) $target->id],
+                            'settings' => [
+                                'exit_node_id' => (int) $target->id,
+                                'connect_port' => (int) $target->relay_port,
+                            ],
                         ];
                         $wire['action'] = 'proxy';
                         $wire['action_value'] = $outbound['tag'];

@@ -16,15 +16,35 @@ class RouteController extends Controller
     public function fetch(Request $request)
     {
         $routes = ServerRoute::get();
-        return [
-            'data' => $routes
-        ];
+        // Keep the node binding as the only writable source of truth.
+        $checks = [];
+        foreach (Server::get(['id', 'route_ids']) as $node) {
+            foreach (array_unique($node->route_ids ?? []) as $routeId) {
+                $checks[(int) $routeId][] = (int) $node->id;
+            }
+        }
+
+        foreach ($routes as $route) {
+            if ($route->action !== IdentityRelayLinks::ACTION) {
+                continue;
+            }
+            $sources = $checks[(int) $route->id] ?? [];
+            $status = [];
+            foreach ($sources as $source) {
+                $observation = IdentityRelayLinks::routeLinkCheck($source, (int) $route->exit_node_id);
+                if ($observation !== null) {
+                    $status[$source] = $observation;
+                }
+            }
+            $route->setAttribute('relay_link_checks', (object) $status);
+        }
+        return ['data' => $routes];
     }
 
     public function relayExits()
     {
         return ['data' => Server::whereIn('id', IdentityRelayLinks::configuredExits())
-            ->where('enabled', true)->get(['id', 'name', 'machine_id', 'enabled', 'type'])
+            ->where('enabled', true)->get(['id', 'name', 'machine_id', 'enabled', 'type', 'relay_port'])
             ->filter(fn (Server $node) => IdentityRelayLinks::readyExit($node))->map->only(['id', 'name'])->values()];
     }
 

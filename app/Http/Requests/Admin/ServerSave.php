@@ -125,6 +125,7 @@ class ServerSave extends FormRequest
             'host' => 'required',
             'port' => 'required',
             'server_port' => 'required',
+            'relay_port' => 'nullable|integer|between:1,65535',
             'tags' => 'nullable|array',
             'excludes' => 'nullable|array',
             'ips' => 'nullable|array',
