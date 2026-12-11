@@ -116,7 +116,7 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
       {
         label: '目标',
         render: (r, exitLabels) =>
-          r.action === 'proxy_node'
+          r.action === 'proxy_node' || r.action === 'proxy_relay'
             ? (exitLabels?.get(String(r.exit_node_id)) ?? `节点 #${r.exit_node_id}`)
             : text(r.action_value),
       },

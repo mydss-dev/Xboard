@@ -17,7 +17,7 @@ import { type ResourceSpec, resourceSpecs } from '@/features/resource-specs'
 import { canonical, upsertRecord } from '@/domain/records'
 import { text } from '@/domain/format'
 import { RouteMatchEditor } from '@/features/route-match'
-import { eligibleRouteExits, routeActions, routePayload } from '@/domain/route-match'
+import { eligibleRouteExits, readyIdentityExits, routeActions, routePayload } from '@/domain/route-match'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -57,16 +57,18 @@ function ResourceEditor({
   const fields = spec.fields ?? [],
     [draft, setDraft] = useState(() => fieldsToDraft(record, fields))
   const routes = spec.path === 'server/route/fetch'
-  const managedExit = routes && draft.action === 'proxy_node'
+  const identityExit = routes && draft.action === 'proxy_relay'
+  const legacyExit = routes && draft.action === 'proxy_node'
+  const managedExit = identityExit || legacyExit
   const unsupportedAction = routes && !routeActions.some(([action]) => action === draft.action)
   const exitNodes = useQuery({
-    queryKey: ['nodes'],
-    queryFn: ({ signal }) => api.list('server/manage/getNodes', signal),
+    queryKey: identityExit ? ['relay-exits'] : ['nodes'],
+    queryFn: ({ signal }) => api.list(identityExit ? 'server/route/relayExits' : 'server/manage/getNodes', signal),
     enabled: managedExit,
   })
   const exitOptions: [string, string][] = [
     ['', '请选择出口节点'],
-    ...eligibleRouteExits(exitNodes.data ?? []),
+    ...(identityExit ? readyIdentityExits(exitNodes.data ?? []) : eligibleRouteExits(exitNodes.data ?? [])),
   ]
   if (draft.exit_node_id && !exitOptions.some(([id]) => id === String(draft.exit_node_id)))
     exitOptions.push([String(draft.exit_node_id), `当前出口 #${draft.exit_node_id}（不可选）`])
@@ -200,10 +202,13 @@ function ResourceEditor({
                   />
                 )}
                 {!exitNodes.isPending && !exitNodes.isError && exitOptions.length === 1 && (
-                  <p className="text-sm text-muted-foreground">没有可用的 VLESS TCP 出口节点。</p>
+                  <p className="text-sm text-muted-foreground">{identityExit ? '没有就绪的受信出口节点。' : '没有可用的 VLESS TCP 出口节点。'}</p>
                 )}
               </div>
-              {exitUserField && renderField({ ...exitUserField, required: true })}
+              {identityExit && (
+                <p className="text-sm text-muted-foreground">目前仅支持 TCP。命中此规则的 UDP 请求会失败，不会改走其他出口。</p>
+              )}
+              {legacyExit && exitUserField && renderField({ ...exitUserField, required: true })}
             </div>
           )}
           {draft.action === 'dns' && dnsField && renderField({ ...dnsField, required: true })}
@@ -234,7 +239,7 @@ export function ResourcePage({ name }: { name: string }) {
   const exitNodes = useQuery({
     queryKey: ['nodes'],
     queryFn: ({ signal }) => api.list('server/manage/getNodes', signal),
-    enabled: name === 'routes' && !!q.data?.some((row) => row.action === 'proxy_node'),
+    enabled: name === 'routes' && !!q.data?.some((row) => row.action === 'proxy_node' || row.action === 'proxy_relay'),
   })
   const exitLabels = new Map(
     (exitNodes.data ?? []).flatMap((node): [string, string][] =>

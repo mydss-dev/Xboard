@@ -39,7 +39,7 @@ it('requires a DNS target without imposing an invented target syntax', () => {
   ).toBe('custom-target')
 })
 it('does not offer or save the retired tag forwarding action', () => {
-  expect(routeActions.map(([key]) => key)).toEqual(['block', 'direct', 'dns', 'proxy_node'])
+  expect(routeActions.map(([key]) => key)).toEqual(['block', 'direct', 'dns', 'proxy_relay', 'proxy_node'])
   expect(() =>
     routePayload({ match: ['example.test'], action: 'proxy', action_value: 'old-tag' }),
   ).toThrow('路由动作')
@@ -90,4 +90,10 @@ it('saves the selected exit and account without a manually supplied label', () =
       { id: 9, type: 'vless', name: 'OFF', enabled: false },
     ]),
   ).toEqual([['7', 'US (#7)']])
+})
+
+it('keeps the current user for trusted relay and never sends the dedicated exit account', () => {
+  expect(routePayload({ action: 'proxy_relay', match: ['example.test'], exit_node_id: '24', exit_user_id: '2' }))
+    .toMatchObject({ action: 'proxy_relay', exit_node_id: 24, exit_user_id: null })
+  expect(() => routePayload({ action: 'proxy_relay', match: ['example.test'] })).toThrow()
 })
