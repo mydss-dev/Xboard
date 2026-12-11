@@ -3,7 +3,7 @@ export const routeActions: [string, string][] = [
   ['block', '禁止访问'],
   ['direct', '直连'],
   ['dns', '指定 DNS 解析'],
-  ['proxy_relay', '转发到节点（保留用户）'],
+  ['proxy_relay', '转发到节点'],
   ['proxy_node', '转发到节点（专用账号）'],
 ]
 export function routePayload(values: RecordData): RecordData {
