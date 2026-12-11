@@ -23,7 +23,7 @@ const basics: FieldSpec[] = [
   { key: 'name', label: '节点名称', required: true },
   { key: 'code', label: '自定义节点 ID' },
   { key: 'host', label: '连接地址', required: true },
-  { key: 'port', label: '连接端口', required: true, hint: '可保留后端支持的端口范围格式。' },
+  { key: 'port', label: '连接端口', required: true },
   { key: 'server_port', label: '服务端口', required: true },
   {
     key: 'relay_port',
