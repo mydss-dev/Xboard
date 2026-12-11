@@ -224,9 +224,6 @@ function ResourceEditor({
                   </p>
                 )}
               </div>
-              {identityExit && (
-                <p className="text-sm text-muted-foreground">支持 TCP 和 UDP。UDP 需要两端节点都已更新；单个 UDP 会话只转发到匹配的目标，失败不会改走其他出口。</p>
-              )}
               {legacyExit && exitUserField && renderField({ ...exitUserField, required: true })}
             </div>
           )}
