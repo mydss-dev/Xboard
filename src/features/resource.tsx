@@ -17,7 +17,7 @@ import { type ResourceSpec, resourceSpecs } from '@/features/resource-specs'
 import { canonical, upsertRecord } from '@/domain/records'
 import { text } from '@/domain/format'
 import { RouteMatchEditor } from '@/features/route-match'
-import { eligibleRouteExits, identityExitOptions, routeActions, routePayload } from '@/domain/route-match'
+import { eligibleRouteExits, identityExitOptions, isRouteExitDisabled, routeActions, routePayload } from '@/domain/route-match'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -37,6 +37,7 @@ import {
   Pager,
   Field,
   NativeSelect,
+  ContextHelp,
 } from '@/components/common'
 function ResourceEditor({
   spec,
@@ -76,22 +77,24 @@ function ResourceEditor({
   })
   const exitPending = exitNodes.isPending || (identityExit && allRelayNodes.isPending)
   const exitError = exitNodes.error ?? (identityExit ? allRelayNodes.error : null)
+  const availableOptions: [string, string, boolean?][] = identityExit
+    ? identityExitOptions(exitNodes.data ?? [], allRelayNodes.data ?? [])
+    : eligibleRouteExits(exitNodes.data ?? [])
+  const hasSelectableExit = availableOptions.some(([, , unavailable]) => !unavailable)
   const exitOptions: [string, string, boolean?][] = [
-    ['', '请选择出口节点'],
-    ...(identityExit
-      ? identityExitOptions(exitNodes.data ?? [], allRelayNodes.data ?? [])
-      : eligibleRouteExits(exitNodes.data ?? [])),
+    ['', identityExit && !hasSelectableExit ? '暂无可用出口' : '请选择出口节点'],
+    ...availableOptions,
   ]
-  if (draft.exit_node_id && !exitOptions.some(([id]) => id === String(draft.exit_node_id)))
+  const currentExitDisabled = identityExit && (allRelayNodes.data ?? []).some(
+    (node) => String(node.id) === String(draft.exit_node_id) && isRouteExitDisabled(node),
+  )
+  if (draft.exit_node_id && !currentExitDisabled && !exitOptions.some(([id]) => id === String(draft.exit_node_id)))
     exitOptions.push([String(draft.exit_node_id), `当前出口 #${draft.exit_node_id}（不可选）`, true])
   const exitAvailable = exitOptions.some(([id, , unavailable]) =>
     id !== '' && id === String(draft.exit_node_id) && !unavailable,
   )
-  const hasSelectableExit = exitOptions.some(([id, , unavailable]) => id !== '' && !unavailable)
-  const needsRelayPort = identityExit && exitOptions.some(([id, label, unavailable]) =>
-    unavailable && label.endsWith('未设置转发端口') &&
-    (!hasSelectableExit || id === String(draft.exit_node_id)),
-  )
+  const needsRelayPort = identityExit && !exitPending && !exitError &&
+    availableOptions.some(([, label, unavailable]) => unavailable && label.endsWith('未设置转发端口'))
   const dirty = canonical(draft) !== canonical(fieldsToDraft(source, fields))
   async function save() {
     await operation.run(
@@ -205,7 +208,14 @@ function ResourceEditor({
           {managedExit && (
             <div className="grid min-w-0 items-start gap-x-4 gap-y-3 sm:grid-cols-2">
               <div className="field min-w-0 [&_select]:w-full [&_select]:min-w-0">
-                <span>出口节点</span>
+                <span className="flex items-center gap-1">
+                  出口节点
+                  {needsRelayPort && (
+                    <ContextHelp label="未设置转发端口的处理方法" warning>
+                      到「节点管理」编辑目标节点并填写转发端口；如果使用 NAT，再确认公网 TCP 端口已映射。
+                    </ContextHelp>
+                  )}
+                </span>
                 {exitPending ? (
                   <Loading />
                 ) : exitError ? (
@@ -214,14 +224,12 @@ function ResourceEditor({
                   <NativeSelect
                     label="出口节点"
                     options={exitOptions}
-                    value={String(draft.exit_node_id ?? '')}
+                    value={currentExitDisabled ? '' : String(draft.exit_node_id ?? '')}
                     onChange={(value) => changeField('exit_node_id', value ? Number(value) : null)}
                   />
                 )}
-                {!exitPending && !exitError && (needsRelayPort || !hasSelectableExit) && (
-                  <p className="text-sm text-muted-foreground">
-                    {needsRelayPort ? '请先到节点管理设置转发端口。' : identityExit ? '没有就绪的受信出口节点。' : '没有可用的 VLESS TCP 出口节点。'}
-                  </p>
+                {legacyExit && !exitPending && !exitError && !hasSelectableExit && (
+                  <p className="text-sm text-muted-foreground">没有可用的 VLESS TCP 出口节点。</p>
                 )}
               </div>
               {legacyExit && exitUserField && renderField({ ...exitUserField, required: true })}

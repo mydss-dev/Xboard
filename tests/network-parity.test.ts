@@ -105,3 +105,12 @@ it('lists unconfigured relay destinations as unavailable without overriding serv
     { id: 25, name: 'US', relay_port: 18443 },
   ])).toEqual([['24', 'JP (#24)'], ['23', 'HK (#23) · 未设置转发端口', true]])
 })
+
+it('excludes explicitly disabled relay exits even before readiness refreshes', () => {
+  expect(identityExitOptions([{ id: 24, name: 'JP' }, { id: 31, name: 'Disabled ready' }], [
+    { id: 24, name: 'JP', enabled: true, relay_port: 18443 },
+    { id: 31, name: 'Disabled ready', enabled: false, relay_port: 18443 },
+    { id: 32, name: 'Disabled unconfigured', enabled: 0, relay_port: null },
+    { id: 33, name: 'Missing port', enabled: true, relay_port: null },
+  ])).toEqual([['24', 'JP (#24)'], ['33', 'Missing port (#33) · 未设置转发端口', true]])
+})
