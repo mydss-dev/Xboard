@@ -145,7 +145,9 @@ export function Refresh({
     </Button>
   )
 }
-export function ContextHelp({ label, children }: { label: string; children: ReactNode }) {
+export function ContextHelp({
+  label, children, icon: Icon = Info,
+}: { label: string; children: ReactNode; icon?: typeof Info }) {
   const help = useId()
   return (
     <Popover.Root>
@@ -154,7 +156,7 @@ export function ContextHelp({ label, children }: { label: string; children: Reac
         aria-label={label}
         className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <Info size={15} aria-hidden="true" />
+        <Icon size={15} aria-hidden="true" />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
