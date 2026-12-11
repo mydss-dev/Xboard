@@ -190,23 +190,23 @@ function ResourceEditor({
         <div className="grid min-w-0 gap-5">
           {routeNameField && renderField(routeNameField)}
           <RouteMatchEditor value={draft.match} onChange={(value) => changeField('match', value)} />
-          <div className="field min-w-0 [&_select]:w-full [&_select]:min-w-0">
-            <span>动作</span>
-            <NativeSelect
-              label="动作"
-              options={unsupportedAction ? [['', '请选择动作'], ...actionOptions] : actionOptions}
-              value={unsupportedAction ? '' : String(draft.action)}
-              onChange={(value) => changeField('action', value)}
-              disabled={operation.busy}
-            />
-            {unsupportedAction && (
-              <p role="alert" className="text-sm text-destructive">
-                这条规则使用了不再提供的动作。请选择上方的新动作后再保存。
-              </p>
-            )}
-          </div>
-          {managedExit && (
-            <div className="grid min-w-0 items-start gap-x-4 gap-y-3 sm:grid-cols-2">
+          <div className={`grid min-w-0 items-start gap-x-4 gap-y-3 ${managedExit || (draft.action === 'dns' && dnsField) ? 'sm:grid-cols-2' : ''}`}>
+            <div className="field min-w-0 [&_select]:w-full [&_select]:min-w-0">
+              <span>动作</span>
+              <NativeSelect
+                label="动作"
+                options={unsupportedAction ? [['', '请选择动作'], ...actionOptions] : actionOptions}
+                value={unsupportedAction ? '' : String(draft.action)}
+                onChange={(value) => changeField('action', value)}
+                disabled={operation.busy}
+              />
+              {unsupportedAction && (
+                <p role="alert" className="text-sm text-destructive">
+                  这条规则使用了不再提供的动作。请选择上方的新动作后再保存。
+                </p>
+              )}
+            </div>
+            {managedExit && (
               <div className="field min-w-0 [&_select]:w-full [&_select]:min-w-0">
                 <span className="flex items-center gap-1">
                   出口节点
@@ -232,10 +232,14 @@ function ResourceEditor({
                   <p className="text-sm text-muted-foreground">没有可用的 VLESS TCP 出口节点。</p>
                 )}
               </div>
-              {legacyExit && exitUserField && renderField({ ...exitUserField, required: true })}
-            </div>
-          )}
-          {draft.action === 'dns' && dnsField && renderField({ ...dnsField, required: true })}
+            )}
+            {draft.action === 'dns' && dnsField && renderField({ ...dnsField, required: true })}
+            {legacyExit && exitUserField && (
+              <div className="min-w-0 sm:col-span-2">
+                {renderField({ ...exitUserField, required: true })}
+              </div>
+            )}
+          </div>
         </div>
       ) : (
         <div className="grid gap-5">{fields.map(renderField)}</div>
