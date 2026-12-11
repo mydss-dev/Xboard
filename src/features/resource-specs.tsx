@@ -1,10 +1,53 @@
 import { navigationLabel } from '@/app/navigation'
 import { type ReactNode } from 'react'
 import { type TableColumnKind } from '@/components/ui/table'
-import { type RecordData } from '@/api/client'
+import { isRecord, type RecordData } from '@/api/client'
 import { type FieldSpec } from '@/domain/forms'
 import { text } from '@/domain/format'
 import { routeActions } from '@/domain/route-match'
+type RouteTableNodes = { rows: RecordData[]; state: 'loading' | 'error' | 'ready' }
+export function referencingNodes(nodes: RecordData[], routeId: unknown) {
+  return nodes.filter((node) =>
+    Array.isArray(node.route_ids) && node.route_ids.some((id) => String(id) === String(routeId)),
+  )
+}
+
+function nodeName(node: RecordData) {
+  return typeof node.name === 'string' && node.name.trim() ? node.name : `节点 #${node.id}`
+}
+function compactList(items: ReactNode[], limit = 2) {
+  return (
+    <div className="grid min-w-0 gap-1">
+      {items.slice(0, limit)}
+      {items.length > limit && (
+        <details>
+          <summary className="cursor-pointer text-xs text-muted-foreground" >+{items.length - limit}</summary>
+          <div className="mt-1 grid gap-1">{items.slice(limit)}</div>
+        </details>
+      )}
+    </div>
+  )
+}
+function connectionState(row: RecordData, node: RecordData) {
+  const raw = isRecord(row.relay_link_checks) ? row.relay_link_checks[String(node.id)] : null
+  if (!isRecord(raw)) return '未检测'
+  const at = (value: unknown) =>
+    typeof value === 'number' && value > 0
+      ? new Date(value * 1000).toLocaleString('zh-CN', {
+          month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+        })
+      : ''
+  const time = at(raw.checked_at)
+  if (!time) return '未检测'
+  if (raw.state === 'ok') return `最近握手成功 ${time}`
+  const error = raw.state === 'unreachable' ? '端口连不上'
+    : raw.state === 'certificate' ? '证书校验失败'
+    : raw.state === 'handshake_failed' ? '握手失败' : null
+  if (!error) return '未检测'
+  const last = at(raw.last_success_at)
+  return `${error} ${time}${last ? `（上次成功 ${last}）` : ''}`
+}
+
 export interface ResourceSpec {
   title: string
   description: string
@@ -16,7 +59,7 @@ export interface ResourceSpec {
   columns: {
     label: string
     kind?: TableColumnKind
-    render: (r: RecordData, exitLabels?: ReadonlyMap<string, string>) => ReactNode
+    render: (r: RecordData, exitLabels?: ReadonlyMap<string, string>, nodes?: RouteTableNodes) => ReactNode
   }[]
   detail?: string
   create?: boolean
@@ -114,11 +157,32 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
             : (routeActions.find(([key]) => key === r.action)?.[1] ?? text(r.action)),
       },
       {
+        label: '引用节点',
+        render: (r, _labels, nodes) => {
+          if (nodes?.state === 'error') return '暂无法读取'
+          if (nodes?.state !== 'ready') return '读取中…'
+          const refs = referencingNodes(nodes.rows, r.id)
+          return refs.length ? compactList(refs.map((node) => (
+            <span className="truncate" key={String(node.id)} title={nodeName(node)}>{nodeName(node)}</span>
+          ))) : '未引用'
+        },
+      },
+      {
         label: '目标',
-        render: (r, exitLabels) =>
-          r.action === 'proxy_node' || r.action === 'proxy_relay'
-            ? (exitLabels?.get(String(r.exit_node_id)) ?? `节点 #${r.exit_node_id}`)
-            : text(r.action_value),
+        render: (r, exitLabels, nodes) => {
+          if (r.action !== 'proxy_node' && r.action !== 'proxy_relay') return text(r.action_value)
+          const target = exitLabels?.get(String(r.exit_node_id)) ?? `节点 #${r.exit_node_id}`
+          const refs = nodes?.state === 'ready' ? referencingNodes(nodes.rows, r.id) : []
+          return (
+            <div className="grid min-w-0 gap-1">
+              <span className="truncate" title={target}>{target}</span>
+              {r.action === 'proxy_relay' && isRecord(r.relay_link_checks) && refs.length > 0 && compactList(refs.map((node) => {
+                const status = `${nodeName(node)} · ${connectionState(r, node)}`
+                return <span className="truncate text-xs text-muted-foreground" title={status} key={String(node.id)}>{status}</span>
+              }), 1)}
+            </div>
+          )
+        },
       },
     ],
   },

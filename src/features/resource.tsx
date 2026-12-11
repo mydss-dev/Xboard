@@ -255,7 +255,7 @@ export function ResourcePage({ name }: { name: string }) {
   const exitNodes = useQuery({
     queryKey: ['nodes'],
     queryFn: ({ signal }) => api.list('server/manage/getNodes', signal),
-    enabled: name === 'routes' && !!q.data?.some((row) => row.action === 'proxy_node' || row.action === 'proxy_relay'),
+    enabled: name === 'routes' && !!q.data?.length,
   })
   const exitLabels = new Map(
     (exitNodes.data ?? []).flatMap((node): [string, string][] =>
@@ -318,9 +318,10 @@ export function ResourcePage({ name }: { name: string }) {
         actions={
           <>
             <Refresh
-              errors={[q.error]}
+              errors={name === 'routes' ? [q.error, exitNodes.error] : [q.error]}
               onClick={async () => {
                 const result = await q.refetch()
+                if (name === 'routes' && result.data?.length) await exitNodes.refetch()
                 if (!result.error) operation.reset()
               }}
               busy={q.isFetching || operation.busy}
@@ -376,7 +377,10 @@ export function ResourcePage({ name }: { name: string }) {
                 <TableRow key={text(r.id ?? r.code)}>
                   {spec.columns.map((c) => (
                     <TableCell className="max-w-sm whitespace-normal" key={c.label}>
-                      {c.render(r, exitLabels)}
+                      {c.render(r, exitLabels, {
+                        rows: exitNodes.data ?? [],
+                        state: exitNodes.isError ? 'error' : exitNodes.isPending ? 'loading' : 'ready',
+                      })}
                     </TableCell>
                   ))}
                   {spec.save && (
