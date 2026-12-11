@@ -20,11 +20,11 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 const basics: FieldSpec[] = [
-  { key: 'name', label: '节点名称', required: true },
+  { key: 'name', label: '节点名称', placeholder: '例如：日本 01', required: true },
   { key: 'code', label: '自定义节点 ID', placeholder: '选填' },
-  { key: 'host', label: '连接地址', required: true },
-  { key: 'port', label: '连接端口', required: true },
-  { key: 'server_port', label: '服务端口', required: true },
+  { key: 'host', label: '连接地址', placeholder: '例如：node.example.com', required: true },
+  { key: 'port', label: '连接端口', placeholder: '例如：10016', required: true },
+  { key: 'server_port', label: '服务端口', placeholder: '例如：10016', required: true },
   {
     key: 'relay_port',
     label: '转发端口',
@@ -35,7 +35,7 @@ const basics: FieldSpec[] = [
     placeholder: '选填',
     help: '用于接收其他节点转发的公网 TCP 端口。留空时，本节点不可作为转发出口。填写后，请确认其他节点能连通该端口。',
   },
-  { key: 'rate', label: '流量倍率', kind: 'number', required: true, min: 0 },
+  { key: 'rate', label: '流量倍率', placeholder: '例如：1.0', kind: 'number', required: true, min: 0 },
   {
     key: 'show',
     label: nodeCopy.visibility,
@@ -71,7 +71,7 @@ const advanced: FieldSpec[] = [
     itemKind: 'text',
     itemLabel: '标签',
   },
-  { key: 'transfer_gib', label: '节点流量上限（GiB）', kind: 'number', min: 0 },
+  { key: 'transfer_gib', label: '节点流量上限（GiB）', placeholder: '选填', kind: 'number', min: 0 },
   { key: 'rate_time_enable', label: '分时倍率', kind: 'boolean' },
   {
     key: 'rate_time_ranges',
@@ -83,7 +83,7 @@ const advanced: FieldSpec[] = [
     itemFields: [
       { key: 'start', label: '开始时间', kind: 'time' },
       { key: 'end', label: '结束时间', kind: 'time' },
-      { key: 'rate', label: '流量倍率', kind: 'number', min: 0 },
+      { key: 'rate', label: '流量倍率', placeholder: '例如：1.0', kind: 'number', min: 0 },
     ],
   },
   {

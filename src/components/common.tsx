@@ -426,6 +426,7 @@ export function Field({
           spellCheck={false}
           required={spec.required}
           rows={spec.kind === 'json' ? 8 : 3}
+          placeholder={spec.placeholder}
           value={typeof value === 'string' ? value : ''}
           onChange={(e) => onChange(e.target.value)}
           aria-describedby={spec.hint ? hint : undefined}
