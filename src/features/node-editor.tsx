@@ -300,19 +300,21 @@ export function NodeEditor({
           )}
         </TabsContent>
         <TabsContent value="protocol">
-          <Button
-            type="button"
-            variant="outline"
-            className="mb-4"
-            disabled={operation.busy || operation.reviewRequired}
-            onClick={() => setGeneratingEch(true)}
-          >
-            生成 ECH 材料
-          </Button>
           {settings ? (
             <ProtocolFields
               type={String(source.type)}
               settings={settings}
+              echAction={
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={operation.busy || operation.reviewRequired}
+                  onClick={() => setGeneratingEch(true)}
+                >
+                  生成 ECH 材料
+                </Button>
+              }
               onChange={(settings) =>
                 change('protocol_settings', JSON.stringify(settings, null, 2))
               }

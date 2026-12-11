@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { isRecord, type RecordData } from '@/api/client'
 import { Field } from '@/components/common'
 import { type FieldSpec } from '@/domain/forms'
@@ -12,12 +13,15 @@ export function ProtocolFields({
   type,
   settings,
   onChange,
+  echAction,
 }: {
   type: string
   settings: RecordData
   onChange: (settings: RecordData) => void
+  echAction?: ReactNode
 }) {
   const fields: FieldSpec[] = []
+  const tlsActive = ['hysteria', 'tuic', 'anytls'].includes(type) || Number(settings.tls) === 1
   if (['vless', 'vmess', 'trojan', 'socks', 'http', 'naive'].includes(type)) {
     const modes: [string, string][] = [
       ['0', '关闭 TLS'],
@@ -164,6 +168,9 @@ export function ProtocolFields({
               />
             ))}
           </div>
+          {section.label === 'ECH' && tlsActive && echAction && (
+            <div className="mt-4">{echAction}</div>
+          )}
         </details>
       ))}
     </div>
