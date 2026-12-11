@@ -216,7 +216,7 @@ class ServerService
     /**
      * Update node metrics and load status
      */
-    public static function updateMetrics(Server $node, array $metrics): void
+    public static function updateMetrics(Server $node, array $metrics, bool $preserveRelayReadiness = false): void
     {
         $nodeType = strtoupper($node->type);
         $nodeId = $node->id;
@@ -240,13 +240,22 @@ class ServerService
             'limits' => $metrics['limits'] ?? [],
             'updated_at' => now()->timestamp,
             'kernel_status' => (bool) ($metrics['kernel_status'] ?? false),
+            'identity_relay' => [
+                'listener' => data_get($metrics, 'identity_relay.listener') === true,
+                'targets' => array_values(array_filter(
+                    array_slice((array) data_get($metrics, 'identity_relay.targets', []), 0, 128),
+                    fn ($id) => is_int($id) && $id > 0
+                )),
+            ],
         ];
 
-        Cache::put(
-            CacheKey::get('SERVER_' . $nodeType . '_METRICS', $nodeId),
-            $metricsData,
-            $cacheTime
-        );
+        $relay = $metricsData['identity_relay'];
+        unset($metricsData['identity_relay']);
+        Cache::put(CacheKey::get('SERVER_' . $nodeType . '_METRICS', $nodeId), $metricsData, $cacheTime);
+
+        if (!$preserveRelayReadiness) {
+            IdentityRelayLinks::updateReadiness((int) $nodeId, $relay, $cacheTime);
+        }
     }
 
     public static function buildNodeConfig(Server $node): array
@@ -386,6 +395,21 @@ class ServerService
                     );
                     $wire['action'] = 'proxy';
                     $wire['action_value'] = $outbound['tag'];
+                } elseif ($route->action === IdentityRelayLinks::ACTION) {
+                    $target = Server::find($route->exit_node_id);
+                    if (!IdentityRelayLinks::mayForward($node, $target)) {
+                        $wire['action'] = 'block';
+                        $wire['action_value'] = null;
+                    } else {
+                        $key = 'identity:' . $target->id;
+                        $outbound = $generated[$key] ??= [
+                            'tag' => 'xboard-relay-' . $target->id,
+                            'protocol' => IdentityRelayLinks::PROTOCOL,
+                            'settings' => ['exit_node_id' => (int) $target->id],
+                        ];
+                        $wire['action'] = 'proxy';
+                        $wire['action_value'] = $outbound['tag'];
+                    }
                 }
                 $response['routes'][] = $wire;
             }

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Server;
 use App\Models\ServerRoute;
 use App\Services\RouteExit;
+use App\Services\IdentityRelayLinks;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -20,15 +21,22 @@ class RouteController extends Controller
         ];
     }
 
+    public function relayExits()
+    {
+        return ['data' => Server::whereIn('id', IdentityRelayLinks::configuredExits())
+            ->where('enabled', true)->get(['id', 'name', 'machine_id', 'enabled', 'type'])
+            ->filter(fn (Server $node) => IdentityRelayLinks::readyExit($node))->map->only(['id', 'name'])->values()];
+    }
+
     public function save(Request $request)
     {
         $params = $request->validate([
             'remarks' => 'required',
             'match' => 'required|array',
             'match.*' => 'string',
-            'action' => 'required|in:block,direct,dns,proxy,proxy_node',
+            'action' => 'required|in:block,direct,dns,proxy,proxy_node,proxy_relay',
             'action_value' => 'nullable|string|required_if:action,dns,proxy',
-            'exit_node_id' => 'nullable|integer|min:1|required_if:action,proxy_node',
+            'exit_node_id' => 'nullable|integer|min:1|required_if:action,proxy_node,proxy_relay',
             'exit_user_id' => 'nullable|integer|min:1|required_if:action,proxy_node',
         ], [
             'remarks.required' => '备注不能为空',
@@ -49,10 +57,26 @@ class RouteController extends Controller
                     ->filter(fn ($node) => in_array($currentId, $node->route_ids ?? []))
                     ->pluck('id');
                 if ($sourceIds->contains($exit->id)
-                    || ServerRoute::whereIn('exit_node_id', $sourceIds)->exists()) {
+                    || ServerRoute::where('action', RouteExit::ACTION)->whereIn('exit_node_id', $sourceIds)->exists()) {
                     RouteExit::reject('exit_node_id', '这条规则已被出口节点引用，请先解除冲突');
                 }
             }
+            $params['action_value'] = null;
+        } elseif ($params['action'] === IdentityRelayLinks::ACTION) {
+            $exit = Server::find($params['exit_node_id']);
+            if (!IdentityRelayLinks::readyExit($exit)
+                || !in_array((int) $exit->id, IdentityRelayLinks::configuredExits(), true)) {
+                RouteExit::reject('exit_node_id', '请选择已配置受信链路的出口节点');
+            }
+            if ($request->input('id')) {
+                $routeId = (int) $request->input('id');
+                foreach (Server::whereNotNull('route_ids')->cursor() as $source) {
+                    if (in_array($routeId, $source->route_ids ?? []) && !IdentityRelayLinks::mayForward($source, $exit)) {
+                        RouteExit::reject('exit_node_id', '已有入口节点未获此出口的信任');
+                    }
+                }
+            }
+            $params['exit_user_id'] = null;
             $params['action_value'] = null;
         } else {
             $params['exit_node_id'] = null;

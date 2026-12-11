@@ -31,7 +31,7 @@ class NodeEventHandlers
 
         $nodeType = strtoupper($node->type);
         Cache::put(\App\Utils\CacheKey::get('SERVER_' . $nodeType . '_LAST_CHECK_AT', $nodeId), time(), 3600);
-        ServerService::updateMetrics($node, $data);
+        ServerService::updateMetrics($node, $data, preserveRelayReadiness: true);
 
         Log::debug("[WS] Node#{$nodeId} status updated");
     }

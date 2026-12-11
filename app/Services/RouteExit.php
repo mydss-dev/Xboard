@@ -84,7 +84,7 @@ final class RouteExit
             return;
         }
         if ($managedRoutes->contains('exit_node_id', $node->id)
-            || ServerRoute::where('exit_node_id', $node->id)->exists()) {
+            || ServerRoute::where('action', self::ACTION)->where('exit_node_id', $node->id)->exists()) {
             self::reject('route_ids', '出口节点不能引用转发到节点的规则');
         }
     }

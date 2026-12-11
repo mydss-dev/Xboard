@@ -89,6 +89,7 @@ class AdminRoute
                 'prefix' => 'server/route'
             ], function ($router) {
                 $router->get('/fetch', [RouteController::class, 'fetch']);
+                $router->get('/relayExits', [RouteController::class, 'relayExits']);
                 $router->post('/save', [RouteController::class, 'save']);
                 $router->post('/drop', [RouteController::class, 'drop']);
             });
