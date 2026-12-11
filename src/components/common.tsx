@@ -240,7 +240,7 @@ export function NativeSelect({
   label: string
   value: string
   onChange: (v: string) => void
-  options: [string, string][]
+  options: [string, string, boolean?][]
   disabled?: boolean
 }) {
   const id = useId()
@@ -255,8 +255,8 @@ export function NativeSelect({
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >
-        {options.map(([v, l]) => (
-          <option value={v} key={v}>
+        {options.map(([v, l, unavailable]) => (
+          <option value={v} key={v} disabled={unavailable}>
             {l}
           </option>
         ))}
@@ -452,6 +452,7 @@ export function Field({
                         : 'text'
             }
             required={spec.required}
+            placeholder={spec.placeholder}
             min={spec.min}
             max={spec.max}
             step={spec.step ?? (spec.integer ? '1' : 'any')}

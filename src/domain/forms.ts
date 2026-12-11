@@ -15,6 +15,7 @@ export interface FieldSpec {
     | 'color'
   hint?: string
   help?: string
+  placeholder?: string
   required?: boolean
   options?: [string, string][]
   min?: number

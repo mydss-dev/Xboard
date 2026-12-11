@@ -40,6 +40,19 @@ export function readyIdentityExits(nodes: RecordData[]): [string, string][] {
       : [],
   )
 }
+export function identityExitOptions(ready: RecordData[], nodes: RecordData[]): [string, string, boolean?][] {
+  const available = readyIdentityExits(ready)
+  const readyIds = new Set(available.map(([id]) => id))
+  const missing: [string, string, boolean][] = nodes.flatMap((node) =>
+    validRouteId(node.id) &&
+    typeof node.name === 'string' &&
+    !readyIds.has(String(node.id)) &&
+    (node.relay_port == null || node.relay_port === '')
+      ? [[String(node.id), `${node.name} (#${node.id}) · 未设置转发端口`, true]]
+      : [],
+  )
+  return [...available, ...missing]
+}
 export function eligibleRouteExits(nodes: RecordData[]): [string, string][] {
   return nodes.flatMap((node) => {
     if (

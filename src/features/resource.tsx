@@ -17,7 +17,7 @@ import { type ResourceSpec, resourceSpecs } from '@/features/resource-specs'
 import { canonical, upsertRecord } from '@/domain/records'
 import { text } from '@/domain/format'
 import { RouteMatchEditor } from '@/features/route-match'
-import { eligibleRouteExits, readyIdentityExits, routeActions, routePayload } from '@/domain/route-match'
+import { eligibleRouteExits, identityExitOptions, routeActions, routePayload } from '@/domain/route-match'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -66,15 +66,29 @@ function ResourceEditor({
     queryFn: ({ signal }) => api.list(identityExit ? 'server/route/relayExits' : 'server/manage/getNodes', signal),
     enabled: managedExit,
   })
-  const exitOptions: [string, string][] = [
+  const allRelayNodes = useQuery({
+    queryKey: ['nodes'],
+    queryFn: ({ signal }) => api.list('server/manage/getNodes', signal),
+    enabled: identityExit,
+  })
+  const exitPending = exitNodes.isPending || (identityExit && allRelayNodes.isPending)
+  const exitError = exitNodes.error ?? (identityExit ? allRelayNodes.error : null)
+  const exitOptions: [string, string, boolean?][] = [
     ['', '请选择出口节点'],
-    ...(identityExit ? readyIdentityExits(exitNodes.data ?? []) : eligibleRouteExits(exitNodes.data ?? [])),
+    ...(identityExit
+      ? identityExitOptions(exitNodes.data ?? [], allRelayNodes.data ?? [])
+      : eligibleRouteExits(exitNodes.data ?? [])),
   ]
   if (draft.exit_node_id && !exitOptions.some(([id]) => id === String(draft.exit_node_id)))
-    exitOptions.push([String(draft.exit_node_id), `当前出口 #${draft.exit_node_id}（不可选）`])
-  const exitAvailable = exitOptions
-    .slice(1)
-    .some(([id, label]) => id === String(draft.exit_node_id) && !label.endsWith('（不可选）'))
+    exitOptions.push([String(draft.exit_node_id), `当前出口 #${draft.exit_node_id}（不可选）`, true])
+  const exitAvailable = exitOptions.some(([id, , unavailable]) =>
+    id !== '' && id === String(draft.exit_node_id) && !unavailable,
+  )
+  const hasSelectableExit = exitOptions.some(([id, , unavailable]) => id !== '' && !unavailable)
+  const needsRelayPort = identityExit && exitOptions.some(([id, label, unavailable]) =>
+    unavailable && label.endsWith('未设置转发端口') &&
+    (!hasSelectableExit || id === String(draft.exit_node_id)),
+  )
   const dirty = canonical(draft) !== canonical(fieldsToDraft(source, fields))
   async function save() {
     await operation.run(
@@ -154,7 +168,7 @@ function ResourceEditor({
       blocked={
         operation.reviewRequired ||
         unsupportedAction ||
-        (managedExit && (!exitAvailable || exitNodes.isError))
+        (managedExit && (!exitAvailable || exitPending || !!exitError))
       }
       onClose={onClose}
       onSave={save}
@@ -189,10 +203,10 @@ function ResourceEditor({
             <div className="grid min-w-0 items-start gap-x-4 gap-y-3 sm:grid-cols-2">
               <div className="field min-w-0 [&_select]:w-full [&_select]:min-w-0">
                 <span>出口节点</span>
-                {exitNodes.isPending ? (
+                {exitPending ? (
                   <Loading />
-                ) : exitNodes.isError ? (
-                  <ErrorBox error={exitNodes.error} />
+                ) : exitError ? (
+                  <ErrorBox error={exitError} />
                 ) : (
                   <NativeSelect
                     label="出口节点"
@@ -201,8 +215,10 @@ function ResourceEditor({
                     onChange={(value) => changeField('exit_node_id', value ? Number(value) : null)}
                   />
                 )}
-                {!exitNodes.isPending && !exitNodes.isError && exitOptions.length === 1 && (
-                  <p className="text-sm text-muted-foreground">{identityExit ? '没有就绪的受信出口节点。' : '没有可用的 VLESS TCP 出口节点。'}</p>
+                {!exitPending && !exitError && (needsRelayPort || !hasSelectableExit) && (
+                  <p className="text-sm text-muted-foreground">
+                    {needsRelayPort ? '请先到节点管理设置转发端口。' : identityExit ? '没有就绪的受信出口节点。' : '没有可用的 VLESS TCP 出口节点。'}
+                  </p>
                 )}
               </div>
               {identityExit && (

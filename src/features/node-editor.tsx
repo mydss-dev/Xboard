@@ -21,7 +21,7 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 const basics: FieldSpec[] = [
   { key: 'name', label: '节点名称', required: true },
-  { key: 'code', label: '自定义节点 ID' },
+  { key: 'code', label: '自定义节点 ID', placeholder: '选填' },
   { key: 'host', label: '连接地址', required: true },
   { key: 'port', label: '连接端口', required: true },
   { key: 'server_port', label: '服务端口', required: true },
@@ -32,7 +32,8 @@ const basics: FieldSpec[] = [
     integer: true,
     min: 1,
     max: 65535,
-    help: '填出口节点已映射的公网 TCP 端口，留空不接收节点转发。不影响用户连接端口。',
+    placeholder: '选填',
+    help: '用于接收其他节点转发的公网 TCP 端口。留空时，本节点不可作为转发出口。填写后，请确认其他节点能连通该端口。',
   },
   { key: 'rate', label: '流量倍率', kind: 'number', required: true, min: 0 },
   {

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { nodeFormChanges, nodeFormView, nodePayload } from '../src/domain/node'
 import { newNode } from '../src/domain/node-operations'
-import { eligibleRouteExits, routeActions, routePayload } from '../src/domain/route-match'
+import { eligibleRouteExits, identityExitOptions, routeActions, routePayload } from '../src/domain/route-match'
 it('edits GiB without rescaling untouched byte values and sends only real node fields', () => {
   const node = {
     ...newNode(),
@@ -96,4 +96,12 @@ it('keeps the current user for trusted relay and never sends the dedicated exit 
   expect(routePayload({ action: 'proxy_relay', match: ['example.test'], exit_node_id: '24', exit_user_id: '2' }))
     .toMatchObject({ action: 'proxy_relay', exit_node_id: 24, exit_user_id: null })
   expect(() => routePayload({ action: 'proxy_relay', match: ['example.test'] })).toThrow()
+})
+
+it('lists unconfigured relay destinations as unavailable without overriding server readiness', () => {
+  expect(identityExitOptions([{ id: 24, name: 'JP' }], [
+    { id: 24, name: 'JP', relay_port: 18443 },
+    { id: 23, name: 'HK', relay_port: null },
+    { id: 25, name: 'US', relay_port: 18443 },
+  ])).toEqual([['24', 'JP (#24)'], ['23', 'HK (#23) · 未设置转发端口', true]])
 })
