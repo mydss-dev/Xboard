@@ -206,7 +206,7 @@ function ResourceEditor({
                 )}
               </div>
               {identityExit && (
-                <p className="text-sm text-muted-foreground">目前仅支持 TCP。命中此规则的 UDP 请求会失败，不会改走其他出口。</p>
+                <p className="text-sm text-muted-foreground">支持 TCP 和 UDP。UDP 需要两端节点都已更新；单个 UDP 会话只转发到匹配的目标，失败不会改走其他出口。</p>
               )}
               {legacyExit && exitUserField && renderField({ ...exitUserField, required: true })}
             </div>
