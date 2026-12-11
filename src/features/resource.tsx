@@ -60,7 +60,10 @@ function ResourceEditor({
   const identityExit = routes && draft.action === 'proxy_relay'
   const legacyExit = routes && draft.action === 'proxy_node'
   const managedExit = identityExit || legacyExit
-  const unsupportedAction = routes && !routeActions.some(([action]) => action === draft.action)
+  const actionOptions = record.action === 'proxy_node'
+    ? routeActions
+    : routeActions.filter(([action]) => action !== 'proxy_node')
+  const unsupportedAction = routes && !actionOptions.some(([action]) => action === draft.action)
   const exitNodes = useQuery({
     queryKey: identityExit ? ['relay-exits'] : ['nodes'],
     queryFn: ({ signal }) => api.list(identityExit ? 'server/route/relayExits' : 'server/manage/getNodes', signal),
@@ -188,7 +191,7 @@ function ResourceEditor({
             <span>动作</span>
             <NativeSelect
               label="动作"
-              options={unsupportedAction ? [['', '请选择动作'], ...routeActions] : routeActions}
+              options={unsupportedAction ? [['', '请选择动作'], ...actionOptions] : actionOptions}
               value={unsupportedAction ? '' : String(draft.action)}
               onChange={(value) => changeField('action', value)}
               disabled={operation.busy}

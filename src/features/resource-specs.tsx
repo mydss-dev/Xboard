@@ -1,5 +1,5 @@
 import { navigationLabel } from '@/app/navigation'
-import { type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { type TableColumnKind } from '@/components/ui/table'
 import { isRecord, type RecordData } from '@/api/client'
 import { type FieldSpec } from '@/domain/forms'
@@ -15,36 +15,60 @@ export function referencingNodes(nodes: RecordData[], routeId: unknown) {
 function nodeName(node: RecordData) {
   return typeof node.name === 'string' && node.name.trim() ? node.name : `节点 #${node.id}`
 }
-function compactList(items: ReactNode[], limit = 2) {
+function ReferencingNodeChips({ nodes }: { nodes: RecordData[] }) {
+  const [expanded, setExpanded] = useState(false)
+  const hasMore = nodes.length > 4
+  const shown = hasMore && !expanded ? nodes.slice(0, 3) : nodes
   return (
-    <div className="grid min-w-0 gap-1">
-      {items.slice(0, limit)}
-      {items.length > limit && (
-        <details>
-          <summary className="cursor-pointer text-xs text-muted-foreground" >+{items.length - limit}</summary>
-          <div className="mt-1 grid gap-1">{items.slice(limit)}</div>
-        </details>
+    <div className="grid w-48 max-w-full grid-cols-2 gap-1">
+      {shown.map((node) => (
+        <span
+          className={`min-w-0 rounded-full bg-muted px-2 py-0.5 text-xs text-foreground ${expanded ? 'break-all' : 'truncate'}`}
+          key={String(node.id)}
+          title={nodeName(node)}
+        >
+          {nodeName(node)}
+        </span>
+      ))}
+      {hasMore && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-label={expanded ? '收起引用节点' : `显示全部 ${nodes.length} 个引用节点`}
+          className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+          onClick={() => setExpanded((value) => !value)}
+        >
+          {expanded ? '收起' : `+${nodes.length - shown.length}`}
+        </button>
       )}
     </div>
   )
 }
-function connectionState(row: RecordData, node: RecordData) {
-  const raw = isRecord(row.relay_link_checks) ? row.relay_link_checks[String(node.id)] : null
-  if (!isRecord(raw)) return '未检测'
+
+function latestConnectionState(row: RecordData, nodes: RecordData[]) {
+  let latest: RecordData | undefined
+  let timestamp = 0
+  for (const node of nodes) {
+    const raw = isRecord(row.relay_link_checks) ? row.relay_link_checks[String(node.id)] : null
+    if (!isRecord(raw) || typeof raw.checked_at !== 'number' || raw.checked_at <= timestamp) continue
+    latest = raw
+    timestamp = raw.checked_at
+  }
+  if (!latest) return '未检测'
   const at = (value: unknown) =>
     typeof value === 'number' && value > 0
       ? new Date(value * 1000).toLocaleString('zh-CN', {
           month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
         })
       : ''
-  const time = at(raw.checked_at)
+  const time = at(latest.checked_at)
   if (!time) return '未检测'
-  if (raw.state === 'ok') return `最近握手成功 ${time}`
-  const error = raw.state === 'unreachable' ? '端口连不上'
-    : raw.state === 'certificate' ? '证书校验失败'
-    : raw.state === 'handshake_failed' ? '握手失败' : null
+  if (latest.state === 'ok') return `最近握手成功 ${time}`
+  const error = latest.state === 'unreachable' ? '端口连不上'
+    : latest.state === 'certificate' ? '证书校验失败'
+    : latest.state === 'handshake_failed' ? '握手失败' : null
   if (!error) return '未检测'
-  const last = at(raw.last_success_at)
+  const last = at(latest.last_success_at)
   return `${error} ${time}${last ? `（上次成功 ${last}）` : ''}`
 }
 
@@ -162,9 +186,7 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
           if (nodes?.state === 'error') return '暂无法读取'
           if (nodes?.state !== 'ready') return '读取中…'
           const refs = referencingNodes(nodes.rows, r.id)
-          return refs.length ? compactList(refs.map((node) => (
-            <span className="truncate" key={String(node.id)} title={nodeName(node)}>{nodeName(node)}</span>
-          ))) : '未引用'
+          return refs.length ? <ReferencingNodeChips nodes={refs} /> : '未引用'
         },
       },
       {
@@ -173,13 +195,13 @@ export const resourceSpecs: Record<string, ResourceSpec> = {
           if (r.action !== 'proxy_node' && r.action !== 'proxy_relay') return text(r.action_value)
           const target = exitLabels?.get(String(r.exit_node_id)) ?? `节点 #${r.exit_node_id}`
           const refs = nodes?.state === 'ready' ? referencingNodes(nodes.rows, r.id) : []
+          const status = r.action === 'proxy_relay' && isRecord(r.relay_link_checks) && refs.length > 0
+            ? latestConnectionState(r, refs)
+            : null
           return (
             <div className="grid min-w-0 gap-1">
               <span className="truncate" title={target}>{target}</span>
-              {r.action === 'proxy_relay' && isRecord(r.relay_link_checks) && refs.length > 0 && compactList(refs.map((node) => {
-                const status = `${nodeName(node)} · ${connectionState(r, node)}`
-                return <span className="truncate text-xs text-muted-foreground" title={status} key={String(node.id)}>{status}</span>
-              }), 1)}
+              {status && <span className="truncate text-xs text-muted-foreground" title={status}>{status}</span>}
             </div>
           )
         },
