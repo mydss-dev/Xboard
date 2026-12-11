@@ -19,6 +19,7 @@ export const nodeKeys = [
   'host',
   'port',
   'server_port',
+  'relay_port',
   'tags',
   'excludes',
   'ips',
@@ -85,7 +86,7 @@ const normalized = (data: RecordData) => {
     !Object.hasOwn(copy.protocol_settings, 'traffic_pattern')
   )
     copy.protocol_settings = { ...copy.protocol_settings, traffic_pattern: '' }
-  for (const k of ['rate', 'transfer_enable', 'parent_id', 'machine_id'])
+  for (const k of ['rate', 'transfer_enable', 'parent_id', 'machine_id', 'relay_port'])
     if (copy[k] !== undefined && copy[k] !== null) copy[k] = Number(copy[k])
   for (const k of ['port', 'server_port'])
     if (copy[k] !== undefined && copy[k] !== null) copy[k] = String(copy[k])

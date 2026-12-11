@@ -25,6 +25,15 @@ const basics: FieldSpec[] = [
   { key: 'host', label: '连接地址', required: true },
   { key: 'port', label: '连接端口', required: true, hint: '可保留后端支持的端口范围格式。' },
   { key: 'server_port', label: '服务端口', required: true },
+  {
+    key: 'relay_port',
+    label: '转发端口',
+    kind: 'number',
+    integer: true,
+    min: 1,
+    max: 65535,
+    help: '填出口节点已映射的公网 TCP 端口，留空不接收节点转发。不影响用户连接端口。',
+  },
   { key: 'rate', label: '流量倍率', kind: 'number', required: true, min: 0 },
   {
     key: 'show',
