@@ -210,7 +210,7 @@ export function SearchBox({
   wrapperClassName?: string
 }) {
   return (
-    <div data-toolbar-search className={cn('relative max-w-sm flex-1', wrapperClassName)}>
+    <div data-toolbar-search className={cn('relative min-w-0 max-w-64 flex-1', wrapperClassName)}>
       <Search
         size={16}
         aria-hidden="true"

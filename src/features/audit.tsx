@@ -124,7 +124,6 @@ export function Audit() {
                   }
                 : undefined
             }
-            wrapperClassName="max-w-72"
             aria-label="请求关键词"
             placeholder="搜索操作名"
             value={draft.keyword}

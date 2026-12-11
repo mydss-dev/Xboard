@@ -313,7 +313,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
               )}
             </ToolbarFilters>
           )}
-          <div className="toolbar-query-pair" style={users ? { maxWidth: '22rem' } : undefined}>
+          <div className="toolbar-query-pair">
             <SearchBox
               value={draft}
               onChange={setDraft}
