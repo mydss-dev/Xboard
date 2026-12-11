@@ -37,7 +37,6 @@ import {
   Pager,
   Field,
   NativeSelect,
-  ContextHelp,
 } from '@/components/common'
 function ResourceEditor({
   spec,
@@ -208,14 +207,7 @@ function ResourceEditor({
           {managedExit && (
             <div className="grid min-w-0 items-start gap-x-4 gap-y-3 sm:grid-cols-2">
               <div className="field min-w-0 [&_select]:w-full [&_select]:min-w-0">
-                <span className="flex items-center gap-1">
-                  出口节点
-                  {needsRelayPort && (
-                    <ContextHelp label="未设置转发端口的处理方法" warning>
-                      到「节点管理」编辑目标节点并填写转发端口；如果使用 NAT，再确认公网 TCP 端口已映射。
-                    </ContextHelp>
-                  )}
-                </span>
+                <span>出口节点</span>
                 {exitPending ? (
                   <Loading />
                 ) : exitError ? (
@@ -227,6 +219,9 @@ function ResourceEditor({
                     value={currentExitDisabled ? '' : String(draft.exit_node_id ?? '')}
                     onChange={(value) => changeField('exit_node_id', value ? Number(value) : null)}
                   />
+                )}
+                {needsRelayPort && (
+                  <p className="text-sm text-muted-foreground">未设置转发端口，需要去节点管理编辑对应节点填写转发端口。</p>
                 )}
                 {legacyExit && !exitPending && !exitError && !hasSelectableExit && (
                   <p className="text-sm text-muted-foreground">没有可用的 VLESS TCP 出口节点。</p>

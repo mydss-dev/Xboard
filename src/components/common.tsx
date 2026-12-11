@@ -145,28 +145,16 @@ export function Refresh({
     </Button>
   )
 }
-export function ContextHelp({
-  label,
-  children,
-  warning = false,
-}: {
-  label: string
-  children: ReactNode
-  warning?: boolean
-}) {
-  const Icon = warning ? AlertCircle : Info
+export function ContextHelp({ label, children }: { label: string; children: ReactNode }) {
   const help = useId()
   return (
     <Popover.Root>
       <Popover.Trigger
         type="button"
         aria-label={label}
-        className={cn(
-          'inline-flex size-5 shrink-0 items-center justify-center rounded-full hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
-          warning ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground',
-        )}
+        className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <Icon size={15} aria-hidden="true" />
+        <Info size={15} aria-hidden="true" />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
