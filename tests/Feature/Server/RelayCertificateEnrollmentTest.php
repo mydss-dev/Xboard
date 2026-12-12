@@ -4,6 +4,7 @@ namespace Tests\Feature\Server;
 
 use App\Models\Server;
 use App\Models\ServerMachine;
+use App\Models\ServerRoute;
 use App\Services\IdentityRelayCertificates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +51,9 @@ class RelayCertificateEnrollmentTest extends TestCase
         $bystander = $this->makeNode();
         $machine = ServerMachine::findOrFail($source->machine_id);
         $p = '/api/v2/server/relay-certificate';
-        config(['identity_relay.links' => json_encode([$source->id => [$target->id]])]);
+        $target->update(['relay_port' => 18443]);
+        $route = ServerRoute::create(['remarks' => 'relay', 'match' => ['example.org'], 'action' => 'proxy_relay', 'exit_node_id' => $target->id]);
+        $source->update(['route_ids' => [$route->id]]);
         [$cfg, $caPath, $keyPath] = $this->paths();
         try {
             $caKey = null;
@@ -81,6 +84,15 @@ class RelayCertificateEnrollmentTest extends TestCase
             $this->assertStringContainsString('TLS Web Server Authentication', $parsed['extensions']['extendedKeyUsage']);
             $this->assertSame(1, openssl_x509_verify($first['certificate'], $signedCA));
             $this->assertSame($first, $this->postJson($p, $req)->assertOk()->json());
+            $profile = '/api/v2/server/relay-profile';
+            $dest = ServerMachine::findOrFail($target->machine_id);
+            $targetAuth = ['machine_id' => $dest->id, 'node_id' => $target->id, 'token' => $dest->token];
+            $keyPem = openssl_pkey_get_details(openssl_pkey_get_public($first['certificate']))['key'];
+            $pin = hash('sha256', base64_decode(preg_replace('/-----[^-]+-----|\s+/', '', $keyPem)));
+            $this->postJson($profile, $req)->assertOk()->assertJsonPath("profile.targets.{$target->id}.address", 'test.example:18443')
+                ->assertJsonPath('profile.listen_port', 0);
+            $this->postJson($profile, $targetAuth)->assertOk()->assertJsonPath("profile.peers.$pin", $source->id);
+
 
             $otherKey = null;
             $this->postJson($p, array_replace($req, ['csr' => $this->csr($cfg, $name, $otherKey)]))->assertConflict();

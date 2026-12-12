@@ -19,13 +19,13 @@ class IdentityRelayTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function node(string $name): Server
+    private function node(string $name, bool $exit = false): Server
     {
         $machine = ServerMachine::create(['name' => $name, 'token' => Str::random(32), 'is_active' => true]);
 
         return Server::create([
             'name' => $name, 'type' => 'vless', 'host' => 'test.example',
-            'port' => 443, 'server_port' => 443, 'relay_port' => 28043, 'rate' => 1.5, 'group_ids' => [1], 'enabled' => true,
+            'port' => 443, 'server_port' => 443, 'relay_port' => $exit ? 28043 : null, 'rate' => 1.5, 'group_ids' => [1], 'enabled' => true,
             'machine_id' => $machine->id, 'protocol_settings' => ['network' => 'tcp', 'tls' => 0],
         ]);
     }
@@ -44,8 +44,7 @@ class IdentityRelayTest extends TestCase
         Bus::fake();
         $entry = $this->node('entry');
         $otherEntry = $this->node('other entry');
-        $exit = $this->node('exit');
-        config(['identity_relay.links' => json_encode([$entry->id => [$exit->id], $otherEntry->id => [$exit->id]])]);
+        $exit = $this->node('exit', true);
         $route = ServerRoute::create(['remarks' => 'relay state', 'match' => ['service.example'],
             'action' => 'proxy_relay', 'exit_node_id' => $exit->id]);
         $entry->update(['route_ids' => [$route->id]]);
@@ -67,8 +66,7 @@ class IdentityRelayTest extends TestCase
     {
         Bus::fake();
         $entry = $this->node('entry');
-        $exit = $this->node('exit');
-        config(['identity_relay.links' => json_encode([$entry->id => [$exit->id]])]);
+        $exit = $this->node('exit', true);
         ServerService::updateMetrics($entry, ['identity_relay' => ['targets' => [$exit->id]]]);
         ServerService::updateMetrics($exit, ['identity_relay' => ['listener' => true]]);
 
@@ -112,14 +110,13 @@ class IdentityRelayTest extends TestCase
     {
         Bus::fake();
         $entry = $this->node('relay source');
-        $exit = $this->node('relay exit');
+        $exit = $this->node('relay exit', true);
         $exit->update(['group_ids' => [2]]);
         $user = User::create([
             'email' => 'entry-only@example.test', 'password' => 'test-only',
             'uuid' => (string) Str::uuid(), 'token' => Str::random(32),
             'group_id' => 1, 'transfer_enable' => 100000, 'expired_at' => null,
         ]);
-        config(['identity_relay.links' => json_encode([$entry->id => [$exit->id]])]);
         ServerService::updateMetrics($entry, ['identity_relay' => ['targets' => [$exit->id]]]);
         ServerService::updateMetrics($exit, ['identity_relay' => ['listener' => true]]);
         $route = ServerRoute::create([
@@ -147,8 +144,7 @@ class IdentityRelayTest extends TestCase
     public function test_machine_relay_report_is_idempotent_and_never_deducts_plan_bytes(): void
     {
         $entry = $this->node('entry');
-        $exit = $this->node('exit');
-        config(['identity_relay.links' => json_encode([$entry->id => [$exit->id]])]);
+        $exit = $this->node('exit', true);
 
         $u = User::create([
             'email' => 'relay-ledger@example.test', 'password' => 'test-only',
@@ -179,9 +175,8 @@ class IdentityRelayTest extends TestCase
     public function test_exit_meter_charges_the_same_user_once_per_cumulative_delta(): void
     {
         $entry = $this->node('entry');
-        $exit = $this->node('exit');
+        $exit = $this->node('exit', true);
         $exit->update(['rate' => 2]);
-        config(['identity_relay.links' => json_encode([$entry->id => [$exit->id]])]);
         $u = User::create([
             'email' => 'billed-relay@example.test', 'password' => 'test-only',
             'uuid' => (string) Str::uuid(), 'token' => Str::random(32),
@@ -206,5 +201,41 @@ class IdentityRelayTest extends TestCase
         $this->assertSame(130, (int) $exit->fresh()->u);
         $this->assertSame(27, (int) $exit->fresh()->d);
         $this->assertDatabaseHas('identity_relay_user_usage', ['user_id' => $u->id, 'node_id' => $exit->id, 'u' => 130, 'd' => 27]);
+    }
+
+    public function test_new_node_authorizes_saved_refs_and_retarget_or_last_uncheck_revokes(): void
+    {
+        Bus::fake();
+        $first = $this->node('first exit', true);
+        $next = $this->node('next exit', true);
+        $unconfigured = $this->node('without port');
+        $machine = ServerMachine::create(['name' => 'new source', 'token' => Str::random(32), 'is_active' => true]);
+        $base = '/api/v2/' . admin_setting('secure_path', admin_setting('frontend_admin_path', hash('crc32b', config('app.key'))));
+        $route = ['remarks' => 'example', 'action' => 'proxy_relay', 'match' => ['example.org']];
+        $this->withoutMiddleware();
+        $routeApi = $base . '/server/route/save';
+        $this->postJson($routeApi, $route + ['exit_node_id' => $unconfigured->id])->assertUnprocessable();
+        $this->postJson($routeApi, $route + ['exit_node_id' => $first->id])->assertSuccessful();
+        $this->postJson($routeApi, array_replace($route, ['remarks' => 'second', 'exit_node_id' => $first->id]))->assertSuccessful();
+        [$r1, $r2] = ServerRoute::orderBy('id')->pluck('id')->all();
+        $payload = ['name' => 'new entry', 'host' => 'source.example', 'port' => 443, 'server_port' => 443,
+            'type' => 'vless', 'rate' => 1, 'enabled' => true, 'machine_id' => $machine->id,
+            'protocol_settings' => ['tls' => 0, 'network' => 'tcp']];
+        $nodeApi = $base . '/server/manage/save';
+        $this->postJson($nodeApi, $payload + ['route_ids' => [$r1, $r2]])->assertSuccessful();
+        $entry = Server::where('name', 'new entry')->firstOrFail();
+        $this->assertSame([$entry->id], \App\Services\IdentityRelayLinks::configuredSources($first->id));
+        $this->assertSame([$first->id], \App\Services\IdentityRelayLinks::targets($entry));
+        $this->postJson($nodeApi, $payload + ['id' => $entry->id, 'route_ids' => [$r2]])->assertSuccessful();
+        $this->assertSame([$entry->id], \App\Services\IdentityRelayLinks::configuredSources($first->id));
+        $this->postJson($routeApi, $route + ['id' => $r2, 'exit_node_id' => $unconfigured->id])->assertUnprocessable();
+        $this->assertSame([$first->id], \App\Services\IdentityRelayLinks::targets($entry->fresh()));
+        $this->postJson($routeApi, $route + ['id' => $r2, 'exit_node_id' => $next->id])->assertSuccessful();
+        $this->assertSame([], \App\Services\IdentityRelayLinks::configuredSources($first->id));
+        $this->assertSame([$next->id], \App\Services\IdentityRelayLinks::targets($entry->fresh()));
+        $this->postJson($nodeApi, $payload + ['id' => $entry->id, 'route_ids' => []])->assertSuccessful();
+        $this->assertSame([], \App\Services\IdentityRelayLinks::configuredSources($next->id));
+        $this->withMiddleware();
+        $this->postJson($this->endpoint($entry, 'relay-profile'))->assertOk()->assertJsonPath('profile', null);
     }
 }

@@ -4,51 +4,103 @@ namespace App\Services;
 
 use App\Models\Server;
 use App\Models\ServerMachine;
+use App\Models\ServerRoute;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 final class IdentityRelayLinks
 {
     public const ACTION = 'proxy_relay';
     public const PROTOCOL = 'identity-relay';
 
-    /** @return array<int, list<int>> */
-    private static function links(): array
+    /** @return list<int> */
+    public static function targets(Server $source): array
     {
-        $configured = config('identity_relay.links');
-        $decoded = is_string($configured) ? json_decode($configured, true) : null;
-        if (!is_array($decoded)) {
+        if (!self::isEnabledManagedNode($source)) {
             return [];
         }
-
-        $links = [];
-        foreach ($decoded as $source => $targets) {
-            if (!is_int($source) || $source < 1 || !is_array($targets) || !array_is_list($targets)) {
-                continue;
-            }
-            foreach ($targets as $target) {
-                if (is_int($target) && $target > 0 && $source !== $target) {
-                    $links[$source][] = $target;
-                }
-            }
-        }
-        return $links;
+        return ServerRoute::whereIn('id', $source->route_ids ?? [])
+            ->where('action', self::ACTION)->where('exit_node_id', '!=', $source->id)
+            ->pluck('exit_node_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
     }
 
-    public static function isConfiguredParticipant(int $node): bool
+    public static function isConfiguredParticipant(int $id): bool
     {
-        return !empty(self::links()[$node]) || in_array($node, self::configuredExits(), true);
+        $node = Server::find($id);
+        return self::isConfiguredExit($node) || ($node && self::targets($node) !== []);
     }
 
-    /** @return list<int> */
-    public static function configuredExits(): array
+    public static function isConfiguredExit(?Server $node): bool
     {
-        return array_values(array_unique(array_merge([], ...array_values(self::links()))));
+        return self::isEnabledManagedNode($node) && (int) $node->relay_port > 0
+            && (int) $node->relay_port <= 65535;
     }
 
     /** @return list<int> */
     public static function configuredSources(int $target): array
     {
-        return array_keys(array_filter(self::links(), fn (array $targets) => in_array($target, $targets, true)));
+        $routes = ServerRoute::where('action', self::ACTION)->where('exit_node_id', $target)
+            ->pluck('id')->map(fn ($id) => (int) $id)->flip();
+        if ($routes->isEmpty()) {
+            return [];
+        }
+        $sources = [];
+        foreach (Server::where('enabled', true)->whereNotNull('machine_id')
+            ->where('id', '!=', $target)->whereNotNull('route_ids')->cursor() as $node) {
+            foreach ($node->route_ids as $id) {
+                if ($routes->has((int) $id)) {
+                    $sources[] = (int) $node->id;
+                    break;
+                }
+            }
+        }
+        return $sources;
+    }
+
+    /** Configuration for one authenticated machine-bound node; never includes keys. */
+    public static function profile(Server $node): ?array
+    {
+        $targets = [];
+        foreach (Server::whereIn('id', self::targets($node))->get() as $target) {
+            if (self::isConfiguredExit($target)) {
+                $host = trim((string) $target->host, '[]');
+                if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+                    $host = '[' . $host . ']';
+                } elseif (!filter_var($host, FILTER_VALIDATE_IP)
+                    && !filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)) {
+                    continue;
+                }
+                $targets[(int) $target->id] = ['address' => $host . ':' . $target->relay_port,
+                    'server_name' => IdentityRelayCertificates::name((int) $target->id)];
+            }
+        }
+        $listen = self::isConfiguredExit($node) ? (int) $node->relay_port : 0;
+        if (!$listen && !$targets) {
+            return null;
+        }
+        $peers = [];
+        if ($listen) {
+            $sources = Server::whereIn('id', self::configuredSources((int) $node->id))->get()->keyBy('id');
+            foreach (DB::table('identity_relay_certificates')->whereIn('node_id', $sources->keys())
+                ->where('expires_at', '>', now()->timestamp)->get() as $cert) {
+                $source = $sources->get($cert->node_id);
+                if (!self::isEnabledManagedNode($source) || (int) $cert->machine_id !== (int) $source->machine_id) {
+                    continue;
+                }
+                $key = @openssl_pkey_get_public($cert->certificate);
+                $details = $key ? openssl_pkey_get_details($key) : false;
+                if ($details && hash_equals((string) $cert->key_hash, hash('sha256', $details['key']))) {
+                    $der = base64_decode(preg_replace('/-----[^-]+-----|\s+/', '', $details['key']), true);
+                    if ($der !== false && $der !== '') {
+                        $peers[hash('sha256', $der)] = (int) $cert->node_id;
+                    }
+                }
+            }
+        }
+        $path = config('identity_relay.issuer_certificate');
+        $ca = is_string($path) && is_readable($path) ? file_get_contents($path) : false;
+        abort_unless(is_string($ca) && str_starts_with($ca, '-----BEGIN CERTIFICATE-----'), 503, 'Relay signer is unavailable');
+        return ['ca' => $ca, 'listen_port' => $listen, 'targets' => (object) $targets, 'peers' => (object) $peers];
     }
 
     /** @return array<int, list<int>> */
@@ -64,9 +116,7 @@ final class IdentityRelayLinks
         $exitUserIds = ServerService::getAvailableUsers($target)->pluck('id')
             ->map(fn ($id) => (int) $id)->flip();
         foreach ($sources as $source) {
-            if (!self::mayForward($source, $target) || !\App\Models\ServerRoute::query()
-                ->whereIn('id', $source->route_ids ?? [])->where('action', self::ACTION)
-                ->where('exit_node_id', $target->id)->exists()) {
+            if (!self::mayForward($source, $target)) {
                 continue;
             }
             $users[(int) $source->id] = ServerService::getAvailableUsers($source)->pluck('id')
@@ -91,7 +141,8 @@ final class IdentityRelayLinks
 
     public static function sanitizeLinkChecks(int $source, array $reported): array
     {
-        $targets = self::links()[$source] ?? [];
+        $node = Server::find($source);
+        $targets = $node ? self::targets($node) : [];
         $now = now()->timestamp;
         $result = [];
         foreach (array_slice($reported, 0, 128, true) as $id => $check) {
@@ -117,7 +168,7 @@ final class IdentityRelayLinks
 
     public static function routeLinkCheck(int $source, int $target): ?array
     {
-        if (!in_array($target, self::links()[$source] ?? [], true)) {
+        if (!($node = Server::find($source)) || !in_array($target, self::targets($node), true)) {
             return null;
         }
         return Cache::get("identity-relay-ready:{$source}", [])['link_checks'][$target] ?? null;
@@ -145,16 +196,14 @@ final class IdentityRelayLinks
 
     public static function readyExit(?Server $node): bool
     {
-        return self::isEnabledManagedNode($node)
-            && (int) $node->relay_port > 0 && (int) $node->relay_port <= 65535
+        return self::isConfiguredExit($node)
             && (self::readiness($node)['listener'] ?? false) === true;
     }
 
     public static function mayForward(Server $source, ?Server $target): bool
     {
         return $target !== null
-            && in_array((int) $target->id, self::links()[(int) $source->id] ?? [], true)
-            && self::isEnabledManagedNode($source)
+            && in_array((int) $target->id, self::targets($source), true)
             && self::readyExit($target)
             && in_array((int) $target->id, self::readiness($source)['targets'] ?? [], true);
     }
@@ -181,12 +230,9 @@ final class IdentityRelayLinks
 
     public static function validateAssignment(Server $source, array $routeIds): void
     {
-        $targets = \App\Models\ServerRoute::whereIn('id', $routeIds)
-            ->where('action', self::ACTION)->pluck('exit_node_id')->unique();
-        foreach ($targets as $id) {
-            if (!self::mayForward($source, Server::find($id))) {
-                RouteExit::reject('route_ids', '该节点和目标出口没有已配置的受信转发链路');
-            }
+        if ($source->exists && ServerRoute::whereIn('id', $routeIds)->where('action', self::ACTION)
+            ->where('exit_node_id', $source->id)->exists()) {
+            RouteExit::reject('route_ids', '入口不能将流量转发到自身');
         }
     }
 }

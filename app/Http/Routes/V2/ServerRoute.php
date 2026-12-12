@@ -20,6 +20,7 @@ class ServerRoute
             $route->post('report', [ServerController::class, 'report']);
             $route->post('relay-usage', [ServerController::class, 'relayUsage']);
             $route->post('relay-user-usage', [ServerController::class, 'relayUserUsage']);
+            $route->post('relay-profile', [ServerController::class, 'relayProfile']);
             $route->post('relay-certificate', [ServerController::class, 'relayCertificate']);
             $route->post('relay-users', [ServerController::class, 'relayUsers']);
             $route->get('config', [UniProxyController::class, 'config']);

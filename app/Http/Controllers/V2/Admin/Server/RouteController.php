@@ -43,9 +43,10 @@ class RouteController extends Controller
 
     public function relayExits()
     {
-        return ['data' => Server::whereIn('id', IdentityRelayLinks::configuredExits())
-            ->where('enabled', true)->get(['id', 'name', 'machine_id', 'enabled', 'type', 'relay_port'])
-            ->filter(fn (Server $node) => IdentityRelayLinks::readyExit($node))->map->only(['id', 'name'])->values()];
+        return ['data' => Server::where('enabled', true)->whereNotNull('relay_port')
+            ->get(['id', 'name', 'machine_id', 'enabled', 'type', 'relay_port'])
+            ->filter(fn (Server $node) => IdentityRelayLinks::isConfiguredExit($node))
+            ->map->only(['id', 'name'])->values()];
     }
 
     public function save(Request $request)
@@ -84,17 +85,11 @@ class RouteController extends Controller
             $params['action_value'] = null;
         } elseif ($params['action'] === IdentityRelayLinks::ACTION) {
             $exit = Server::find($params['exit_node_id']);
-            if (!IdentityRelayLinks::readyExit($exit)
-                || !in_array((int) $exit->id, IdentityRelayLinks::configuredExits(), true)) {
-                RouteExit::reject('exit_node_id', '请选择已配置受信链路的出口节点');
+            if (!IdentityRelayLinks::isConfiguredExit($exit)) {
+                RouteExit::reject('exit_node_id', '请在节点管理为出口节点设置转发端口，并确认主机已启用');
             }
-            if ($request->input('id')) {
-                $routeId = (int) $request->input('id');
-                foreach (Server::whereNotNull('route_ids')->cursor() as $source) {
-                    if (in_array($routeId, $source->route_ids ?? []) && !IdentityRelayLinks::mayForward($source, $exit)) {
-                        RouteExit::reject('exit_node_id', '已有入口节点未获此出口的信任');
-                    }
-                }
+            if ($request->input('id') && in_array((int) $request->input('id'), $exit->route_ids ?? [])) {
+                RouteExit::reject('exit_node_id', '出口已引用这条规则，不能转发到自身');
             }
             $params['exit_user_id'] = null;
             $params['action_value'] = null;

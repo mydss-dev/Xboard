@@ -82,6 +82,13 @@ class ServerController extends Controller
         return response()->json(['data' => true]);
     }
 
+    public function relayProfile(Request $request): JsonResponse
+    {
+        $node = $request->attributes->get('node_info');
+        abort_unless($request->attributes->get('machine_info') && $node, 403);
+        return response()->json(['profile' => IdentityRelayLinks::profile($node)]);
+    }
+
     public function relayCertificate(Request $request): JsonResponse
     {
         $node = $request->attributes->get('node_info');
@@ -105,7 +112,7 @@ class ServerController extends Controller
         abort_unless(
             $request->attributes->get('machine_info')
             && $node
-            && in_array((int) $node->id, IdentityRelayLinks::configuredExits(), true),
+            && IdentityRelayLinks::isConfiguredExit($node),
             403,
             'This machine is not a configured identity relay exit'
         );
