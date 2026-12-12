@@ -5,7 +5,7 @@ import { newNode, updateNodes } from '@/domain/node-operations'
 import { RowActions } from '@/components/row-actions'
 import { confirmAction } from '@/components/confirm-action'
 import { navigationLabel } from '@/app/navigation'
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, Plus, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
@@ -239,16 +239,9 @@ function MachineDetail({
     [source, setSource] = useState(record),
     [draft, setDraft] = useState(() => fieldsToDraft(record, fields)),
     [hours, setHours] = useState('1'),
-    [secret, setSecret] = useState<{
-      token: string
-      command: string
-    } | null>(null),
     [activeTab, setActiveTab] = useState('profile'),
     [addingNode, setAddingNode] = useState<{ node: RecordData; nodes: RecordData[] } | null>(null),
-    [loadingSecret, setLoadingSecret] = useState(false),
-    [resetPending, setResetPending] = useState(false),
     [reloading, setReloading] = useState(false),
-    [secretError, setSecretError] = useState<unknown>(null),
     [selection, setSelection] = useState<unknown[]>([]),
     [linking, setLinking] = useState(false)
   const nodes = useQuery({
@@ -268,8 +261,6 @@ function MachineDetail({
     })
   async function reload() {
     setReloading(true)
-    setSecret(null)
-    setSecretError(null)
     setSelection([])
     try {
       const rows = await machines(api),
@@ -287,27 +278,11 @@ function MachineDetail({
       const [n, h] = await Promise.all([nodes.refetch(), history.refetch()])
       if (n.error) throw n.error
       if (h.error) throw h.error
-      if (resetPending) {
-        await machineToken(api, source.id)
-        setResetPending(false)
-      }
       operation.reset()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : '读取失败')
     } finally {
       setReloading(false)
-    }
-  }
-  async function readSecret() {
-    setLoadingSecret(true)
-    setSecretError(null)
-    setSecret(null)
-    try {
-      setSecret(await machineCredentials(api, source.id))
-    } catch (e) {
-      setSecretError(e)
-    } finally {
-      setLoadingSecret(false)
     }
   }
   async function afterNodes(rows: RecordData[]) {
@@ -323,7 +298,7 @@ function MachineDetail({
   const selected = (all.data ?? []).filter((n) =>
       selection.some((id) => String(id) === String(n.id)),
     ),
-    busy = operation.busy || loadingSecret || reloading,
+    busy = operation.busy || reloading,
     blocked = busy || operation.reviewRequired
   async function attach() {
     if (!selected.length || all.isFetching || all.error) return
@@ -351,35 +326,6 @@ function MachineDetail({
       toast.error(error instanceof Error ? error.message : '无法读取节点')
     } finally {
       setReloading(false)
-    }
-  }
-  async function resetToken() {
-    if (
-      !(await confirmAction({
-        title: '重置主机令牌？',
-        description: '旧令牌将失效，请更新此主机的进程配置。',
-        confirmLabel: '重置主机令牌',
-        destructive: true,
-      }))
-    )
-      return
-    setSecret(null)
-    setResetPending(true)
-    operation.run(
-      () => resetMachineToken(api, source),
-      () => {
-        setResetPending(false)
-        toast.success('已重置令牌，请更新主机配置')
-        void readSecret()
-      },
-    )
-  }
-  async function copySecret(value: string) {
-    try {
-      await navigator.clipboard.writeText(value)
-      toast.success('已复制')
-    } catch {
-      toast.error('复制失败，请手动选择复制')
     }
   }
   async function detach(n: RecordData) {
@@ -453,27 +399,15 @@ function MachineDetail({
           : undefined
       }
       reloadNeeded={
-        operation.reviewRequired ||
-        resetPending ||
-        !!nodes.error ||
-        !!history.error ||
-        (linking && !!all.error)
+        operation.reviewRequired || !!nodes.error || !!history.error || (linking && !!all.error)
       }
       onReload={reload}
     >
-      <Tabs
-        className="gap-4"
-        value={activeTab}
-        onValueChange={(value) => {
-          setActiveTab(value)
-          if (value === 'credentials' && !secret && !loadingSecret) void readSecret()
-        }}
-      >
+      <Tabs className="gap-4" value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="editor-section-tabs">
           <TabsTrigger value="profile">基本信息</TabsTrigger>
           <TabsTrigger value="nodes">关联节点</TabsTrigger>
           <TabsTrigger value="history">负载历史</TabsTrigger>
-          <TabsTrigger value="credentials">令牌与安装</TabsTrigger>
         </TabsList>
         <TabsContent value="profile">
           <MachineFields
@@ -646,64 +580,161 @@ function MachineDetail({
             </div>
           )}
         </TabsContent>
-        <TabsContent value="credentials">
-          {loadingSecret ? (
-            <Loading />
-          ) : secretError ? (
-            <ErrorBox error={secretError} retry={() => void readSecret()} />
-          ) : (
-            secret && (
-              <div className="space-y-5">
-                <div className="field">
-                  <span>主机令牌</span>
-                  <div className="flex min-w-0 items-start gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      aria-label="复制主机令牌"
-                      title="点击复制主机令牌"
-                      disabled={blocked}
-                      onClick={() => copySecret(secret.token)}
-                      className="group h-auto min-h-10 min-w-0 flex-1 justify-between gap-3 bg-muted/30 px-3 py-2 text-left hover:bg-muted max-sm:min-h-11"
-                    >
-                      <code className="min-w-0 whitespace-normal break-all font-mono text-xs font-normal leading-5">
-                        {secret.token}
-                      </code>
-                      <Copy
-                        aria-hidden="true"
-                        className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground"
-                      />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      aria-label="重置主机令牌"
-                      disabled={blocked}
-                      onClick={resetToken}
-                      className="h-10 shrink-0 max-sm:min-h-11"
-                    >
-                      <RotateCcw aria-hidden="true" className="size-3.5" />
-                      重置
-                    </Button>
-                  </div>
-                </div>
-                <label className="field">
-                  安装命令
-                  <textarea
-                    aria-label="安装命令"
-                    className="text-area min-h-36 font-mono text-xs"
-                    value={secret.command}
-                    readOnly
+      </Tabs>
+      <OperationFeedback operation={operation} />
+    </EditorDialog>
+  )
+}
+function MachineCredentialsDialog({
+  record,
+  onClose,
+}: {
+  record: RecordData
+  onClose: () => void
+}) {
+  const { api } = useSession(),
+    operation = useOperation(),
+    [source, setSource] = useState(record),
+    [secret, setSecret] = useState<{
+      token: string
+      command: string
+    } | null>(null),
+    [loadingSecret, setLoadingSecret] = useState(false),
+    [resetPending, setResetPending] = useState(false),
+    [reloading, setReloading] = useState(false),
+    [secretError, setSecretError] = useState<unknown>(null)
+  const readSecret = useCallback(async () => {
+    setLoadingSecret(true)
+    setSecretError(null)
+    setSecret(null)
+    try {
+      setSecret(await machineCredentials(api, source.id))
+    } catch (error) {
+      setSecretError(error)
+    } finally {
+      setLoadingSecret(false)
+    }
+  }, [api, source.id])
+  useEffect(() => {
+    void readSecret()
+  }, [readSecret])
+
+  const busy = operation.busy || loadingSecret || reloading,
+    blocked = busy || operation.reviewRequired || resetPending
+
+  async function reload() {
+    setReloading(true)
+    try {
+      const fresh = (await machines(api)).find((row) => row.id === source.id)
+      if (!fresh) throw Error('主机已不存在')
+      await machineToken(api, fresh.id)
+      setSource(fresh)
+      setResetPending(false)
+      operation.reset()
+      await readSecret()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '读取失败')
+    } finally {
+      setReloading(false)
+    }
+  }
+  async function resetToken() {
+    if (
+      !(await confirmAction({
+        title: '重置主机令牌？',
+        description: '旧令牌将失效，请更新此主机的进程配置。',
+        confirmLabel: '重置主机令牌',
+        destructive: true,
+      }))
+    )
+      return
+    setSecret(null)
+    setResetPending(true)
+    operation.run(
+      () => resetMachineToken(api, source),
+      () => {
+        setResetPending(false)
+        toast.success('已重置令牌，请更新主机配置')
+        void readSecret()
+      },
+    )
+  }
+  async function copySecret(value: string) {
+    try {
+      await navigator.clipboard.writeText(value)
+      toast.success('已复制')
+    } catch {
+      toast.error('复制失败，请手动选择复制')
+    }
+  }
+  return (
+    <EditorDialog
+      size="wide"
+      className="editor-dialog-fit"
+      title={'令牌与安装 · ' + source.name}
+      description={'ID ' + text(source.id)}
+      dirty={false}
+      busy={busy}
+      blocked={blocked}
+      onClose={onClose}
+      reloadNeeded={resetPending || operation.reviewRequired}
+      onReload={reload}
+    >
+      {loadingSecret ? (
+        <Loading />
+      ) : secretError ? (
+        <ErrorBox error={secretError} retry={() => void readSecret()} />
+      ) : (
+        secret && (
+          <div className="space-y-5">
+            <div className="field">
+              <span>主机令牌</span>
+              <div className="flex min-w-0 items-start gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  aria-label="复制主机令牌"
+                  title="点击复制主机令牌"
+                  disabled={blocked}
+                  onClick={() => copySecret(secret.token)}
+                  className="group h-auto min-h-10 min-w-0 flex-1 justify-between gap-3 bg-muted/30 px-3 py-2 text-left hover:bg-muted max-sm:min-h-11"
+                >
+                  <code className="min-w-0 whitespace-normal break-all font-mono text-xs font-normal leading-5">
+                    {secret.token}
+                  </code>
+                  <Copy
+                    aria-hidden="true"
+                    className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground"
                   />
-                </label>
-                <Button type="button" variant="outline" onClick={() => copySecret(secret.command)}>
-                  复制安装命令
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  aria-label="重置主机令牌"
+                  disabled={blocked}
+                  onClick={resetToken}
+                  className="h-10 shrink-0 max-sm:min-h-11"
+                >
+                  <RotateCcw aria-hidden="true" className="size-3.5" />
+                  重置
                 </Button>
               </div>
-            )
-          )}
-        </TabsContent>{' '}
-      </Tabs>
+            </div>
+            <label className="field">
+              安装命令
+              <textarea
+                aria-label="安装命令"
+                className="text-area min-h-36 font-mono text-xs"
+                value={secret.command}
+                readOnly
+              />
+            </label>
+            <Button type="button" variant="outline" onClick={() => copySecret(secret.command)}>
+              复制安装命令
+            </Button>
+          </div>
+        )
+      )}
       <OperationFeedback operation={operation} />
     </EditorDialog>
   )
@@ -717,6 +748,7 @@ export function Machines() {
     [size, setSize] = useState(20),
     [creating, setCreating] = useState(false),
     [detail, setDetail] = useState<RecordData | null>(null),
+    [credentials, setCredentials] = useState<RecordData | null>(null),
     [opening, setOpening] = useState(false)
   useUnsaved(false, operation.busy)
   const [serverNow, setServerNow] = useState(Number.NaN)
@@ -945,6 +977,7 @@ export function Machines() {
                           run: () => open(r),
                           disabled: opening || operation.busy || operation.reviewRequired,
                         },
+                        { label: '令牌与安装', run: () => setCredentials(r) },
                         { label: '删除主机', run: () => drop(r) },
                       ]}
                     />
@@ -978,6 +1011,9 @@ export function Machines() {
             if (r.error) throw r.error
           }}
         />
+      )}
+      {credentials && (
+        <MachineCredentialsDialog record={credentials} onClose={() => setCredentials(null)} />
       )}
       {detail && (
         <MachineDetail
