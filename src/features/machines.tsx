@@ -403,10 +403,9 @@ function MachineDetail({
       <NodeEditor
         node={addingNode.node}
         nodes={addingNode.nodes}
-        onClose={() => setAddingNode(null)}
-        onReloadList={async () => {
+        onClose={() => {
           setAddingNode(null)
-          await nodes.refetch()
+          void nodes.refetch()
         }}
         onSaved={(saved) => {
           cache.setQueryData<RecordData[]>(['nodes'], (old) => upsertRecord(old, saved))

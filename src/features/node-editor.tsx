@@ -35,7 +35,14 @@ const basics: FieldSpec[] = [
     placeholder: '选填',
     help: '用于接收其他节点转发的公网 TCP 端口。留空时，本节点不可作为转发出口。填写后，请确认其他节点能连通该端口。',
   },
-  { key: 'rate', label: '流量倍率', placeholder: '例如：1.0', kind: 'number', required: true, min: 0 },
+  {
+    key: 'rate',
+    label: '流量倍率',
+    placeholder: '例如：1.0',
+    kind: 'number',
+    required: true,
+    min: 0,
+  },
   {
     key: 'show',
     label: nodeCopy.visibility,
@@ -71,7 +78,13 @@ const advanced: FieldSpec[] = [
     itemKind: 'text',
     itemLabel: '标签',
   },
-  { key: 'transfer_gib', label: '节点流量上限（GiB）', placeholder: '选填', kind: 'number', min: 0 },
+  {
+    key: 'transfer_gib',
+    label: '节点流量上限（GiB）',
+    placeholder: '选填',
+    kind: 'number',
+    min: 0,
+  },
   { key: 'rate_time_enable', label: '分时倍率', kind: 'boolean' },
   {
     key: 'rate_time_ranges',
@@ -110,17 +123,14 @@ export function NodeEditor({
   nodes,
   onClose,
   onSaved,
-  onReloadList,
 }: {
   node: RecordData
   nodes: RecordData[]
   onClose: () => void
   onSaved: (saved: RecordData) => void
-  onReloadList: () => Promise<unknown>
 }) {
   const { api } = useSession(),
     operation = useOperation(),
-    [reloading, setReloading] = useState(false),
     [source, setSource] = useState(node),
     [generatingEch, setGeneratingEch] = useState(false),
     [activeTab, setActiveTab] = useState('basic'),
@@ -190,27 +200,6 @@ export function NodeEditor({
       },
     )
   }
-  async function reload() {
-    setReloading(true)
-    try {
-      if (source.id == null) {
-        await onReloadList()
-        onClose()
-        return
-      }
-      const rows = await api.list('server/manage/getNodes')
-      const saved = rows.find((n) => n.id === source.id)
-      if (!saved) throw Error('节点已不存在')
-      setSource(saved)
-      setDraft(fieldsToDraft(nodeFormView(saved), all))
-      operation.reset()
-      onSaved(saved)
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : '重新加载失败')
-    } finally {
-      setReloading(false)
-    }
-  }
   let settings: RecordData | null = null
   try {
     const parsed = JSON.parse(String(draft.protocol_settings))
@@ -251,12 +240,10 @@ export function NodeEditor({
       }
       description=""
       dirty={dirty}
-      busy={operation.busy || reloading}
+      busy={operation.busy}
       blocked={operation.reviewRequired}
       onClose={onClose}
       onSave={save}
-      reloadNeeded={operation.reviewRequired || !!operation.error}
-      onReload={reload}
       saveLabel={creating ? '创建节点' : '保存更改'}
     >
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -410,7 +397,10 @@ export function NodeEditor({
           {render(advanced.filter((f) => f.key === 'cert_config'))}
         </TabsContent>
       </Tabs>
-      <OperationFeedback operation={operation} />
+      <OperationFeedback
+        reviewHint="保存结果尚未确认，请关闭编辑框，回节点列表核对后再操作。"
+        operation={operation}
+      />
     </EditorDialog>
   )
 }

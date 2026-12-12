@@ -518,11 +518,10 @@ export function Nodes() {
           key={String(editing.id ?? 'new')}
           node={editing}
           nodes={nodes}
-          onReloadList={async () => {
-            const result = await q.refetch()
-            if (result.error) throw result.error
+          onClose={() => {
+            setEditing(null)
+            void q.refetch()
           }}
-          onClose={() => setEditing(null)}
           onSaved={(saved) => {
             cache.setQueryData<RecordData[]>(['nodes'], (old) => upsertRecord(old, saved))
             q.refetch()
