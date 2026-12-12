@@ -369,7 +369,7 @@ export function NodeEditor({
                     id={rateTimeId}
                     aria-label="分时倍率"
                     checked={Boolean(draft.rate_time_enable)}
-                    disabled={operation.busy || reloading}
+                    disabled={operation.busy}
                     onCheckedChange={(value) => change('rate_time_enable', value)}
                   />
                 </div>
