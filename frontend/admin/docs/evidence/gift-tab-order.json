@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-03",
+  "mode": "local-browser-with-intercepted-fixture-api",
+  "initial": {
+    "tabs": [
+      "兑换码",
+      "模板",
+      "使用记录",
+      "统计"
+    ],
+    "selected": "兑换码",
+    "width": 1422,
+    "documentWidth": 1422,
+    "alerts": []
+  },
+  "switched": [
+    "模板",
+    "使用记录",
+    "统计",
+    "兑换码"
+  ],
+  "mobile": {
+    "tabs": [
+      "兑换码",
+      "模板",
+      "使用记录",
+      "统计"
+    ],
+    "selected": "兑换码",
+    "width": 390,
+    "documentWidth": 390,
+    "alerts": []
+  },
+  "productionChanged": false,
+  "buildPassed": true
+}

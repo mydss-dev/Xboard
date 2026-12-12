@@ -1,0 +1,7 @@
+{
+  "json": "{\n    \"outbounds\": [],\n    \"route\": {\n        \"rules\": []\n    },\n    \"fixture_marker\": \"v24-browser\"\n}",
+  "clash": "proxies: []\n# v24-browser",
+  "alerts": [],
+  "width": 390,
+  "documentWidth": 390
+}

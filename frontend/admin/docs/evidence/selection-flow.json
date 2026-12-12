@@ -1,0 +1,418 @@
+{
+  "date": "2026-12-03",
+  "environment": "local UI with intercepted fixture API",
+  "productionWrites": 0,
+  "productionMessages": 0,
+  "userActions": {
+    "initial": {
+      "all": "mixed",
+      "header": "刷新新增用户",
+      "bar": "已选择 2 位用户跨页保留，最多500位；以下操作仅针对已选用户。批量封禁批量邮件导出所选清空选择",
+      "selectedRows": 2
+    },
+    "mobile": {
+      "width": 390,
+      "doc": 390,
+      "header": 113.25,
+      "bar": 356
+    },
+    "mailScope": {
+      "text": "用户批量邮件向明确范围内的用户排队发送邮件，不受当前列表分页限制。仅向已选的 2 位用户发送，收件范围已固定。预览收件范围邮件主题纯文本正文使用后端 notify 模板，正文按纯文本处理。提交前重查范围；范围并非事务快照，筛选/全部用户可能在提交时发生变化。接口不返回逐人投递结果，超时也可能已有部分任务入队，不能盲目重发。 关闭提交邮件发送任务关闭",
+      "scopeSelector": false,
+      "idsInput": false
+    },
+    "mailPayload": {
+      "scope": "selected",
+      "user_ids": [
+        53,
+        52
+      ],
+      "subject": "模拟选中范围",
+      "content": "此内容仅在本地模拟接口中核对，没有真实投递。"
+    },
+    "exportScope": {
+      "select": false,
+      "text": "导出用户 CSV导出范围内的全部记录，不受当前页和每页条数限制。仅导出已选中的 2 位用户，忽略其他筛选。按用户 ID 升序导出。文件含邮箱、余额、推广佣金、流量、到期时间、套餐和订阅地址。订阅地址可用于访问订阅，请妥善保管文件。关闭下载 CSV关闭"
+    },
+    "exportLines": 3,
+    "banScope": {
+      "selector": false,
+      "text": "批量封禁用户封禁普通用户并撤销其登录令牌；解封需在用户详情单独处理。仅封禁已选的 2 位用户，处理范围已固定。最多500位；会读取完整范围并逐项核对。包含管理员、员工或当前账号时停止，不会自动排除后继续执行。无筛选时范围等于全部用户。预览封禁范围输入本批人数确认 关闭确认封禁本批用户关闭"
+    },
+    "ban": {
+      "request": {
+        "suffix": "user/ban",
+        "body": {
+          "scope": "selected",
+          "user_ids": [
+            52,
+            53
+          ]
+        }
+      },
+      "banned": [
+        52,
+        53
+      ]
+    },
+    "qa": {
+      "errors": [],
+      "unexpected": []
+    }
+  },
+  "selectionStates": {
+    "states": [
+      {
+        "bar": "已选择 20 位用户清空选择跨页保留，最多500位；以下操作仅针对已选用户。批量封禁批量邮件导出所选",
+        "all": "true",
+        "rows": 20
+      },
+      {
+        "bar": "已选择 40 位用户清空选择跨页保留，最多500位；以下操作仅针对已选用户。批量封禁批量邮件导出所选",
+        "all": "true",
+        "rows": 20
+      },
+      {
+        "bar": "已选择 39 位用户清空选择跨页保留，最多500位；以下操作仅针对已选用户。批量封禁批量邮件导出所选",
+        "all": "mixed",
+        "rows": 19
+      },
+      {
+        "bar": "已选择 50 位用户清空选择跨页保留，最多500位；以下操作仅针对已选用户。批量封禁批量邮件导出所选",
+        "all": "true",
+        "rows": 50
+      },
+      {
+        "bar": "已选择 53 位用户清空选择跨页保留，最多500位；批量邮件每次最多50位。批量封禁批量邮件导出所选",
+        "all": "true",
+        "rows": 3
+      },
+      {
+        "bar": "已选择 1 位用户清空选择跨页保留，最多500位；以下操作仅针对已选用户。批量封禁批量邮件导出所选",
+        "all": "true",
+        "rows": 1
+      }
+    ],
+    "limit": {
+      "disabled": true,
+      "text": "已选择 53 位用户清空选择跨页保留，最多500位；批量邮件每次最多50位。批量封禁批量邮件导出所选"
+    },
+    "filterClearsSelection": true,
+    "nodeMixed": "mixed",
+    "nodeAll": {
+      "state": "true",
+      "rows": 3
+    },
+    "nodeFilterClearsSelection": true,
+    "qa": {
+      "errors": [],
+      "unexpected": [],
+      "writes": 0
+    }
+  },
+  "headers": {
+    "checks": [
+      {
+        "label": "coupons/优惠券",
+        "width": 1422,
+        "doc": 1422,
+        "title": "优惠券",
+        "titleY": 97,
+        "titleHeight": 65,
+        "actionY": 97,
+        "buttons": [
+          "刷新",
+          "生成优惠券"
+        ],
+        "outsideRefresh": 0,
+        "alerts": []
+      },
+      {
+        "label": "coupons/使用记录",
+        "width": 1422,
+        "doc": 1422,
+        "title": "优惠券",
+        "titleY": 97,
+        "titleHeight": 65,
+        "actionY": 97,
+        "buttons": [
+          "刷新"
+        ],
+        "outsideRefresh": 0,
+        "alerts": []
+      },
+      {
+        "label": "coupons/统计",
+        "width": 1422,
+        "doc": 1407,
+        "title": "优惠券",
+        "titleY": 97,
+        "titleHeight": 65,
+        "actionY": 97,
+        "buttons": [
+          "刷新"
+        ],
+        "outsideRefresh": 0,
+        "alerts": []
+      },
+      {
+        "label": "coupons/优惠券",
+        "width": 1422,
+        "doc": 1422,
+        "title": "优惠券",
+        "titleY": 97,
+        "titleHeight": 65,
+        "actionY": 97,
+        "buttons": [
+          "刷新",
+          "生成优惠券"
+        ],
+        "outsideRefresh": 0,
+        "alerts": []
+      },
+      {
+        "label": "gift-cards/兑换码",
+        "width": 1422,
+        "doc": 1422,
+        "title": "礼品卡",
+        "titleY": 97,
+        "titleHeight": 65,
+        "actionY": 97,
+        "buttons": [
+          "刷新",
+          "导出此批次 TXT"
+        ],
+        "outsideRefresh": 0,
+        "alerts": []
+      },
+      {
+        "label": "gift-cards/模板",
+        "width": 1422,
+        "doc": 1422,
+        "title": "礼品卡",
+        "titleY": 97,
+        "titleHeight": 65,
+        "actionY": 97,
+        "buttons": [
+          "刷新",
+          "新增模板"
+        ],
+        "outsideRefresh": 0,
+        "alerts": []
+      },
+      {
+        "label": "gift-cards/使用记录",
+        "width": 1422,
+        "doc": 1422,
+        "title": "礼品卡",
+        "titleY": 97,
+        "titleHeight": 65,
+        "actionY": 97,
+        "buttons": [
+          "刷新"
+        ],
+        "outsideRefresh": 0,
+        "alerts": []
+      },
+      {
+        "label": "gift-cards/统计",
+        "width": 1422,
+        "doc": 1407,
+        "title": "礼品卡",
+        "titleY": 97,
+        "titleHeight": 65,
+        "actionY": 97,
+        "buttons": [
+          "刷新"
+        ],
+        "outsideRefresh": 0,
+        "alerts": []
+      },
+      {
+        "label": "gift-cards/模板",
+        "width": 1422,
+        "doc": 1422,
+        "title": "礼品卡",
+        "titleY": 97,
+        "titleHeight": 65,
+        "actionY": 97,
+        "buttons": [
+          "刷新",
+          "新增模板"
+        ],
+        "outsideRefresh": 0,
+        "alerts": []
+      },
+      {
+        "label": "statistics/收款与佣金",
+        "width": 1422,
+        "doc": 1407,
+        "title": "详细统计",
+        "titleY": 97,
+        "titleHeight": 65,
+        "actionY": 97,
+        "buttons": [
+          "刷新"
+        ],
+        "outsideRefresh": 0,
+        "alerts": []
+      },
+      {
+        "label": "statistics/流量排行",
+        "width": 1422,
+        "doc": 1422,
+        "title": "详细统计",
+        "titleY": 97,
+        "titleHeight": 65,
+        "actionY": 97,
+        "buttons": [
+          "刷新"
+        ],
+        "outsideRefresh": 0,
+        "alerts": []
+      },
+      {
+        "label": "statistics/统计概况",
+        "width": 1422,
+        "doc": 1407,
+        "title": "详细统计",
+        "titleY": 97,
+        "titleHeight": 65,
+        "actionY": 97,
+        "buttons": [
+          "刷新"
+        ],
+        "outsideRefresh": 0,
+        "alerts": []
+      },
+      {
+        "label": "statistics/历史记录",
+        "width": 1422,
+        "doc": 1422,
+        "title": "详细统计",
+        "titleY": 97,
+        "titleHeight": 65,
+        "actionY": 0,
+        "buttons": [],
+        "outsideRefresh": 0,
+        "alerts": []
+      },
+      {
+        "label": "statistics/收款与佣金",
+        "width": 1422,
+        "doc": 1407,
+        "title": "详细统计",
+        "titleY": 97,
+        "titleHeight": 65,
+        "actionY": 97,
+        "buttons": [
+          "刷新"
+        ],
+        "outsideRefresh": 0,
+        "alerts": []
+      },
+      {
+        "label": "traffic-records/用户流量",
+        "width": 1422,
+        "doc": 1422,
+        "title": "流量记录",
+        "titleY": 97,
+        "titleHeight": 65,
+        "actionY": 0,
+        "buttons": [],
+        "outsideRefresh": 0,
+        "alerts": []
+      },
+      {
+        "label": "traffic-records/重置日志",
+        "width": 1422,
+        "doc": 1407,
+        "title": "流量记录",
+        "titleY": 97,
+        "titleHeight": 65,
+        "actionY": 97,
+        "buttons": [
+          "刷新"
+        ],
+        "outsideRefresh": 0,
+        "alerts": []
+      },
+      {
+        "label": "traffic-records/用户重置历史",
+        "width": 1422,
+        "doc": 1422,
+        "title": "流量记录",
+        "titleY": 97,
+        "titleHeight": 65,
+        "actionY": 0,
+        "buttons": [],
+        "outsideRefresh": 0,
+        "alerts": []
+      },
+      {
+        "label": "traffic-records/重置日志",
+        "width": 1422,
+        "doc": 1407,
+        "title": "流量记录",
+        "titleY": 97,
+        "titleHeight": 65,
+        "actionY": 97,
+        "buttons": [
+          "刷新"
+        ],
+        "outsideRefresh": 0,
+        "alerts": []
+      }
+    ],
+    "mobile": {
+      "label": "coupons/mobile",
+      "width": 390,
+      "doc": 390,
+      "title": "优惠券",
+      "titleY": 89,
+      "titleHeight": 121.25,
+      "actionY": 166.25,
+      "buttons": [
+        "刷新",
+        "生成优惠券"
+      ],
+      "outsideRefresh": 0,
+      "alerts": []
+    },
+    "single": {
+      "dialogs": 0,
+      "toasts": [
+        "优惠券已生成，当前为禁用状态"
+      ]
+    },
+    "batch": {
+      "title": "已生成 2 张优惠券",
+      "inputs": 0,
+      "exports": [
+        "导出优惠码"
+      ],
+      "text": "已生成 2 张优惠券优惠券已保存为禁用状态，可在列表中启用。返回列表导出优惠码关闭"
+    },
+    "qa": {
+      "errors": [],
+      "unexpected": []
+    }
+  },
+  "sharedCouponToolbar": {
+    "layout": {
+      "order": [
+        "filters",
+        "selection",
+        "table",
+        "DIV"
+      ],
+      "count": "已选择 1 张优惠券清空选择跨页保留，最多500张；更改筛选会清空选择。导出所选批量启用批量停用批量删除",
+      "header": "刷新生成优惠券"
+    },
+    "mobile": {
+      "width": 390,
+      "doc": 390,
+      "bar": 356
+    }
+  }
+}

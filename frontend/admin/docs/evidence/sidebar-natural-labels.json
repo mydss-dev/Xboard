@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-03",
+  "results": [
+    {
+      "path": "/",
+      "title": "仪表盘",
+      "menu": "仪表盘",
+      "breadcrumb": "仪表盘",
+      "errors": [],
+      "blocked": []
+    },
+    {
+      "path": "/coupons",
+      "title": "优惠券",
+      "menu": "优惠券",
+      "breadcrumb": "优惠券",
+      "errors": [],
+      "blocked": []
+    },
+    {
+      "path": "/gift-cards",
+      "title": "礼品卡",
+      "menu": "礼品卡",
+      "breadcrumb": "礼品卡",
+      "errors": [],
+      "blocked": []
+    }
+  ],
+  "giftTabs": [
+    "模板",
+    "兑换码",
+    "使用记录",
+    "统计"
+  ],
+  "giftStructureChanged": false,
+  "productionChanged": false
+}

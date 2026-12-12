@@ -1,0 +1,356 @@
+{
+  "date": "2026-12-03",
+  "environment": "local fixture UI",
+  "productionWrites": 0,
+  "results": [
+    {
+      "name": "light-system-dark",
+      "dark": false,
+      "rootScheme": "light",
+      "systemDark": true,
+      "scrollScheme": "light",
+      "width": 1422,
+      "documentWidth": 1422,
+      "dialogWidth": 848,
+      "dialogScroll": 848,
+      "fields": [
+        {
+          "label": "名称 *",
+          "labelY": 296.90625,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 320.90625,
+          "height": 36,
+          "width": 389,
+          "scheme": "light"
+        },
+        {
+          "label": "优惠类型",
+          "labelY": 296.90625,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 320.90625,
+          "height": 36,
+          "width": 389,
+          "scheme": "light"
+        },
+        {
+          "label": "减免金额（元） *",
+          "labelY": 378.90625,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 402.90625,
+          "height": 36,
+          "width": 389,
+          "scheme": "light"
+        },
+        {
+          "label": "生成数量（1–50）",
+          "labelY": 378.90625,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 402.90625,
+          "height": 36,
+          "width": 389,
+          "scheme": "light"
+        },
+        {
+          "label": "优惠码 *",
+          "labelY": 460.90625,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 484.90625,
+          "height": 36,
+          "width": 800,
+          "scheme": "light"
+        },
+        {
+          "label": "开始时间 *",
+          "labelY": 572.09375,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 596.09375,
+          "height": 36,
+          "width": 389,
+          "scheme": "light"
+        },
+        {
+          "label": "结束时间 *",
+          "labelY": 572.09375,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 596.09375,
+          "height": 36,
+          "width": 389,
+          "scheme": "light"
+        }
+      ]
+    },
+    {
+      "name": "dark-system-light",
+      "dark": true,
+      "rootScheme": "dark",
+      "systemDark": false,
+      "scrollScheme": "dark",
+      "width": 1422,
+      "documentWidth": 1422,
+      "dialogWidth": 848,
+      "dialogScroll": 848,
+      "fields": [
+        {
+          "label": "名称 *",
+          "labelY": 296.90625,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 320.90625,
+          "height": 36,
+          "width": 389,
+          "scheme": "dark"
+        },
+        {
+          "label": "优惠类型",
+          "labelY": 296.90625,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 320.90625,
+          "height": 36,
+          "width": 389,
+          "scheme": "dark"
+        },
+        {
+          "label": "减免金额（元） *",
+          "labelY": 378.90625,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 402.90625,
+          "height": 36,
+          "width": 389,
+          "scheme": "dark"
+        },
+        {
+          "label": "生成数量（1–50）",
+          "labelY": 378.90625,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 402.90625,
+          "height": 36,
+          "width": 389,
+          "scheme": "dark"
+        },
+        {
+          "label": "优惠码 *",
+          "labelY": 460.90625,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 484.90625,
+          "height": 36,
+          "width": 800,
+          "scheme": "dark"
+        },
+        {
+          "label": "开始时间 *",
+          "labelY": 572.09375,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 596.09375,
+          "height": 36,
+          "width": 389,
+          "scheme": "dark"
+        },
+        {
+          "label": "结束时间 *",
+          "labelY": 572.09375,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 596.09375,
+          "height": 36,
+          "width": 389,
+          "scheme": "dark"
+        }
+      ]
+    },
+    {
+      "name": "light-system-light",
+      "dark": false,
+      "rootScheme": "light",
+      "systemDark": false,
+      "scrollScheme": "light",
+      "width": 1422,
+      "documentWidth": 1422,
+      "dialogWidth": 848,
+      "dialogScroll": 848,
+      "fields": [
+        {
+          "label": "名称 *",
+          "labelY": 296.90625,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 320.90625,
+          "height": 36,
+          "width": 389,
+          "scheme": "light"
+        },
+        {
+          "label": "优惠类型",
+          "labelY": 296.90625,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 320.90625,
+          "height": 36,
+          "width": 389,
+          "scheme": "light"
+        },
+        {
+          "label": "减免金额（元） *",
+          "labelY": 378.90625,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 402.90625,
+          "height": 36,
+          "width": 389,
+          "scheme": "light"
+        },
+        {
+          "label": "生成数量（1–50）",
+          "labelY": 378.90625,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 402.90625,
+          "height": 36,
+          "width": 389,
+          "scheme": "light"
+        },
+        {
+          "label": "优惠码 *",
+          "labelY": 460.90625,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 484.90625,
+          "height": 36,
+          "width": 800,
+          "scheme": "light"
+        },
+        {
+          "label": "开始时间 *",
+          "labelY": 572.09375,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 596.09375,
+          "height": 36,
+          "width": 389,
+          "scheme": "light"
+        },
+        {
+          "label": "结束时间 *",
+          "labelY": 572.09375,
+          "labelLine": "14px",
+          "labelFont": "14px",
+          "y": 596.09375,
+          "height": 36,
+          "width": 389,
+          "scheme": "light"
+        }
+      ]
+    }
+  ],
+  "stepping": "2",
+  "blank": {
+    "value": "",
+    "button": "生成优惠券"
+  },
+  "rangeOverflow": true,
+  "retained": "LAYOUT_QA_CODE",
+  "limits": {
+    "width": 390,
+    "documentWidth": 390,
+    "dialogWidth": 364,
+    "dialogScroll": 364,
+    "fields": [
+      {
+        "scheme": "light",
+        "height": 36
+      },
+      {
+        "scheme": "light",
+        "height": 36
+      }
+    ]
+  },
+  "qa": {
+    "errors": [],
+    "unexpected": [],
+    "writes": 0
+  },
+  "mobile": [
+    {
+      "label": "基本规则",
+      "width": 390,
+      "documentWidth": 390,
+      "dialogWidth": 364,
+      "dialogScroll": 364,
+      "fields": [
+        {
+          "width": 332,
+          "height": 36,
+          "scheme": "light"
+        },
+        {
+          "width": 332,
+          "height": 36,
+          "scheme": "light"
+        },
+        {
+          "width": 332,
+          "height": 36,
+          "scheme": "light"
+        },
+        {
+          "width": 332,
+          "height": 36,
+          "scheme": "light"
+        },
+        {
+          "width": 332,
+          "height": 36,
+          "scheme": "light"
+        },
+        {
+          "width": 332,
+          "height": 36,
+          "scheme": "light"
+        },
+        {
+          "width": 332,
+          "height": 36,
+          "scheme": "light"
+        }
+      ]
+    },
+    {
+      "label": "使用限制",
+      "width": 390,
+      "documentWidth": 390,
+      "dialogWidth": 364,
+      "dialogScroll": 364,
+      "fields": [
+        {
+          "width": 298,
+          "height": 36,
+          "scheme": "light"
+        },
+        {
+          "width": 298,
+          "height": 36,
+          "scheme": "light"
+        }
+      ]
+    }
+  ],
+  "keyboardFocus": {
+    "label": "优惠类型",
+    "focusVisible": true,
+    "border": "rgb(161, 161, 170)",
+    "shadow": "oklab(0.71181 0.00361261 -0.0124171 / 0.5) 0px 0px 0px 3px",
+    "outline": "none"
+  }
+}

@@ -1,0 +1,549 @@
+{
+  "date": "2026-12-03",
+  "scope": "local preview automatic read updates and manual recovery",
+  "productionDeployed": false,
+  "businessWrites": false,
+  "gemini": {
+    "pages": [
+      "用户管理",
+      "系统监控",
+      "系统设置"
+    ],
+    "prompt": "C:/Users/Mydss/Documents/ChatGPT/XB项目/work/auto-refresh-20261203/gemini-prompt.txt",
+    "reply": "C:/Users/Mydss/Documents/ChatGPT/XB项目/work/auto-refresh-20261203/gemini-reply.txt"
+  },
+  "checks": {
+    "interaction": [
+      {
+        "check": "return updates current data; fresh return is deduplicated; normal refresh hidden",
+        "pass": true
+      },
+      {
+        "check": "selection pauses both focus and interval; clear resumes",
+        "pass": true
+      },
+      {
+        "check": "focused search pauses; draft survives background data update",
+        "pass": true
+      },
+      {
+        "check": "open editor pauses background fetch; close resumes",
+        "pass": true
+      },
+      {
+        "check": "hidden page stops, visible return resumes",
+        "pass": true
+      },
+      {
+        "check": "offline pauses, reconnect updates active page",
+        "pass": true
+      },
+      {
+        "check": "transient background failures retain rows and pager; repeated failures expose recovery; retry clears it",
+        "pass": true
+      }
+    ],
+    "timer-scope": [
+      {
+        "check": "monitoring interval refreshes data without focus events",
+        "pass": true
+      },
+      {
+        "check": "automatic update keeps page 2 and page size; inactive page 1 is not fetched",
+        "pass": true,
+        "requests": [
+          {
+            "suffix": "user/fetch",
+            "time": 1796296864834,
+            "body": {
+              "current": 2,
+              "pageSize": 20,
+              "filter": [],
+              "sort": [
+                {
+                  "id": "id",
+                  "desc": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "check": "automatic request retains applied email and account-status filters",
+        "pass": true,
+        "request": {
+          "current": 1,
+          "pageSize": 20,
+          "filter": [
+            {
+              "id": "email",
+              "value": "like:page"
+            },
+            {
+              "id": "banned",
+              "value": "eq:1"
+            }
+          ],
+          "sort": [
+            {
+              "id": "id",
+              "desc": true
+            }
+          ]
+        }
+      },
+      {
+        "check": "open operation menu pauses automatic refresh",
+        "pass": true
+      }
+    ],
+    "settings": {
+      "pass": true,
+      "checks": [
+        "settings draft is not automatically replaced",
+        "cancel reload retains draft and makes no request",
+        "confirmed reload fetches once and replaces draft"
+      ]
+    },
+    "routes": [
+      {
+        "width": 1920,
+        "path": "/",
+        "heading": "仪表盘",
+        "buttons": [],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/users",
+        "heading": "用户管理",
+        "buttons": [
+          "更多",
+          "新增用户"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/orders",
+        "heading": "订单管理",
+        "buttons": [
+          "创建订单"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/plans",
+        "heading": "套餐管理",
+        "buttons": [
+          "新增套餐"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/tickets",
+        "heading": "工单管理",
+        "buttons": [],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/nodes",
+        "heading": "节点管理",
+        "buttons": [
+          "新增节点"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/machines",
+        "heading": "主机管理",
+        "buttons": [
+          "新增主机"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/groups",
+        "heading": "权限分组",
+        "buttons": [
+          "新增"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/routes",
+        "heading": "路由规则",
+        "buttons": [
+          "新增"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/notices",
+        "heading": "公告管理",
+        "buttons": [
+          "新增公告"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/knowledge",
+        "heading": "知识文档",
+        "buttons": [
+          "新增文章"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/coupons",
+        "heading": "优惠券",
+        "buttons": [
+          "生成优惠券"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/gift-cards",
+        "heading": "礼品卡",
+        "buttons": [
+          "生成兑换码"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/payments",
+        "heading": "支付渠道",
+        "buttons": [
+          "新增支付渠道"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/plugins",
+        "heading": "插件管理",
+        "buttons": [
+          "上传插件包"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/themes",
+        "heading": "用户端主题",
+        "buttons": [
+          "上传新主题"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/settings",
+        "heading": "系统设置",
+        "buttons": [
+          "重新加载"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/mail-templates",
+        "heading": "邮件模板",
+        "buttons": [],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/system",
+        "heading": "运行状态",
+        "buttons": [],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/statistics",
+        "heading": "详细统计",
+        "buttons": [],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/traffic-records",
+        "heading": "流量记录",
+        "buttons": [],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/audit",
+        "heading": "审计日志",
+        "buttons": [],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 1920,
+        "path": "/plugin-extensions",
+        "heading": "插件扩展",
+        "buttons": [],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/",
+        "heading": "仪表盘",
+        "buttons": [],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/users",
+        "heading": "用户管理",
+        "buttons": [
+          "更多",
+          "新增用户"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/orders",
+        "heading": "订单管理",
+        "buttons": [
+          "创建订单"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/plans",
+        "heading": "套餐管理",
+        "buttons": [
+          "新增套餐"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/tickets",
+        "heading": "工单管理",
+        "buttons": [],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/nodes",
+        "heading": "节点管理",
+        "buttons": [
+          "新增节点"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/machines",
+        "heading": "主机管理",
+        "buttons": [
+          "新增主机"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/groups",
+        "heading": "权限分组",
+        "buttons": [
+          "新增"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/routes",
+        "heading": "路由规则",
+        "buttons": [
+          "新增"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/notices",
+        "heading": "公告管理",
+        "buttons": [
+          "新增公告"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/knowledge",
+        "heading": "知识文档",
+        "buttons": [
+          "新增文章"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/coupons",
+        "heading": "优惠券",
+        "buttons": [
+          "生成优惠券"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/gift-cards",
+        "heading": "礼品卡",
+        "buttons": [
+          "生成兑换码"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/payments",
+        "heading": "支付渠道",
+        "buttons": [
+          "新增支付渠道"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/plugins",
+        "heading": "插件管理",
+        "buttons": [
+          "上传插件包"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/themes",
+        "heading": "用户端主题",
+        "buttons": [
+          "上传新主题"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/settings",
+        "heading": "系统设置",
+        "buttons": [
+          "重新加载"
+        ],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/mail-templates",
+        "heading": "邮件模板",
+        "buttons": [],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/system",
+        "heading": "运行状态",
+        "buttons": [],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/statistics",
+        "heading": "详细统计",
+        "buttons": [],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/traffic-records",
+        "heading": "流量记录",
+        "buttons": [],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/audit",
+        "heading": "审计日志",
+        "buttons": [],
+        "overflow": false,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "path": "/plugin-extensions",
+        "heading": "插件扩展",
+        "buttons": [],
+        "overflow": false,
+        "errors": []
+      }
+    ]
+  },
+  "validation": {
+    "testFiles": 43,
+    "tests": 603,
+    "automaticRefreshTests": 10,
+    "build": "passed",
+    "diffCheck": "passed"
+  }
+}

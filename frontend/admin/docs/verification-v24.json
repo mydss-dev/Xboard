@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-03",
+  "stage": 24,
+  "branch": "codex/shadcn-admin-migration",
+  "scope": "original admin frontend migration",
+  "checklist": {
+    "completed": 13,
+    "open": 0,
+    "separatelyRecorded": 8
+  },
+  "frontend": {
+    "tests": 529,
+    "testFiles": 36,
+    "build": "passed",
+    "auditVulnerabilities": 0
+  },
+  "fullLaravel": {
+    "groups": 11,
+    "completedIds": ["F01", "V01", "V02", "V03", "V04", "V05", "V06", "V07", "V08", "V09", "V10"],
+    "requests": 355,
+    "environment": "isolated SQLite/file; actual kernel/middleware/auth/Sanctum; mail array",
+    "backendFixtureCommit": "a8ae3c387208e8dc869c39ec704702482551cf4c",
+    "evidence": "evidence/v24-http.json",
+    "run": "local opt-in suite; not frontend CI"
+  },
+  "browser": {
+    "scans": 69,
+    "modes": ["light", "dark", "390px mobile"],
+    "overflow": 0,
+    "unhandledScriptErrors": 0,
+    "productionBusinessWrites": 0,
+    "expectedPermission": "Horizon getQueueMasters 403; scoped message with valid admin session",
+    "evidence": "evidence/v24-pages.json",
+    "isolatedInteractions": [
+      "protected cohort refused",
+      "masked preview and number confirmation",
+      "bulk ban one request across double click",
+      "synthetic HTTP500 -> review lock; no backend ban request",
+      "subscription template save/readback/reload",
+      "Mieru save and reopen with empty optional model default",
+      "nonempty gift usages and daily/type statistics"
+    ]
+  },
+  "api": {
+    "total": 132,
+    "connected": 117,
+    "alternative": 12,
+    "notConnected": 0,
+    "backendMethodMissing": 2,
+    "backendRangeUninitialized": 1
+  },
+  "production": {
+    "backendSourceChanges": 0,
+    "businessWrites": 0,
+    "deployed": false,
+    "mainMerged": false
+  },
+  "boundaries": "deferred-maintenance.md",
+  "artifacts": "Exact git SHA, same-commit CI and ZIP readback hashes are provided in the delivery manifest after commit."
+}

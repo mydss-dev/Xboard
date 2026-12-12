@@ -1,0 +1,211 @@
+{
+  "date": "2026-12-03",
+  "scope": "Four-character fixed navigation labels; existing functions retained",
+  "labels": {
+    "groups": [
+      "用户服务",
+      "订阅销售",
+      "优惠营销",
+      "节点网络",
+      "内容管理",
+      "系统配置",
+      "数据运维"
+    ],
+    "pages": [
+      {
+        "path": "/",
+        "label": "运营概览"
+      },
+      {
+        "path": "/users",
+        "label": "用户管理"
+      },
+      {
+        "path": "/tickets",
+        "label": "工单管理"
+      },
+      {
+        "path": "/traffic-records",
+        "label": "流量记录"
+      },
+      {
+        "path": "/plans",
+        "label": "套餐管理"
+      },
+      {
+        "path": "/orders",
+        "label": "订单管理"
+      },
+      {
+        "path": "/coupons",
+        "label": "优惠管理"
+      },
+      {
+        "path": "/gift-cards",
+        "label": "礼卡管理"
+      },
+      {
+        "path": "/nodes",
+        "label": "节点管理"
+      },
+      {
+        "path": "/machines",
+        "label": "主机管理"
+      },
+      {
+        "path": "/groups",
+        "label": "权限分组"
+      },
+      {
+        "path": "/routes",
+        "label": "路由规则"
+      },
+      {
+        "path": "/notices",
+        "label": "公告管理"
+      },
+      {
+        "path": "/knowledge",
+        "label": "知识文档"
+      },
+      {
+        "path": "/mail-templates",
+        "label": "邮件模板"
+      },
+      {
+        "path": "/settings",
+        "label": "系统设置"
+      },
+      {
+        "path": "/payments",
+        "label": "支付渠道"
+      },
+      {
+        "path": "/plugins",
+        "label": "插件管理"
+      },
+      {
+        "path": "/system",
+        "label": "运行状态"
+      },
+      {
+        "path": "/statistics",
+        "label": "详细统计"
+      },
+      {
+        "path": "/audit",
+        "label": "审计日志"
+      }
+    ],
+    "logout": "退出登录"
+  },
+  "pages": [
+    {
+      "path": "/",
+      "title": "运营概览",
+      "breadcrumb": "运营概览",
+      "menu": "运营概览",
+      "errors": [],
+      "blocked": []
+    },
+    {
+      "path": "/tickets",
+      "title": "工单管理",
+      "breadcrumb": "工单管理",
+      "menu": "工单管理",
+      "errors": [],
+      "blocked": []
+    },
+    {
+      "path": "/coupons",
+      "title": "优惠管理",
+      "breadcrumb": "优惠管理",
+      "menu": "优惠管理",
+      "errors": [],
+      "blocked": []
+    },
+    {
+      "path": "/gift-cards",
+      "title": "礼卡管理",
+      "breadcrumb": "礼卡管理",
+      "menu": "礼卡管理",
+      "errors": [],
+      "blocked": []
+    },
+    {
+      "path": "/machines",
+      "title": "主机管理",
+      "breadcrumb": "主机管理",
+      "menu": "主机管理",
+      "errors": [],
+      "blocked": []
+    },
+    {
+      "path": "/groups",
+      "title": "权限分组",
+      "breadcrumb": "权限分组",
+      "menu": "权限分组",
+      "errors": [],
+      "blocked": []
+    },
+    {
+      "path": "/notices",
+      "title": "公告管理",
+      "breadcrumb": "公告管理",
+      "menu": "公告管理",
+      "errors": [],
+      "blocked": []
+    },
+    {
+      "path": "/knowledge",
+      "title": "知识文档",
+      "breadcrumb": "知识文档",
+      "menu": "知识文档",
+      "errors": [],
+      "blocked": []
+    },
+    {
+      "path": "/plugins",
+      "title": "插件管理",
+      "breadcrumb": "插件管理",
+      "menu": "插件管理",
+      "errors": [],
+      "blocked": []
+    }
+  ],
+  "aliases": [
+    {
+      "term": "优惠券",
+      "path": "/coupons"
+    },
+    {
+      "term": "礼品卡",
+      "path": "/gift-cards"
+    },
+    {
+      "term": "服务器",
+      "path": "/machines"
+    },
+    {
+      "term": "权限组",
+      "path": "/groups"
+    },
+    {
+      "term": "知识库",
+      "path": "/knowledge"
+    }
+  ],
+  "compact": {
+    "width": 64,
+    "tooltip": "主机管理",
+    "links": 21
+  },
+  "mobile": {
+    "title": "礼卡管理",
+    "closed": true,
+    "overflow": false,
+    "errors": [],
+    "blocked": []
+  },
+  "productionChanged": false
+}

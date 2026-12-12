@@ -1,0 +1,17 @@
+{
+  "usages": {
+    "rows": 2,
+    "text": "#2\n••••4AE6\n\tV24 gift 1\tv24order@fixture.invalid\n用户 #—\n\t{\"balance\":123,\"transfer_enable\":1024,\"advanced_keep\":{\"zero\":0}}\t2026/12/3 10:39:31\t查看奖励\n#1\n••••DFAD\n\tV24 gift 1\tv24order@fixture.invalid\n用户 #—\n\t{\"balance\":123,\"transfer_enable\":1024,\"advanced_keep\":{\"zero\":0}}\t2026/12/3 10:37:08\t查看奖励",
+    "width": 390,
+    "documentWidth": 390,
+    "buttons": [
+      "查看奖励",
+      "查看奖励"
+    ]
+  },
+  "statistics": {
+    "text": "礼品卡\n\n管理模板、兑换码与使用记录。真实兑换由用户端完成。\n\n模板\n兑换码\n使用记录\n统计\n开始日期\n结束日期\n查询统计\n\n日期仅筛选每日使用；总计和类型分布为全部历史。\n\n模板数\n\n9\n\n启用模板\n\n3\n\n兑换码数\n\n9\n\n已使用码\n\n2\n\n使用记录\n\n2\n\n每日使用次数\n日期\t次数\n2026-12-03\t2\n历史模板使用分布\n模板\t类型\t次数\nV24 gift 1\t通用礼品卡\t1\nV24 gift 1\t通用礼品卡\t1",
+    "width": 390,
+    "documentWidth": 390
+  }
+}

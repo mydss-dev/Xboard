@@ -1,0 +1,943 @@
+{
+  "date": "2026-12-03",
+  "environment": "local preview, simulated API only",
+  "selectedLayoutStates": 36,
+  "layout": [
+    {
+      "path": "/users",
+      "width": 1920,
+      "dark": false,
+      "scroll": 1905,
+      "height": 53,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作",
+          "height": 32
+        }
+      ],
+      "position": {
+        "filterBottom": 260,
+        "top": 260,
+        "bottom": 313,
+        "tableTop": 313
+      }
+    },
+    {
+      "path": "/nodes",
+      "width": 1920,
+      "dark": false,
+      "scroll": 1905,
+      "height": 53,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作",
+          "height": 32
+        }
+      ],
+      "position": {
+        "filterBottom": 359,
+        "top": 359,
+        "bottom": 412,
+        "tableTop": 412
+      }
+    },
+    {
+      "path": "/coupons",
+      "width": 1920,
+      "dark": false,
+      "scroll": 1905,
+      "height": 53,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作",
+          "height": 32
+        }
+      ],
+      "position": {
+        "filterBottom": 320,
+        "top": 320,
+        "bottom": 373,
+        "tableTop": 373
+      }
+    },
+    {
+      "path": "/plans",
+      "width": 1920,
+      "dark": false,
+      "scroll": 1905,
+      "height": 53,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作",
+          "height": 32
+        }
+      ],
+      "position": {
+        "filterBottom": 260,
+        "top": 260,
+        "bottom": 313,
+        "tableTop": 313
+      }
+    },
+    {
+      "path": "/notices",
+      "width": 1920,
+      "dark": false,
+      "scroll": 1905,
+      "height": 53,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作",
+          "height": 32
+        }
+      ],
+      "position": {
+        "filterBottom": 260,
+        "top": 260,
+        "bottom": 313,
+        "tableTop": 313
+      }
+    },
+    {
+      "path": "/knowledge",
+      "width": 1920,
+      "dark": false,
+      "scroll": 1905,
+      "height": 53,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作",
+          "height": 32
+        }
+      ],
+      "position": {
+        "filterBottom": 260,
+        "top": 260,
+        "bottom": 313,
+        "tableTop": 313
+      }
+    },
+    {
+      "path": "/payments",
+      "width": 1920,
+      "dark": false,
+      "scroll": 1905,
+      "height": 53,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作",
+          "height": 32
+        }
+      ],
+      "position": {
+        "filterBottom": 260,
+        "top": 260,
+        "bottom": 313,
+        "tableTop": 313
+      }
+    },
+    {
+      "path": "/gift-cards",
+      "tab": "模板",
+      "width": 1920,
+      "dark": false,
+      "scroll": 1905,
+      "height": 53,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作",
+          "height": 32
+        }
+      ],
+      "position": {
+        "filterBottom": 320,
+        "top": 320,
+        "bottom": 373,
+        "tableTop": 373
+      }
+    },
+    {
+      "path": "/gift-cards",
+      "tab": "兑换码",
+      "width": 1920,
+      "dark": false,
+      "scroll": 1905,
+      "height": 53,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作",
+          "height": 32
+        }
+      ],
+      "position": {
+        "filterBottom": 320,
+        "top": 320,
+        "bottom": 373,
+        "tableTop": 373
+      }
+    },
+    {
+      "path": "/users",
+      "width": 390,
+      "dark": false,
+      "scroll": 390,
+      "height": 117,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 44
+        },
+        {
+          "text": "批量操作",
+          "height": 44
+        }
+      ],
+      "position": {
+        "filterBottom": 372.25,
+        "top": 372.25,
+        "bottom": 489.25,
+        "tableTop": 489.25
+      }
+    },
+    {
+      "path": "/nodes",
+      "width": 390,
+      "dark": false,
+      "scroll": 390,
+      "height": 117,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 44
+        },
+        {
+          "text": "批量操作",
+          "height": 44
+        }
+      ],
+      "position": {
+        "filterBottom": 552.25,
+        "top": 552.25,
+        "bottom": 669.25,
+        "tableTop": 669.25
+      }
+    },
+    {
+      "path": "/coupons",
+      "width": 390,
+      "dark": false,
+      "scroll": 390,
+      "height": 117,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 44
+        },
+        {
+          "text": "批量操作",
+          "height": 44
+        }
+      ],
+      "position": {
+        "filterBottom": 496.25,
+        "top": 496.25,
+        "bottom": 613.25,
+        "tableTop": 613.25
+      }
+    },
+    {
+      "path": "/plans",
+      "width": 390,
+      "dark": false,
+      "scroll": 390,
+      "height": 117,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 44
+        },
+        {
+          "text": "批量操作",
+          "height": 44
+        }
+      ],
+      "position": {
+        "filterBottom": 400.25,
+        "top": 400.25,
+        "bottom": 517.25,
+        "tableTop": 517.25
+      }
+    },
+    {
+      "path": "/notices",
+      "width": 390,
+      "dark": false,
+      "scroll": 390,
+      "height": 117,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 44
+        },
+        {
+          "text": "批量操作",
+          "height": 44
+        }
+      ],
+      "position": {
+        "filterBottom": 372.25,
+        "top": 372.25,
+        "bottom": 489.25,
+        "tableTop": 489.25
+      }
+    },
+    {
+      "path": "/knowledge",
+      "width": 390,
+      "dark": false,
+      "scroll": 390,
+      "height": 117,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 44
+        },
+        {
+          "text": "批量操作",
+          "height": 44
+        }
+      ],
+      "position": {
+        "filterBottom": 400.25,
+        "top": 400.25,
+        "bottom": 517.25,
+        "tableTop": 517.25
+      }
+    },
+    {
+      "path": "/payments",
+      "width": 390,
+      "dark": false,
+      "scroll": 390,
+      "height": 117,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 44
+        },
+        {
+          "text": "批量操作",
+          "height": 44
+        }
+      ],
+      "position": {
+        "filterBottom": 400.25,
+        "top": 400.25,
+        "bottom": 517.25,
+        "tableTop": 517.25
+      }
+    },
+    {
+      "path": "/gift-cards",
+      "tab": "模板",
+      "width": 390,
+      "dark": false,
+      "scroll": 390,
+      "height": 117,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 44
+        },
+        {
+          "text": "批量操作",
+          "height": 44
+        }
+      ],
+      "position": {
+        "filterBottom": 440.25,
+        "top": 440.25,
+        "bottom": 557.25,
+        "tableTop": 557.25
+      }
+    },
+    {
+      "path": "/gift-cards",
+      "tab": "兑换码",
+      "width": 390,
+      "dark": false,
+      "scroll": 390,
+      "height": 117,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 44
+        },
+        {
+          "text": "批量操作",
+          "height": 44
+        }
+      ],
+      "position": {
+        "filterBottom": 524.25,
+        "top": 524.25,
+        "bottom": 641.25,
+        "tableTop": 641.25
+      }
+    },
+    {
+      "path": "/users",
+      "width": 1920,
+      "dark": true,
+      "scroll": 1905,
+      "height": 53,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作",
+          "height": 32
+        }
+      ],
+      "position": {
+        "filterBottom": 260,
+        "top": 260,
+        "bottom": 313,
+        "tableTop": 313
+      }
+    },
+    {
+      "path": "/nodes",
+      "width": 1920,
+      "dark": true,
+      "scroll": 1905,
+      "height": 53,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作",
+          "height": 32
+        }
+      ],
+      "position": {
+        "filterBottom": 359,
+        "top": 359,
+        "bottom": 412,
+        "tableTop": 412
+      }
+    },
+    {
+      "path": "/coupons",
+      "width": 1920,
+      "dark": true,
+      "scroll": 1905,
+      "height": 53,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作",
+          "height": 32
+        }
+      ],
+      "position": {
+        "filterBottom": 320,
+        "top": 320,
+        "bottom": 373,
+        "tableTop": 373
+      }
+    },
+    {
+      "path": "/plans",
+      "width": 1920,
+      "dark": true,
+      "scroll": 1905,
+      "height": 53,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作",
+          "height": 32
+        }
+      ],
+      "position": {
+        "filterBottom": 260,
+        "top": 260,
+        "bottom": 313,
+        "tableTop": 313
+      }
+    },
+    {
+      "path": "/notices",
+      "width": 1920,
+      "dark": true,
+      "scroll": 1905,
+      "height": 53,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作",
+          "height": 32
+        }
+      ],
+      "position": {
+        "filterBottom": 260,
+        "top": 260,
+        "bottom": 313,
+        "tableTop": 313
+      }
+    },
+    {
+      "path": "/knowledge",
+      "width": 1920,
+      "dark": true,
+      "scroll": 1905,
+      "height": 53,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作",
+          "height": 32
+        }
+      ],
+      "position": {
+        "filterBottom": 260,
+        "top": 260,
+        "bottom": 313,
+        "tableTop": 313
+      }
+    },
+    {
+      "path": "/payments",
+      "width": 1920,
+      "dark": true,
+      "scroll": 1905,
+      "height": 53,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作",
+          "height": 32
+        }
+      ],
+      "position": {
+        "filterBottom": 260,
+        "top": 260,
+        "bottom": 313,
+        "tableTop": 313
+      }
+    },
+    {
+      "path": "/gift-cards",
+      "tab": "模板",
+      "width": 1920,
+      "dark": true,
+      "scroll": 1905,
+      "height": 53,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作",
+          "height": 32
+        }
+      ],
+      "position": {
+        "filterBottom": 320,
+        "top": 320,
+        "bottom": 373,
+        "tableTop": 373
+      }
+    },
+    {
+      "path": "/gift-cards",
+      "tab": "兑换码",
+      "width": 1920,
+      "dark": true,
+      "scroll": 1905,
+      "height": 53,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作",
+          "height": 32
+        }
+      ],
+      "position": {
+        "filterBottom": 320,
+        "top": 320,
+        "bottom": 373,
+        "tableTop": 373
+      }
+    },
+    {
+      "path": "/users",
+      "width": 390,
+      "dark": true,
+      "scroll": 390,
+      "height": 117,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 44
+        },
+        {
+          "text": "批量操作",
+          "height": 44
+        }
+      ],
+      "position": {
+        "filterBottom": 372.25,
+        "top": 372.25,
+        "bottom": 489.25,
+        "tableTop": 489.25
+      }
+    },
+    {
+      "path": "/nodes",
+      "width": 390,
+      "dark": true,
+      "scroll": 390,
+      "height": 117,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 44
+        },
+        {
+          "text": "批量操作",
+          "height": 44
+        }
+      ],
+      "position": {
+        "filterBottom": 552.25,
+        "top": 552.25,
+        "bottom": 669.25,
+        "tableTop": 669.25
+      }
+    },
+    {
+      "path": "/coupons",
+      "width": 390,
+      "dark": true,
+      "scroll": 390,
+      "height": 117,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 44
+        },
+        {
+          "text": "批量操作",
+          "height": 44
+        }
+      ],
+      "position": {
+        "filterBottom": 496.25,
+        "top": 496.25,
+        "bottom": 613.25,
+        "tableTop": 613.25
+      }
+    },
+    {
+      "path": "/plans",
+      "width": 390,
+      "dark": true,
+      "scroll": 390,
+      "height": 117,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 44
+        },
+        {
+          "text": "批量操作",
+          "height": 44
+        }
+      ],
+      "position": {
+        "filterBottom": 400.25,
+        "top": 400.25,
+        "bottom": 517.25,
+        "tableTop": 517.25
+      }
+    },
+    {
+      "path": "/notices",
+      "width": 390,
+      "dark": true,
+      "scroll": 390,
+      "height": 117,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 44
+        },
+        {
+          "text": "批量操作",
+          "height": 44
+        }
+      ],
+      "position": {
+        "filterBottom": 372.25,
+        "top": 372.25,
+        "bottom": 489.25,
+        "tableTop": 489.25
+      }
+    },
+    {
+      "path": "/knowledge",
+      "width": 390,
+      "dark": true,
+      "scroll": 390,
+      "height": 117,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 44
+        },
+        {
+          "text": "批量操作",
+          "height": 44
+        }
+      ],
+      "position": {
+        "filterBottom": 400.25,
+        "top": 400.25,
+        "bottom": 517.25,
+        "tableTop": 517.25
+      }
+    },
+    {
+      "path": "/payments",
+      "width": 390,
+      "dark": true,
+      "scroll": 390,
+      "height": 117,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 44
+        },
+        {
+          "text": "批量操作",
+          "height": 44
+        }
+      ],
+      "position": {
+        "filterBottom": 400.25,
+        "top": 400.25,
+        "bottom": 517.25,
+        "tableTop": 517.25
+      }
+    },
+    {
+      "path": "/gift-cards",
+      "tab": "模板",
+      "width": 390,
+      "dark": true,
+      "scroll": 390,
+      "height": 117,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 44
+        },
+        {
+          "text": "批量操作",
+          "height": 44
+        }
+      ],
+      "position": {
+        "filterBottom": 440.25,
+        "top": 440.25,
+        "bottom": 557.25,
+        "tableTop": 557.25
+      }
+    },
+    {
+      "path": "/gift-cards",
+      "tab": "兑换码",
+      "width": 390,
+      "dark": true,
+      "scroll": 390,
+      "height": 117,
+      "hintVisible": false,
+      "expanded": "false",
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 44
+        },
+        {
+          "text": "批量操作",
+          "height": 44
+        }
+      ],
+      "position": {
+        "filterBottom": 524.25,
+        "top": 524.25,
+        "bottom": 641.25,
+        "tableTop": 641.25
+      }
+    }
+  ],
+  "scopes": {
+    "filtered": {
+      "scope": "filtered",
+      "text": "导出用户 CSV导出范围内的全部记录，不受当前页和每页条数限制。导出范围当前已应用筛选全部用户邮箱不限；账号状态不限。按用户 ID 升序导出。文件含邮箱、余额、推广佣金、流量、到期时间、套餐和订阅地址。订阅地址可用于访问订阅，请妥善保管文件。关闭下载 CSV关闭"
+    },
+    "selected": {
+      "scopeSelect": false,
+      "text": "导出用户 CSV导出范围内的全部记录，不受当前页和每页条数限制。仅导出已选中的 2 位用户，忽略其他筛选。按用户 ID 升序导出。文件含邮箱、余额、推广佣金、流量、到期时间、套餐和订阅地址。订阅地址可用于访问订阅，请妥善保管文件。关闭下载 CSV关闭"
+    },
+    "mail": {
+      "scopeSelect": false,
+      "text": "用户批量邮件向明确范围内的用户排队发送邮件，不受当前列表分页限制。仅向已选的 2 位用户发送，收件范围已固定。预览收件范围邮件主题纯文本正文使用后端 notify 模板，正文按纯文本处理。提交前重查范围；范围并非事务快照，筛选/全部用户可能在提交时发生变化。接口不返回逐人投递结果，超时也可能已有部分任务入队，不能盲目重发。 关闭提交邮件发送任务关闭"
+    },
+    "appliedBatchRows": 26,
+    "selectedCodeRows": 2,
+    "qa": {
+      "writes": 0,
+      "errors": [],
+      "unexpected": []
+    }
+  },
+  "validation": {
+    "testFiles": 42,
+    "build": "passed",
+    "deployment": "none",
+    "testsPassed": 593,
+    "productionWrites": 0
+  }
+}

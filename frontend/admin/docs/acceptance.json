@@ -1,0 +1,1692 @@
+{
+  "date": "2026-12-03",
+  "stage": "23",
+  "status": "complete isolated application HTTP and browser workflows verified; production/external lifecycle acceptance pending",
+  "apiDeclarations": 132,
+  "apiCoverage": {
+    "connected": 116,
+    "alternative": 13,
+    "not-connected": 0,
+    "backend-method-missing": 2,
+    "backend-range-uninitialized": 1
+  },
+  "phaseSeventeen": {
+    "date": "2026-12-02",
+    "status": "independent-preview-regression-passed; full migration and production replacement not accepted",
+    "fixedEntrances": 23,
+    "baseChecks": 69,
+    "extraPostfixMobileChecks": 2,
+    "modes": {
+      "desktop-light": 23,
+      "mobile-light": 23,
+      "desktop-dark": 23
+    },
+    "issues": 0,
+    "realDialogTypes": 14,
+    "liveBusinessWrites": 0,
+    "liveReadDeclarations": 33,
+    "apiCoverage": {
+      "connected": 108,
+      "alternative": 13,
+      "not-connected": 9,
+      "backend-method-missing": 2
+    },
+    "apiDeclarations": 132,
+    "readPostSemantics": "Allowlisted query POSTs can create normal audit records; no business action performed.",
+    "pagination": {
+      "before": {
+        "rows": 0,
+        "pager": "3 / 1",
+        "total": true,
+        "alerts": 0
+      },
+      "after": [
+        {
+          "route": "users",
+          "rows": 3,
+          "pager": "1 / 1",
+          "total": true,
+          "alerts": 0
+        },
+        {
+          "route": "orders",
+          "rows": 3,
+          "pager": "1 / 1",
+          "total": true,
+          "alerts": 0
+        }
+      ]
+    },
+    "fixture": {
+      "emptySearch": true,
+      "cancelKeptDraft": true,
+      "reopenDiscardedDraft": true,
+      "failureNoStale": true,
+      "recovered": true,
+      "expired": {
+        "sessionCleared": true,
+        "noProtectedRows": true,
+        "noCachedEmail": true
+      },
+      "backProtected": true,
+      "loginRestored": true,
+      "dynamicTemplate": {
+        "title": "隔离只读扩展",
+        "rows": 2,
+        "noWriteActions": true
+      },
+      "menuOnly": true,
+      "notFound": true,
+      "logoutProtected": true,
+      "apiMutations": []
+    },
+    "navigation": {
+      "navigation": {
+        "destination": "/plans",
+        "drawerClosed": true,
+        "documentWidth": 390
+      },
+      "loginMobile": {
+        "width": 390,
+        "documentWidth": 390,
+        "passwordType": "password",
+        "hasConnectionSettings": true
+      }
+    },
+    "preview": {
+      "qaGuardRemoved": true,
+      "title": "概览",
+      "alerts": 0
+    },
+    "limitations": [
+      "Default page checks and representative interactions are not exhaustive branch/concurrency verification.",
+      "Real theme/coupon/ext pages empty; nonempty auth/error/shrink/dynamic-template cases are local fixtures.",
+      "Historical module reports do not prove every mapped endpoint write was executed.",
+      "Full Laravel/financial/notification/large-data and other protocol work remain in acceptance.md."
+    ]
+  },
+  "phaseEighteen": {
+    "date": "2026-12-02",
+    "stage": 18,
+    "status": "independent preview user password/CSV contract and UI acceptance passed; real Laravel password and CSV not executed",
+    "tests": 325,
+    "testFiles": 28,
+    "build": "passed",
+    "audit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "password": {
+      "confirmed": true,
+      "cleared": true,
+      "submitDisabled": true,
+      "stored": false,
+      "passwordMatchesSyntheticBackend": true,
+      "mainDraftPreserved": true,
+      "doubleClickWrites": 1,
+      "short": true,
+      "mismatch": true,
+      "cancelPreserves": true,
+      "validation": {
+        "noEcho": true,
+        "cleared": true,
+        "noSuccess": true
+      },
+      "uncertain": {
+        "noEcho": true,
+        "cleared": true,
+        "blocked": true,
+        "noSuccess": true
+      },
+      "profileUnchanged": true,
+      "mobileSuccessScreenshot": "v18-password-mobile-success-fixture.png"
+    },
+    "csv": {
+      "artifacts": [
+        {
+          "file": "v18-filtered-fixture.csv",
+          "rows": 5,
+          "columns": 8,
+          "bom": true,
+          "quotedMultiline": true,
+          "formulaNeutralized": true,
+          "subscriptionPreserved": true,
+          "sha256": "88e864954f5f4b49aadb5d7955e418996ea8f71a0b5933f5e24f44c72dd8deef"
+        },
+        {
+          "file": "v18-all-fixture.csv",
+          "rows": 30,
+          "columns": 8,
+          "bom": true,
+          "quotedMultiline": true,
+          "formulaNeutralized": true,
+          "subscriptionPreserved": true,
+          "sha256": "4f8daf7b3aeca85913716ab023db2b62089e6ed087f6890c7d9cff45ca3773bd"
+        },
+        {
+          "file": "v18-mobile-fixture.csv",
+          "rows": 30,
+          "columns": 8,
+          "bom": true,
+          "quotedMultiline": true,
+          "formulaNeutralized": true,
+          "subscriptionPreserved": true,
+          "sha256": "4f8daf7b3aeca85913716ab023db2b62089e6ed087f6890c7d9cff45ca3773bd"
+        }
+      ],
+      "errors": [
+        {
+          "mode": "skip",
+          "noOldSuccess": true,
+          "noFile": true,
+          "canRetry": true
+        },
+        {
+          "mode": "malformed",
+          "noOldSuccess": true,
+          "noFile": true,
+          "canRetry": true
+        },
+        {
+          "mode": "html",
+          "noOldSuccess": true,
+          "noFile": true,
+          "canRetry": true
+        },
+        {
+          "mode": "500",
+          "noOldSuccess": true,
+          "noFile": true,
+          "canRetry": true
+        }
+      ],
+      "unauthorized": {
+        "sessionCleared": true,
+        "noProtectedRows": true,
+        "noDialog": true
+      }
+    },
+    "responsive": {
+      "password": {
+        "width": 390,
+        "doc": 390,
+        "opacity": "1",
+        "types": [
+          "password",
+          "password"
+        ]
+      },
+      "exported": {
+        "width": 390,
+        "doc": 390,
+        "status": "已生成 30 条记录并发起下载，请在浏览器下载列表查看。",
+        "opacity": "1"
+      },
+      "dark": {
+        "width": 1422,
+        "doc": 1422,
+        "dark": true,
+        "opacity": "1"
+      },
+      "notes": "Viewport overrides are round-local. Final screenshots wait for modal animations to finish. Mobile download after relogin is unfiltered 30 rows."
+    },
+    "live": {
+      "password": {
+        "title": "修改用户密码",
+        "fields": [
+          {
+            "type": "password",
+            "empty": true
+          },
+          {
+            "type": "password",
+            "empty": true
+          }
+        ],
+        "alerts": 0
+      },
+      "mobile": {
+        "width": 390,
+        "doc": 390,
+        "exportAvailable": true
+      },
+      "trace": {
+        "calls": [
+          {
+            "method": "GET",
+            "endpoint": "user/info",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "group/fetch",
+            "status": 200
+          },
+          {
+            "method": "POST",
+            "endpoint": "user/fetch",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "plugin/getPlugins",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "user/getUserInfoById",
+            "status": 200
+          }
+        ],
+        "blocked": 0
+      },
+      "businessWrites": 0,
+      "realCsvDownloads": 0,
+      "guardRemoved": true,
+      "notes": "Guard injected before app initialization; only GET/HEAD and user/order query POST allowed. Removed script and reloaded normal preview."
+    },
+    "limitations": [
+      "Synthetic HTTP server is not Laravel; real hashing/login/hooks not verified.",
+      "Real account password and credential-bearing CSV were not changed/downloaded.",
+      "CSV total comparison is not a transactional snapshot or per-ID identity proof; large exports remain unverified.",
+      "Selected-user export and remaining batch operations are outside this phase."
+    ]
+  },
+  "phaseNineteen": {
+    "date": "2026-12-02",
+    "stage": 19,
+    "status": "queue frontend and permission handling passed; real Horizon list requires extra authorization; stat-record adapter only and UI disabled pending backend range repair",
+    "tests": 363,
+    "testFiles": 30,
+    "build": "passed",
+    "audit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "paging": {
+      "page2": {
+        "rows": 10,
+        "first": "fixture-worker:11"
+      },
+      "page3": {
+        "rows": 3,
+        "first": "fixture-worker:21"
+      },
+      "noPagingRequest": true,
+      "shrink": {
+        "rows": 3,
+        "pager": true
+      },
+      "detail": {
+        "rows": 3,
+        "running": true,
+        "paused": true,
+        "inactive": true,
+        "processDistribution": true,
+        "noCanary": true
+      }
+    },
+    "errors": {
+      "errors": [
+        {
+          "mode": "500",
+          "noOldRows": true,
+          "noPager": true,
+          "otherAreaPresent": true,
+          "sessionKept": true,
+          "noCanary": true,
+          "permissionMessage": false
+        },
+        {
+          "mode": "malformed",
+          "noOldRows": true,
+          "noPager": true,
+          "otherAreaPresent": true,
+          "sessionKept": true,
+          "noCanary": true,
+          "permissionMessage": false
+        },
+        {
+          "mode": "403",
+          "noOldRows": true,
+          "noPager": true,
+          "otherAreaPresent": true,
+          "sessionKept": true,
+          "noCanary": true,
+          "permissionMessage": true
+        }
+      ],
+      "recovered": true,
+      "newCalls": [
+        {
+          "method": "GET",
+          "path": "/api/v2/fixture/system/getSystemStatus",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/fixture/system/getQueueStats",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/fixture/system/getQueueWorkload",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/fixture/system/getHorizonFailedJobs",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v2/fixture/system/getQueueMasters",
+          "status": 200
+        }
+      ]
+    },
+    "empty": {
+      "noRows": true,
+      "noAlert": true,
+      "sessionKept": true
+    },
+    "denied": {
+      "sessionCleared": true,
+      "noProtectedPage": true
+    },
+    "expired": {
+      "sessionCleared": true,
+      "noProtectedPage": true
+    },
+    "unauthorizedCalls": [
+      {
+        "method": "GET",
+        "path": "/api/v2/fixture/system/getQueueMasters",
+        "status": 401
+      }
+    ],
+    "noSyntheticBusinessWrites": true,
+    "responsive": {
+      "mobileList": {
+        "width": 390,
+        "doc": 390,
+        "rows": 4
+      },
+      "mobileDetail": {
+        "width": 390,
+        "doc": 390,
+        "left": 12,
+        "right": 378,
+        "top": 221.75,
+        "bottom": 622.25,
+        "height": 844
+      },
+      "records": {
+        "width": 390,
+        "doc": 390,
+        "notice": "历史统计记录尚未启用参考后端的历史记录接口尚未提供可靠的日期范围。此处暂不读取，避免把范围不明确的数据当作完整统计。收款与佣金可继续按日期查询；新增用户数量可在统计概况查看。查看收款与佣金查看统计概况",
+        "alerts": 0
+      },
+      "fallback": true,
+      "noStatRequest": true
+    },
+    "dialogLayout": {
+      "layout": {
+        "viewport": 390,
+        "doc": 390,
+        "dialogWidth": 364,
+        "formWidth": 364,
+        "headingLeft": 37,
+        "headingRight": 353,
+        "tableClient": 332,
+        "tableScroll": 597
+      },
+      "horizontal": {
+        "headingVisible": true,
+        "poolVisible": true,
+        "tableScrollLeft": 265
+      }
+    },
+    "sharedDialogSmoke": {
+      "exportDialog": {
+        "viewport": 390,
+        "dialogWidth": 364,
+        "formWidth": 364,
+        "alerts": 0
+      },
+      "passwordDialog": {
+        "viewport": 390,
+        "dialogWidth": 364,
+        "formWidth": 364,
+        "emptyPasswords": true
+      },
+      "realBusinessWrites": 0,
+      "realDownloads": 0
+    },
+    "live": {
+      "system": {
+        "title": "运行状态",
+        "sessionKept": true,
+        "permissionMessage": true,
+        "otherAlerts": 0,
+        "otherAreaRows": 9
+      },
+      "mobileSystem": {
+        "width": 390,
+        "doc": 390
+      },
+      "systemTrace": {
+        "calls": [
+          {
+            "method": "GET",
+            "endpoint": "user/info",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "group/fetch",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "system/getHorizonFailedJobs",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "plugin/getPlugins",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "system/getQueueMasters",
+            "status": 403
+          },
+          {
+            "method": "GET",
+            "endpoint": "system/getQueueStats",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "system/getQueueWorkload",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "system/getSystemStatus",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "group/fetch",
+            "status": 200
+          }
+        ],
+        "blocked": 0,
+        "errors": []
+      },
+      "records": {
+        "notice": true,
+        "width": 390,
+        "doc": 390,
+        "alerts": 0,
+        "noRecordRequest": true
+      },
+      "fallback": {
+        "active": "收款与佣金",
+        "alerts": 0
+      },
+      "statTrace": {
+        "calls": [
+          {
+            "method": "GET",
+            "endpoint": "user/info",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "group/fetch",
+            "status": 200
+          }
+        ],
+        "blocked": 0,
+        "errors": []
+      },
+      "guardRemoved": true,
+      "businessWrites": 0,
+      "statRecordRequests": 0
+    },
+    "apiCoverage": {
+      "connected": 110,
+      "alternative": 13,
+      "not-connected": 6,
+      "backend-method-missing": 2,
+      "backend-range-uninitialized": 1
+    },
+    "backendLimitations": [
+      {
+        "endpoint": "stat/getStatRecord",
+        "state": "adapter-only-ui-disabled",
+        "reason": "Reference controller does not set service startAt/endAt or read range arguments; no real probe made."
+      },
+      {
+        "endpoint": "system/getQueueMasters",
+        "state": "frontend-connected-live-403",
+        "reason": "Current live admin access succeeds (200), but Horizon controller adds its own Authenticate gate. No backend authorization changed."
+      }
+    ],
+    "limitations": [
+      "Nonempty process list/detail and failed/expired cases use a synthetic HTTP server, not a real Laravel process controller.",
+      "Historical statistics adapter is not an enabled UI integration and not counted as connected.",
+      "UI completion does not prove real Horizon authorization, range correctness, lifecycle behavior, or production readiness."
+    ]
+  },
+  "phaseTwenty": {
+    "date": "2026-12-03",
+    "stage": 20,
+    "status": "mail test UI and isolated HTTP contract passed; real SMTP send and delivery unverified; full migration incomplete",
+    "tests": 403,
+    "testFiles": 31,
+    "build": "passed",
+    "audit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "smtp": {
+      "initialDisabled": true,
+      "success": {
+        "message": "后端报告发送成功，请检查收件箱（含垃圾邮件）。此响应不代表邮件已送达。",
+        "readonly": true,
+        "disabled": true,
+        "unchecked": true,
+        "noCanary": true,
+        "pending": true
+      },
+      "restored": {
+        "active": "邮件",
+        "host": "draft.smtp.fixture.invalid"
+      },
+      "unknown": {
+        "locked": true,
+        "checkboxLocked": true,
+        "noSuccess": true,
+        "noCanary": true,
+        "review": true
+      },
+      "sends": [
+        {
+          "method": "POST",
+          "endpoint": "config/testSendMail",
+          "body": {},
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "config/testSendMail",
+          "body": {},
+          "status": 200
+        }
+      ],
+      "noSave": true,
+      "doubleClickOneSend": true,
+      "emptyBodies": true
+    },
+    "template": {
+      "initial": {
+        "empty": true,
+        "editable": true,
+        "disabled": true,
+        "pending": true
+      },
+      "invalid": {
+        "invalid": true,
+        "noSuccess": true
+      },
+      "invalidSends": 0,
+      "success": {
+        "locked": true,
+        "unchecked": true,
+        "message": "后端报告发送成功，请检查收件箱（含垃圾邮件）。此响应不代表邮件已送达。"
+      },
+      "restored": {
+        "subject": "Unsaved draft subject",
+        "content": "<p>Unsaved draft body {{code}}</p>"
+      },
+      "latest": {
+        "method": "POST",
+        "endpoint": "mail/template/test",
+        "body": {
+          "name": "verify",
+          "email": "recipient@fixture.invalid"
+        },
+        "usedSavedSubject": "Saved subject {{name}}",
+        "usedSavedBody": "<p>Saved body {{code}} {{content}} {{link}}</p>",
+        "status": 200
+      },
+      "noSave": true
+    },
+    "errors": {
+      "rejected": {
+        "canReconsent": true,
+        "unchecked": true,
+        "noSuccess": true,
+        "noCanary": true
+      },
+      "retrySucceeded": true,
+      "failures": [
+        {
+          "mode": "500",
+          "locked": true,
+          "checkboxLocked": true,
+          "noSuccess": true,
+          "noCanary": true
+        },
+        {
+          "mode": "false",
+          "locked": true,
+          "checkboxLocked": true,
+          "noSuccess": true,
+          "noCanary": true
+        },
+        {
+          "mode": "malformed",
+          "locked": true,
+          "checkboxLocked": true,
+          "noSuccess": true,
+          "noCanary": true
+        }
+      ]
+    },
+    "responsive": {
+      "mobile": {
+        "width": 390,
+        "doc": 390,
+        "dialogWidth": 364,
+        "formWidth": 364,
+        "formScroll": 364,
+        "buttonsVisible": true,
+        "sendDisabled": true
+      },
+      "dark": {
+        "dark": true,
+        "blankRecipient": true
+      },
+      "smtpMobile": {
+        "width": 390,
+        "dialogWidth": 364,
+        "formWidth": 364,
+        "readOnly": true
+      },
+      "expired": {
+        "sessionCleared": true,
+        "noProtectedDialog": true,
+        "noRecipient": true
+      },
+      "syntheticSends": [
+        {
+          "method": "POST",
+          "endpoint": "config/testSendMail",
+          "body": {},
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "config/testSendMail",
+          "body": {},
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "mail/template/test",
+          "body": {
+            "name": "verify",
+            "email": "recipient@fixture.invalid"
+          },
+          "usedSavedSubject": "Saved subject {{name}}",
+          "usedSavedBody": "<p>Saved body {{code}} {{content}} {{link}}</p>",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "mail/template/test",
+          "body": {
+            "name": "notify",
+            "email": "recipient@fixture.invalid"
+          },
+          "status": 422
+        },
+        {
+          "method": "POST",
+          "endpoint": "mail/template/test",
+          "body": {
+            "name": "notify",
+            "email": "recipient@fixture.invalid"
+          },
+          "usedSavedSubject": "Saved subject {{name}}",
+          "usedSavedBody": "<p>Saved body {{code}} {{content}} {{link}}</p>",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "mail/template/test",
+          "body": {
+            "name": "notify",
+            "email": "recipient@fixture.invalid"
+          },
+          "status": 500
+        },
+        {
+          "method": "POST",
+          "endpoint": "mail/template/test",
+          "body": {
+            "name": "notify",
+            "email": "recipient@fixture.invalid"
+          },
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "mail/template/test",
+          "body": {
+            "name": "notify",
+            "email": "recipient@fixture.invalid"
+          },
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "mail/template/test",
+          "body": {
+            "name": "notify",
+            "email": "recipient@fixture.invalid"
+          },
+          "status": 401
+        }
+      ],
+      "noSave": true,
+      "allSynthetic": true,
+      "realMailSent": 0
+    },
+    "live": {
+      "smtp": {
+        "readonly": true,
+        "hasRecipient": true,
+        "sendDisabled": true,
+        "unchecked": true,
+        "alerts": 0
+      },
+      "list": {
+        "blank": true,
+        "sendDisabled": true,
+        "unchecked": true
+      },
+      "editor": {
+        "blank": true,
+        "sendDisabled": true,
+        "alerts": 0
+      },
+      "editorPreserved": true,
+      "settingsTrace": {
+        "calls": [
+          {
+            "method": "GET",
+            "endpoint": "user/info",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "group/fetch",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "plugin/getPlugins",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "config/fetch",
+            "status": 200
+          }
+        ],
+        "blocked": 0,
+        "errors": []
+      },
+      "templatesTrace": {
+        "calls": [
+          {
+            "method": "GET",
+            "endpoint": "user/info",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "group/fetch",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "template/list",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "plugin/getPlugins",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "endpoint": "template/get",
+            "status": 200
+          }
+        ],
+        "blocked": 0,
+        "errors": []
+      },
+      "guardRemoved": true,
+      "businessWrites": 0,
+      "sendRequests": 0,
+      "realMailSent": 0
+    },
+    "apiCoverage": {
+      "connected": 112,
+      "alternative": 13,
+      "not-connected": 4,
+      "backend-method-missing": 2,
+      "backend-range-uninitialized": 1
+    },
+    "fixtureStopped": true,
+    "limitations": [
+      "All nine sends are synthetic HTTP requests; the fixture has no real SMTP or backend proxy.",
+      "Real API checks only opened and closed dialogs; no live send, config save or template save.",
+      "Backend acknowledgement does not establish inbox receipt. Real SMTP, template rendering and delivery remain pending a user-designated recipient.",
+      "Separate optional backend monitoring patch remains a draft P2 maintenance task; not merged or deployed."
+    ]
+  },
+  "phaseTwentyOne": {
+    "date": "2026-12-03",
+    "stage": 21,
+    "status": "four remaining declared operations connected; isolated HTTP and live read-only checks passed; real external effects and full migration unverified",
+    "tests": 474,
+    "testFiles": 33,
+    "build": "TypeScript + Vite passed",
+    "audit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "reset": {
+      "initial": {
+        "disabled": true,
+        "pending": true,
+        "noPrivate": true
+      },
+      "wrongDisabled": true,
+      "success": {
+        "locked": true,
+        "message": "已重新读取用户和新增手动重置日志，用量、重置次数及下次时间核对通过。"
+      },
+      "returned": {
+        "tab": "订阅",
+        "usageCleared": true
+      },
+      "draft": "Unsaved reset draft",
+      "unknown": {
+        "locked": true,
+        "noSuccess": true,
+        "review": true
+      },
+      "writes": [
+        {
+          "method": "POST",
+          "endpoint": "traffic-reset/reset-user",
+          "body": {
+            "user_id": 1
+          },
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "traffic-reset/reset-user",
+          "body": {
+            "user_id": 1
+          },
+          "status": 200
+        }
+      ],
+      "resetCount": 4
+    },
+    "mail": {
+      "preview": {
+        "masked": true,
+        "initialDisabled": true
+      },
+      "stale": true,
+      "rejected": {
+        "unchecked": true,
+        "editable": true,
+        "noRaw": true
+      },
+      "success": {
+        "locked": true,
+        "queuedOnly": true
+      },
+      "modes": [
+        {
+          "scope": "selected",
+          "mode": "normal",
+          "locked": true,
+          "noRaw": true
+        },
+        {
+          "scope": "all",
+          "mode": "500",
+          "locked": true,
+          "noRaw": true
+        }
+      ],
+      "writes": [
+        {
+          "method": "POST",
+          "endpoint": "user/sendMail",
+          "body": {
+            "scope": "filtered",
+            "filter": [],
+            "subject": "Fixture bulk subject",
+            "content": "<b>Fixture plain text body</b>"
+          },
+          "status": 422
+        },
+        {
+          "method": "POST",
+          "endpoint": "user/sendMail",
+          "body": {
+            "scope": "filtered",
+            "filter": [],
+            "subject": "Fixture bulk subject",
+            "content": "<b>Fixture plain text body</b>"
+          },
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "user/sendMail",
+          "body": {
+            "scope": "selected",
+            "user_ids": [
+              1,
+              2
+            ],
+            "subject": "Fixture selected",
+            "content": "Fixture content"
+          },
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "user/sendMail",
+          "body": {
+            "scope": "all",
+            "subject": "Fixture all",
+            "content": "Fixture content"
+          },
+          "status": 500
+        }
+      ]
+    },
+    "webhook": {
+      "initial": {
+        "disabled": true,
+        "pending": true,
+        "noRaw": true
+      },
+      "success": {
+        "locked": true,
+        "noRaw": true,
+        "independentPending": true
+      },
+      "restored": {
+        "tab": "Telegram",
+        "url": "https://draft.fixture.invalid"
+      },
+      "unknown": {
+        "locked": true,
+        "noSuccess": true,
+        "noRaw": true
+      },
+      "writes": [
+        {
+          "method": "POST",
+          "endpoint": "config/setTelegramWebhook",
+          "body": {},
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "endpoint": "config/setTelegramWebhook",
+          "body": {},
+          "status": 500
+        }
+      ],
+      "noConfigSave": true
+    },
+    "ech": {
+      "invalidCalls": 0,
+      "resultHidden": {
+        "locked": true,
+        "noPrivate": true,
+        "noTextarea": true
+      },
+      "downloadCheck": {
+        "name": "ech-keys-and-config.pem",
+        "hasKey": true,
+        "hasConfig": true
+      },
+      "explicitReveal": true,
+      "activeTab": "协议配置",
+      "draft": "Unsaved node draft",
+      "calls": [
+        {
+          "method": "GET",
+          "endpoint": "server/manage/generateEchKey",
+          "body": {},
+          "status": 200
+        }
+      ],
+      "noNodeSave": true
+    },
+    "responsive": {
+      "filtered": {
+        "method": "POST",
+        "endpoint": "user/sendMail",
+        "body": {
+          "scope": "filtered",
+          "filter": [
+            {
+              "id": "email",
+              "value": "like:user2"
+            }
+          ],
+          "subject": "Filtered fixture",
+          "content": "Filtered fixture content"
+        },
+        "status": 200
+      },
+      "mobileBulk": {
+        "viewport": 390,
+        "doc": 390,
+        "dialog": 364,
+        "form": 364,
+        "scroll": 364,
+        "inViewport": true
+      },
+      "mobileReset": {
+        "viewport": 390,
+        "doc": 390,
+        "dialog": 364,
+        "form": 364,
+        "scroll": 364,
+        "inViewport": true
+      },
+      "mobileWebhook": {
+        "viewport": 390,
+        "doc": 390,
+        "dialog": 364,
+        "form": 364,
+        "scroll": 364,
+        "inViewport": true
+      },
+      "mobileEch": {
+        "viewport": 390,
+        "doc": 390,
+        "dialog": 364,
+        "form": 364,
+        "scroll": 364,
+        "inViewport": true
+      },
+      "darkBulk": {
+        "viewport": 1908,
+        "doc": 1908,
+        "dialog": 848,
+        "form": 848,
+        "scroll": 848,
+        "inViewport": true
+      }
+    },
+    "auth": {
+      "expired": {
+        "cleared": true,
+        "noDialog": true,
+        "noDraft": true
+      },
+      "counts": {
+        "traffic-reset/reset-user": 2,
+        "user/sendMail": 6,
+        "config/setTelegramWebhook": 2,
+        "server/manage/generateEchKey": 3
+      },
+      "noUnexpectedWrite": true,
+      "allWritesSynthetic": true,
+      "realBusinessWrites": 0
+    },
+    "live": {
+      "bulk": {
+        "preview": true,
+        "disabled": true,
+        "alerts": 0
+      },
+      "reset": {
+        "eligible": true,
+        "disabled": true,
+        "alerts": 0
+      },
+      "webhook": {
+        "disabled": true,
+        "unchecked": true,
+        "noRawUrl": true
+      },
+      "ech": {
+        "blank": true,
+        "disabled": true,
+        "noResult": true
+      },
+      "traces": [
+        {
+          "calls": [
+            {
+              "method": "GET",
+              "endpoint": "user/info",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "group/fetch",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "plugin/getPlugins",
+              "status": 200
+            },
+            {
+              "method": "POST",
+              "endpoint": "user/fetch",
+              "status": 200
+            },
+            {
+              "method": "POST",
+              "endpoint": "user/fetch",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "user/getUserInfoById",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "plan/fetch",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "user/getUserInfoById",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "plan/fetch",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "6/history",
+              "status": 200
+            }
+          ],
+          "blocked": 0,
+          "errors": []
+        },
+        {
+          "calls": [
+            {
+              "method": "GET",
+              "endpoint": "user/info",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "group/fetch",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "config/fetch",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "plugin/getPlugins",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "config/fetch",
+              "status": 200
+            }
+          ],
+          "blocked": 0,
+          "errors": []
+        },
+        {
+          "calls": [
+            {
+              "method": "GET",
+              "endpoint": "user/info",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "group/fetch",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "plugin/getPlugins",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "manage/getNodes",
+              "status": 200
+            },
+            {
+              "method": "GET",
+              "endpoint": "manage/getNodes",
+              "status": 200
+            }
+          ],
+          "blocked": 0,
+          "errors": []
+        }
+      ],
+      "guardRemoved": true,
+      "businessWrites": 0,
+      "sendRequests": 0,
+      "webhookRegistrations": 0,
+      "userResets": 0,
+      "echGenerations": 0
+    },
+    "apiCoverage": {
+      "connected": 116,
+      "alternative": 13,
+      "not-connected": 0,
+      "backend-method-missing": 2,
+      "backend-range-uninitialized": 1
+    },
+    "fixtureStopped": true,
+    "limitations": [
+      "Reset writes and hooks only use synthetic HTTP state; no live user reset.",
+      "Mail enqueue acknowledgement is not delivery; preview is not an atomic recipient snapshot. No live mass email.",
+      "Telegram registration only simulated; no independent webhook or command readback; no live registration.",
+      "ECH generation/download only simulated; no node autosave or activation. Existing ECH field-path readback issue and real handshake remain unverified.",
+      "Backend monitoring draft stays P2, not merged or deployed. Financial, lifecycle, scale and concurrency checks still pending."
+    ]
+  },
+  "phaseTwentyTwo": {
+    "date": "2026-12-03",
+    "stage": "22",
+    "status": "frontend synthetic HTTP browser workflows and real read-only dialogs verified; full isolated HTTP backend acceptance pending",
+    "tests": 504,
+    "testFiles": 34,
+    "build": "TypeScript + Vite passed",
+    "audit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "apiCoverage": {
+      "connected": 116,
+      "alternative": 13,
+      "not-connected": 0,
+      "backend-method-missing": 2,
+      "backend-range-uninitialized": 1
+    },
+    "newBehavior": [
+      "cross-page selected-user CSV with ID and email readback",
+      "disabled per-coupon batch creation with verified-subset and recovery CSV",
+      "original route per-row editor with lossless JSON mode"
+    ],
+    "browser": {
+      "newUIVerified": true,
+      "fixture": "independent HTTP server 5192; no real backend proxy",
+      "fixtureStopped": true,
+      "selectedExport": {
+        "crossPageIds": [
+          1,
+          21
+        ],
+        "selectPage": true,
+        "filterClears": true,
+        "wrongEmailRejected": true,
+        "auth401ClearsSession": true
+      },
+      "coupon": {
+        "successRows": 3,
+        "partialVerifiedRows": 1,
+        "partialRecoveryRows": 3,
+        "noNativeBatch": true,
+        "allDisabled": true,
+        "invalidPlanWrites": 0
+      },
+      "route": {
+        "reopenLossless": true,
+        "nonStringWrites": 0,
+        "unknownFieldsPreserved": true,
+        "http500LocksRetry": true
+      },
+      "mobile": {
+        "width": 390,
+        "documentWidth": 390,
+        "lightDarkScreenshotsViewed": 5
+      },
+      "downloadReadback": {
+        "independentParser": "Python standard csv; BOM and quoted fields checked",
+        "selectedUserRows": 2,
+        "successCouponRows": 3,
+        "partialVerifiedRows": 1,
+        "partialRecoveryRows": 3,
+        "couponColumns": 12,
+        "couponAmountYuan": "12.34",
+        "couponWriteAttempts": 5,
+        "couponCreated": 4,
+        "couponDisabled": 4,
+        "nativeBatchRequests": 0,
+        "invalidPlanWrites": 0,
+        "routeSuccessWrites": 1,
+        "routeFailedAttempts": 1,
+        "routeNonStringValidationWrites": 0,
+        "routeReopenLossless": true,
+        "realBusinessWrites": 0
+      },
+      "live": {
+        "sections": [
+          {
+            "section": "selected-user",
+            "selected": "selected",
+            "session": true,
+            "calls": [
+              {
+                "method": "GET",
+                "endpoint": "user/info",
+                "status": 200
+              },
+              {
+                "method": "GET",
+                "endpoint": "group/fetch",
+                "status": 200
+              },
+              {
+                "method": "GET",
+                "endpoint": "plugin/getPlugins",
+                "status": 200
+              },
+              {
+                "method": "POST",
+                "endpoint": "user/fetch",
+                "status": 200
+              }
+            ],
+            "blocked": 0
+          },
+          {
+            "section": "coupons",
+            "calls": [
+              {
+                "method": "GET",
+                "endpoint": "user/info",
+                "status": 200
+              },
+              {
+                "method": "GET",
+                "endpoint": "group/fetch",
+                "status": 200
+              }
+            ],
+            "blocked": 0,
+            "present": true
+          },
+          {
+            "section": "routes",
+            "calls": [
+              {
+                "method": "GET",
+                "endpoint": "user/info",
+                "status": 200
+              },
+              {
+                "method": "GET",
+                "endpoint": "group/fetch",
+                "status": 200
+              },
+              {
+                "method": "GET",
+                "endpoint": "plugin/getPlugins",
+                "status": 200
+              },
+              {
+                "method": "GET",
+                "endpoint": "route/fetch",
+                "status": 200
+              },
+              {
+                "method": "GET",
+                "endpoint": "route/fetch",
+                "status": 200
+              }
+            ],
+            "blocked": 0,
+            "present": true
+          }
+        ],
+        "guardRemoved": true,
+        "businessWrites": 0,
+        "userCsvDownloads": 0,
+        "couponCreates": 0,
+        "routeSaves": 0,
+        "normalPreview": "p4"
+      }
+    },
+    "backend": {
+      "pullRequest": "https://github.com/mydss-dev/Xboard/pull/3",
+      "branch": "codex/admin-preservation-contracts",
+      "baseline": "b85bea16d0892decb4796352e92a431c173b6134",
+      "reproducedChecks": 18,
+      "sqliteChecks": 108,
+      "mysqlRedisChecks": 108,
+      "provenCodeHead": "4332a289c5cd4cef03f8d228068b6bac4e8b6966",
+      "sqliteRun": "https://github.com/mydss-dev/Xboard/actions/runs/47005315360",
+      "prRun": "https://github.com/mydss-dev/Xboard/actions/runs/47005324719",
+      "mailTransport": "capture double; no actual delivery",
+      "resetHook": "synthetic callback through actual HookManager",
+      "productionWrites": 0,
+      "knownWarning": "MailLog config array-to-string conversion, retained and documented",
+      "fullHttpAuthAndHostStartupVerified": false,
+      "deployed": false,
+      "hostReadOnly": {
+        "loggedIn": true,
+        "productionImage": "mydss-xboard:subscription-origin-b85bea1",
+        "startedAt": "2026-12-01T15:07:13.177817498Z",
+        "candidateStarted": false,
+        "productionChanged": false
+      },
+      "finalHeadChecks": {
+        "head": "4332a289c5cd4cef03f8d228068b6bac4e8b6966",
+        "push": {
+          "id": 47005315360,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        "pullRequest": {
+          "id": 47005324719,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        "job": 143908745976,
+        "results": [
+          "2026-12-03T00:42:03.1660500Z {\"baseline\":\"reproduced\",\"checks\":18,\"problem\":\"ECH paths dropped by validation before model persistence\"}",
+          "2026-12-03T00:42:03.3230341Z PHP Warning:  Array to string conversion in /home/runner/work/Xboard/Xboard/vendor/laravel/framework/src/Illuminate/Database/Connection.php on line 734",
+          "2026-12-03T00:42:03.3309753Z {\"status\":\"passed\",\"checks\":108,\"database\":\"sqlite-memory\",\"cache\":\"array (including named redis store)\",\"mail\":\"capture double, no delivery\",\"hook\":\"synthetic callback through real HookManager\",\"productionWrites\":0}",
+          "2026-12-03T00:42:03.6018336Z PHP Warning:  Array to string conversion in /home/runner/work/Xboard/Xboard/vendor/laravel/framework/src/Illuminate/Database/Connection.php on line 734",
+          "2026-12-03T00:42:03.6453794Z {\"status\":\"passed\",\"checks\":108,\"database\":\"ephemeral CI mysql xboard_fixture_22\",\"cache\":\"ephemeral CI Redis database 14\",\"mail\":\"capture double, no delivery\",\"hook\":\"synthetic callback through real HookManager\",\"productionWrites\":0}"
+        ]
+      }
+    },
+    "realActions": {
+      "userCsvDownloads": 0,
+      "couponCreates": 0,
+      "routeSaves": 0,
+      "userResets": 0,
+      "mailSends": 0,
+      "productionDeploys": 0
+    },
+    "limitations": [
+      "Browser write workflows use a synthetic HTTP server; actual new API writes, maximal batches and concurrency remain unverified.",
+      "MySQL/Redis checks exercise actual Laravel components in fresh CI services, not complete HTTP/Sanctum or target-host startup.",
+      "Captured mail rendering is not SMTP delivery; synthetic hook is not a production plugin.",
+      "ECH patch remains a separate draft, not deployed; live path readback protection and real handshake acceptance remain necessary."
+    ]
+  },
+  "phaseTwentyThree": {
+    "date": "2026-12-03",
+    "stage": "23",
+    "tests": 504,
+    "testFiles": 34,
+    "build": "TypeScript + Vite passed",
+    "audit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "backend": {
+      "head": "a8ae3c387208e8dc869c39ec704702482551cf4c",
+      "pr": "https://github.com/mydss-dev/Xboard/pull/3",
+      "componentChecksPerEnvironment": 109,
+      "httpChecksPerEnvironment": 51,
+      "migrations": 44,
+      "localDatabase": "actual SQLite/file cache",
+      "ciDatabase": "actual ephemeral MySQL8/Redis7",
+      "auth": "real password + Sanctum + admin middleware",
+      "mail": "actual Laravel array transport + MessageSent capture, no SMTP",
+      "productionDeployed": false
+    },
+    "database": {
+      "database": "sqlite",
+      "migrations": 44,
+      "mailColumns": [
+        "id",
+        "email",
+        "subject",
+        "template_name",
+        "error",
+        "created_at",
+        "updated_at"
+      ],
+      "mailLogs": 8,
+      "mailDriver": "array",
+      "laravel": "12.54.1",
+      "advancedPreserved": true,
+      "smtpPasswordPreserved": true,
+      "subscriptionPreserved": true,
+      "reset": {
+        "u": 0,
+        "d": 0,
+        "quota": 1073741824,
+        "count": 6,
+        "manualLogs": 4
+      },
+      "uiTemplateRendered": true,
+      "uiTemplateReset": true,
+      "capturedMessages": 6,
+      "productionWrites": 0
+    },
+    "browser": {
+      "actualLaravel": true,
+      "wrongPasswordRejected": true,
+      "adminLogin": true,
+      "memberDeniedAndNoSession": true,
+      "revokedTokenClearsProtectedUi": true,
+      "loginAgain": true,
+      "configSaveReload": true,
+      "templateSaveReopenRenderReset": true,
+      "echSaveReopenPaths": [
+        "/fixture/ech.key",
+        "/fixture/ech.config"
+      ],
+      "resetZeroAndNewCountDisplayed": true,
+      "resetDisplayedCount": 6,
+      "mobileWidth": 390,
+      "documentWidth": 390,
+      "screenshotsViewed": [
+        "v23-ech-http-mobile.png",
+        "v23-settings-http-dark-mobile.png",
+        "v23-reset-updated-http-mobile.png"
+      ],
+      "postCounts": {
+        "/api/v2/passport/auth/login": 5,
+        "/api/v2/user/info": 0,
+        "server/group/fetch": 0,
+        "plugin/getPlugins": 0,
+        "config/fetch": 0,
+        "config/save": 2,
+        "config/testSendMail": 1,
+        "mail/template/list": 0,
+        "mail/template/get": 0,
+        "mail/template/save": 1,
+        "mail/template/test": 1,
+        "mail/template/reset": 1,
+        "server/manage/getNodes": 0,
+        "server/route/fetch": 0,
+        "server/machine/fetch": 0,
+        "server/manage/save": 1,
+        "user/fetch": 5,
+        "user/getUserInfoById": 0,
+        "plan/fetch": 0,
+        "traffic-reset/user/3/history": 0,
+        "traffic-reset/reset-user": 2
+      }
+    },
+    "productionWrites": 0,
+    "networkMailDeliveries": 0,
+    "limitations": [
+      "Windows HTTP uses actual SQLite/file cache; Linux CI separately uses actual MySQL8/Redis7.",
+      "PHP built-in HTTP server is not target-host Octane startup or production load acceptance.",
+      "Actual Laravel array mail transport renders/captures without SMTP or inbox delivery.",
+      "No production plugins or real ECH handshake, financial writes, webhook or production deployment."
+    ],
+    "isolatedServersStopped": true,
+    "status": "complete isolated application HTTP and browser workflows verified; production/external lifecycle acceptance pending"
+  }
+}

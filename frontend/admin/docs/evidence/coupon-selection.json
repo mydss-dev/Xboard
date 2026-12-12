@@ -1,0 +1,237 @@
+{
+  "date": "2026-12-03",
+  "environment": "local fixture UI",
+  "productionWrites": 0,
+  "selection": {
+    "mixed": {
+      "header": "mixed",
+      "actions": "已选择 1 张优惠券清空选择跨页保留，最多500张；更改筛选会清空选择。导出所选批量启用批量停用批量删除"
+    },
+    "pageSelected": 20,
+    "crossPage": "已选择 2 张优惠券清空选择跨页保留，最多500张；更改筛选会清空选择。导出所选批量启用批量停用批量删除",
+    "exportLines": 3,
+    "retained": "true",
+    "filterClearsSelection": true,
+    "enablePreview": {
+      "text": "批量启用优惠券启用后，符合有效期、次数和适用范围的用户可使用。已选择 2 张，将启用 1 张，跳过 1 张。1 张已处于目标状态，无需重复操作。核验券 1#1取消确认启用 1 张关闭",
+      "writes": 0
+    },
+    "enable": {
+      "rows": [
+        {
+          "id": 1,
+          "name": "核验券 1",
+          "code": "SELECT_FIXTURE_1",
+          "type": 1,
+          "value": 123,
+          "show": true,
+          "started_at": 1796200000,
+          "ended_at": 1797200000,
+          "limit_use": 5,
+          "limit_use_with_user": null,
+          "limit_plan_ids": null,
+          "limit_period": [],
+          "created_at": 1796200000,
+          "updated_at": 1
+        },
+        {
+          "id": 2,
+          "name": "核验券 2",
+          "code": "SELECT_FIXTURE_2",
+          "type": 2,
+          "value": 25,
+          "show": true,
+          "started_at": 1796200000,
+          "ended_at": 1797200000,
+          "limit_use": 5,
+          "limit_use_with_user": null,
+          "limit_plan_ids": null,
+          "limit_period": [],
+          "created_at": 1796200000,
+          "updated_at": 1
+        }
+      ],
+      "writes": [
+        {
+          "action": "show",
+          "id": 1
+        }
+      ],
+      "selected": false
+    },
+    "disable": {
+      "rows": [
+        {
+          "id": 1,
+          "name": "核验券 1",
+          "code": "SELECT_FIXTURE_1",
+          "type": 1,
+          "value": 123,
+          "show": false,
+          "started_at": 1796200000,
+          "ended_at": 1797200000,
+          "limit_use": 5,
+          "limit_use_with_user": null,
+          "limit_plan_ids": null,
+          "limit_period": [],
+          "created_at": 1796200000,
+          "updated_at": 1
+        },
+        {
+          "id": 2,
+          "name": "核验券 2",
+          "code": "SELECT_FIXTURE_2",
+          "type": 2,
+          "value": 25,
+          "show": false,
+          "started_at": 1796200000,
+          "ended_at": 1797200000,
+          "limit_use": 5,
+          "limit_use_with_user": null,
+          "limit_plan_ids": null,
+          "limit_period": [],
+          "created_at": 1796200000,
+          "updated_at": 1
+        }
+      ],
+      "writes": [
+        {
+          "action": "show",
+          "id": 1
+        },
+        {
+          "action": "show",
+          "id": 1
+        },
+        {
+          "action": "show",
+          "id": 2
+        }
+      ]
+    },
+    "deletePreview": "批量删除优惠券删除不可撤回；已启用或有关联订单的优惠券不会删除。已选择 3 张，将删除 1 张，跳过 2 张。1 张仍在启用，已排除。1 张有关联订单，已排除。核验券 1#1取消确认删除 1 张关闭",
+    "cancelled": 3,
+    "deleted": {
+      "ids": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "writes": [
+        {
+          "action": "show",
+          "id": 1
+        },
+        {
+          "action": "show",
+          "id": 1
+        },
+        {
+          "action": "show",
+          "id": 2
+        },
+        {
+          "action": "drop",
+          "id": 1
+        }
+      ],
+      "errors": [],
+      "unexpected": []
+    }
+  },
+  "partial": {
+    "text": "批量操作未完成启用后，符合有效期、次数和适用范围的用户可使用。已启用 1 / 3 张。模拟本张操作失败已停止后续操作；已完成的记录已从选择中移除。请刷新核对剩余优惠券后再操作。返回列表关闭",
+    "writes": [
+      {
+        "action": "show",
+        "id": 5
+      },
+      {
+        "action": "show",
+        "id": 6
+      }
+    ],
+    "states": [
+      {
+        "id": 5,
+        "show": true
+      },
+      {
+        "id": 6,
+        "show": false
+      },
+      {
+        "id": 7,
+        "show": false
+      }
+    ],
+    "buttons": [
+      "返回列表",
+      "关闭"
+    ]
+  },
+  "remaining": [
+    "选择优惠券 6",
+    "选择优惠券 7"
+  ],
+  "stale": {
+    "writes": 0,
+    "enabled": true,
+    "text": "批量操作未完成启用后，符合有效期、次数和适用范围的用户可使用。已启用 0 / 1 张。优惠券规则、状态或次数已变化，请重新选择确认已停止后续操作；已完成的记录已从选择中移除。请刷新核对剩余优惠券后再操作。返回列表关闭"
+  },
+  "mobile": {
+    "width": 390,
+    "documentWidth": 390,
+    "regionWidth": 356,
+    "buttons": [
+      {
+        "text": "清空选择",
+        "x": 158.5,
+        "right": 238.5
+      },
+      {
+        "text": "导出所选",
+        "x": 33,
+        "right": 133
+      },
+      {
+        "text": "批量启用",
+        "x": 141,
+        "right": 223
+      },
+      {
+        "text": "批量停用",
+        "x": 231,
+        "right": 313
+      },
+      {
+        "text": "批量删除",
+        "x": 33,
+        "right": 115
+      }
+    ]
+  },
+  "qa": {
+    "errors": [],
+    "unexpected": []
+  }
+}

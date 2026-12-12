@@ -1,0 +1,3902 @@
+{
+  "date": "2026-12-03",
+  "environment": "local preview with intercepted API",
+  "productionWrites": 0,
+  "productionDeployments": 0,
+  "headers": [
+    {
+      "path": "/",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/users",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "更多操作",
+          "height": 36
+        },
+        {
+          "text": "导出 CSV",
+          "height": 36
+        },
+        {
+          "text": "新增用户",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/tickets",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/traffic-records",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 0,
+      "right": 1888,
+      "actionRight": 0,
+      "controls": [],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plans",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增套餐",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/orders",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "创建订单",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/coupons",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "生成优惠券",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/gift-cards",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "导出此批次 TXT",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/nodes",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增节点",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/machines",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增服务器",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/groups",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/routes",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/notices",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增公告",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/knowledge",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增文章",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/mail-templates",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/settings",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/payments",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增支付渠道",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugins",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "扩展页面",
+          "height": 36
+        },
+        {
+          "text": "上传插件包",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/statistics",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/audit",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/system",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/themes",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "上传新主题",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions/qa/records",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "返回扩展目录",
+          "height": 36
+        },
+        {
+          "text": "重新读取插件定义",
+          "height": 36
+        },
+        {
+          "text": "新增记录",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions/qa/info",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": false,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "返回扩展目录",
+          "height": 36
+        },
+        {
+          "text": "重新读取插件定义",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/users",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "更多操作",
+          "height": 44
+        },
+        {
+          "text": "导出 CSV",
+          "height": 44
+        },
+        {
+          "text": "新增用户",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/tickets",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/traffic-records",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 0,
+      "right": 374,
+      "actionRight": 0,
+      "controls": [],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plans",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增套餐",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/orders",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "创建订单",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/coupons",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "生成优惠券",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/gift-cards",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "导出此批次 TXT",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/nodes",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增节点",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/machines",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增服务器",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/groups",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/routes",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/notices",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增公告",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/knowledge",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增文章",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/mail-templates",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 187.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/settings",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/payments",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增支付渠道",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugins",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "扩展页面",
+          "height": 44
+        },
+        {
+          "text": "上传插件包",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 187.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/statistics",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 187.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/audit",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 187.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/system",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 187.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/themes",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 187.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "上传新主题",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions/qa/records",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "返回扩展目录",
+          "height": 44
+        },
+        {
+          "text": "重新读取插件定义",
+          "height": 44
+        },
+        {
+          "text": "新增记录",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions/qa/info",
+      "width": 390,
+      "scroll": 390,
+      "dark": false,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "返回扩展目录",
+          "height": 44
+        },
+        {
+          "text": "重新读取插件定义",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/users",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "更多操作",
+          "height": 36
+        },
+        {
+          "text": "导出 CSV",
+          "height": 36
+        },
+        {
+          "text": "新增用户",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/tickets",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/traffic-records",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 0,
+      "right": 1888,
+      "actionRight": 0,
+      "controls": [],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plans",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增套餐",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/orders",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "创建订单",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/coupons",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "生成优惠券",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/gift-cards",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "导出此批次 TXT",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/nodes",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增节点",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/machines",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增服务器",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/groups",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/routes",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/notices",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增公告",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/knowledge",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增文章",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/mail-templates",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/settings",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/payments",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增支付渠道",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugins",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "扩展页面",
+          "height": 36
+        },
+        {
+          "text": "上传插件包",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/statistics",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/audit",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/system",
+      "width": 1920,
+      "scroll": 1905,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1873,
+      "actionRight": 1873,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/themes",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "上传新主题",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions/qa/records",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "返回扩展目录",
+          "height": 36
+        },
+        {
+          "text": "重新读取插件定义",
+          "height": 36
+        },
+        {
+          "text": "新增记录",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions/qa/info",
+      "width": 1920,
+      "scroll": 1920,
+      "dark": true,
+      "titleTop": 97,
+      "actionTop": 97,
+      "right": 1888,
+      "actionRight": 1888,
+      "controls": [
+        {
+          "text": "返回扩展目录",
+          "height": 36
+        },
+        {
+          "text": "重新读取插件定义",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/users",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "更多操作",
+          "height": 44
+        },
+        {
+          "text": "导出 CSV",
+          "height": 44
+        },
+        {
+          "text": "新增用户",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/tickets",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/traffic-records",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 0,
+      "right": 374,
+      "actionRight": 0,
+      "controls": [],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plans",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增套餐",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/orders",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "创建订单",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/coupons",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "生成优惠券",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/gift-cards",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "导出此批次 TXT",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/nodes",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增节点",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/machines",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增服务器",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/groups",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/routes",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/notices",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增公告",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/knowledge",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增文章",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/mail-templates",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 187.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/settings",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/payments",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增支付渠道",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugins",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "扩展页面",
+          "height": 44
+        },
+        {
+          "text": "上传插件包",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 187.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/statistics",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 187.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/audit",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 187.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/system",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 187.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/themes",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 187.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "上传新主题",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions/qa/records",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "返回扩展目录",
+          "height": 44
+        },
+        {
+          "text": "重新读取插件定义",
+          "height": 44
+        },
+        {
+          "text": "新增记录",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions/qa/info",
+      "width": 390,
+      "scroll": 390,
+      "dark": true,
+      "titleTop": 89,
+      "actionTop": 166.25,
+      "right": 374,
+      "actionRight": 374,
+      "controls": [
+        {
+          "text": "返回扩展目录",
+          "height": 44
+        },
+        {
+          "text": "重新读取插件定义",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    }
+  ],
+  "rules": [
+    {
+      "path": "/users",
+      "noun": "用户",
+      "text": "已选择 21 位用户清空选择跨页保留，最多500位；更改筛选、排序或刷新会清空。批量邮件最多50位。导出所选批量操作封禁所选用户向所选用户发送邮件",
+      "checked": 20,
+      "header": "checked",
+      "toolbarBottom": 79,
+      "selectionTop": 79,
+      "selectionBottom": 156,
+      "tableTop": 156,
+      "mainActionTop": -84,
+      "titleTop": -84,
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作封禁所选用户向所选用户发送邮件",
+          "height": 32
+        }
+      ],
+      "writes": 0,
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/nodes",
+      "noun": "节点",
+      "text": "已选择 21 个节点清空选择跨页保留，最多500个；更改筛选、排序或刷新会清空选择。导出所选批量操作显示所选节点隐藏所选节点启用所选节点禁用所选节点关联机器清空已用流量删除所选节点",
+      "checked": 20,
+      "header": "checked",
+      "toolbarBottom": 67,
+      "selectionTop": 67,
+      "selectionBottom": 144,
+      "tableTop": 144,
+      "mainActionTop": -195,
+      "titleTop": -195,
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作显示所选节点隐藏所选节点启用所选节点禁用所选节点关联机器清空已用流量删除所选节点",
+          "height": 32
+        }
+      ],
+      "writes": 0,
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/coupons",
+      "noun": "优惠券",
+      "text": "已选择 21 张优惠券清空选择跨页保留，最多500张；更改筛选或刷新会清空选择。导出所选批量操作启用所选优惠券停用所选优惠券删除所选优惠券",
+      "checked": 20,
+      "header": "checked",
+      "toolbarBottom": -54,
+      "selectionTop": -54,
+      "selectionBottom": 23,
+      "tableTop": 23,
+      "mainActionTop": -277,
+      "titleTop": -277,
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作启用所选优惠券停用所选优惠券删除所选优惠券",
+          "height": 32
+        }
+      ],
+      "writes": 0,
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plans",
+      "noun": "套餐",
+      "text": "已选择 21 个套餐清空选择跨页保留，最多500条；更改筛选、排序或刷新会清空选择。导出所选批量操作显示所选套餐隐藏所选套餐上架所选套餐停售所选套餐删除所选套餐",
+      "checked": 20,
+      "header": "checked",
+      "toolbarBottom": 79,
+      "selectionTop": 79,
+      "selectionBottom": 156,
+      "tableTop": 156,
+      "mainActionTop": -84,
+      "titleTop": -84,
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作显示所选套餐隐藏所选套餐上架所选套餐停售所选套餐删除所选套餐",
+          "height": 32
+        }
+      ],
+      "writes": 0,
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/notices",
+      "noun": "公告",
+      "text": "已选择 21 个公告清空选择跨页保留，最多500条；更改筛选、排序或刷新会清空选择。导出所选批量操作发布所选内容隐藏所选内容删除所选内容",
+      "checked": 20,
+      "header": "checked",
+      "toolbarBottom": 79,
+      "selectionTop": 79,
+      "selectionBottom": 156,
+      "tableTop": 156,
+      "mainActionTop": -84,
+      "titleTop": -84,
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作发布所选内容隐藏所选内容删除所选内容",
+          "height": 32
+        }
+      ],
+      "writes": 0,
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/knowledge",
+      "noun": "文档",
+      "text": "已选择 21 个文档清空选择跨页保留，最多500条；更改筛选、排序或刷新会清空选择。导出所选批量操作发布所选内容隐藏所选内容删除所选内容",
+      "checked": 20,
+      "header": "checked",
+      "toolbarBottom": 79,
+      "selectionTop": 79,
+      "selectionBottom": 156,
+      "tableTop": 156,
+      "mainActionTop": -84,
+      "titleTop": -84,
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作发布所选内容隐藏所选内容删除所选内容",
+          "height": 32
+        }
+      ],
+      "writes": 0,
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/payments",
+      "noun": "支付渠道",
+      "text": "已选择 21 个支付渠道清空选择跨页保留，最多500条；更改筛选、排序或刷新会清空选择。导出所选批量操作启用所选渠道禁用所选渠道删除所选渠道",
+      "checked": 20,
+      "header": "checked",
+      "toolbarBottom": 79,
+      "selectionTop": 79,
+      "selectionBottom": 156,
+      "tableTop": 156,
+      "mainActionTop": -84,
+      "titleTop": -84,
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作启用所选渠道禁用所选渠道删除所选渠道",
+          "height": 32
+        }
+      ],
+      "writes": 0,
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/gift-cards",
+      "noun": "模板",
+      "text": "已选择 21 个模板清空选择跨页保留，最多500条；更改筛选、排序或刷新会清空选择。导出所选批量操作启用所选模板禁用所选模板删除所选模板",
+      "checked": 20,
+      "header": "checked",
+      "toolbarBottom": 79,
+      "selectionTop": 79,
+      "selectionBottom": 156,
+      "tableTop": 156,
+      "mainActionTop": -144,
+      "titleTop": -144,
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作启用所选模板禁用所选模板删除所选模板",
+          "height": 32
+        }
+      ],
+      "writes": 0,
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/gift-cards",
+      "noun": "兑换码",
+      "text": "已选择 21 个兑换码清空选择跨页保留，最多500条；更改筛选、排序或刷新会清空选择。导出所选批量操作禁用所选兑换码恢复所选兑换码删除所选兑换码",
+      "checked": 20,
+      "header": "checked",
+      "toolbarBottom": 79,
+      "selectionTop": 79,
+      "selectionBottom": 156,
+      "tableTop": 156,
+      "mainActionTop": -144,
+      "titleTop": -144,
+      "actions": [
+        {
+          "text": "导出所选",
+          "height": 32
+        },
+        {
+          "text": "批量操作禁用所选兑换码恢复所选兑换码删除所选兑换码",
+          "height": 32
+        }
+      ],
+      "writes": 0,
+      "errors": [],
+      "unexpected": []
+    }
+  ],
+  "selected": {
+    "results": [
+      {
+        "path": "/users",
+        "width": 1920,
+        "dark": false,
+        "scroll": 1905,
+        "position": {
+          "filter": 260,
+          "selectionTop": 260,
+          "selectionBottom": 337,
+          "table": 337
+        },
+        "actions": [
+          {
+            "height": 32,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 32,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [1431.84375, 97, 78, 36],
+          [1517.84375, 97, 144, 36],
+          [1669.84375, 97, 91.15625, 36],
+          [1769, 97, 104, 36]
+        ]
+      },
+      {
+        "path": "/nodes",
+        "width": 1920,
+        "dark": false,
+        "scroll": 1905,
+        "position": {
+          "filter": 359,
+          "selectionTop": 359,
+          "selectionBottom": 436,
+          "table": 436
+        },
+        "actions": [
+          {
+            "height": 32,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 32,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [1683, 97, 78, 36],
+          [1769, 97, 104, 36]
+        ]
+      },
+      {
+        "path": "/coupons",
+        "width": 1920,
+        "dark": false,
+        "scroll": 1905,
+        "position": {
+          "filter": 320,
+          "selectionTop": 320,
+          "selectionBottom": 397,
+          "table": 397
+        },
+        "actions": [
+          {
+            "height": 32,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 32,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [1669, 97, 78, 36],
+          [1755, 97, 118, 36]
+        ]
+      },
+      {
+        "path": "/plans",
+        "width": 1920,
+        "dark": false,
+        "scroll": 1905,
+        "position": {
+          "filter": 260,
+          "selectionTop": 260,
+          "selectionBottom": 337,
+          "table": 337
+        },
+        "actions": [
+          {
+            "height": 32,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 32,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [1683, 97, 78, 36],
+          [1769, 97, 104, 36]
+        ]
+      },
+      {
+        "path": "/notices",
+        "width": 1920,
+        "dark": false,
+        "scroll": 1905,
+        "position": {
+          "filter": 260,
+          "selectionTop": 260,
+          "selectionBottom": 337,
+          "table": 337
+        },
+        "actions": [
+          {
+            "height": 32,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 32,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [1683, 97, 78, 36],
+          [1769, 97, 104, 36]
+        ]
+      },
+      {
+        "path": "/knowledge",
+        "width": 1920,
+        "dark": false,
+        "scroll": 1905,
+        "position": {
+          "filter": 260,
+          "selectionTop": 260,
+          "selectionBottom": 337,
+          "table": 337
+        },
+        "actions": [
+          {
+            "height": 32,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 32,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [1683, 97, 78, 36],
+          [1769, 97, 104, 36]
+        ]
+      },
+      {
+        "path": "/payments",
+        "width": 1920,
+        "dark": false,
+        "scroll": 1905,
+        "position": {
+          "filter": 260,
+          "selectionTop": 260,
+          "selectionBottom": 337,
+          "table": 337
+        },
+        "actions": [
+          {
+            "height": 32,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 32,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [1655, 97, 78, 36],
+          [1741, 97, 132, 36]
+        ]
+      },
+      {
+        "path": "/gift-cards",
+        "tab": "模板",
+        "width": 1920,
+        "dark": false,
+        "scroll": 1905,
+        "position": {
+          "filter": 320,
+          "selectionTop": 320,
+          "selectionBottom": 397,
+          "table": 397
+        },
+        "actions": [
+          {
+            "height": 32,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 32,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [1683, 97, 78, 36],
+          [1769, 97, 104, 36]
+        ]
+      },
+      {
+        "path": "/gift-cards",
+        "tab": "兑换码",
+        "width": 1920,
+        "dark": false,
+        "scroll": 1905,
+        "position": {
+          "filter": 320,
+          "selectionTop": 320,
+          "selectionBottom": 397,
+          "table": 397
+        },
+        "actions": [
+          {
+            "height": 32,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 32,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [1654.8125, 97, 78, 36],
+          [1740.8125, 97, 132.1875, 36]
+        ]
+      },
+      {
+        "path": "/users",
+        "width": 390,
+        "dark": false,
+        "scroll": 390,
+        "position": {
+          "filter": 424.25,
+          "selectionTop": 424.25,
+          "selectionBottom": 585.25,
+          "table": 585.25
+        },
+        "actions": [
+          {
+            "height": 44,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 44,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [16, 166.25, 175, 44],
+          [199, 166.25, 175, 44],
+          [16, 218.25, 175, 44],
+          [199, 218.25, 175, 44]
+        ]
+      },
+      {
+        "path": "/nodes",
+        "width": 390,
+        "dark": false,
+        "scroll": 390,
+        "position": {
+          "filter": 552.25,
+          "selectionTop": 552.25,
+          "selectionBottom": 697.25,
+          "table": 697.25
+        },
+        "actions": [
+          {
+            "height": 44,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 44,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [16, 166.25, 175, 44],
+          [199, 166.25, 175, 44]
+        ]
+      },
+      {
+        "path": "/coupons",
+        "width": 390,
+        "dark": false,
+        "scroll": 390,
+        "position": {
+          "filter": 496.25,
+          "selectionTop": 496.25,
+          "selectionBottom": 641.25,
+          "table": 641.25
+        },
+        "actions": [
+          {
+            "height": 44,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 44,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [16, 166.25, 175, 44],
+          [199, 166.25, 175, 44]
+        ]
+      },
+      {
+        "path": "/plans",
+        "width": 390,
+        "dark": false,
+        "scroll": 390,
+        "position": {
+          "filter": 400.25,
+          "selectionTop": 400.25,
+          "selectionBottom": 545.25,
+          "table": 545.25
+        },
+        "actions": [
+          {
+            "height": 44,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 44,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [16, 166.25, 175, 44],
+          [199, 166.25, 175, 44]
+        ]
+      },
+      {
+        "path": "/notices",
+        "width": 390,
+        "dark": false,
+        "scroll": 390,
+        "position": {
+          "filter": 372.25,
+          "selectionTop": 372.25,
+          "selectionBottom": 517.25,
+          "table": 517.25
+        },
+        "actions": [
+          {
+            "height": 44,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 44,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [16, 166.25, 175, 44],
+          [199, 166.25, 175, 44]
+        ]
+      },
+      {
+        "path": "/knowledge",
+        "width": 390,
+        "dark": false,
+        "scroll": 390,
+        "position": {
+          "filter": 400.25,
+          "selectionTop": 400.25,
+          "selectionBottom": 545.25,
+          "table": 545.25
+        },
+        "actions": [
+          {
+            "height": 44,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 44,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [16, 166.25, 175, 44],
+          [199, 166.25, 175, 44]
+        ]
+      },
+      {
+        "path": "/payments",
+        "width": 390,
+        "dark": false,
+        "scroll": 390,
+        "position": {
+          "filter": 400.25,
+          "selectionTop": 400.25,
+          "selectionBottom": 545.25,
+          "table": 545.25
+        },
+        "actions": [
+          {
+            "height": 44,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 44,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [16, 166.25, 175, 44],
+          [199, 166.25, 175, 44]
+        ]
+      },
+      {
+        "path": "/gift-cards",
+        "tab": "模板",
+        "width": 390,
+        "dark": false,
+        "scroll": 390,
+        "position": {
+          "filter": 440.25,
+          "selectionTop": 440.25,
+          "selectionBottom": 585.25,
+          "table": 585.25
+        },
+        "actions": [
+          {
+            "height": 44,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 44,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [16, 166.25, 175, 44],
+          [199, 166.25, 175, 44]
+        ]
+      },
+      {
+        "path": "/gift-cards",
+        "tab": "兑换码",
+        "width": 390,
+        "dark": false,
+        "scroll": 390,
+        "position": {
+          "filter": 524.25,
+          "selectionTop": 524.25,
+          "selectionBottom": 669.25,
+          "table": 669.25
+        },
+        "actions": [
+          {
+            "height": 44,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 44,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [16, 166.25, 175, 44],
+          [199, 166.25, 175, 44]
+        ]
+      },
+      {
+        "path": "/users",
+        "width": 1920,
+        "dark": true,
+        "scroll": 1905,
+        "position": {
+          "filter": 260,
+          "selectionTop": 260,
+          "selectionBottom": 337,
+          "table": 337
+        },
+        "actions": [
+          {
+            "height": 32,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 32,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [1431.84375, 97, 78, 36],
+          [1517.84375, 97, 144, 36],
+          [1669.84375, 97, 91.15625, 36],
+          [1769, 97, 104, 36]
+        ]
+      },
+      {
+        "path": "/nodes",
+        "width": 1920,
+        "dark": true,
+        "scroll": 1905,
+        "position": {
+          "filter": 359,
+          "selectionTop": 359,
+          "selectionBottom": 436,
+          "table": 436
+        },
+        "actions": [
+          {
+            "height": 32,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 32,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [1683, 97, 78, 36],
+          [1769, 97, 104, 36]
+        ]
+      },
+      {
+        "path": "/coupons",
+        "width": 1920,
+        "dark": true,
+        "scroll": 1905,
+        "position": {
+          "filter": 320,
+          "selectionTop": 320,
+          "selectionBottom": 397,
+          "table": 397
+        },
+        "actions": [
+          {
+            "height": 32,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 32,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [1669, 97, 78, 36],
+          [1755, 97, 118, 36]
+        ]
+      },
+      {
+        "path": "/plans",
+        "width": 1920,
+        "dark": true,
+        "scroll": 1905,
+        "position": {
+          "filter": 260,
+          "selectionTop": 260,
+          "selectionBottom": 337,
+          "table": 337
+        },
+        "actions": [
+          {
+            "height": 32,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 32,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [1683, 97, 78, 36],
+          [1769, 97, 104, 36]
+        ]
+      },
+      {
+        "path": "/notices",
+        "width": 1920,
+        "dark": true,
+        "scroll": 1905,
+        "position": {
+          "filter": 260,
+          "selectionTop": 260,
+          "selectionBottom": 337,
+          "table": 337
+        },
+        "actions": [
+          {
+            "height": 32,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 32,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [1683, 97, 78, 36],
+          [1769, 97, 104, 36]
+        ]
+      },
+      {
+        "path": "/knowledge",
+        "width": 1920,
+        "dark": true,
+        "scroll": 1905,
+        "position": {
+          "filter": 260,
+          "selectionTop": 260,
+          "selectionBottom": 337,
+          "table": 337
+        },
+        "actions": [
+          {
+            "height": 32,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 32,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [1683, 97, 78, 36],
+          [1769, 97, 104, 36]
+        ]
+      },
+      {
+        "path": "/payments",
+        "width": 1920,
+        "dark": true,
+        "scroll": 1905,
+        "position": {
+          "filter": 260,
+          "selectionTop": 260,
+          "selectionBottom": 337,
+          "table": 337
+        },
+        "actions": [
+          {
+            "height": 32,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 32,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [1655, 97, 78, 36],
+          [1741, 97, 132, 36]
+        ]
+      },
+      {
+        "path": "/gift-cards",
+        "tab": "模板",
+        "width": 1920,
+        "dark": true,
+        "scroll": 1905,
+        "position": {
+          "filter": 320,
+          "selectionTop": 320,
+          "selectionBottom": 397,
+          "table": 397
+        },
+        "actions": [
+          {
+            "height": 32,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 32,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [1683, 97, 78, 36],
+          [1769, 97, 104, 36]
+        ]
+      },
+      {
+        "path": "/gift-cards",
+        "tab": "兑换码",
+        "width": 1920,
+        "dark": true,
+        "scroll": 1905,
+        "position": {
+          "filter": 320,
+          "selectionTop": 320,
+          "selectionBottom": 397,
+          "table": 397
+        },
+        "actions": [
+          {
+            "height": 32,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 32,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [1654.8125, 97, 78, 36],
+          [1740.8125, 97, 132.1875, 36]
+        ]
+      },
+      {
+        "path": "/users",
+        "width": 390,
+        "dark": true,
+        "scroll": 390,
+        "position": {
+          "filter": 424.25,
+          "selectionTop": 424.25,
+          "selectionBottom": 585.25,
+          "table": 585.25
+        },
+        "actions": [
+          {
+            "height": 44,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 44,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [16, 166.25, 175, 44],
+          [199, 166.25, 175, 44],
+          [16, 218.25, 175, 44],
+          [199, 218.25, 175, 44]
+        ]
+      },
+      {
+        "path": "/nodes",
+        "width": 390,
+        "dark": true,
+        "scroll": 390,
+        "position": {
+          "filter": 552.25,
+          "selectionTop": 552.25,
+          "selectionBottom": 697.25,
+          "table": 697.25
+        },
+        "actions": [
+          {
+            "height": 44,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 44,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [16, 166.25, 175, 44],
+          [199, 166.25, 175, 44]
+        ]
+      },
+      {
+        "path": "/coupons",
+        "width": 390,
+        "dark": true,
+        "scroll": 390,
+        "position": {
+          "filter": 496.25,
+          "selectionTop": 496.25,
+          "selectionBottom": 641.25,
+          "table": 641.25
+        },
+        "actions": [
+          {
+            "height": 44,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 44,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [16, 166.25, 175, 44],
+          [199, 166.25, 175, 44]
+        ]
+      },
+      {
+        "path": "/plans",
+        "width": 390,
+        "dark": true,
+        "scroll": 390,
+        "position": {
+          "filter": 400.25,
+          "selectionTop": 400.25,
+          "selectionBottom": 545.25,
+          "table": 545.25
+        },
+        "actions": [
+          {
+            "height": 44,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 44,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [16, 166.25, 175, 44],
+          [199, 166.25, 175, 44]
+        ]
+      },
+      {
+        "path": "/notices",
+        "width": 390,
+        "dark": true,
+        "scroll": 390,
+        "position": {
+          "filter": 372.25,
+          "selectionTop": 372.25,
+          "selectionBottom": 517.25,
+          "table": 517.25
+        },
+        "actions": [
+          {
+            "height": 44,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 44,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [16, 166.25, 175, 44],
+          [199, 166.25, 175, 44]
+        ]
+      },
+      {
+        "path": "/knowledge",
+        "width": 390,
+        "dark": true,
+        "scroll": 390,
+        "position": {
+          "filter": 400.25,
+          "selectionTop": 400.25,
+          "selectionBottom": 545.25,
+          "table": 545.25
+        },
+        "actions": [
+          {
+            "height": 44,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 44,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [16, 166.25, 175, 44],
+          [199, 166.25, 175, 44]
+        ]
+      },
+      {
+        "path": "/payments",
+        "width": 390,
+        "dark": true,
+        "scroll": 390,
+        "position": {
+          "filter": 400.25,
+          "selectionTop": 400.25,
+          "selectionBottom": 545.25,
+          "table": 545.25
+        },
+        "actions": [
+          {
+            "height": 44,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 44,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [16, 166.25, 175, 44],
+          [199, 166.25, 175, 44]
+        ]
+      },
+      {
+        "path": "/gift-cards",
+        "tab": "模板",
+        "width": 390,
+        "dark": true,
+        "scroll": 390,
+        "position": {
+          "filter": 440.25,
+          "selectionTop": 440.25,
+          "selectionBottom": 585.25,
+          "table": 585.25
+        },
+        "actions": [
+          {
+            "height": 44,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 44,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [16, 166.25, 175, 44],
+          [199, 166.25, 175, 44]
+        ]
+      },
+      {
+        "path": "/gift-cards",
+        "tab": "兑换码",
+        "width": 390,
+        "dark": true,
+        "scroll": 390,
+        "position": {
+          "filter": 524.25,
+          "selectionTop": 524.25,
+          "selectionBottom": 669.25,
+          "table": 669.25
+        },
+        "actions": [
+          {
+            "height": 44,
+            "width": 100,
+            "label": "导出所选"
+          },
+          {
+            "height": 44,
+            "width": 144,
+            "label": "批量操作"
+          }
+        ],
+        "header": [
+          [16, 166.25, 175, 44],
+          [199, 166.25, 175, 44]
+        ]
+      }
+    ],
+    "filterReturnClears": true
+  },
+  "mutations": [
+    {
+      "path": "/plans",
+      "case": {
+        "path": "/plans",
+        "action": "显示所选套餐",
+        "key": "plans",
+        "field": "show",
+        "value": true
+      },
+      "feedback": "显示所选套餐将处理 3 条已选记录。处理完成 · 已确认 3 / 3 条关闭关闭",
+      "writes": [
+        {
+          "suffix": "plan/update",
+          "body": {
+            "id": 1,
+            "show": true
+          }
+        },
+        {
+          "suffix": "plan/update",
+          "body": {
+            "id": 2,
+            "show": true
+          }
+        },
+        {
+          "suffix": "plan/update",
+          "body": {
+            "id": 3,
+            "show": true
+          }
+        }
+      ],
+      "attempts": 3,
+      "values": [
+        {
+          "id": 1,
+          "value": true
+        },
+        {
+          "id": 2,
+          "value": true
+        },
+        {
+          "id": 3,
+          "value": true
+        },
+        {
+          "id": 4,
+          "value": false
+        }
+      ],
+      "selection": null,
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/notices",
+      "case": {
+        "path": "/notices",
+        "action": "发布所选内容",
+        "key": "notices",
+        "field": "show",
+        "value": true
+      },
+      "feedback": "发布所选内容将处理 3 条已选记录。处理完成 · 已确认 3 / 3 条关闭关闭",
+      "writes": [
+        {
+          "suffix": "notice/show",
+          "body": {
+            "id": 1
+          }
+        },
+        {
+          "suffix": "notice/show",
+          "body": {
+            "id": 2
+          }
+        },
+        {
+          "suffix": "notice/show",
+          "body": {
+            "id": 3
+          }
+        }
+      ],
+      "attempts": 3,
+      "values": [
+        {
+          "id": 1,
+          "value": true
+        },
+        {
+          "id": 2,
+          "value": true
+        },
+        {
+          "id": 3,
+          "value": true
+        },
+        {
+          "id": 4,
+          "value": false
+        }
+      ],
+      "selection": null,
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/knowledge",
+      "case": {
+        "path": "/knowledge",
+        "action": "发布所选内容",
+        "key": "knowledge",
+        "field": "show",
+        "value": true
+      },
+      "feedback": "发布所选内容将处理 3 条已选记录。处理完成 · 已确认 3 / 3 条关闭关闭",
+      "writes": [
+        {
+          "suffix": "knowledge/show",
+          "body": {
+            "id": 1
+          }
+        },
+        {
+          "suffix": "knowledge/show",
+          "body": {
+            "id": 2
+          }
+        },
+        {
+          "suffix": "knowledge/show",
+          "body": {
+            "id": 3
+          }
+        }
+      ],
+      "attempts": 3,
+      "values": [
+        {
+          "id": 1,
+          "value": true
+        },
+        {
+          "id": 2,
+          "value": true
+        },
+        {
+          "id": 3,
+          "value": true
+        },
+        {
+          "id": 4,
+          "value": false
+        }
+      ],
+      "selection": null,
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/payments",
+      "case": {
+        "path": "/payments",
+        "action": "启用所选渠道",
+        "key": "payments",
+        "field": "enable",
+        "value": true
+      },
+      "feedback": "启用所选渠道将处理 3 条已选记录。处理完成 · 已确认 3 / 3 条关闭关闭",
+      "writes": [
+        {
+          "suffix": "payment/show",
+          "body": {
+            "id": 1
+          }
+        },
+        {
+          "suffix": "payment/show",
+          "body": {
+            "id": 2
+          }
+        },
+        {
+          "suffix": "payment/show",
+          "body": {
+            "id": 3
+          }
+        }
+      ],
+      "attempts": 3,
+      "values": [
+        {
+          "id": 1,
+          "value": true
+        },
+        {
+          "id": 2,
+          "value": true
+        },
+        {
+          "id": 3,
+          "value": true
+        },
+        {
+          "id": 4,
+          "value": 0
+        }
+      ],
+      "selection": null,
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/gift-cards",
+      "case": {
+        "path": "/gift-cards",
+        "tab": "模板",
+        "action": "启用所选模板",
+        "key": "gifts",
+        "field": "status",
+        "value": true
+      },
+      "feedback": "启用所选模板将处理 3 条已选记录。处理完成 · 已确认 3 / 3 条关闭关闭",
+      "writes": [
+        {
+          "suffix": "gift-card/update-template",
+          "body": {
+            "id": 1,
+            "status": true
+          }
+        },
+        {
+          "suffix": "gift-card/update-template",
+          "body": {
+            "id": 2,
+            "status": true
+          }
+        },
+        {
+          "suffix": "gift-card/update-template",
+          "body": {
+            "id": 3,
+            "status": true
+          }
+        }
+      ],
+      "attempts": 3,
+      "values": [
+        {
+          "id": 1,
+          "value": true
+        },
+        {
+          "id": 2,
+          "value": true
+        },
+        {
+          "id": 3,
+          "value": true
+        },
+        {
+          "id": 4,
+          "value": false
+        }
+      ],
+      "selection": null,
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/gift-cards",
+      "case": {
+        "path": "/gift-cards",
+        "tab": "兑换码",
+        "action": "禁用所选兑换码",
+        "key": "codes",
+        "field": "status",
+        "value": 3
+      },
+      "feedback": "禁用所选兑换码将处理 3 条已选记录。处理完成 · 已确认 3 / 3 条关闭关闭",
+      "writes": [
+        {
+          "suffix": "gift-card/toggle-code",
+          "body": {
+            "id": 1,
+            "action": "disable"
+          }
+        },
+        {
+          "suffix": "gift-card/toggle-code",
+          "body": {
+            "id": 2,
+            "action": "disable"
+          }
+        },
+        {
+          "suffix": "gift-card/toggle-code",
+          "body": {
+            "id": 3,
+            "action": "disable"
+          }
+        }
+      ],
+      "attempts": 3,
+      "values": [
+        {
+          "id": 1,
+          "value": 3
+        },
+        {
+          "id": 2,
+          "value": 3
+        },
+        {
+          "id": 3,
+          "value": 3
+        },
+        {
+          "id": 4,
+          "value": 0
+        }
+      ],
+      "selection": null,
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plans",
+      "case": {
+        "path": "/plans",
+        "action": "显示所选套餐",
+        "key": "plans",
+        "field": "show",
+        "value": true,
+        "mode": "partial"
+      },
+      "feedback": "显示所选套餐将处理 3 条已选记录。本批已停止 · 已确认 1 / 3 条模拟第二条操作失败剩余记录保留选中，请刷新核对；不会自动重试或重复处理已确认记录。关闭关闭",
+      "writes": [
+        {
+          "suffix": "plan/update",
+          "body": {
+            "id": 1,
+            "show": true
+          }
+        }
+      ],
+      "attempts": 2,
+      "values": [
+        {
+          "id": 1,
+          "value": true
+        },
+        {
+          "id": 2,
+          "value": false
+        },
+        {
+          "id": 3,
+          "value": false
+        },
+        {
+          "id": 4,
+          "value": false
+        }
+      ],
+      "selection": "已选择 2 个套餐清空选择跨页保留，最多500条；更改筛选、排序或刷新会清空选择。导出所选批量操作显示所选套餐隐藏所选套餐上架所选套餐停售所选套餐删除所选套餐",
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plans",
+      "case": {
+        "path": "/plans",
+        "action": "显示所选套餐",
+        "key": "plans",
+        "field": "show",
+        "value": true,
+        "mode": "changed"
+      },
+      "feedback": "显示所选套餐将处理 3 条已选记录。本批已停止 · 已确认 0 / 3 条所选记录已变化或不存在，请刷新后重新选择；尚未执行本批操作剩余记录保留选中，请刷新核对；不会自动重试或重复处理已确认记录。关闭关闭",
+      "writes": [],
+      "attempts": 0,
+      "values": [
+        {
+          "id": 1,
+          "value": false
+        },
+        {
+          "id": 2,
+          "value": false
+        },
+        {
+          "id": 3,
+          "value": false
+        },
+        {
+          "id": 4,
+          "value": false
+        }
+      ],
+      "selection": "已选择 3 个套餐清空选择跨页保留，最多500条；更改筛选、排序或刷新会清空选择。导出所选批量操作显示所选套餐隐藏所选套餐上架所选套餐停售所选套餐删除所选套餐",
+      "errors": [],
+      "unexpected": []
+    }
+  ],
+  "tests": {
+    "files": 42,
+    "passed": 593
+  }
+}

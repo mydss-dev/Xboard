@@ -1,0 +1,632 @@
+{
+  "date": "2026-12-03",
+  "source": {
+    "backend": "b85bea16d0892decb4796352e92a431c173b6134",
+    "originalBundleSha256": "0cfb12e1ec9afee9e439744671de2c14cb1af1b3118c291f0a87348492948666"
+  },
+  "validation": {
+    "tests": {
+      "files": 43,
+      "passed": 605
+    },
+    "build": true,
+    "realBusinessWrites": 0,
+    "productionDeployed": false,
+    "visualStates": 32
+  },
+  "actions": [
+    {
+      "case": "enabled coupon edit",
+      "writes": [
+        {
+          "suffix": "coupon/generate",
+          "body": {
+            "name": "原版启用券编辑",
+            "code": "ORIGINAL_CODE_1",
+            "type": 1,
+            "value": 100,
+            "started_at": 1796310928,
+            "ended_at": 1796321428,
+            "limit_use": 20,
+            "limit_use_with_user": 1,
+            "limit_plan_ids": null,
+            "limit_period": [],
+            "id": 1
+          }
+        }
+      ]
+    },
+    {
+      "case": "enabled coupon delete",
+      "writes": [
+        {
+          "suffix": "coupon/drop",
+          "body": {
+            "id": 1
+          }
+        }
+      ]
+    },
+    {
+      "case": "enabled gift template edit",
+      "writes": [
+        {
+          "suffix": "gift-card/update-template",
+          "body": {
+            "name": "原版启用模板编辑",
+            "description": null,
+            "type": 1,
+            "conditions": {
+              "new_user_only": false,
+              "allowed_plans": null,
+              "extra": {
+                "zero": 0,
+                "off": false,
+                "empty": null
+              }
+            },
+            "rewards": {
+              "balance": 123,
+              "extra": {
+                "zero": 0,
+                "off": false,
+                "empty": null
+              }
+            },
+            "limits": {
+              "max_use_per_user": 1,
+              "extra": []
+            },
+            "special_config": null,
+            "icon": null,
+            "background_image": null,
+            "theme_color": "#6b7280",
+            "sort": 0,
+            "status": true,
+            "id": 1
+          }
+        }
+      ]
+    },
+    {
+      "case": "enabled code edit without gate",
+      "writes": [
+        {
+          "suffix": "gift-card/update-code",
+          "body": {
+            "id": 1,
+            "max_usage": 3
+          }
+        }
+      ]
+    },
+    {
+      "case": "plan force_update ordinary save",
+      "writes": [
+        {
+          "suffix": "plan/save",
+          "body": {
+            "name": "原版保存同步",
+            "content": "<p>fixture</p>",
+            "transfer_enable": 100,
+            "group_id": 1,
+            "speed_limit": null,
+            "device_limit": null,
+            "capacity_limit": null,
+            "tags": ["已有标签"],
+            "reset_traffic_method": null,
+            "prices": {
+              "monthly": 12.8,
+              "quarterly": 35.8
+            },
+            "id": 1,
+            "force_update": true
+          }
+        }
+      ]
+    },
+    {
+      "case": "enabled payment direct save",
+      "writes": [
+        {
+          "suffix": "payment/save",
+          "body": {
+            "name": "原版支付保存",
+            "payment": "FixtureGateway",
+            "icon": "",
+            "notify_domain": "",
+            "handling_fee_fixed": 0,
+            "handling_fee_percent": 0,
+            "config": {
+              "merchant": "1704",
+              "api_key": "fixture-secret",
+              "extra": {
+                "zero": 0,
+                "off": false,
+                "empty": null
+              }
+            },
+            "id": 1
+          }
+        }
+      ]
+    },
+    {
+      "case": "enabled payment delete",
+      "writes": [
+        {
+          "suffix": "payment/drop",
+          "body": {
+            "id": 1
+          }
+        }
+      ]
+    },
+    {
+      "case": "original node copy",
+      "before": {
+        "id": 1,
+        "type": "shadowsocks",
+        "name": "QA_01",
+        "host": "fixture.invalid",
+        "port": "443",
+        "server_port": "443",
+        "rate": 1,
+        "show": false,
+        "enabled": false,
+        "group_ids": ["1"],
+        "route_ids": [],
+        "parent_id": null,
+        "machine_id": 1,
+        "tags": ["原标签"],
+        "transfer_enable": null,
+        "rate_time_enable": true,
+        "rate_time_ranges": [
+          {
+            "start": "01:00",
+            "end": "05:00",
+            "rate": 0.5,
+            "extension": {
+              "zero": 0,
+              "off": false,
+              "empty": null
+            }
+          }
+        ],
+        "custom_outbounds": null,
+        "custom_routes": [],
+        "cert_config": null,
+        "protocol_settings": {
+          "cipher": "aes-128-gcm",
+          "plugin": null,
+          "extension": {
+            "zero": 0,
+            "off": false,
+            "empty": null
+          }
+        }
+      },
+      "copy": {
+        "id": 1001,
+        "type": "shadowsocks",
+        "name": "QA_01",
+        "host": "fixture.invalid",
+        "port": "443",
+        "server_port": "443",
+        "rate": 1,
+        "show": false,
+        "enabled": false,
+        "group_ids": ["1"],
+        "route_ids": [],
+        "parent_id": null,
+        "machine_id": 1,
+        "tags": ["原标签"],
+        "transfer_enable": null,
+        "rate_time_enable": true,
+        "rate_time_ranges": [
+          {
+            "start": "01:00",
+            "end": "05:00",
+            "rate": 0.5,
+            "extension": {
+              "zero": 0,
+              "off": false,
+              "empty": null
+            }
+          }
+        ],
+        "custom_outbounds": null,
+        "custom_routes": [],
+        "cert_config": null,
+        "protocol_settings": {
+          "cipher": "aes-128-gcm",
+          "plugin": null,
+          "extension": {
+            "zero": 0,
+            "off": false,
+            "empty": null
+          }
+        },
+        "code": null,
+        "u": 0,
+        "d": 0
+      }
+    },
+    {
+      "case": "installed plugin delete",
+      "menu": [
+        {
+          "text": "编辑配置",
+          "disabled": null
+        },
+        {
+          "text": "关闭插件",
+          "disabled": null
+        },
+        {
+          "text": "卸载插件",
+          "disabled": "true"
+        },
+        {
+          "text": "删除插件",
+          "disabled": null
+        }
+      ],
+      "writes": [
+        {
+          "suffix": "plugin/delete",
+          "body": {
+            "code": "qa"
+          }
+        }
+      ]
+    }
+  ],
+  "menus": [
+    {
+      "path": "/coupons",
+      "width": 1440,
+      "theme": "light",
+      "menu": ["编辑信息", "使用记录", "关闭", "删除优惠券"],
+      "left": 1252,
+      "right": 1428,
+      "overflow": false
+    },
+    {
+      "path": "/gift-cards",
+      "tab": "模板",
+      "width": 1440,
+      "theme": "light",
+      "menu": ["编辑信息", "关闭", "生成兑换码", "查看全部兑换码", "删除模板"],
+      "left": 1200,
+      "right": 1376,
+      "overflow": false
+    },
+    {
+      "path": "/gift-cards",
+      "width": 1440,
+      "theme": "light",
+      "menu": ["编辑信息", "关闭", "删除兑换码"],
+      "left": 1200,
+      "right": 1376,
+      "overflow": false
+    },
+    {
+      "path": "/plans",
+      "width": 1440,
+      "theme": "light",
+      "menu": ["编辑信息", "开启新购", "上架", "关闭续费", "删除套餐"],
+      "left": 1215,
+      "right": 1391,
+      "overflow": false
+    },
+    {
+      "path": "/payments",
+      "width": 1440,
+      "theme": "light",
+      "menu": ["编辑信息", "关闭", "上移", "下移", "删除渠道"],
+      "left": 1215,
+      "right": 1391,
+      "overflow": false
+    },
+    {
+      "path": "/nodes",
+      "width": 1440,
+      "theme": "light",
+      "menu": [
+        "编辑信息",
+        "复制节点",
+        "开启订阅展示",
+        "开启节点",
+        "上移",
+        "下移",
+        "清零已用流量",
+        "删除节点"
+      ],
+      "left": 1215,
+      "right": 1391,
+      "overflow": false
+    },
+    {
+      "path": "/plugins",
+      "width": 1440,
+      "theme": "light",
+      "menu": ["编辑配置", "关闭插件", "卸载插件", "删除插件"],
+      "left": 639,
+      "right": 815,
+      "overflow": false
+    },
+    {
+      "path": "/machines",
+      "width": 1440,
+      "theme": "light",
+      "menu": ["编辑信息", "查看详情", "删除主机"],
+      "left": 1215,
+      "right": 1391,
+      "overflow": false
+    },
+    {
+      "path": "/coupons",
+      "width": 1440,
+      "theme": "dark",
+      "menu": ["编辑信息", "使用记录", "关闭", "删除优惠券"],
+      "left": 1252,
+      "right": 1428,
+      "overflow": false
+    },
+    {
+      "path": "/gift-cards",
+      "tab": "模板",
+      "width": 1440,
+      "theme": "dark",
+      "menu": ["编辑信息", "关闭", "生成兑换码", "查看全部兑换码", "删除模板"],
+      "left": 1200,
+      "right": 1376,
+      "overflow": false
+    },
+    {
+      "path": "/gift-cards",
+      "width": 1440,
+      "theme": "dark",
+      "menu": ["编辑信息", "关闭", "删除兑换码"],
+      "left": 1200,
+      "right": 1376,
+      "overflow": false
+    },
+    {
+      "path": "/plans",
+      "width": 1440,
+      "theme": "dark",
+      "menu": ["编辑信息", "开启新购", "上架", "关闭续费", "删除套餐"],
+      "left": 1215,
+      "right": 1391,
+      "overflow": false
+    },
+    {
+      "path": "/payments",
+      "width": 1440,
+      "theme": "dark",
+      "menu": ["编辑信息", "关闭", "上移", "下移", "删除渠道"],
+      "left": 1215,
+      "right": 1391,
+      "overflow": false
+    },
+    {
+      "path": "/nodes",
+      "width": 1440,
+      "theme": "dark",
+      "menu": [
+        "编辑信息",
+        "复制节点",
+        "开启订阅展示",
+        "开启节点",
+        "上移",
+        "下移",
+        "清零已用流量",
+        "删除节点"
+      ],
+      "left": 1215,
+      "right": 1391,
+      "overflow": false
+    },
+    {
+      "path": "/plugins",
+      "width": 1440,
+      "theme": "dark",
+      "menu": ["编辑配置", "关闭插件", "卸载插件", "删除插件"],
+      "left": 639,
+      "right": 815,
+      "overflow": false
+    },
+    {
+      "path": "/machines",
+      "width": 1440,
+      "theme": "dark",
+      "menu": ["编辑信息", "查看详情", "删除主机"],
+      "left": 1215,
+      "right": 1391,
+      "overflow": false
+    },
+    {
+      "path": "/coupons",
+      "width": 390,
+      "theme": "light",
+      "menu": ["编辑信息", "使用记录", "关闭", "删除优惠券"],
+      "left": 166,
+      "right": 342,
+      "overflow": false
+    },
+    {
+      "path": "/gift-cards",
+      "tab": "模板",
+      "width": 390,
+      "theme": "light",
+      "menu": ["编辑信息", "关闭", "生成兑换码", "查看全部兑换码", "删除模板"],
+      "left": 166,
+      "right": 342,
+      "overflow": false
+    },
+    {
+      "path": "/gift-cards",
+      "width": 390,
+      "theme": "light",
+      "menu": ["编辑信息", "关闭", "删除兑换码"],
+      "left": 166,
+      "right": 342,
+      "overflow": false
+    },
+    {
+      "path": "/plans",
+      "width": 390,
+      "theme": "light",
+      "menu": ["编辑信息", "开启新购", "上架", "关闭续费", "删除套餐"],
+      "left": 181,
+      "right": 357,
+      "overflow": false
+    },
+    {
+      "path": "/payments",
+      "width": 390,
+      "theme": "light",
+      "menu": ["编辑信息", "关闭", "上移", "下移", "删除渠道"],
+      "left": 181,
+      "right": 357,
+      "overflow": false
+    },
+    {
+      "path": "/nodes",
+      "width": 390,
+      "theme": "light",
+      "menu": [
+        "编辑信息",
+        "复制节点",
+        "开启订阅展示",
+        "开启节点",
+        "上移",
+        "下移",
+        "清零已用流量",
+        "删除节点"
+      ],
+      "left": 181,
+      "right": 357,
+      "overflow": false
+    },
+    {
+      "path": "/plugins",
+      "width": 390,
+      "theme": "light",
+      "menu": ["编辑配置", "关闭插件", "卸载插件", "删除插件"],
+      "left": 173,
+      "right": 349,
+      "overflow": false
+    },
+    {
+      "path": "/machines",
+      "width": 390,
+      "theme": "light",
+      "menu": ["编辑信息", "查看详情", "删除主机"],
+      "left": 181,
+      "right": 357,
+      "overflow": false
+    },
+    {
+      "path": "/coupons",
+      "width": 390,
+      "theme": "dark",
+      "menu": ["编辑信息", "使用记录", "关闭", "删除优惠券"],
+      "left": 166,
+      "right": 342,
+      "overflow": false
+    },
+    {
+      "path": "/gift-cards",
+      "tab": "模板",
+      "width": 390,
+      "theme": "dark",
+      "menu": ["编辑信息", "关闭", "生成兑换码", "查看全部兑换码", "删除模板"],
+      "left": 166,
+      "right": 342,
+      "overflow": false
+    },
+    {
+      "path": "/gift-cards",
+      "width": 390,
+      "theme": "dark",
+      "menu": ["编辑信息", "关闭", "删除兑换码"],
+      "left": 166,
+      "right": 342,
+      "overflow": false
+    },
+    {
+      "path": "/plans",
+      "width": 390,
+      "theme": "dark",
+      "menu": ["编辑信息", "开启新购", "上架", "关闭续费", "删除套餐"],
+      "left": 181,
+      "right": 357,
+      "overflow": false
+    },
+    {
+      "path": "/payments",
+      "width": 390,
+      "theme": "dark",
+      "menu": ["编辑信息", "关闭", "上移", "下移", "删除渠道"],
+      "left": 181,
+      "right": 357,
+      "overflow": false
+    },
+    {
+      "path": "/nodes",
+      "width": 390,
+      "theme": "dark",
+      "menu": [
+        "编辑信息",
+        "复制节点",
+        "开启订阅展示",
+        "开启节点",
+        "上移",
+        "下移",
+        "清零已用流量",
+        "删除节点"
+      ],
+      "left": 181,
+      "right": 357,
+      "overflow": false
+    },
+    {
+      "path": "/plugins",
+      "width": 390,
+      "theme": "dark",
+      "menu": ["编辑配置", "关闭插件", "卸载插件", "删除插件"],
+      "left": 173,
+      "right": 349,
+      "overflow": false
+    },
+    {
+      "path": "/machines",
+      "width": 390,
+      "theme": "dark",
+      "menu": ["编辑信息", "查看详情", "删除主机"],
+      "left": 181,
+      "right": 357,
+      "overflow": false
+    }
+  ],
+  "batchGeneration": {
+    "requests": 1,
+    "count": 50,
+    "distinctCodes": 50,
+    "enabled": true
+  },
+  "securePath": {
+    "pass": true,
+    "otherCategoryDraftPreserved": true,
+    "newPathRequests": [
+      "/api/v2/new-path_456/config/fetch",
+      "/api/v2/new-path_456/config/fetch",
+      "/api/v2/new-path_456/config/save",
+      "/api/v2/new-path_456/config/fetch"
+    ]
+  },
+  "screenshotsDirectory": "work/original-parity-20261203"
+}

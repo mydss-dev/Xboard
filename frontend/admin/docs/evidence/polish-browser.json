@@ -1,0 +1,246 @@
+{
+  "date": "2026-12-03",
+  "scope": "polish existing admin without backend or production changes",
+  "base": "951508eb8e0eba8e0e98beaac325d0a88b39bbec",
+  "tests": {
+    "passed": 539,
+    "files": 37
+  },
+  "notes": [
+    "Initial flat divider sidebar skin rejected and removed; final style reuses original SidebarMenuButton.",
+    "Legacy screenshots in comparison are explicitly marked and are not final skin evidence.",
+    "Footer dimensions measured after animations; initial 0.95-scale rect was not treated as final.",
+    "Final sidebar reuses baseline39px menu row; mobile44px, no full-width separators, font500 expanded parent."
+  ],
+  "checks": {
+    "sidebar-browser": {
+      "initial": {
+        "groups": [
+          {
+            "label": "用户服务",
+            "open": "false"
+          },
+          {
+            "label": "订阅营销",
+            "open": "false"
+          },
+          {
+            "label": "节点网络",
+            "open": "false"
+          },
+          {
+            "label": "系统管理",
+            "open": "false"
+          },
+          {
+            "label": "运行诊断",
+            "open": "false"
+          }
+        ],
+        "sidebar": {
+          "scroll": 710,
+          "visible": 710
+        },
+        "errors": [],
+        "blocked": []
+      },
+      "manual": {
+        "groupOpen": "false",
+        "current": "true",
+        "network": "true"
+      },
+      "icons": {
+        "links": 21,
+        "labels": 0
+      },
+      "alias": {
+        "page": "后端内置主题",
+        "active": [
+          "/settings"
+        ],
+        "systemOpen": "true",
+        "errors": [],
+        "blocked": []
+      }
+    },
+    "mobile-sidebar-browser": {
+      "mobile": {
+        "groups": [
+          {
+            "label": "用户服务",
+            "height": 44,
+            "open": "false"
+          },
+          {
+            "label": "订阅营销",
+            "height": 44,
+            "open": "true"
+          },
+          {
+            "label": "节点网络",
+            "height": 44,
+            "open": "true"
+          },
+          {
+            "label": "系统管理",
+            "height": 44,
+            "open": "false"
+          },
+          {
+            "label": "运行诊断",
+            "height": 44,
+            "open": "false"
+          }
+        ],
+        "width": 390,
+        "documentWidth": 390
+      },
+      "groupClickKeptDrawer": true,
+      "leafClickClosedDrawer": true
+    },
+    "editor-browser": {
+      "footer": {
+        "buttons": [
+          {
+            "label": "重新加载",
+            "x": 37.30000305175781,
+            "y": 751.6500244140625,
+            "width": 85.5,
+            "height": 41.79998779296875
+          },
+          {
+            "label": "关闭",
+            "x": 189.3000030517578,
+            "y": 751.6500244140625,
+            "width": 58.899993896484375,
+            "height": 41.79998779296875
+          },
+          {
+            "label": "保存并核对",
+            "x": 255.8000030517578,
+            "y": 751.6500244140625,
+            "width": 96.90000915527344,
+            "height": 41.79998779296875
+          }
+        ],
+        "scrollHeight": 640,
+        "width": 390,
+        "documentWidth": 390,
+        "closeLabel": "关闭弹窗"
+      },
+      "zeroWrite": true,
+      "error": {
+        "text": "完整协议 JSON：JSON 格式错误",
+        "visible": true
+      },
+      "success": {
+        "text": "操作已完成，并已重新查询核对。",
+        "visible": true
+      },
+      "footer390Stable": {
+        "buttons": [
+          {
+            "label": "重新加载",
+            "height": 44,
+            "y": 769
+          },
+          {
+            "label": "关闭",
+            "height": 44,
+            "y": 769
+          },
+          {
+            "label": "保存并核对",
+            "height": 44,
+            "y": 769
+          }
+        ],
+        "width": 390,
+        "documentWidth": 390,
+        "scrollHeight": 640
+      },
+      "footer320Stable": {
+        "buttons": [
+          {
+            "label": "重新加载",
+            "height": 44,
+            "y": 613
+          },
+          {
+            "label": "关闭",
+            "height": 44,
+            "y": 613
+          },
+          {
+            "label": "保存并核对",
+            "height": 44,
+            "y": 665
+          }
+        ],
+        "width": 320,
+        "documentWidth": 320
+      }
+    },
+    "settings-browser": {
+      "unchangedWrites": 0,
+      "tabs": {
+        "count": 10,
+        "height": 50,
+        "activeVisible": true,
+        "scrollLeft": 362,
+        "draftCount": "1 项未保存\n保存并核对",
+        "width": 390,
+        "documentWidth": 390
+      },
+      "keyboard": {
+        "activeVisible": true
+      },
+      "draftRetained": true,
+      "themeLink": "管理内置主题"
+    },
+    "gift-browser": {
+      "reward": {
+        "text": "#2\n••••4AE6\n\tV24 gift 1\tv24order@fixture.invalid\t\n余额 ¥1.23 · 流量 1.00 KiB · 含其他项\n{\"balance\":123,\"transfer_enable\":1024,\"advanced_keep\":{\"zero\":0}}\n\t2026/12/3 10:39:31\t查看奖励",
+        "missingIdNotMislabelled": true,
+        "width": 390,
+        "documentWidth": 390
+      },
+      "detail": {
+        "raw": "{\n  \"rewards_given\": {\n    \"balance\": 123,\n    \"transfer_enable\": 1024,\n    \"advanced_keep\": {\n      \"zero\": 0\n    }\n  },\n  \"invite_rewards\": null,\n  \"multiplier_applied\": 1,\n  \"created_at\": 1796265571\n}",
+        "units": true
+      }
+    },
+    "empty-browser": {
+      "initial": true,
+      "filtered": true,
+      "errors": [],
+      "blocked": []
+    },
+    "finalSidebar": {
+      "current": {
+        "parentActive": "false",
+        "parentWeight": "500",
+        "childActive": "page",
+        "rowHeight": 39,
+        "errors": [],
+        "blocked": []
+      },
+      "icons": 21,
+      "restored": true,
+      "mobile": {
+        "name": [
+          "导航菜单"
+        ],
+        "heights": [
+          44,
+          44,
+          44,
+          44,
+          44
+        ],
+        "width": 390,
+        "documentWidth": 390
+      }
+    }
+  }
+}

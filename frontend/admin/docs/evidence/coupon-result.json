@@ -1,0 +1,220 @@
+{
+  "date": "2026-12-03",
+  "environment": "local fixture UI",
+  "productionWrites": 0,
+  "success": {
+    "single": {
+      "dialogs": 0,
+      "toasts": [
+        "优惠券已生成，当前为禁用状态"
+      ],
+      "rows": [
+        {
+          "name": "单张完成状态核验",
+          "code": "RESULT_SINGLE_FIXTURE",
+          "type": 1,
+          "value": 100,
+          "started_at": 1796287020,
+          "ended_at": 1796891820,
+          "limit_use": 0,
+          "limit_use_with_user": null,
+          "limit_plan_ids": null,
+          "limit_period": [],
+          "id": 2,
+          "show": false,
+          "updated_at": 1796200000,
+          "created_at": 1796200000
+        }
+      ],
+      "writes": 1
+    },
+    "batch": {
+      "title": "已生成 2 张优惠券",
+      "forms": 0,
+      "inputs": 0,
+      "buttons": [
+        "返回列表",
+        "导出优惠码",
+        "关闭弹窗"
+      ],
+      "text": "已生成 2 张优惠券优惠券已保存为禁用状态，可在列表中启用。返回列表导出优惠码关闭",
+      "rows": [
+        {
+          "name": "批量完成状态核验",
+          "code": "CPN_3c0226b91f7c4db4beeb050440a07169_001",
+          "type": 1,
+          "value": 100,
+          "started_at": 1796287020,
+          "ended_at": 1796891820,
+          "limit_use": 0,
+          "limit_use_with_user": null,
+          "limit_plan_ids": null,
+          "limit_period": [],
+          "id": 3,
+          "show": false,
+          "updated_at": 1796200000,
+          "created_at": 1796200000
+        },
+        {
+          "name": "批量完成状态核验",
+          "code": "CPN_3c0226b91f7c4db4beeb050440a07169_002",
+          "type": 1,
+          "value": 100,
+          "started_at": 1796287020,
+          "ended_at": 1796891820,
+          "limit_use": 0,
+          "limit_use_with_user": null,
+          "limit_plan_ids": null,
+          "limit_period": [],
+          "id": 4,
+          "show": false,
+          "updated_at": 1796200000,
+          "created_at": 1796200000
+        }
+      ]
+    },
+    "mobile": {
+      "width": 390,
+      "documentWidth": 390,
+      "dialogWidth": 388,
+      "scrollWidth": 388
+    },
+    "exportLines": 3,
+    "qa": {
+      "errors": [],
+      "unexpected": [],
+      "writes": 3
+    }
+  },
+  "errors": {
+    "partial": {
+      "text": "优惠券生成未完成已确认 1 / 3 张，请核对剩余结果。批量生成已停止，可能存在部分成功或未确认记录。请下载核对清单并按优惠码查询，勿重新生成整批返回列表导出核对清单关闭",
+      "forms": 0,
+      "buttons": [
+        "返回列表",
+        "导出核对清单",
+        "关闭"
+      ],
+      "attempts": 2,
+      "rows": [
+        {
+          "name": "部分失败状态核验2",
+          "code": "CPN_c2a56baa02064d30a3cec7994ea01f59_001",
+          "type": 1,
+          "value": 100,
+          "started_at": 1796287140,
+          "ended_at": 1796891940,
+          "limit_use": 0,
+          "limit_use_with_user": null,
+          "limit_plan_ids": null,
+          "limit_period": [],
+          "id": 8,
+          "show": false,
+          "updated_at": 1796200000,
+          "created_at": 1796200000
+        }
+      ]
+    },
+    "partialMobile": {
+      "width": 390,
+      "dialogWidth": 356,
+      "dialogHeight": 379,
+      "scrollWidth": 356,
+      "buttons": [
+        44,
+        44
+      ]
+    },
+    "partialExportLines": 4,
+    "unconfirmed": {
+      "text": "优惠券生成未完成已确认 0 / 1 张，请核对剩余结果。批量生成已停止，可能存在部分成功或未确认记录。请下载核对清单并按优惠码查询，勿重新生成整批返回列表导出核对清单关闭",
+      "attempts": 1,
+      "actualRows": [
+        {
+          "name": "单张结果未确认核验",
+          "code": "RESULT_READBACK_FIXTURE",
+          "type": 1,
+          "value": 100,
+          "started_at": 1796287140,
+          "ended_at": 1796891940,
+          "limit_use": 0,
+          "limit_use_with_user": null,
+          "limit_plan_ids": null,
+          "limit_period": [],
+          "id": 9,
+          "show": false,
+          "updated_at": 1796200000,
+          "created_at": 1796200000
+        }
+      ],
+      "buttons": [
+        "返回列表",
+        "导出核对清单",
+        "关闭"
+      ],
+      "toasts": []
+    },
+    "unconfirmedExportLines": 2,
+    "qa": {
+      "errors": [],
+      "unexpected": []
+    }
+  },
+  "finalLayout": {
+    "mobile": {
+      "width": 390,
+      "documentWidth": 390,
+      "dialogWidth": 356,
+      "dialogScroll": 356,
+      "buttons": [
+        {
+          "text": "返回列表",
+          "height": 44
+        },
+        {
+          "text": "导出优惠码",
+          "height": 44
+        }
+      ]
+    },
+    "escapeClosedWithoutPrompt": true,
+    "qa": {
+      "errors": [],
+      "unexpected": [],
+      "rows": [
+        {
+          "name": "完成窗口最终核验",
+          "code": "CPN_85b943b1464a42b38b678e01c5c10419_001",
+          "type": 2,
+          "value": 25,
+          "started_at": 1796287200,
+          "ended_at": 1796892000,
+          "limit_use": 0,
+          "limit_use_with_user": null,
+          "limit_plan_ids": null,
+          "limit_period": [],
+          "id": 10,
+          "show": false,
+          "updated_at": 1796200000,
+          "created_at": 1796200000
+        },
+        {
+          "name": "完成窗口最终核验",
+          "code": "CPN_85b943b1464a42b38b678e01c5c10419_002",
+          "type": 2,
+          "value": 25,
+          "started_at": 1796287200,
+          "ended_at": 1796892000,
+          "limit_use": 0,
+          "limit_use_with_user": null,
+          "limit_plan_ids": null,
+          "limit_period": [],
+          "id": 11,
+          "show": false,
+          "updated_at": 1796200000,
+          "created_at": 1796200000
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "date": "2026-12-03",
+  "oldAsset": "index-CEIYH7i8.js",
+  "oldAssetSha256": "0cfb12e1ec9afee9e439744671de2c14cb1af1b3118c291f0a87348492948666",
+  "oldNavigationDefinition": "Vlt",
+  "oldGroupImplementation": "tct",
+  "oldDefaultState": "nat: four core groups expanded, preferences stored per group",
+  "oldStaticLeafCount": 17,
+  "oldNavigation": [
+    {
+      "id": "dashboard",
+      "label": "仪表盘",
+      "path": "/"
+    },
+    {
+      "id": "system-management",
+      "label": "系统管理",
+      "path": ""
+    },
+    {
+      "id": "system-config",
+      "label": "系统配置",
+      "path": "/config/system"
+    },
+    {
+      "id": "plugin-management",
+      "label": "插件管理",
+      "path": "/config/plugin"
+    },
+    {
+      "id": "theme-config",
+      "label": "主题配置",
+      "path": "/config/theme"
+    },
+    {
+      "id": "notice-management",
+      "label": "公告管理",
+      "path": "/config/notice"
+    },
+    {
+      "id": "payment-config",
+      "label": "支付配置",
+      "path": "/config/payment"
+    },
+    {
+      "id": "knowledge-management",
+      "label": "知识库管理",
+      "path": "/config/knowledge"
+    },
+    {
+      "id": "node-management",
+      "label": "节点管理",
+      "path": ""
+    },
+    {
+      "id": "machine-management",
+      "label": "服务器管理",
+      "path": "/server/machine"
+    },
+    {
+      "id": "node-manage",
+      "label": "节点管理",
+      "path": "/server/manage"
+    },
+    {
+      "id": "permission-group-management",
+      "label": "权限组管理",
+      "path": "/server/group"
+    },
+    {
+      "id": "route-management",
+      "label": "路由管理",
+      "path": "/server/route"
+    },
+    {
+      "id": "subscription-management",
+      "label": "订阅管理",
+      "path": ""
+    },
+    {
+      "id": "plan-management",
+      "label": "套餐管理",
+      "path": "/finance/plan"
+    },
+    {
+      "id": "order-management",
+      "label": "订单管理",
+      "path": "/finance/order"
+    },
+    {
+      "id": "coupon-management",
+      "label": "优惠券管理",
+      "path": "/finance/coupon"
+    },
+    {
+      "id": "gift-card-management",
+      "label": "礼品卡管理",
+      "path": "/finance/gift-card"
+    },
+    {
+      "id": "user-management",
+      "label": "用户管理",
+      "path": ""
+    },
+    {
+      "id": "user-manage",
+      "label": "用户管理",
+      "path": "/user/manage"
+    },
+    {
+      "id": "ticket-management",
+      "label": "工单管理",
+      "path": "/user/ticket"
+    }
+  ],
+  "currentBeforePolishCount": 23,
+  "afterPolishStaticCount": 21,
+  "retainedSecondaryRoutes": [
+    "/themes",
+    "/plugin-extensions"
+  ],
+  "sourceFindings": {
+    "statistics": "AL/PL/jL are called from original dashboard components",
+    "mailTemplates": "ST.list/get/save/reset/test in original settings mail editor",
+    "runtime": "UGt queueStats/failedJobs is rendered in original dashboard",
+    "trafficLogs": "user/traffic-reset-logs route exists; absent from Vlt fixed navigation",
+    "pluginMenus": "Zlt builds installed/enabled plugin groups from admin_menus; no separate catalog in Vlt",
+    "audit": "system/getAuditLog and audit page not found in original compiled bundle; current domain/audit.ts calls original backend endpoint"
+  },
+  "noBackendChanges": true
+}

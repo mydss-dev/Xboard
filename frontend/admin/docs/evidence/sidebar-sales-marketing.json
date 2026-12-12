@@ -1,0 +1,105 @@
+{
+  "date": "2026-12-03",
+  "scope": "User-directed split of sales and offers; local preview",
+  "tests": {
+    "navigation": 3,
+    "typeScript": true,
+    "viteBuild": true
+  },
+  "structure": [
+    {
+      "label": "用户服务",
+      "open": "false",
+      "paths": [
+        "/users",
+        "/tickets",
+        "/traffic-records"
+      ]
+    },
+    {
+      "label": "订阅销售",
+      "open": "true",
+      "paths": [
+        "/plans",
+        "/orders"
+      ]
+    },
+    {
+      "label": "优惠营销",
+      "open": "false",
+      "paths": [
+        "/coupons",
+        "/gift-cards"
+      ]
+    },
+    {
+      "label": "节点网络",
+      "open": "false",
+      "paths": [
+        "/nodes",
+        "/machines",
+        "/groups",
+        "/routes"
+      ]
+    },
+    {
+      "label": "内容管理",
+      "open": "false",
+      "paths": [
+        "/notices",
+        "/knowledge",
+        "/mail-templates"
+      ]
+    },
+    {
+      "label": "系统配置",
+      "open": "false",
+      "paths": [
+        "/settings",
+        "/payments",
+        "/plugins"
+      ]
+    },
+    {
+      "label": "数据运维",
+      "open": "false",
+      "paths": [
+        "/system",
+        "/statistics",
+        "/audit"
+      ]
+    }
+  ],
+  "independent": {
+    "sales": "false",
+    "marketing": "true"
+  },
+  "coupon": {
+    "active": "/coupons",
+    "owner": "true"
+  },
+  "order": {
+    "active": "/orders",
+    "owner": "true",
+    "marketingRetained": "true"
+  },
+  "search": [
+    "/coupons",
+    "/gift-cards"
+  ],
+  "compact": {
+    "width": 64,
+    "links": 21,
+    "dividers": 7,
+    "errors": [],
+    "blocked": []
+  },
+  "mobile": {
+    "path": "/gift-cards",
+    "closed": true,
+    "overflow": false,
+    "errors": [],
+    "blocked": []
+  },
+  "productionChanged": false
+}

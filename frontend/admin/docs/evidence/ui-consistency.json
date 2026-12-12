@@ -1,0 +1,3886 @@
+{
+  "date": "2026-12-03",
+  "environment": "local preview with intercepted fixture API",
+  "productionWrites": 0,
+  "productionDeployments": 0,
+  "counts": {
+    "routes": 25,
+    "pageStates": 100,
+    "tabTransitions": 18,
+    "editorTypes": 13,
+    "editorStates": 26
+  },
+  "routes": [
+    {
+      "path": "/",
+      "title": "仪表盘",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/users",
+      "title": "用户管理",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "导出 CSV",
+          "height": 36
+        },
+        {
+          "text": "新增用户",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/tickets",
+      "title": "工单管理",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/traffic-records",
+      "title": "流量记录",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 0,
+        "right": 0
+      },
+      "buttons": [],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plans",
+      "title": "套餐管理",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增套餐",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/orders",
+      "title": "订单管理",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "创建订单",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/coupons",
+      "title": "优惠券",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "生成优惠券",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/gift-cards",
+      "title": "礼品卡",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "导出此批次 TXT",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/nodes",
+      "title": "节点管理",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增节点",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/machines",
+      "title": "主机管理",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增服务器",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/groups",
+      "title": "权限分组",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/routes",
+      "title": "路由规则",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/notices",
+      "title": "公告管理",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增公告",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/knowledge",
+      "title": "知识文档",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增文章",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/mail-templates",
+      "title": "邮件模板",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/settings",
+      "title": "系统设置",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/payments",
+      "title": "支付渠道",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增支付渠道",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugins",
+      "title": "插件管理",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "扩展页面",
+          "height": 36
+        },
+        {
+          "text": "上传插件包",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions",
+      "title": "插件扩展",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/statistics",
+      "title": "详细统计",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1905,
+      "header": {
+        "y": 97,
+        "right": 1873
+      },
+      "actions": {
+        "y": 97,
+        "right": 1873
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/audit",
+      "title": "审计日志",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/system",
+      "title": "运行状态",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1905,
+      "header": {
+        "y": 97,
+        "right": 1873
+      },
+      "actions": {
+        "y": 97,
+        "right": 1873
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/themes",
+      "title": "后端内置主题",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "上传新主题",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions/qa/records",
+      "title": "扩展记录",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "返回扩展目录",
+          "height": 36
+        },
+        {
+          "text": "重新读取插件定义",
+          "height": 36
+        },
+        {
+          "text": "新增记录",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions/qa/info",
+      "title": "扩展说明",
+      "dark": false,
+      "scheme": "light",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "返回扩展目录",
+          "height": 36
+        },
+        {
+          "text": "重新读取插件定义",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/",
+      "title": "仪表盘",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/users",
+      "title": "用户管理",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "导出 CSV",
+          "height": 44
+        },
+        {
+          "text": "新增用户",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/tickets",
+      "title": "工单管理",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/traffic-records",
+      "title": "流量记录",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 0,
+        "right": 0
+      },
+      "buttons": [],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plans",
+      "title": "套餐管理",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增套餐",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/orders",
+      "title": "订单管理",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "创建订单",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/coupons",
+      "title": "优惠券",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "生成优惠券",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/gift-cards",
+      "title": "礼品卡",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "导出此批次 TXT",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/nodes",
+      "title": "节点管理",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增节点",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/machines",
+      "title": "主机管理",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增服务器",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/groups",
+      "title": "权限分组",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/routes",
+      "title": "路由规则",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/notices",
+      "title": "公告管理",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增公告",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/knowledge",
+      "title": "知识文档",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增文章",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/mail-templates",
+      "title": "邮件模板",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 187.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/settings",
+      "title": "系统设置",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/payments",
+      "title": "支付渠道",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增支付渠道",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugins",
+      "title": "插件管理",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "扩展页面",
+          "height": 44
+        },
+        {
+          "text": "上传插件包",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions",
+      "title": "插件扩展",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 187.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/statistics",
+      "title": "详细统计",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 187.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/audit",
+      "title": "审计日志",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 187.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/system",
+      "title": "运行状态",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 187.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/themes",
+      "title": "后端内置主题",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 187.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "上传新主题",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions/qa/records",
+      "title": "扩展记录",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "返回扩展目录",
+          "height": 44
+        },
+        {
+          "text": "重新读取插件定义",
+          "height": 44
+        },
+        {
+          "text": "新增记录",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions/qa/info",
+      "title": "扩展说明",
+      "dark": false,
+      "scheme": "light",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "返回扩展目录",
+          "height": 44
+        },
+        {
+          "text": "重新读取插件定义",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/",
+      "title": "仪表盘",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/users",
+      "title": "用户管理",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "导出 CSV",
+          "height": 36
+        },
+        {
+          "text": "新增用户",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/tickets",
+      "title": "工单管理",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/traffic-records",
+      "title": "流量记录",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 0,
+        "right": 0
+      },
+      "buttons": [],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plans",
+      "title": "套餐管理",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增套餐",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/orders",
+      "title": "订单管理",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "创建订单",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/coupons",
+      "title": "优惠券",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "生成优惠券",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/gift-cards",
+      "title": "礼品卡",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "导出此批次 TXT",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/nodes",
+      "title": "节点管理",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增节点",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/machines",
+      "title": "主机管理",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增服务器",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/groups",
+      "title": "权限分组",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/routes",
+      "title": "路由规则",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/notices",
+      "title": "公告管理",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增公告",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/knowledge",
+      "title": "知识文档",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增文章",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/mail-templates",
+      "title": "邮件模板",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/settings",
+      "title": "系统设置",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/payments",
+      "title": "支付渠道",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "新增支付渠道",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugins",
+      "title": "插件管理",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "扩展页面",
+          "height": 36
+        },
+        {
+          "text": "上传插件包",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions",
+      "title": "插件扩展",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/statistics",
+      "title": "详细统计",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1905,
+      "header": {
+        "y": 97,
+        "right": 1873
+      },
+      "actions": {
+        "y": 97,
+        "right": 1873
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/audit",
+      "title": "审计日志",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/system",
+      "title": "运行状态",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1905,
+      "header": {
+        "y": 97,
+        "right": 1873
+      },
+      "actions": {
+        "y": 97,
+        "right": 1873
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/themes",
+      "title": "后端内置主题",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "上传新主题",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions/qa/records",
+      "title": "扩展记录",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 36
+        },
+        {
+          "text": "返回扩展目录",
+          "height": 36
+        },
+        {
+          "text": "重新读取插件定义",
+          "height": 36
+        },
+        {
+          "text": "新增记录",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions/qa/info",
+      "title": "扩展说明",
+      "dark": true,
+      "scheme": "dark",
+      "width": 1920,
+      "documentWidth": 1920,
+      "header": {
+        "y": 97,
+        "right": 1888
+      },
+      "actions": {
+        "y": 97,
+        "right": 1888
+      },
+      "buttons": [
+        {
+          "text": "返回扩展目录",
+          "height": 36
+        },
+        {
+          "text": "重新读取插件定义",
+          "height": 36
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/",
+      "title": "仪表盘",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/users",
+      "title": "用户管理",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "导出 CSV",
+          "height": 44
+        },
+        {
+          "text": "新增用户",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/tickets",
+      "title": "工单管理",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/traffic-records",
+      "title": "流量记录",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 0,
+        "right": 0
+      },
+      "buttons": [],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plans",
+      "title": "套餐管理",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增套餐",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/orders",
+      "title": "订单管理",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "创建订单",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/coupons",
+      "title": "优惠券",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "生成优惠券",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/gift-cards",
+      "title": "礼品卡",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "导出此批次 TXT",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/nodes",
+      "title": "节点管理",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增节点",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/machines",
+      "title": "主机管理",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增服务器",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/groups",
+      "title": "权限分组",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/routes",
+      "title": "路由规则",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/notices",
+      "title": "公告管理",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增公告",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/knowledge",
+      "title": "知识文档",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增文章",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/mail-templates",
+      "title": "邮件模板",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 187.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/settings",
+      "title": "系统设置",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/payments",
+      "title": "支付渠道",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "新增支付渠道",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugins",
+      "title": "插件管理",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "扩展页面",
+          "height": 44
+        },
+        {
+          "text": "上传插件包",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions",
+      "title": "插件扩展",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 187.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/statistics",
+      "title": "详细统计",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 187.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/audit",
+      "title": "审计日志",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 187.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/system",
+      "title": "运行状态",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 187.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/themes",
+      "title": "后端内置主题",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 187.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "上传新主题",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions/qa/records",
+      "title": "扩展记录",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "刷新",
+          "height": 44
+        },
+        {
+          "text": "返回扩展目录",
+          "height": 44
+        },
+        {
+          "text": "重新读取插件定义",
+          "height": 44
+        },
+        {
+          "text": "新增记录",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugin-extensions/qa/info",
+      "title": "扩展说明",
+      "dark": true,
+      "scheme": "dark",
+      "width": 390,
+      "documentWidth": 390,
+      "header": {
+        "y": 89,
+        "right": 374
+      },
+      "actions": {
+        "y": 166.25,
+        "right": 374
+      },
+      "buttons": [
+        {
+          "text": "返回扩展目录",
+          "height": 44
+        },
+        {
+          "text": "重新读取插件定义",
+          "height": 44
+        }
+      ],
+      "alerts": [],
+      "runtime": [],
+      "unexpected": []
+    }
+  ],
+  "tabs": [
+    {
+      "path": "/coupons",
+      "label": "优惠券",
+      "buttons": "刷新|生成优惠券",
+      "remainingRefresh": 0,
+      "alerts": []
+    },
+    {
+      "path": "/coupons",
+      "label": "使用记录",
+      "buttons": "刷新",
+      "remainingRefresh": 0,
+      "alerts": []
+    },
+    {
+      "path": "/coupons",
+      "label": "统计",
+      "buttons": "刷新",
+      "remainingRefresh": 0,
+      "alerts": []
+    },
+    {
+      "path": "/coupons",
+      "label": "优惠券",
+      "buttons": "刷新|生成优惠券",
+      "remainingRefresh": 0,
+      "alerts": []
+    },
+    {
+      "path": "/gift-cards",
+      "label": "兑换码",
+      "buttons": "刷新|导出此批次 TXT",
+      "remainingRefresh": 0,
+      "alerts": []
+    },
+    {
+      "path": "/gift-cards",
+      "label": "模板",
+      "buttons": "刷新|新增模板",
+      "remainingRefresh": 0,
+      "alerts": []
+    },
+    {
+      "path": "/gift-cards",
+      "label": "使用记录",
+      "buttons": "刷新",
+      "remainingRefresh": 0,
+      "alerts": []
+    },
+    {
+      "path": "/gift-cards",
+      "label": "统计",
+      "buttons": "刷新",
+      "remainingRefresh": 0,
+      "alerts": []
+    },
+    {
+      "path": "/gift-cards",
+      "label": "兑换码",
+      "buttons": "刷新|导出此批次 TXT",
+      "remainingRefresh": 0,
+      "alerts": []
+    },
+    {
+      "path": "/statistics",
+      "label": "收款与佣金",
+      "buttons": "刷新",
+      "remainingRefresh": 0,
+      "alerts": []
+    },
+    {
+      "path": "/statistics",
+      "label": "流量排行",
+      "buttons": "刷新",
+      "remainingRefresh": 0,
+      "alerts": []
+    },
+    {
+      "path": "/statistics",
+      "label": "统计概况",
+      "buttons": "刷新",
+      "remainingRefresh": 0,
+      "alerts": []
+    },
+    {
+      "path": "/statistics",
+      "label": "历史记录",
+      "buttons": "",
+      "remainingRefresh": 0,
+      "alerts": []
+    },
+    {
+      "path": "/statistics",
+      "label": "收款与佣金",
+      "buttons": "刷新",
+      "remainingRefresh": 0,
+      "alerts": []
+    },
+    {
+      "path": "/traffic-records",
+      "label": "用户流量",
+      "buttons": "",
+      "remainingRefresh": 0,
+      "alerts": []
+    },
+    {
+      "path": "/traffic-records",
+      "label": "重置日志",
+      "buttons": "刷新",
+      "remainingRefresh": 0,
+      "alerts": []
+    },
+    {
+      "path": "/traffic-records",
+      "label": "用户重置历史",
+      "buttons": "",
+      "remainingRefresh": 0,
+      "alerts": []
+    },
+    {
+      "path": "/traffic-records",
+      "label": "用户流量",
+      "buttons": "",
+      "remainingRefresh": 0,
+      "alerts": []
+    }
+  ],
+  "forms": [
+    {
+      "path": "/users",
+      "width": 1280,
+      "documentWidth": 1280,
+      "dialogWidth": 848,
+      "dialogScroll": 848,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "heights": [36, 36, 36, 36],
+      "footer": [36, 36]
+    },
+    {
+      "path": "/users",
+      "width": 390,
+      "documentWidth": 390,
+      "dialogWidth": 364,
+      "dialogScroll": 364,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "heights": [44, 44, 44, 44],
+      "footer": [44, 44]
+    },
+    {
+      "path": "/plans",
+      "width": 1280,
+      "documentWidth": 1280,
+      "dialogWidth": 848,
+      "dialogScroll": 848,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "heights": [36, 36, 36, 36, 36, 36, 36],
+      "footer": [36, 36, 36]
+    },
+    {
+      "path": "/plans",
+      "width": 390,
+      "documentWidth": 390,
+      "dialogWidth": 364,
+      "dialogScroll": 364,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "heights": [44, 44, 44, 44, 44, 44, 44],
+      "footer": [44, 44, 44]
+    },
+    {
+      "path": "/nodes",
+      "width": 1280,
+      "documentWidth": 1280,
+      "dialogWidth": 848,
+      "dialogScroll": 848,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "heights": [36, 36, 36, 36, 36, 36, 36, 36],
+      "footer": [36, 36, 36]
+    },
+    {
+      "path": "/nodes",
+      "width": 390,
+      "documentWidth": 390,
+      "dialogWidth": 364,
+      "dialogScroll": 364,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "heights": [44, 44, 44, 44, 44, 44, 44, 44],
+      "footer": [44, 44, 44]
+    },
+    {
+      "path": "/coupons",
+      "width": 1280,
+      "documentWidth": 1280,
+      "dialogWidth": 848,
+      "dialogScroll": 848,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "heights": [36, 36, 36, 36, 36, 36, 36],
+      "footer": [36, 36]
+    },
+    {
+      "path": "/coupons",
+      "width": 390,
+      "documentWidth": 390,
+      "dialogWidth": 364,
+      "dialogScroll": 364,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "heights": [44, 44, 44, 44, 44, 44, 44],
+      "footer": [44, 44]
+    },
+    {
+      "path": "/machines",
+      "width": 1280,
+      "documentWidth": 1280,
+      "dialogWidth": 848,
+      "dialogScroll": 848,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/machines",
+      "width": 390,
+      "documentWidth": 390,
+      "dialogWidth": 364,
+      "dialogScroll": 364,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/groups",
+      "width": 1280,
+      "documentWidth": 1280,
+      "dialogWidth": 848,
+      "dialogScroll": 848,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/groups",
+      "width": 390,
+      "documentWidth": 390,
+      "dialogWidth": 364,
+      "dialogScroll": 364,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/routes",
+      "width": 1280,
+      "documentWidth": 1280,
+      "dialogWidth": 848,
+      "dialogScroll": 848,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/routes",
+      "width": 390,
+      "documentWidth": 390,
+      "dialogWidth": 364,
+      "dialogScroll": 364,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/notices",
+      "width": 1280,
+      "documentWidth": 1280,
+      "dialogWidth": 848,
+      "dialogScroll": 848,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/notices",
+      "width": 390,
+      "documentWidth": 390,
+      "dialogWidth": 364,
+      "dialogScroll": 364,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/knowledge",
+      "width": 1280,
+      "documentWidth": 1280,
+      "dialogWidth": 848,
+      "dialogScroll": 848,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/knowledge",
+      "width": 390,
+      "documentWidth": 390,
+      "dialogWidth": 364,
+      "dialogScroll": 364,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/gift-cards",
+      "width": 1280,
+      "documentWidth": 1280,
+      "dialogWidth": 848,
+      "dialogScroll": 848,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/gift-cards",
+      "width": 390,
+      "documentWidth": 390,
+      "dialogWidth": 364,
+      "dialogScroll": 364,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/payments",
+      "width": 1280,
+      "documentWidth": 1280,
+      "dialogWidth": 848,
+      "dialogScroll": 848,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/payments",
+      "width": 390,
+      "documentWidth": 390,
+      "dialogWidth": 364,
+      "dialogScroll": 364,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugins",
+      "width": 1280,
+      "documentWidth": 1280,
+      "dialogWidth": 848,
+      "dialogScroll": 848,
+      "labels": [],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/plugins",
+      "width": 390,
+      "documentWidth": 390,
+      "dialogWidth": 364,
+      "dialogScroll": 364,
+      "labels": [],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/orders",
+      "width": 1280,
+      "documentWidth": 1280,
+      "dialogWidth": 848,
+      "dialogScroll": 848,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    },
+    {
+      "path": "/orders",
+      "width": 390,
+      "documentWidth": 390,
+      "dialogWidth": 364,
+      "dialogScroll": 364,
+      "labels": [
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        },
+        {
+          "font": "14px",
+          "line": "14px"
+        }
+      ],
+      "alerts": [],
+      "errors": [],
+      "unexpected": []
+    }
+  ],
+  "generation": [
+    {
+      "mode": "single",
+      "dialogs": 0,
+      "rows": [
+        {
+          "name": "统一反馈单张",
+          "code": "CPN_8365E9A762E24F3CB109",
+          "type": 1,
+          "value": 100,
+          "started_at": 1796288460,
+          "ended_at": 1796893260,
+          "limit_use": 0,
+          "limit_use_with_user": null,
+          "limit_plan_ids": null,
+          "limit_period": [],
+          "id": 1,
+          "show": false,
+          "updated_at": 1796200000,
+          "created_at": 1796200000
+        }
+      ],
+      "toasts": ["优惠券已生成，当前为禁用状态"]
+    },
+    {
+      "mode": "normal",
+      "title": "已生成 2 张优惠券",
+      "inputs": 0,
+      "buttons": ["返回列表", "导出优惠码", "关闭"],
+      "attempts": 2,
+      "rows": [
+        {
+          "name": "统一反馈批量",
+          "code": "CPN_f959c1d5b0114c20b01e5dac62e8cf57_001",
+          "type": 1,
+          "value": 100,
+          "started_at": 1796288460,
+          "ended_at": 1796893260,
+          "limit_use": 0,
+          "limit_use_with_user": null,
+          "limit_plan_ids": null,
+          "limit_period": [],
+          "id": 2,
+          "show": false,
+          "updated_at": 1796200000,
+          "created_at": 1796200000
+        },
+        {
+          "name": "统一反馈批量",
+          "code": "CPN_f959c1d5b0114c20b01e5dac62e8cf57_002",
+          "type": 1,
+          "value": 100,
+          "started_at": 1796288460,
+          "ended_at": 1796893260,
+          "limit_use": 0,
+          "limit_use_with_user": null,
+          "limit_plan_ids": null,
+          "limit_period": [],
+          "id": 3,
+          "show": false,
+          "updated_at": 1796200000,
+          "created_at": 1796200000
+        }
+      ],
+      "text": "已生成 2 张优惠券优惠券已保存为禁用状态，可在列表中启用。返回列表导出优惠码关闭",
+      "errors": [],
+      "unexpected": [],
+      "csvRows": 2,
+      "mobile": {
+        "width": 390,
+        "documentWidth": 390,
+        "dialogWidth": 386,
+        "dialogScroll": 386
+      }
+    },
+    {
+      "mode": "partial",
+      "title": "优惠券生成未完成",
+      "inputs": 0,
+      "buttons": ["返回列表", "导出核对清单", "关闭"],
+      "attempts": 2,
+      "rows": [
+        {
+          "name": "统一反馈部分失败",
+          "code": "CPN_c9f2bff56414452bbfffbfa32f8c98b0_001",
+          "type": 1,
+          "value": 100,
+          "started_at": 1796288460,
+          "ended_at": 1796893260,
+          "limit_use": 0,
+          "limit_use_with_user": null,
+          "limit_plan_ids": null,
+          "limit_period": [],
+          "id": 4,
+          "show": false,
+          "updated_at": 1796200000,
+          "created_at": 1796200000
+        }
+      ],
+      "text": "优惠券生成未完成已确认 1 / 3 张，请核对剩余结果。批量生成已停止，可能存在部分成功或未确认记录。请下载核对清单并按优惠码查询，勿重新生成整批返回列表导出核对清单关闭",
+      "errors": [],
+      "unexpected": [],
+      "csvRows": 3,
+      "mobile": {
+        "width": 390,
+        "documentWidth": 390,
+        "dialogWidth": 386,
+        "dialogScroll": 386
+      }
+    },
+    {
+      "mode": "unconfirmed",
+      "title": "优惠券生成未完成",
+      "inputs": 0,
+      "buttons": ["返回列表", "导出核对清单", "关闭"],
+      "attempts": 1,
+      "rows": [
+        {
+          "name": "统一反馈未确认",
+          "code": "CPN_7F979921A09446F6BE68",
+          "type": 1,
+          "value": 100,
+          "started_at": 1796288460,
+          "ended_at": 1796893260,
+          "limit_use": 0,
+          "limit_use_with_user": null,
+          "limit_plan_ids": null,
+          "limit_period": [],
+          "id": 5,
+          "show": false,
+          "updated_at": 1796200000,
+          "created_at": 1796200000
+        }
+      ],
+      "text": "优惠券生成未完成已确认 0 / 1 张，请核对剩余结果。批量生成已停止，可能存在部分成功或未确认记录。请下载核对清单并按优惠码查询，勿重新生成整批返回列表导出核对清单关闭",
+      "errors": [],
+      "unexpected": [],
+      "csvRows": 1,
+      "mobile": {
+        "width": 390,
+        "documentWidth": 390,
+        "dialogWidth": 386,
+        "dialogScroll": 386
+      }
+    }
+  ],
+  "saveReopen": {
+    "results": [
+      {
+        "module": "nodes",
+        "group_ids": [],
+        "protocolExtension": {
+          "zero": 0,
+          "off": false,
+          "empty": null
+        },
+        "rateExtension": {
+          "zero": 0,
+          "off": false,
+          "empty": null
+        },
+        "reopened": true
+      },
+      {
+        "module": "gift",
+        "allowedPlans": [1],
+        "conditionsExtension": {
+          "zero": 0,
+          "off": false,
+          "empty": null
+        },
+        "rewards": {
+          "balance": 123,
+          "transfer_enable": 1073741824,
+          "invite_reward_rate": 0.2,
+          "extra": {
+            "zero": 0,
+            "off": false,
+            "empty": null
+          }
+        },
+        "special_config": null,
+        "reopened": true
+      }
+    ],
+    "qa": {
+      "errors": [],
+      "unexpected": [],
+      "writes": 1
+    }
+  }
+}
