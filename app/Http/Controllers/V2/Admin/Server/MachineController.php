@@ -208,19 +208,34 @@ class MachineController extends Controller
     private function buildInstallCommand(Request $request, ServerMachine $machine): string
     {
         $panelUrl = rtrim((string) (admin_setting('app_url') ?: $request->getSchemeAndHttpHost()), '/');
-        // Install the script and binaries from the same reviewed release.
-        $version = 'v1.13-mydss.1';
-        $installerUrl = "https://github.com/mydss-dev/Xboard-Node/releases/download/{$version}/install.sh";
-
+        // Resolve once at execution time so the script and both binaries use the same release.
         return sprintf(
             <<<'COMMAND'
-( set -e; installer=$(mktemp); trap 'rm -f "$installer"' EXIT; curl -fsSL %s -o "$installer"; if [ "$(id -u)" = 0 ]; then set -- bash; else set -- sudo bash; fi; "$@" "$installer" --version %s --mode machine --panel %s --token %s --machine-id %d )
+(
+    set -e
+    release_base='https://github.com/mydss-dev/Xboard-Node/releases'
+    if ! release_url=$(curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 30 -o /dev/null -w '%%{url_effective}' "$release_base/latest"); then
+        echo 'Could not resolve the latest XBoard-Node release.' >&2
+        exit 1
+    fi
+    case "$release_url" in
+        "$release_base/tag/"*) version=${release_url#"$release_base/tag/"} ;;
+        *) echo 'Unexpected XBoard-Node release URL.' >&2; exit 1 ;;
+    esac
+    if ! printf '%%s\n' "$version" | LC_ALL=C grep -Eq '^v[0-9]+\.[0-9]+(\.[0-9]+([+-][0-9A-Za-z][0-9A-Za-z.+-]*)?|-mydss\.[0-9]+)$'; then
+        echo 'Invalid XBoard-Node release version.' >&2
+        exit 1
+    fi
+    installer=$(mktemp)
+    trap 'rm -f "$installer"' EXIT
+    curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 60 "$release_base/download/$version/install.sh" -o "$installer"
+    if [ "$(id -u)" = 0 ]; then set -- bash; else set -- sudo bash; fi
+    "$@" "$installer" --version "$version" --mode machine --panel %s --token %s --machine-id %d
+)
 COMMAND,
-            escapeshellarg($installerUrl),
-            escapeshellarg($version),
             escapeshellarg($panelUrl),
             escapeshellarg($machine->token),
-            $machine->id
+            $machine->id,
         );
     }
 }
