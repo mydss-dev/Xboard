@@ -8,14 +8,7 @@ import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
 import { type RecordData } from '@/api/client'
-import {
-  paymentList,
-  togglePayment,
-  sortPayments,
-  removePayment,
-  flag,
-  paymentFeeLabel,
-} from '@/domain/payment'
+import { paymentList, togglePayment, sortPayments, removePayment, flag } from '@/domain/payment'
 import { upsertRecord } from '@/domain/records'
 import { PaymentEditor } from '@/features/payment-editor'
 import { useOperation } from '@/hooks/use-operation'
@@ -35,7 +28,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { ListOrderDialog } from '@/components/list-order-dialog'
 import { Badge } from '@/components/ui/badge'
-import { Switch } from '@/components/ui/switch'
 import {
   Table,
   TableHeader,
@@ -44,7 +36,7 @@ import {
   TableRow,
   TableCell,
 } from '@/components/ui/table'
-import { text } from '@/domain/format'
+import { money, text } from '@/domain/format'
 import { useRecordSelection } from '@/hooks/use-record-selection'
 import { ListSelectionActions } from '@/components/list-selection-actions'
 export function Payments() {
@@ -87,25 +79,13 @@ export function Payments() {
     selection.clear()
   }
   async function toggle(row: RecordData) {
-    if (
-      flag(row.enable) &&
-      !(await confirmAction({
-        title: paymentCopy.pause + '？',
-        description:
-          '停用「' +
-          row.name +
-          '」后不能发起新付款，已发起但未确认的付款也可能无法确认。请先处理在途付款。',
-        confirmLabel: paymentCopy.pause,
-      }))
-    )
-      return
-    await operation.run(() => togglePayment(api, row), accept)
+    operation.run(() => togglePayment(api, row), accept)
   }
   async function drop(row: RecordData) {
     if (
       await confirmAction({
         title: '删除支付渠道？',
-        description: '删除「' + row.name + '」会移除付款确认配置，无法恢复。请先处理在途付款。',
+        description: '删除「' + row.name + '」？删除后无法恢复。',
         confirmLabel: '删除支付渠道',
         destructive: true,
       })
@@ -132,24 +112,24 @@ export function Payments() {
                 refresh().catch((e) => toast.error(e.message))
               }}
             />
-            <Button
-              type="button"
-              variant="outline"
-              disabled={blocked || q.isFetching || !!search || state !== 'all' || all.length < 2}
-              onClick={() => setSorting(true)}
-            >
-              调整顺序
-            </Button>
             <Button disabled={blocked} onClick={() => setEditing({ id: null })}>
               <Plus size={16} />
-              新增渠道
+              新增支付渠道
             </Button>
           </>
         }
       />
       <OperationFeedback operation={operation} />
       <section className="data-panel">
-        <div className="toolbar toolbar-filters-first">
+        <div className="toolbar">
+          <SearchBox
+            value={search}
+            onChange={(v) => {
+              setSearch(v)
+              setPage(1)
+            }}
+            placeholder="搜索渠道名称、网关或 ID"
+          />
           <ToolbarFilters active={Number(state !== 'all')}>
             <NativeSelect
               label="收款状态"
@@ -164,15 +144,15 @@ export function Payments() {
                 ['off', paymentCopy.inactive],
               ]}
             />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={blocked || q.isFetching || !!search || state !== 'all' || all.length < 2}
+              onClick={() => setSorting(true)}
+            >
+              调整顺序
+            </Button>
           </ToolbarFilters>
-          <SearchBox
-            value={search}
-            onChange={(v) => {
-              setSearch(v)
-              setPage(1)
-            }}
-            placeholder="搜索名称、网关或 ID"
-          />
           <div
             ref={setSelectionAnchor}
             className="selection-anchor ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
@@ -185,7 +165,7 @@ export function Payments() {
           disabled={blocked || q.isFetching}
           columns={[
             ['id', 'ID'],
-            ['name', '名称'],
+            ['name', '渠道'],
             ['payment', '网关'],
             ['enable', '收款状态'],
           ]}
@@ -193,18 +173,18 @@ export function Payments() {
           onChanged={() => q.refetch()}
           actions={[
             {
-              label: paymentCopy.allow,
+              label: paymentCopy.allow + '（所选渠道）',
               eligible: (r) => !flag(r.enable),
               run: (r) => togglePayment(api, r),
               warning: '开放后用户结算时可以选择这些支付方式。',
             },
             {
-              label: paymentCopy.pause,
+              label: paymentCopy.pause + '（所选渠道）',
               eligible: (r) => flag(r.enable),
               run: (r) => togglePayment(api, r),
             },
             {
-              label: '删除渠道',
+              label: '删除所选渠道',
               run: (r) => removePayment(api, r),
               warning: '删除所选支付渠道，此操作无法恢复。',
             },
@@ -218,12 +198,12 @@ export function Payments() {
           <Empty filtered={!!search || state !== 'all'} />
         ) : (
           <Table
-            columns={['text', 'status', 'text', 'text', 'number', 'text', 'actions']}
+            columns={['text', 'text', 'text', 'status', 'number', 'text', 'actions']}
             selection={selection.table}
           >
             <TableHeader>
               <TableRow>
-                {['ID', '收款状态', '名称', '支付网关', '手续费', '通知地址', '操作'].map((t) => (
+                {['ID', '渠道', '支付网关', '收款状态', '手续费', '通知地址', '操作'].map((t) => (
                   <TableHead key={t}>{t}</TableHead>
                 ))}
               </TableRow>
@@ -233,21 +213,18 @@ export function Payments() {
                 <TableRow key={String(r.id)} selectionKey={String(r.id)}>
                   <TableCell className="w-20 text-muted-foreground">{text(r.id)}</TableCell>
                   <TableCell>
-                    <Switch
-                      aria-label={r.name + ' 收款状态'}
-                      checked={flag(r.enable)}
-                      disabled={blocked || q.isFetching || q.isRefetchError}
-                      onCheckedChange={() => void toggle(r)}
-                    />
-                  </TableCell>
-                  <TableCell>
                     <strong className="font-medium">{text(r.name)}</strong>
                   </TableCell>
                   <TableCell>
                     <Badge variant="outline">{text(r.payment)}</Badge>
                   </TableCell>
                   <TableCell>
-                    {paymentFeeLabel(r.handling_fee_fixed, r.handling_fee_percent)}
+                    <Badge variant={flag(r.enable) ? 'secondary' : 'outline'}>
+                      {flag(r.enable) ? paymentCopy.active : paymentCopy.inactive}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    {money(r.handling_fee_fixed, 'cent')} 元 + {text(r.handling_fee_percent)}%
                   </TableCell>
                   <TableCell className="min-w-64 max-w-80 whitespace-normal">
                     <span className="block font-mono text-xs break-all text-muted-foreground">
@@ -264,7 +241,13 @@ export function Payments() {
                           run: () => setEditing({ id: r.id }),
                           disabled: blocked,
                         },
-                        { label: '删除渠道', run: () => drop(r) },
+                        ...[
+                          {
+                            label: flag(r.enable) ? paymentCopy.pause : paymentCopy.allow,
+                            run: () => toggle(r),
+                          },
+                          { label: '删除渠道', run: () => drop(r) },
+                        ],
                       ]}
                     />
                   </TableCell>

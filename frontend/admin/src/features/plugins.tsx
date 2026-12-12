@@ -121,7 +121,8 @@ export function Plugins() {
         }
       />
       <OperationFeedback operation={operation} />
-      <div className="toolbar mb-5 rounded-lg border">
+      <div className="toolbar mb-5 rounded-lg border max-sm:[&>div:first-child]:basis-full">
+        <SearchBox value={search} onChange={setSearch} placeholder="搜索插件名称或标识" />
         <NativeSelect
           label="插件类型"
           value={type}
@@ -143,7 +144,6 @@ export function Plugins() {
             ['uninstalled', '未安装'],
           ]}
         />
-        <SearchBox value={search} onChange={setSearch} placeholder="搜索插件名称或标识" />
       </div>
       {q.isPending ? (
         <Loading />

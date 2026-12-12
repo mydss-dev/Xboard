@@ -76,19 +76,10 @@
   background: var(--loading-caption);
 }
 .app-loading-label {
-  display: inline-flex;
-  align-items: baseline;
-  white-space: nowrap;
   font-size: 14px;
   font-weight: 500;
   line-height: 1.5;
   letter-spacing: 0.2em;
-}
-.app-loading-dots {
-  display: inline-block;
-  width: 3ch;
-  font-family: monospace;
-  letter-spacing: 0;
 }
 @keyframes app-loading-turn {
   to {

@@ -14,8 +14,6 @@ export interface FieldSpec {
     | 'time'
     | 'color'
   hint?: string
-  help?: string
-  placeholder?: string
   required?: boolean
   options?: [string, string][]
   min?: number
@@ -30,7 +28,6 @@ export interface FieldSpec {
   itemFields?: FieldSpec[]
   itemLabel?: string
   itemKind?: 'text' | 'number' | 'object'
-  orderedTextItems?: boolean
   jsonOptions?: [string, string][]
   jsonNumberValues?: boolean
   storageScale?: number

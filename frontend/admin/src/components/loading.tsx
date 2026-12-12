@@ -51,12 +51,7 @@ export function Loading({
         <span className="app-loading-orbit" aria-hidden="true">
           <span className="app-loading-core" />
         </span>
-        <span className="app-loading-label">
-          LOADING
-          <span className="app-loading-dots" aria-hidden="true">
-            ...
-          </span>
-        </span>
+        <span className="app-loading-label">LOADING</span>
       </div>
     </div>
   )

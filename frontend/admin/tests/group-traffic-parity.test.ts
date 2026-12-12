@@ -35,7 +35,9 @@ it('sorts the full group collection before pagination without mutating it', () =
     { id: 3, name: '乙', users_count: 5, server_count: null },
     { id: 2, name: '丙', users_count: 5, server_count: 8 },
   ]
-  expect(sortGroups(rows).map((r) => r.id)).toEqual([3, 2, 1])
+  expect(sortGroups(rows, 'id_desc').map((r) => r.id)).toEqual([3, 2, 1])
+  expect(sortGroups(rows, 'users_count_desc').map((r) => r.id)).toEqual([3, 2, 1])
+  expect(sortGroups(rows, 'server_count_desc').map((r) => r.id)).toEqual([2, 1, 3])
   expect(rows.map((r) => r.id)).toEqual([1, 3, 2])
 })
 it('exports applied log filters with full emails and escaped CSV, without sending writes', async () => {

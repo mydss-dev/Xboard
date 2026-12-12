@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { removeUser, userDetail, resetUserSecret } from '@/domain/user'
+import { resetUserSecret, removeUser } from '@/domain/user'
 import { confirmAction } from '@/components/confirm-action'
 import { useOperation } from '@/hooks/use-operation'
 import { OperationFeedback } from '@/components/editor-dialog'
@@ -31,14 +31,14 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Plus } from 'lucide-react'
 import { UserEditor, UserCreateDialog } from '@/features/user-editor'
-import { TrafficResetDialog } from '@/features/traffic-reset'
 import { OrderDetail, OrderCreateDialog } from '@/features/order-detail'
 import {
   orderStatuses as statuses,
+  orderPeriods,
   updateCommission,
   changeOrderState,
+  orderPeriodFilter,
   orderPeriodLabel,
-  orderCommissionLabel,
 } from '@/domain/order'
 import { date, money, traffic, text } from '@/domain/format'
 import { UserExportDialog } from '@/features/user-export'
@@ -55,22 +55,21 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   const { api } = useSession(),
     navigate = useNavigate(),
     operation = useOperation()
-  const routeSearch = useSearch({ strict: false }) as { user_id?: number; order_id?: number }
-  const [assignment, setAssignment] = useState<{ id: number; email: string } | null>(null)
-  const [loadingAssignment, setLoadingAssignment] = useState(false)
-  const [copying, setCopying] = useState(false)
+  const routeSearch = useSearch({ strict: false }) as { user_id?: number }
+  const [assignEmail, setAssignEmail] = useState<string | null>(null)
+  const [detailAction, setDetailAction] = useState<'edit' | 'traffic' | 'password'>('edit')
   const [page, setPage] = useState(1)
   const [size, setSize] = useState(20)
   const [draft, setDraft] = useState('')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('all')
+  const [sort, setSort] = useState('new')
   const [conditions, setConditions] = useState<UserCondition[]>([])
   const [filtering, setFiltering] = useState(false)
   const [orderType, setOrderType] = useState('all')
-  const [detail, setDetail] = useState<{
-    id: unknown
-    action: 'detail' | 'password' | 'traffic-reset'
-  } | null>(null)
+  const [orderPeriod, setOrderPeriod] = useState('all')
+  const [commissionState, setCommissionState] = useState('all')
+  const [detailId, setDetailId] = useState<unknown>(null)
   const [creating, setCreating] = useState(false)
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [banDraft, setBanDraft] = useState<{ filters: RecordData[]; ids: number[] } | null>(null)
@@ -85,13 +84,18 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
     ids: number[]
   } | null>(null)
   const users = resource === 'user'
-  const linkedOrderId = users ? undefined : routeSearch.order_id
-  const activeDetail = detail ?? (linkedOrderId ? { id: linkedOrderId, action: 'detail' } : null)
   const filter: RecordData[] = []
   if (search) filter.push({ id: users ? 'email' : 'trade_no', value: `like:${search}` })
-  if (!users && status !== 'all') filter.push({ id: 'status', value: `eq:${status}` })
+  if (status !== 'all') filter.push({ id: users ? 'banned' : 'status', value: `eq:${status}` })
   if (users) filter.push(...userConditionsQuery(conditions))
-  else if (orderType !== 'all') filter.push({ id: 'type', value: 'eq:' + orderType })
+  else
+    for (const [id, value] of [
+      ['type', orderType],
+      ['period', orderPeriod],
+      ['commission_status', commissionState],
+    ])
+      if (value !== 'all')
+        filter.push({ id, value: id === 'period' ? orderPeriodFilter(value) : 'eq:' + value })
   if (!users && routeSearch.user_id)
     filter.push({ id: 'user_id', value: 'eq:' + routeSearch.user_id })
   const query = {
@@ -100,8 +104,8 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
     filter,
     sort: [
       {
-        id: users ? 'id' : 'created_at',
-        desc: true,
+        id: users && sort.startsWith('online-') ? 'online_count' : users ? 'id' : 'created_at',
+        desc: sort === 'new' || sort === 'online-desc',
       },
     ],
   }
@@ -117,55 +121,6 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
     if (q.data && !q.error && page > q.data.last_page) setPage(q.data.last_page)
   }, [q.data, q.error, page])
   useEffect(() => setSelected(new Set()), [search, status, resource, conditions])
-  async function copySubscription(id: unknown) {
-    setCopying(true)
-    try {
-      const result = await api.paged('user', {
-        current: 1,
-        pageSize: 10,
-        filter: [{ id: 'id', value: 'eq:' + id }],
-      })
-      const row = result.data.find((r) => Number(r.id) === Number(id))
-      if (typeof row?.subscribe_url !== 'string' || !row.subscribe_url)
-        throw Error('未取得该用户的订阅链接')
-      await navigator.clipboard.writeText(row.subscribe_url)
-      toast.success('已复制订阅链接')
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : '复制失败')
-    } finally {
-      setCopying(false)
-    }
-  }
-  async function resetSubscription(id: unknown, email: unknown) {
-    if (
-      !(await confirmAction({
-        title: '重置订阅链接？',
-        description: String(email) + ' 的旧订阅链接和设备密钥将失效。',
-        confirmLabel: '确认重置',
-        destructive: true,
-      }))
-    )
-      return
-    await operation.run(
-      () => resetUserSecret(api, id),
-      async () => {
-        await q.refetch()
-        toast.success('已重置订阅链接')
-      },
-    )
-  }
-  async function startAssignment(id: number) {
-    setLoadingAssignment(true)
-    try {
-      const target = await userDetail(api, id)
-      if (typeof target.email !== 'string' || !target.email.trim()) throw Error('未读取到用户邮箱')
-      setAssignment({ id, email: target.email })
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : '读取用户失败')
-    } finally {
-      setLoadingAssignment(false)
-    }
-  }
   function submit(e: FormEvent) {
     e.preventDefault()
     setPage(1)
@@ -173,7 +128,8 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   }
   const filterSummary =
     (search ? '邮箱包含“' + search + '”；' : '邮箱不限；') +
-    (conditions.length ? `附加 ${conditions.length} 项筛选条件。` : '无其他筛选。')
+    (status === 'all' ? '账号状态不限。' : status === '1' ? '仅封禁账号。' : '仅正常账号。') +
+    (conditions.length ? `附加 ${conditions.length} 项筛选条件。` : '')
   function openMail(ids: number[] = []) {
     setMailDraft({ filters: filter.map((f) => ({ ...f })), summary: filterSummary, ids })
   }
@@ -198,21 +154,9 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                 }
               }}
             />
-            {users && (
-              <Button type="button" variant="outline" onClick={() => setFiltering(true)}>
-                筛选{conditions.length ? `（${conditions.length}）` : ''}
-              </Button>
-            )}
-            <Button
-              disabled={loadingAssignment}
-              onClick={() =>
-                !users && routeSearch.user_id
-                  ? void startAssignment(routeSearch.user_id)
-                  : setCreating(true)
-              }
-            >
+            <Button onClick={() => setCreating(true)}>
               <Plus size={16} />
-              {users ? '新增用户' : routeSearch.user_id ? '分配订单' : '创建订单'}
+              {users ? '新增用户' : '创建订单'}
             </Button>
           </>
         }
@@ -248,90 +192,144 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
         />
       )}
       <section className="data-panel">
-        <form className="toolbar toolbar-filters-first" onSubmit={submit}>
-          {!users && (
-            <ToolbarFilters
-              active={
-                Number(status !== 'all') +
-                Number(orderType !== 'all') +
-                Number(!!routeSearch.user_id)
-              }
+        <form className="toolbar" onSubmit={submit}>
+          <SearchBox
+            value={draft}
+            onChange={setDraft}
+            placeholder={users ? '搜索用户邮箱' : '搜索订单号'}
+          />
+          <Button type="submit" variant="outline">
+            查询
+          </Button>
+          <ToolbarFilters
+            active={
+              Number(status !== 'all') +
+              Number(sort !== 'new') +
+              conditions.length +
+              (!users
+                ? Number(orderType !== 'all') +
+                  Number(orderPeriod !== 'all') +
+                  Number(commissionState !== 'all') +
+                  Number(!!routeSearch.user_id)
+                : 0)
+            }
+          >
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setDraft('')
+                setSearch('')
+                setStatus('all')
+                setSort('new')
+                setConditions([])
+                setOrderType('all')
+                setOrderPeriod('all')
+                setCommissionState('all')
+                setPage(1)
+                setSelected(new Set())
+                if (!users && routeSearch.user_id)
+                  void navigate({ to: '/orders', search: { user_id: undefined } })
+              }}
             >
-              <NativeSelect
-                label="订单状态"
-                value={status}
-                onChange={(v) => {
-                  setStatus(v)
-                  setPage(1)
-                }}
-                options={[
-                  ['all', '全部状态'],
-                  ...statuses.map((value, i) => [String(i), value] as [string, string]),
-                ]}
-              />
-              {routeSearch.user_id && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => navigate({ to: '/orders', search: { user_id: undefined } })}
-                >
-                  用户 #{routeSearch.user_id} · 清除筛选
-                </Button>
-              )}
-              <NativeSelect
-                label="订单类型"
-                value={orderType}
-                onChange={(v) => {
-                  setOrderType(v)
-                  setPage(1)
-                }}
-                options={[
-                  ['all', '全部类型'],
-                  ['1', '新购'],
-                  ['2', '续费'],
-                  ['3', '升级'],
-                  ['4', '流量重置'],
-                ]}
-              />
-              {(status !== 'all' || orderType !== 'all') && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => {
-                    setDraft('')
-                    setSearch('')
-                    setStatus('all')
-                    setOrderType('all')
-                    setPage(1)
-                    setSelected(new Set())
-                    if (routeSearch.user_id)
-                      void navigate({ to: '/orders', search: { user_id: undefined } })
-                  }}
-                >
-                  清除筛选
-                </Button>
-              )}
-            </ToolbarFilters>
-          )}
-          <div className="toolbar-query-pair">
-            <SearchBox
-              value={draft}
-              onChange={setDraft}
-              onClear={
-                draft || search
-                  ? () => {
-                      setDraft('')
-                      setSearch('')
-                      setPage(1)
-                    }
-                  : undefined
-              }
-              placeholder={users ? '搜索用户邮箱' : '搜索订单号'}
-            />
-            <Button type="submit" variant="outline" className="shrink-0">
-              查询
+              重置
             </Button>
-          </div>
+            <NativeSelect
+              label={users ? '账号状态' : '订单状态'}
+              value={status}
+              onChange={(v) => {
+                setStatus(v)
+                setPage(1)
+              }}
+              options={
+                users
+                  ? [
+                      ['all', '全部状态'],
+                      ['0', '正常'],
+                      ['1', '已封禁'],
+                    ]
+                  : [
+                      ['all', '全部状态'],
+                      ...statuses.map((s, i) => [String(i), s] as [string, string]),
+                    ]
+              }
+            />
+            <NativeSelect
+              label="排序"
+              value={sort}
+              onChange={(v) => {
+                setSort(v)
+                setPage(1)
+              }}
+              options={[
+                ['new', '最新优先'],
+                ['old', '最早优先'],
+                ...(users
+                  ? ([
+                      ['online-desc', '在线设备最多'],
+                      ['online-asc', '在线设备最少'],
+                    ] as [string, string][])
+                  : []),
+              ]}
+            />
+            {users && (
+              <Button type="button" variant="outline" onClick={() => setFiltering(true)}>
+                高级筛选{conditions.length ? `（${conditions.length}）` : ''}
+              </Button>
+            )}
+            {!users && (
+              <>
+                {routeSearch.user_id && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => navigate({ to: '/orders', search: { user_id: undefined } })}
+                  >
+                    用户 #{routeSearch.user_id} · 清除筛选
+                  </Button>
+                )}
+                <NativeSelect
+                  label="订单类型"
+                  value={orderType}
+                  onChange={(v) => {
+                    setOrderType(v)
+                    setPage(1)
+                  }}
+                  options={[
+                    ['all', '全部类型'],
+                    ['1', '新购'],
+                    ['2', '续费'],
+                    ['3', '升级'],
+                    ['4', '流量重置'],
+                  ]}
+                />
+                <NativeSelect
+                  label="订阅周期"
+                  value={orderPeriod}
+                  onChange={(v) => {
+                    setOrderPeriod(v)
+                    setPage(1)
+                  }}
+                  options={[['all', '全部周期'], ...orderPeriods]}
+                />
+                <NativeSelect
+                  label="佣金状态"
+                  value={commissionState}
+                  onChange={(v) => {
+                    setCommissionState(v)
+                    setPage(1)
+                  }}
+                  options={[
+                    ['all', '全部佣金状态'],
+                    ['0', '待确认'],
+                    ['1', '发放中'],
+                    ['2', '已结算'],
+                    ['3', '无效'],
+                  ]}
+                />
+              </>
+            )}
+          </ToolbarFilters>
           {users && (
             <div
               ref={setSelectionAnchor}
@@ -379,7 +377,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
         ) : q.isLoadingError ? (
           <ErrorBox error={q.error} retry={() => q.refetch()} />
         ) : !rows.length ? (
-          <Empty filtered={!!search || (users ? conditions.length > 0 : status !== 'all')} />
+          <Empty filtered={!!search || status !== 'all'} />
         ) : (
           <Table
             columns={
@@ -532,7 +530,10 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                       <TableCell className="tabular-nums">
                         {money(row.commission_balance, 'cent')}
                       </TableCell>
-                      <TableCell>{orderCommissionLabel(row)}</TableCell>
+                      <TableCell>
+                        {['待确认', '发放中', '已结算', '无效'][Number(row.commission_status)] ??
+                          text(row.commission_status)}
+                      </TableCell>
                       <TableCell>{date(row.created_at)}</TableCell>
                     </>
                   )}
@@ -546,35 +547,95 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                               {
                                 label: '编辑信息',
                                 run: () => {
-                                  setDetail({ id: row.id, action: 'detail' })
+                                  setDetailAction('edit')
+                                  setDetailId(row.id)
                                 },
                               },
                               {
+                                label: '修改密码',
+                                run: () => {
+                                  setDetailAction('password')
+                                  setDetailId(row.id)
+                                },
+                              },
+                              { label: '分配订单', run: () => setAssignEmail(String(row.email)) },
+                              {
                                 label: '复制订阅链接',
-                                disabled: copying,
-                                run: () => void copySubscription(row.id),
+                                disabled: !row.subscribe_url,
+                                run: async () => {
+                                  try {
+                                    await navigator.clipboard.writeText(String(row.subscribe_url))
+                                    toast.success('已复制订阅链接')
+                                  } catch {
+                                    toast.error('复制失败')
+                                  }
+                                },
+                              },
+                              {
+                                label: '查看用户订单',
+                                run: () =>
+                                  navigate({ to: '/orders', search: { user_id: Number(row.id) } }),
+                              },
+                              {
+                                label: '查看邀请用户',
+                                run: () => {
+                                  setSearch('')
+                                  setDraft('')
+                                  setStatus('all')
+                                  setConditions([
+                                    {
+                                      field: 'invite_user_id',
+                                      operator: 'eq',
+                                      value: String(row.id),
+                                      logic: 'and',
+                                    },
+                                  ])
+                                  setPage(1)
+                                },
+                              },
+                              {
+                                label: '查看流量记录',
+                                run: () =>
+                                  navigate({
+                                    to: '/traffic-records',
+                                    search: { user_id: Number(row.id) },
+                                  }),
+                              },
+                              {
+                                label: '清零已用流量',
+                                run: () => {
+                                  setDetailAction('traffic')
+                                  setDetailId(row.id)
+                                },
                               },
                               {
                                 label: '重置订阅链接',
-                                disabled: copying,
-                                run: () => void resetSubscription(row.id, row.email),
-                              },
-                              {
-                                label: '重置用户流量',
-                                run: () => setDetail({ id: row.id, action: 'traffic-reset' }),
-                              },
-                              {
-                                label: '修改用户密码',
-                                run: () => setDetail({ id: row.id, action: 'password' }),
-                              },
-                              {
-                                label: '删除账户',
                                 run: async () => {
                                   if (
                                     await confirmAction({
-                                      title: '删除账户？',
+                                      title: '重置订阅链接？',
+                                      description: '旧订阅链接和设备密钥将失效。',
+                                      confirmLabel: '确认重置',
+                                      destructive: true,
+                                    })
+                                  )
+                                    operation.run(
+                                      () => resetUserSecret(api, row.id),
+                                      () => {
+                                        void q.refetch()
+                                        toast.success('已重置订阅链接')
+                                      },
+                                    )
+                                },
+                              },
+                              {
+                                label: '删除用户',
+                                run: async () => {
+                                  if (
+                                    await confirmAction({
+                                      title: '删除用户？',
                                       description: '用户及关联数据将删除，无法恢复。',
-                                      confirmLabel: '删除账户',
+                                      confirmLabel: '删除用户',
                                       destructive: true,
                                     })
                                   )
@@ -582,17 +643,14 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                                       () => removeUser(api, row),
                                       () => {
                                         void q.refetch()
-                                        toast.success('已删除账户')
+                                        toast.success('已删除用户')
                                       },
                                     )
                                 },
                               },
                             ]
                           : [
-                              {
-                                label: '查看详情',
-                                run: () => setDetail({ id: row.id, action: 'detail' }),
-                              },
+                              { label: '查看详情', run: () => setDetailId(row.id) },
                               ...(Number(row.status) === 0
                                 ? (['paid', 'cancel'] as const).map((action) => ({
                                     label: action === 'paid' ? '标记已支付' : '取消订单',
@@ -671,36 +729,26 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
           />
         )}
       </section>
-      {activeDetail != null &&
-        (activeDetail.action === 'traffic-reset' ? (
-          <TrafficResetDialog id={String(activeDetail.id)} onClose={() => setDetail(null)} />
-        ) : users ? (
+      {detailId != null &&
+        (users ? (
           <UserEditor
-            id={activeDetail.id}
-            passwordOnly={activeDetail.action === 'password'}
-            onClose={() => setDetail(null)}
+            id={detailId}
+            initialAction={detailAction}
+            onClose={() => setDetailId(null)}
             onChanged={() => q.refetch()}
           />
         ) : (
           <OrderDetail
-            id={activeDetail.id}
-            onClose={() => {
-              setDetail(null)
-              if (linkedOrderId)
-                void navigate({
-                  to: '/orders',
-                  search: { user_id: routeSearch.user_id, order_id: undefined },
-                  replace: true,
-                })
-            }}
+            id={detailId}
+            onClose={() => setDetailId(null)}
             onChanged={() => q.refetch()}
           />
         ))}
-      {!users && assignment && assignment.id === routeSearch.user_id && (
+      {assignEmail && (
         <OrderCreateDialog
-          initialEmail={assignment.email}
-          onClose={() => setAssignment(null)}
-          onCreated={() => q.refetch()}
+          initialEmail={assignEmail}
+          onClose={() => setAssignEmail(null)}
+          onCreated={() => setAssignEmail(null)}
         />
       )}
       {creating &&

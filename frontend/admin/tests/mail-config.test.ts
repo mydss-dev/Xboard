@@ -5,9 +5,7 @@ import {
   mailDetail,
   mailPayload,
   saveMail,
-  activateMail,
-  dropMail,
-  mailPurposes,
+  resetMail,
   renderMailSample,
   parseMail,
 } from '../src/domain/mail'
@@ -18,14 +16,11 @@ import {
   verifyConfig,
   verifyConfigPreserved,
 } from '../src/domain/config'
-import { sendMailTest } from '../src/domain/mail-test'
 import { requiresReview } from '../src/domain/mutation'
 const raw = {
     name: 'verify',
-    id: null,
-    label: '内置模板',
-    active: true,
-    revision: 'a'.repeat(64),
+    label: '验证码',
+    customized: false,
     subject: '{{name}} 验证码',
     content: '<!--keep--><p>{{code}}</p>',
     required_vars: ['code'],
@@ -36,7 +31,6 @@ const raw = {
     new XboardApi({ apiOrigin: 'https://fixture.invalid', securePath: 'fixture' }, '', f),
   json = (d: unknown) => new Response(JSON.stringify({ data: d })),
   draft = {
-    label: '自定义测试',
     subject: '新主题 {{name}}',
     content: '<!--keep--><p>{{code}}</p><custom data-x="0">{{extra|fallback}}</custom>',
   }
@@ -161,39 +155,52 @@ it('does config preflight and full readback with no auto-retry if unrelated adva
   expect(requiresReview(err)).toBe(true)
   expect(calls.filter((p) => p.endsWith('/save'))).toHaveLength(1)
 })
-const catalogue = Object.keys(mailPurposes).map((name) => ({ ...raw, name }))
-const custom = { ...raw, id: 23, active: false, ...draft, revision: 'b'.repeat(64) }
-it('strips template bodies, validates one active item per purpose, and rejects wrong detail identities', async () => {
-  const r = await mailList(api(async () => json(catalogue)))
-  expect(JSON.stringify(r)).not.toMatch(/content|subject|optional_vars/)
-  await expect(
-    mailList(api(async () => json([...catalogue, { ...custom, active: true }]))),
-  ).rejects.toThrow('一个当前使用项')
-  const f = vi.fn(async () => json(raw))
-  expect(await mailDetail(api(f), 'verify', null)).toEqual(detail)
-  expect((f.mock.calls as unknown as [string, RequestInit][])[0][0]).toContain(
-    'variant?name=verify',
-  )
-  await expect(mailDetail(api(f), 'verify', 23)).rejects.toThrow('身份不匹配')
+it('strips template bodies and extra fields from cached list summaries', async () => {
+  const r = await mailList(api(async () => json([{ ...raw, token: 'canary', updated_at: 100 }])))
+  expect(JSON.stringify(r)).not.toMatch(/content|subject|canary|optional_vars/)
+  expect(r[0].name).toBe('verify')
+  await expect(mailList(api(async () => json([{ name: 'verify' }])))).rejects.toThrow('状态格式')
+})
+it('loads details via GET with a known template name and whitelisted metadata', async () => {
+  const f = vi.fn(async () => json({ ...raw, credential: 'canary' }))
+  expect(await mailDetail(api(f), 'verify')).toEqual(detail)
+  const args = f.mock.calls[0] as unknown as [string, RequestInit]
+  expect(args[0]).toContain('get?name=verify')
+  expect(args[1].method).toBe('GET')
   expect(() => parseMail({ ...raw, required_vars: [2] })).toThrow()
 })
-it('preserves source bytes with known middleware trimming and detects body loss', async () => {
+it('rejects a different valid template returned for the requested identity before any write', async () => {
+  const f = vi.fn().mockResolvedValue(json({ ...raw, name: 'notify' }))
+  await expect(mailDetail(api(f), 'verify')).rejects.toThrow('身份不匹配')
+  expect(f).toHaveBeenCalledOnce()
+  expect(f.mock.calls[0][1].method).toBe('GET')
+})
+it('accepts middleware trimming for a saved template while sending its original source', async () => {
   const value = {
-    ...draft,
-    subject: '  新主题  ',
-    content: ' \n<!--keep--><p>{{code}}</p>\n  内部缩进  \n末行\n ',
-  }
-  const saved = { ...custom, subject: value.subject.trim(), content: value.content.trim() }
-  const f = vi.fn().mockResolvedValueOnce(json(saved)).mockResolvedValueOnce(json(saved))
-  expect((await saveMail(api(f), detail, value, true)).content).toBe(saved.content)
-  expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ name: 'verify', ...value })
+      subject: '  新主题  ',
+      content: ' \n<!--keep--><p>{{code}}</p>\n  内部缩进  \n末行\n ',
+    },
+    saved = {
+      ...raw,
+      subject: value.subject.trim(),
+      content: value.content.trim(),
+      customized: true,
+    },
+    f = vi
+      .fn()
+      .mockResolvedValueOnce(json(raw))
+      .mockResolvedValueOnce(json(true))
+      .mockResolvedValueOnce(json(saved))
+  expect((await saveMail(api(f), detail, value)).content).toBe(saved.content)
+  expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({ name: 'verify', ...value })
   const broken = vi
     .fn()
-    .mockResolvedValueOnce(json(saved))
+    .mockResolvedValueOnce(json(raw))
+    .mockResolvedValueOnce(json(true))
     .mockResolvedValueOnce(
       json({ ...saved, content: saved.content.replace('  内部缩进  ', '内部缩进') }),
     )
-  await expect(saveMail(api(broken), detail, value, true)).rejects.toThrow('邮件模板')
+  await expect(saveMail(api(broken), detail, value)).rejects.toThrow('邮件模板')
 })
 it('accepts only known request-boundary normalizations for ordinary and nested settings', () => {
   const source = {
@@ -220,99 +227,73 @@ it('matches required placeholders exactly, without treating spaced placeholders 
   expect(() => mailPayload(detail, { ...draft, subject: 'x'.repeat(256) })).toThrow()
   expect(mailPayload(detail, draft)).toEqual({ name: 'verify', ...draft })
 })
-it('saves edits with the existing identity and revision and never edits the built-in', async () => {
-  const f = vi.fn().mockResolvedValueOnce(json(custom)).mockResolvedValueOnce(json(custom))
-  const parsed = parseMail(custom)
-  expect((await saveMail(api(f), parsed, draft, false)).content).toBe(draft.content)
-  expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({
-    name: 'verify',
-    ...draft,
-    id: 23,
-    revision: parsed.revision,
-    confirm_active: false,
-  })
-  await expect(saveMail(api(f), detail, draft, false)).rejects.toThrow('内置模板不能编辑')
-  expect(f).toHaveBeenCalledTimes(2)
+it('saves unchanged source markers and checks exact subject/content after readback', async () => {
+  const calls: { path: string; body: unknown }[] = [],
+    f = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ path: String(url), body: init?.body ? JSON.parse(String(init.body)) : null })
+      return json(
+        calls.length === 1
+          ? raw
+          : calls.length === 2
+            ? true
+            : { ...raw, ...draft, customized: true },
+      )
+    })
+  expect((await saveMail(api(f), detail, draft)).content).toBe(draft.content)
+  expect(calls[1].body).toEqual({ name: 'verify', ...draft })
+  expect(calls).toHaveLength(3)
 })
-it('requires review when save acknowledgements omit the identity, or SMTP-style payload data is altered', async () => {
-  for (const responses of [[true], [custom, { ...custom, required_vars: ['code', 'extra'] }]]) {
-    const f = vi.fn(async () => json(responses.shift()))
-    const error = await saveMail(api(f), detail, draft, true).catch((e) => e)
-    expect(requiresReview(error)).toBe(true)
+it('blocks stale templates and changed required-variable definitions before write', async () => {
+  for (const changed of [{ content: 'changed {{code}}' }, { required_vars: ['code', 'new'] }]) {
+    const f = vi.fn(async () => json({ ...raw, ...changed }))
+    await expect(saveMail(api(f), detail, draft)).rejects.toThrow('其他操作更新')
+    expect(f).toHaveBeenCalledTimes(1)
   }
 })
-it('changes only the selected purpose, verifies fresh state, and will not delete an active or built-in template', async () => {
-  const active = { ...custom, active: true }
-  const responses = [
-    active,
-    [active, ...catalogue.map((r) => (r.name === 'verify' ? { ...r, active: false } : r))],
-  ]
-  const f = vi.fn(async () => json(responses.shift()))
-  expect((await activateMail(api(f), parseMail(custom), detail))[0]).toMatchObject({
-    active: true,
-    id: 23,
-  })
-  await expect(dropMail(api(f), parseMail(active))).rejects.toThrow('不能删除')
-  await expect(dropMail(api(f), detail)).rejects.toThrow('不能删除')
-  const stale = [true, [...catalogue, custom]]
-  const error = await dropMail(
-    api(async () => json(stale.shift())),
+it('detects silent body loss after a successful save and requires reload', async () => {
+  let n = 0
+  const f = vi.fn(async () =>
+    json(++n === 1 ? raw : n === 2 ? true : { ...raw, subject: draft.subject, customized: true }),
+  )
+  const error = await saveMail(api(f), detail, draft).catch((e) => e)
+  expect(requiresReview(error)).toBe(true)
+  expect(f).toHaveBeenCalledTimes(3)
+})
+it('resets only customized templates and verifies the default state after readback', async () => {
+  const custom = { ...detail, customized: true },
+    responses = [{ ...raw, customized: true }, true, raw],
+    f = vi.fn(async () => json(responses.shift()))
+  expect((await resetMail(api(f), custom)).customized).toBe(false)
+  await expect(resetMail(api(f), detail)).rejects.toThrow('默认模板')
+  expect(f).toHaveBeenCalledTimes(3)
+})
+it('marks reset acknowledgements followed by stale customized data as requiring review', async () => {
+  const custom = { ...raw, customized: true },
+    responses = [custom, true, custom]
+  const error = await resetMail(
+    api(async () => json(responses.shift())),
     parseMail(custom),
   ).catch((e) => e)
   expect(requiresReview(error)).toBe(true)
 })
 it('does not retry interrupted saves or report success on false acknowledgements', async () => {
+  let n = 0
   const f = vi.fn(async () => {
+    if (++n === 1) return json(raw)
     throw Error('connection lost')
   })
-  expect(requiresReview(await saveMail(api(f), detail, draft, true).catch((e) => e))).toBe(true)
-  expect(f).toHaveBeenCalledTimes(1)
+  const err = await saveMail(api(f), detail, draft).catch((e) => e)
+  expect(requiresReview(err)).toBe(true)
+  expect(f).toHaveBeenCalledTimes(2)
+  const seq = [raw, false]
   expect(
     requiresReview(
       await saveMail(
-        api(async () => json(false)),
+        api(async () => json(seq.shift())),
         detail,
         draft,
-        true,
       ).catch((e) => e),
     ),
-  ).toBe(true)
-})
-it('rejects malformed catalogue rows instead of caching an empty template list', async () => {
-  await expect(mailList(api(async () => json([{ name: 'verify' }])))).rejects.toThrow('格式')
-})
-it('rejects stale edits reported by the server without a retry or readback', async () => {
-  const f = vi.fn(
-    async () => new Response(JSON.stringify({ message: '模板已被修改' }), { status: 409 }),
-  )
-  await expect(saveMail(api(f), parseMail(custom), draft, false)).rejects.toThrow('模板已被修改')
-  expect(f).toHaveBeenCalledOnce()
-})
-it('keeps the built-in test explicitly separate from the active custom variant', async () => {
-  const f = vi.fn(async () => json(true))
-  await sendMailTest(api(f), { kind: 'template', name: 'verify', variantId: null, email: '' })
-  await sendMailTest(api(f), {
-    kind: 'template',
-    name: 'verify',
-    variantId: 23,
-    email: 'test@example.invalid',
-  })
-  const calls = f.mock.calls as unknown as [string, RequestInit][]
-  expect(JSON.parse(String(calls[0][1].body))).toEqual({ name: 'verify', id: null })
-  expect(JSON.parse(String(calls[1][1].body))).toEqual({
-    name: 'verify',
-    id: 23,
-    email: 'test@example.invalid',
-  })
-})
-it('requires review if activation turns on a different version from the requested revision', async () => {
-  const after = [
-    { ...custom, active: true, revision: 'c'.repeat(64) },
-    ...catalogue.map((r) => (r.name === 'verify' ? { ...r, active: false } : r)),
-  ]
-  const f = vi.fn().mockResolvedValueOnce(json(true)).mockResolvedValueOnce(json(after))
-  expect(
-    requiresReview(await activateMail(api(f), parseMail(custom), detail).catch((e) => e)),
   ).toBe(true)
 })
 it('renders sample variables and fallback values without rewriting unknown placeholders', () => {

@@ -29,7 +29,7 @@ import {
   Empty,
 } from '@/components/common'
 import { Button } from '@/components/ui/button'
-import { SearchBox } from '@/components/common'
+import { SearchQuery } from '@/components/search-query'
 import { Badge } from '@/components/ui/badge'
 import {
   Table,
@@ -49,8 +49,10 @@ export function Tickets() {
       status: 'all',
       reply: 'all',
       level: 'all',
-      keyword: '',
+      subject: '',
+      email: '',
     }),
+    [searchField, setSearchField] = useState('subject'),
     [keyword, setKeyword] = useState(''),
     [error, setError] = useState<unknown>(null),
     [id, setId] = useState<unknown | null>(null),
@@ -69,7 +71,8 @@ export function Tickets() {
       const next = {
         ...filters,
         current: 1,
-        keyword: keyword.trim(),
+        subject: searchField === 'subject' ? keyword : '',
+        email: searchField === 'email' ? keyword : '',
       }
       ticketQuery(next)
       setError(null)
@@ -118,7 +121,22 @@ export function Tickets() {
       {error != null && <ErrorBox error={error} />}
       <OperationFeedback operation={{ ...operation, verified: false }} />
       <section className="data-panel">
-        <form className="toolbar toolbar-filters-first" onSubmit={search}>
+        <form className="toolbar" onSubmit={search}>
+          <SearchQuery
+            field={searchField}
+            onFieldChange={setSearchField}
+            options={[
+              ['subject', '主题'],
+              ['email', '发起人邮箱'],
+            ]}
+            value={keyword}
+            onChange={setKeyword}
+            placeholder={searchField === 'subject' ? '搜索工单主题' : '输入完整发起人邮箱'}
+            inputType={searchField === 'email' ? 'email' : 'text'}
+          />
+          <Button variant="outline" type="submit">
+            查询
+          </Button>
           <ToolbarFilters
             active={
               Number(filters.status !== 'all') +
@@ -126,6 +144,26 @@ export function Tickets() {
               Number((filters.level ?? 'all') !== 'all')
             }
           >
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setKeyword('')
+                setSearchField('subject')
+                setError(null)
+                setFilters({
+                  ...filters,
+                  current: 1,
+                  status: 'all',
+                  reply: 'all',
+                  level: 'all',
+                  subject: '',
+                  email: '',
+                })
+              }}
+            >
+              重置
+            </Button>
             <NativeSelect
               label="工单状态"
               value={filters.status}
@@ -163,48 +201,7 @@ export function Tickets() {
                 ['2', '高'],
               ]}
             />
-            {(filters.status !== 'all' ||
-              filters.reply !== 'all' ||
-              (filters.level ?? 'all') !== 'all') && (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setKeyword('')
-                  setError(null)
-                  setFilters({
-                    ...filters,
-                    current: 1,
-                    status: 'all',
-                    reply: 'all',
-                    level: 'all',
-                    keyword: '',
-                  })
-                }}
-              >
-                清除筛选
-              </Button>
-            )}
           </ToolbarFilters>
-          <div className="toolbar-query-pair">
-            <SearchBox
-              value={keyword}
-              onChange={setKeyword}
-              onClear={
-                keyword || filters.keyword
-                  ? () => {
-                      setKeyword('')
-                      setError(null)
-                      setFilters({ ...filters, current: 1, keyword: '' })
-                    }
-                  : undefined
-              }
-              placeholder="搜索工单主题或发起人邮箱"
-            />
-            <Button variant="outline" type="submit" className="shrink-0">
-              查询
-            </Button>
-          </div>
         </form>
         {q.isPending ? (
           <Loading />
@@ -213,7 +210,8 @@ export function Tickets() {
         ) : !q.data.data.length ? (
           <Empty
             filtered={
-              !!filters.keyword ||
+              !!filters.subject ||
+              !!filters.email ||
               filters.status !== 'all' ||
               filters.reply !== 'all' ||
               (filters.level != null && filters.level !== 'all')

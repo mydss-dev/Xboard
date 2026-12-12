@@ -1,17 +1,23 @@
 import { useEffect, useState } from 'react'
-import { StatisticsRangeToolbar, StatCard } from '@/components/statistics-parts'
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '@/app/session'
+import { isRecord } from '@/api/client'
 import {
-  recentDays,
+  defaultDays,
   dayRange,
   orderStatistics,
+  statisticsOverview,
   trafficRanking,
   rankQuery,
   type OrderMetric,
 } from '@/domain/statistics'
 import { money, traffic, text } from '@/domain/format'
+import { localDateTime } from '@/domain/forms'
 import { Refresh, ErrorBox, Loading, Empty, Pager, NativeSelect } from '@/components/common'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Card, CardContent } from '@/components/ui/card'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { PageLayout, PageActions } from '@/components/page-layout'
 import { MetricTrend } from '@/components/metric-trend'
 import {
@@ -22,20 +28,28 @@ import {
   TableRow,
   TableCell,
 } from '@/components/ui/table'
+export function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <Card className="py-0">
+      <CardContent className="metric">
+        <span>{label}</span>
+        <strong className="block break-all">{value}</strong>
+        {hint && <p>{hint}</p>}
+      </CardContent>
+    </Card>
+  )
+}
 const metrics: [string, string][] = [
   ['paid_total', '收款金额'],
   ['commission_total', '已发佣金'],
   ['paid_count', '收款笔数'],
   ['commission_count', '佣金笔数'],
 ]
-function revenueAverage(count: unknown, average: unknown) {
-  const formatted = money(average, 'cent')
-  return count && formatted !== '—' ? '¥' + formatted : '—'
-}
-
 function DailyStats() {
   const { api } = useSession(),
-    [range, setRange] = useState(() => recentDays(30)),
+    [range, setRange] = useState(defaultDays),
+    [draft, setDraft] = useState(range),
+    [error, setError] = useState<unknown>(null),
     [measure, setMeasure] = useState<OrderMetric>('paid_total'),
     [page, setPage] = useState(1),
     [size, setSize] = useState(10),
@@ -46,7 +60,6 @@ function DailyStats() {
     s = q.data?.summary ?? {},
     rows = q.data?.rows ?? [],
     values = rows.map((r) => r[measure]),
-    lastDay = rows.at(-1)?.date,
     amount = measure.endsWith('total')
   useEffect(() => {
     setPage(1)
@@ -60,36 +73,69 @@ function DailyStats() {
       <PageActions>
         <Refresh errors={[q.error]} busy={q.isFetching} onClick={() => void q.refetch()} />
       </PageActions>
-      <StatisticsRangeToolbar
-        inputType="date"
-        defaultPreset={30}
-        range={range}
-        recent={recentDays}
-        apply={(next) => {
-          dayRange(next.start, next.end)
-          setRange(next)
-          setPage(1)
+      <form
+        className="grid grid-cols-2 items-end gap-3 rounded-lg border p-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          try {
+            dayRange(draft.start, draft.end)
+            setError(null)
+            setRange({ ...draft })
+            setPage(1)
+          } catch (e) {
+            setError(e)
+          }
         }}
-      />
+      >
+        <label className="grid min-w-0 gap-2 text-sm">
+          开始日期
+          <Input
+            type="date"
+            aria-label="财务开始日期"
+            value={draft.start}
+            onChange={(e) => setDraft({ ...draft, start: e.target.value })}
+          />
+        </label>
+        <label className="grid min-w-0 gap-2 text-sm">
+          结束日期
+          <Input
+            type="date"
+            aria-label="财务结束日期"
+            value={draft.end}
+            onChange={(e) => setDraft({ ...draft, end: e.target.value })}
+          />
+        </label>
+        <Button
+          className="col-span-2 justify-self-end"
+          variant="outline"
+          type="submit"
+          disabled={q.isFetching}
+        >
+          查询
+        </Button>
+      </form>
+      <p className="my-4 text-sm text-muted-foreground">
+        统计区间：{range.start} 至 {range.end}
+      </p>
+      {error !== null && <ErrorBox error={error} />}
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
         <ErrorBox error={q.error} retry={() => q.refetch()} />
       ) : (
         <>
-          <div className="my-4 grid grid-cols-3 gap-2 [&_.metric]:min-w-0 [&_.metric]:p-3 [&_.metric_span]:text-xs [&_.metric_strong]:mt-2 [&_.metric_strong]:text-base sm:gap-3 sm:[&_.metric]:p-4 sm:[&_.metric_strong]:text-xl">
-            {[
-              ['收款金额', '¥' + money(s.paid_total, 'cent')],
-              ['收款笔数', text(s.paid_count)],
-              ['平均每笔收款', revenueAverage(s.paid_count, s.avg_paid_amount)],
-              ['已发佣金', '¥' + money(s.commission_total, 'cent')],
-              ['佣金笔数', text(s.commission_count)],
-              ['平均每笔佣金', revenueAverage(s.commission_count, s.avg_commission_amount)],
-            ].map(([label, value]) => (
-              <StatCard key={label} label={label} value={value} />
-            ))}
+          <div className="metric-grid">
+            <StatCard label="区间收款金额" value={'¥' + money(s.paid_total, 'cent')} />
+            <StatCard label="区间收款笔数" value={text(s.paid_count)} />
+            <StatCard label="区间已发佣金" value={'¥' + money(s.commission_total, 'cent')} />
+            <StatCard label="区间佣金笔数" value={text(s.commission_count)} />
           </div>
-          <section className="data-panel mb-4 p-4">
+          <div className="my-4 flex flex-wrap gap-5 rounded-lg border p-4 text-sm">
+            <span>平均收款：{money(s.avg_paid_amount, 'cent')} 元</span>
+            <span>平均佣金：{money(s.avg_commission_amount, 'cent')} 元</span>
+            <span>佣金/收款：{s.commission_rate == null ? '—' : s.commission_rate + '%'}</span>
+          </div>
+          <section className="mb-5 rounded-lg border p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-semibold">每日趋势 · {amount ? '金额' : '笔数'}</h2>
               <NativeSelect
@@ -99,33 +145,32 @@ function DailyStats() {
                 options={metrics}
               />
             </div>
-            <MetricTrend
-              dates={rows.map((row) => row.date)}
-              values={values}
-              amount={amount}
-              range={range}
-            />
-            {!lastDay ? (
-              <p className="mt-2 text-xs text-muted-foreground">该区间暂无每日统计记录</p>
-            ) : null}
+            {!rows.length ? (
+              <Empty />
+            ) : (
+              <>
+                <MetricTrend dates={rows.map((r) => r.date)} values={values} amount={amount} />
+              </>
+            )}
           </section>
           <section className="data-panel">
-            <div className="toolbar">
-              <h2 className="font-semibold">每日明细</h2>
-            </div>
             {!rows.length ? (
               <Empty />
             ) : (
               <Table columns={['text', 'number', 'metric', 'number', 'metric', 'number', 'number']}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>日期</TableHead>
-                    <TableHead>收款金额（元）</TableHead>
-                    <TableHead>收款笔数</TableHead>
-                    <TableHead>已发佣金（元）</TableHead>
-                    <TableHead>佣金笔数</TableHead>
-                    <TableHead>平均收款（元）</TableHead>
-                    <TableHead>平均佣金（元）</TableHead>
+                    {[
+                      '日期',
+                      '收款金额（元）',
+                      '收款笔数',
+                      '已发佣金（元）',
+                      '佣金笔数',
+                      '平均收款（元）',
+                      '平均佣金（元）',
+                    ].map((l) => (
+                      <TableHead key={l}>{l}</TableHead>
+                    ))}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -161,115 +206,214 @@ function DailyStats() {
 }
 function Ranking() {
   const { api } = useSession(),
-    [type, setType] = useState<'user' | 'node'>('node'),
-    [range, setRange] = useState(() => recentDays(7)),
+    [filter, setFilter] = useState(() => ({
+      type: 'node' as 'user' | 'node',
+      start: localDateTime(Math.floor(Date.now() / 1000) - 7 * 86400),
+      end: localDateTime(Math.floor(Date.now() / 1000)),
+    })),
+    [draft, setDraft] = useState(filter),
+    [error, setError] = useState<unknown>(null),
     q = useQuery({
-      queryKey: ['traffic-ranking', type, range],
-      queryFn: ({ signal }) => trafficRanking(api, type, range.start, range.end, signal),
-    }),
-    rows = q.data ?? [],
-    currentTotal = rows.reduce((sum, row) => sum + row.value, 0),
-    previousTotal = rows.reduce((sum, row) => sum + row.previousValue, 0)
+      queryKey: ['traffic-ranking', filter],
+      queryFn: ({ signal }) => trafficRanking(api, filter.type, filter.start, filter.end, signal),
+    })
   return (
     <>
       <PageActions>
         <Refresh errors={[q.error]} busy={q.isFetching} onClick={() => void q.refetch()} />
       </PageActions>
-      <StatisticsRangeToolbar
-        inputType="date"
-        defaultPreset={7}
-        range={range}
-        recent={recentDays}
-        apply={(next) => {
-          rankQuery(type, next.start, next.end)
-          setRange(next)
+      <form
+        className="grid items-end gap-3 rounded-lg border p-4 sm:grid-cols-2 xl:grid-cols-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          try {
+            rankQuery(draft.type, draft.start, draft.end)
+            setError(null)
+            setFilter({ ...draft })
+          } catch (e) {
+            setError(e)
+          }
         }}
       >
-        <NativeSelect
-          label="排行对象"
-          value={type}
-          onChange={(value) => setType(value as 'user' | 'node')}
-          options={[
-            ['node', '节点排行'],
-            ['user', '用户排行'],
-          ]}
-        />
-      </StatisticsRangeToolbar>
+        <div className="grid gap-2 text-sm [&_select]:w-full">
+          <span>排行对象</span>
+          <NativeSelect
+            label="排行对象"
+            value={draft.type}
+            onChange={(v) => setDraft({ ...draft, type: v as 'user' | 'node' })}
+            options={[
+              ['node', '节点'],
+              ['user', '用户'],
+            ]}
+          />
+        </div>
+        <label className="grid min-w-0 gap-2 text-sm">
+          开始时间
+          <Input
+            type="datetime-local"
+            aria-label="排行开始时间"
+            value={draft.start}
+            onChange={(e) => setDraft({ ...draft, start: e.target.value })}
+          />
+        </label>
+        <label className="grid min-w-0 gap-2 text-sm">
+          结束时间
+          <Input
+            type="datetime-local"
+            aria-label="排行结束时间"
+            value={draft.end}
+            onChange={(e) => setDraft({ ...draft, end: e.target.value })}
+          />
+        </label>
+        <Button
+          className="justify-self-end"
+          variant="outline"
+          type="submit"
+          disabled={q.isFetching}
+        >
+          查询
+        </Button>
+      </form>
+      <p className="my-4 text-sm text-muted-foreground">前10名 · 对比上一等长区间</p>
+      {error !== null && <ErrorBox error={error} />}
+      <section className="data-panel">
+        {q.isPending ? (
+          <Loading />
+        ) : q.isError ? (
+          <ErrorBox error={q.error} retry={() => q.refetch()} />
+        ) : !q.data.length ? (
+          <Empty />
+        ) : (
+          <Table columns={['metric', 'text', 'metric', 'metric', 'metric']}>
+            <TableHeader>
+              <TableRow>
+                {[
+                  '名次',
+                  filter.type === 'user' ? '用户邮箱' : '节点名称',
+                  '区间流量',
+                  '上期流量',
+                  '变化',
+                ].map((l) => (
+                  <TableHead key={l}>{l}</TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {q.data.map((r, i) => (
+                <TableRow key={r.id}>
+                  <TableCell>{i + 1}</TableCell>
+                  <TableCell>{r.name}</TableCell>
+                  <TableCell>{traffic(r.value)}</TableCell>
+                  <TableCell>{traffic(r.previousValue)}</TableCell>
+                  <TableCell>
+                    {r.change == null ? '—' : `${r.change > 0 ? '+' : ''}${r.change}%`}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </section>
+    </>
+  )
+}
+function Overview() {
+  const { api } = useSession(),
+    q = useQuery({
+      queryKey: ['detailed-overview'],
+      queryFn: ({ signal }) => statisticsOverview(api, signal),
+    }),
+    d = q.data ?? {}
+  return (
+    <>
+      <PageActions>
+        <Refresh errors={[q.error]} busy={q.isFetching} onClick={() => void q.refetch()} />
+      </PageActions>
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
         <ErrorBox error={q.error} retry={() => q.refetch()} />
       ) : (
         <>
-          {rows.length > 0 && (
-            <div className="my-4 grid gap-4 sm:grid-cols-2">
-              <StatCard
-                label="本期榜内流量"
-                value={traffic(currentTotal)}
-                hint={`共 ${rows.length} ${type === 'user' ? '位用户' : '个节点'}`}
-              />
-              <StatCard
-                label="上期榜内流量"
-                value={traffic(previousTotal)}
-                hint="同一批对象，上一等长区间"
-              />
-            </div>
-          )}
-          <section className="data-panel mt-4">
-            <div className="toolbar flex-wrap">
-              <h2 className="font-semibold">{type === 'user' ? '用户排行' : '节点排行'}</h2>
-              <p className="text-xs text-muted-foreground">前 10 名 · 按本期流量</p>
-            </div>
-            {!rows.length ? (
-              <Empty />
-            ) : (
-              <Table columns={['metric', 'text', 'metric', 'metric', 'metric']}>
-                <TableHeader>
-                  <TableRow>
-                    {[
-                      '名次',
-                      type === 'user' ? '用户邮箱' : '节点名称',
-                      '区间流量',
-                      '上期流量',
-                      '变化',
-                    ].map((label) => (
-                      <TableHead key={label}>{label}</TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map((row, i) => (
-                    <TableRow key={row.id}>
-                      <TableCell>{i + 1}</TableCell>
-                      <TableCell>{row.name}</TableCell>
-                      <TableCell>{traffic(row.value)}</TableCell>
-                      <TableCell>{traffic(row.previousValue)}</TableCell>
-                      <TableCell>
-                        {row.change == null ? '—' : `${row.change > 0 ? '+' : ''}${row.change}%`}
-                      </TableCell>
+          <div className="metric-grid">
+            {[
+              ['今日收入', 'todayIncome'],
+              ['本月收入', 'currentMonthIncome'],
+              ['上月收入', 'lastMonthIncome'],
+              ['本月佣金发放', 'currentMonthCommissionPayout'],
+              ['上月佣金发放', 'lastMonthCommissionPayout'],
+            ].map(([label, key]) => (
+              <StatCard key={key} label={label} value={'¥' + money(d[key], 'cent')} />
+            ))}
+            {[
+              ['本月新增用户', 'currentMonthNewUsers'],
+              ['总用户', 'totalUsers'],
+              ['未到期用户', 'activeUsers'],
+              ['在线用户', 'onlineUsers'],
+              ['在线设备', 'onlineDevices'],
+              ['在线节点', 'onlineNodes'],
+              ['待处理佣金订单', 'commissionPendingTotal'],
+            ].map(([label, key]) => (
+              <StatCard key={key} label={label} value={text(d[key])} />
+            ))}
+          </div>
+          <section className="data-panel mt-5">
+            <Table columns={['text', 'metric', 'metric', 'metric']}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>流量区间</TableHead>
+                  <TableHead>上传</TableHead>
+                  <TableHead>下载</TableHead>
+                  <TableHead>合计</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {[
+                  ['今日', 'todayTraffic'],
+                  ['本月', 'monthTraffic'],
+                  ['全部记录', 'totalTraffic'],
+                ].map(([label, key]) => {
+                  const t = isRecord(d[key]) ? d[key] : {}
+                  return (
+                    <TableRow key={key}>
+                      <TableCell>{label}</TableCell>
+                      <TableCell>{traffic(t.upload)}</TableCell>
+                      <TableCell>{traffic(t.download)}</TableCell>
+                      <TableCell>{traffic(t.total)}</TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
+                  )
+                })}
+              </TableBody>
+            </Table>
           </section>
         </>
       )}
     </>
   )
 }
-export function RevenueStatistics() {
+export function Statistics() {
+  const [tab, setTab] = useState('daily')
   return (
-    <PageLayout title="收入统计" description="">
-      <DailyStats />
-    </PageLayout>
-  )
-}
-
-export function TrafficStatistics() {
-  return (
-    <PageLayout title="流量统计" description="">
-      <Ranking />
+    <PageLayout
+      title="详细统计"
+      description="查看每日收款、已发佣金、用户与节点流量排行，以及固定区间概况。"
+    >
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList>
+          <TabsTrigger value="daily">收款与佣金</TabsTrigger>
+          <TabsTrigger value="ranking">流量排行</TabsTrigger>
+          <TabsTrigger value="overview">统计概况</TabsTrigger>
+        </TabsList>
+        <TabsContent value="daily">
+          <DailyStats />
+        </TabsContent>
+        <TabsContent value="ranking">
+          <Ranking />
+        </TabsContent>
+        <TabsContent value="overview">
+          <Overview />
+        </TabsContent>
+      </Tabs>
     </PageLayout>
   )
 }

@@ -1,6 +1,5 @@
 import {
   type ReactNode,
-  type ComponentProps,
   type Ref,
   useId,
   useState,
@@ -9,19 +8,16 @@ import {
   lazy,
   Suspense,
 } from 'react'
-import * as Popover from '@radix-ui/react-popover'
 import { useQueryClient } from '@tanstack/react-query'
 import { queryNeedsReload, recoveryNeeded, subscribeRefresh } from '@/app/auto-refresh'
 import {
   AlertCircle,
-  Info,
   RefreshCw,
   Search,
   Eye,
   EyeOff,
   ChevronLeft,
   ChevronRight,
-  X,
 } from 'lucide-react'
 import { ApiError } from '@/api/client'
 import { type FieldSpec } from '@/domain/forms'
@@ -29,7 +25,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { cn } from '@/lib/utils'
 const StructuredField = lazy(() =>
   import('@/components/structured-field').then((m) => ({ default: m.StructuredField })),
 )
@@ -145,86 +140,24 @@ export function Refresh({
     </Button>
   )
 }
-export function ContextHelp({
-  label, children, icon: Icon = Info,
-}: { label: string; children: ReactNode; icon?: typeof Info }) {
-  const help = useId()
-  return (
-    <Popover.Root>
-      <Popover.Trigger
-        type="button"
-        aria-label={label}
-        className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <Icon size={15} aria-hidden="true" />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          aria-label={label}
-          aria-describedby={help}
-          align="start"
-          sideOffset={6}
-          collisionPadding={12}
-          className="z-[80] w-max max-w-[min(20rem,calc(100vw-24px))] rounded-md border bg-popover px-3 py-2 text-sm leading-relaxed text-popover-foreground shadow-md"
-        >
-          <p id={help}>{children}</p>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  )
-}
-export function ClearableInput({
-  onClear,
-  wrapperClassName = '',
-  className = '',
-  ...props
-}: ComponentProps<typeof Input> & { onClear?: () => void; wrapperClassName?: string }) {
-  return (
-    <div className={`relative min-w-0 ${wrapperClassName}`}>
-      <Input {...props} className={`${className}${onClear ? ' pr-9' : ''}`} />
-      {onClear && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="清除搜索"
-          className="absolute right-0.5 top-1/2 size-8 -translate-y-1/2 text-muted-foreground"
-          onClick={onClear}
-        >
-          <X size={15} aria-hidden="true" />
-        </Button>
-      )}
-    </div>
-  )
-}
 export function SearchBox({
   value,
   onChange,
-  onClear,
   placeholder = '搜索名称或 ID',
-  wrapperClassName,
-  'aria-label': ariaLabel,
-  ...input
-}: Omit<ComponentProps<typeof Input>, 'value' | 'onChange'> & {
+}: {
   value: string
   onChange: (v: string) => void
-  onClear?: () => void
-  wrapperClassName?: string
+  placeholder?: string
 }) {
   return (
-    <div data-toolbar-search className={cn('relative min-w-0 max-w-64 flex-1', wrapperClassName)}>
+    <div data-toolbar-search className="relative max-w-sm flex-1">
       <Search
         size={16}
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-3 z-10 -translate-y-1/2 text-muted-foreground"
+        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
       />
-      <ClearableInput
-        aria-label={ariaLabel ?? placeholder}
-        autoComplete="off"
-        spellCheck={false}
-        {...input}
-        onClear={input.disabled ? undefined : onClear}
-        className={cn('pl-9', input.className)}
+      <Input
+        aria-label={placeholder}
+        className="pl-9"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -242,7 +175,7 @@ export function NativeSelect({
   label: string
   value: string
   onChange: (v: string) => void
-  options: [string, string, boolean?][]
+  options: [string, string][]
   disabled?: boolean
 }) {
   const id = useId()
@@ -257,8 +190,8 @@ export function NativeSelect({
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >
-        {options.map(([v, l, unavailable]) => (
-          <option value={v} key={v} disabled={unavailable}>
+        {options.map(([v, l]) => (
+          <option value={v} key={v}>
             {l}
           </option>
         ))}
@@ -344,20 +277,10 @@ export function Field({
             : 'field'
       }
     >
-      {spec.help ? (
-        <div className="flex min-w-0 items-center gap-1.5">
-          <Label htmlFor={id}>
-            {spec.label}
-            {spec.required && ' *'}
-          </Label>
-          <ContextHelp label={spec.label + '说明'}>{spec.help}</ContextHelp>
-        </div>
-      ) : (
-        <Label htmlFor={id}>
-          {spec.label}
-          {spec.required && ' *'}
-        </Label>
-      )}
+      <Label htmlFor={id}>
+        {spec.label}
+        {spec.required && ' *'}
+      </Label>
       {spec.kind === 'boolean' ? (
         <Switch
           id={id}
@@ -428,7 +351,6 @@ export function Field({
           spellCheck={false}
           required={spec.required}
           rows={spec.kind === 'json' ? 8 : 3}
-          placeholder={spec.placeholder}
           value={typeof value === 'string' ? value : ''}
           onChange={(e) => onChange(e.target.value)}
           aria-describedby={spec.hint ? hint : undefined}
@@ -455,7 +377,6 @@ export function Field({
                         : 'text'
             }
             required={spec.required}
-            placeholder={spec.placeholder}
             min={spec.min}
             max={spec.max}
             step={spec.step ?? (spec.integer ? '1' : 'any')}

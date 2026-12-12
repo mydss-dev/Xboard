@@ -6,7 +6,6 @@ import {
   resetMachineToken,
   machineCredentials,
   machineHistory,
-  machineHeartbeatOnline,
   changeMachineNodes,
   removeMachine,
   installationPanel,
@@ -27,17 +26,6 @@ it('extracts the public panel address without executing a command or exposing em
   )
   expect(installationPanel("--panel 'https://user:password@panel.invalid'")).toBeNull()
   expect(installationPanel('--token secret')).toBeNull()
-})
-it('classifies host liveness from the last heartbeat, independent of the access switch', () => {
-  const heartbeat = 1_800_000_000
-  const epoch = heartbeat * 1000
-  expect(machineHeartbeatOnline(heartbeat, epoch + 10_000)).toBe(true)
-  expect(machineHeartbeatOnline(heartbeat, epoch + 300_000)).toBe(true)
-  expect(machineHeartbeatOnline(heartbeat, epoch + 300_001)).toBe(false)
-  expect(machineHeartbeatOnline(null, epoch)).toBe(false)
-  expect(machineHeartbeatOnline(undefined, epoch)).toBeNull()
-  expect(machineHeartbeatOnline(String(heartbeat), epoch)).toBeNull()
-  expect(machineHeartbeatOnline(heartbeat, epoch - 6000)).toBeNull()
 })
 it('only sends writable machine fields, preserving null and false', () => {
   expect(

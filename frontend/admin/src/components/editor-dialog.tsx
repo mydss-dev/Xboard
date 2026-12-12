@@ -14,10 +14,8 @@ import { confirmAction } from '@/components/confirm-action'
 import { FormActions } from '@/components/form-actions'
 export function OperationFeedback({
   operation,
-  reviewHint = '操作可能已经生效。请重新加载核对后再继续，避免重复提交。新增记录请先在列表中查找，勿再次创建。',
 }: {
   operation: { error: unknown; reviewRequired: boolean; verified: boolean }
-  reviewHint?: string
 }) {
   const feedback = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -32,7 +30,9 @@ export function OperationFeedback({
     <div ref={feedback}>
       {operation.error != null && <ErrorBox error={operation.error} />}{' '}
       {operation.reviewRequired && (
-        <p className="mt-3 text-sm text-muted-foreground">{reviewHint}</p>
+        <p className="mt-3 text-sm text-muted-foreground">
+          操作可能已经生效。请重新加载核对后再继续，避免重复提交。新增记录请先在列表中查找，勿再次创建。
+        </p>
       )}
     </div>
   )

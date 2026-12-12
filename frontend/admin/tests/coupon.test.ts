@@ -45,12 +45,16 @@ const api = (f: typeof fetch) =>
 it('matches original unrestricted initial use counters', () => {
   expect(newCoupon()).toMatchObject({ value: 0, limit_use: null, limit_use_with_user: null })
 })
-it('sends one coupon keyword and exact disabled-state arrays', () => {
-  expect(couponQuery({ current: 2, pageSize: 20, search: ' TEST ', state: '0' })).toEqual({
+it('queries coupons with their real LIKE filters and exact disabled-state arrays', () => {
+  expect(
+    couponQuery({ current: 2, pageSize: 20, field: 'code', search: ' TEST ', state: '0' }),
+  ).toEqual({
     current: 2,
     pageSize: 20,
-    keyword: 'TEST',
-    filter: [{ id: 'show', value: [0] }],
+    filter: [
+      { id: 'code', value: 'TEST' },
+      { id: 'show', value: [0] },
+    ],
   })
 })
 it('fetches full records using an exact id array instead of a nonexistent detail route', async () => {
@@ -59,20 +63,24 @@ it('fetches full records using an exact id array instead of a nonexistent detail
   expect(JSON.parse(f.mock.calls[0][1].body).filter).toEqual([{ id: 'id', value: [7] }])
   await expect(couponDetail(api(vi.fn().mockResolvedValue(page([]))), 7)).rejects.toThrow('不存在')
 })
-it('combines a shared name-or-code keyword with exact type and enabled filters', () => {
+it('combines the original type filter with name and enabled scope using exact numeric arrays', () => {
   expect(
-    couponQuery({ current: 1, pageSize: 20, search: '活动', state: '1', type: '2' }).filter,
+    couponQuery({ current: 1, pageSize: 20, field: 'name', search: '活动', state: '1', type: '2' })
+      .filter,
   ).toEqual([
+    { id: 'name', value: '活动' },
     { id: 'show', value: [1] },
     { id: 'type', value: [2] },
   ])
   expect(
-    couponQuery({ current: 1, pageSize: 20, search: '', state: 'all', type: 'all' }).filter,
+    couponQuery({ current: 1, pageSize: 20, field: 'name', search: '', state: 'all', type: 'all' })
+      .filter,
   ).toEqual([])
   expect(() =>
     couponQuery({
       current: 1,
       pageSize: 20,
+      field: 'name',
       search: '',
       state: 'all',
       type: '3' as '1',
@@ -84,6 +92,7 @@ it('marks list POST queries as read-only and retains pagination metadata', async
   const result = await couponList(api(f), {
     current: 1,
     pageSize: 20,
+    field: 'name',
     search: '',
     state: 'all',
   })
@@ -93,6 +102,7 @@ it('marks list POST queries as read-only and retains pagination metadata', async
     await couponList(api(vi.fn().mockRejectedValue(Error('offline'))), {
       current: 1,
       pageSize: 20,
+      field: 'name',
       search: '',
       state: 'all',
     })

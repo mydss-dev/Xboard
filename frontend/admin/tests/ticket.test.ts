@@ -21,7 +21,8 @@ const api = (f: typeof fetch) =>
     pageSize: 20,
     status: 'all',
     reply: 'all',
-    keyword: '',
+    subject: '',
+    email: '',
   }
 const raw = {
     id: 5,
@@ -74,32 +75,36 @@ const raw = {
       },
     ],
   }
-it('sends one trimmed subject-or-email keyword and exact status filters', () => {
+it('uses exact status zero and reply-status arrays, normalized exact email and subject contains filter', () => {
   expect(
     ticketQuery({
       ...filters,
       status: '0',
       reply: '0',
-      keyword: ' OWNER@PREVIEW.INVALID ',
+      email: ' OWNER@PREVIEW.INVALID ',
+      subject: ' 帮助 ',
     }),
   ).toEqual({
     current: 1,
     pageSize: 20,
     status: 0,
     reply_status: [0],
-    keyword: 'OWNER@PREVIEW.INVALID',
+    email: 'owner@preview.invalid',
+    filter: [{ id: 'subject', value: '帮助' }],
   })
   expect(ticketQuery(filters)).not.toHaveProperty('status')
-  expect(() => ticketQuery({ ...filters, keyword: 'x'.repeat(255) })).toThrow('搜索关键词')
+  expect(() => ticketQuery({ ...filters, email: 'invalid' })).toThrow('邮箱')
   expect(() => ticketQuery({ ...filters, current: 0 })).toThrow('分页')
 })
 it.each(['0', '1', '2'] as const)(
-  'combines exact priority %s with the unified keyword and status filters',
+  'combines exact priority %s with subject and status filters',
   (level) => {
-    expect(ticketQuery({ ...filters, status: '0', level, keyword: '主题' })).toMatchObject({
+    expect(ticketQuery({ ...filters, status: '0', level, subject: '主题' })).toMatchObject({
       status: 0,
-      keyword: '主题',
-      filter: [{ id: 'level', value: [Number(level)] }],
+      filter: [
+        { id: 'subject', value: '主题' },
+        { id: 'level', value: [Number(level)] },
+      ],
     })
     expect(ticketQuery({ ...filters, level: 'all' })).not.toHaveProperty('filter')
     expect(() => ticketQuery({ ...filters, level: '3' as never })).toThrow('优先级')

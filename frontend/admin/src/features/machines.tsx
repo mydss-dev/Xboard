@@ -1,17 +1,15 @@
-import * as Popover from '@radix-ui/react-popover'
-import { nodeCopy } from '@/domain/business-copy'
+import { useNavigate } from '@tanstack/react-router'
 import { NodeEditor } from '@/features/node-editor'
 import { newNode, updateNodes } from '@/domain/node-operations'
 import { RowActions } from '@/components/row-actions'
 import { confirmAction } from '@/components/confirm-action'
 import { navigationLabel } from '@/app/navigation'
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, Plus, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
-import { isRecord, records, type RecordData } from '@/api/client'
-import { Switch } from '@/components/ui/switch'
+import { isRecord, type RecordData } from '@/api/client'
 import {
   machines,
   saveMachine,
@@ -19,7 +17,6 @@ import {
   resetMachineToken,
   machineNodes,
   machineHistory,
-  machineHeartbeatOnline,
   changeMachineNodes,
   removeMachine,
   machineToken,
@@ -44,6 +41,7 @@ import { IdChoices } from '@/components/id-choices'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 
+import { Badge } from '@/components/ui/badge'
 import {
   Table,
   TableHeader,
@@ -55,52 +53,13 @@ import {
 import { date, text, traffic } from '@/domain/format'
 const cpuPercent = (v: unknown) =>
   v != null && Number.isFinite(Number(v)) ? Number(v).toFixed(2) + '%' : '—'
-function MachineOnlineStatus({
-  online,
-  name,
-  lastSeen,
-}: {
-  online: boolean | null
-  name: unknown
-  lastSeen: unknown
-}) {
-  const label = online === null ? '未获取' : online ? '在线' : '离线'
-  const color =
-    online === null ? 'bg-muted-foreground/55' : online ? 'bg-emerald-500' : 'bg-rose-500'
-  return (
-    <Popover.Root>
-      <Popover.Trigger
-        type="button"
-        aria-label={text(name) + '：' + label}
-        title={label}
-        className="inline-flex size-6 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <span aria-hidden="true" className={'size-2 rounded-full ' + color} />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          aria-label={text(name) + '在线状态'}
-          align="start"
-          sideOffset={6}
-          collisionPadding={12}
-          className="z-[80] w-60 max-w-[calc(100vw-24px)] rounded-md border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md"
-        >
-          <p className="font-medium">{label}</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {online === null
-              ? '暂时无法确认主机心跳状态。'
-              : online
-                ? '最近 5 分钟内收到主机心跳。'
-                : '最近 5 分钟内没有收到主机心跳。'}
-          </p>
-          <p className="mt-2 text-xs text-muted-foreground">最近心跳：{date(lastSeen)}</p>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  )
-}
 const fields: FieldSpec[] = [
   { key: 'name', label: '主机名称', required: true },
+  {
+    key: 'is_active',
+    label: '开启主机',
+    kind: 'boolean',
+  },
   { key: 'notes', label: '备注', kind: 'textarea' },
 ]
 function MachineFields({
@@ -111,7 +70,7 @@ function MachineFields({
   onChange: (key: string, value: unknown) => void
 }) {
   return (
-    <div className="grid gap-4">
+    <div className="form-grid">
       {fields.map((f) => (
         <Field key={f.key} spec={f} value={draft[f.key]} onChange={(v) => onChange(f.key, v)} />
       ))}
@@ -236,12 +195,20 @@ function MachineDetail({
   const { api } = useSession(),
     cache = useQueryClient(),
     operation = useOperation(),
+    navigate = useNavigate(),
     [source, setSource] = useState(record),
     [draft, setDraft] = useState(() => fieldsToDraft(record, fields)),
     [hours, setHours] = useState('1'),
+    [secret, setSecret] = useState<{
+      token: string
+      command: string
+    } | null>(null),
     [activeTab, setActiveTab] = useState('profile'),
     [addingNode, setAddingNode] = useState<{ node: RecordData; nodes: RecordData[] } | null>(null),
+    [loadingSecret, setLoadingSecret] = useState(false),
+    [resetPending, setResetPending] = useState(false),
     [reloading, setReloading] = useState(false),
+    [secretError, setSecretError] = useState<unknown>(null),
     [selection, setSelection] = useState<unknown[]>([]),
     [linking, setLinking] = useState(false)
   const nodes = useQuery({
@@ -261,6 +228,8 @@ function MachineDetail({
     })
   async function reload() {
     setReloading(true)
+    setSecret(null)
+    setSecretError(null)
     setSelection([])
     try {
       const rows = await machines(api),
@@ -278,11 +247,27 @@ function MachineDetail({
       const [n, h] = await Promise.all([nodes.refetch(), history.refetch()])
       if (n.error) throw n.error
       if (h.error) throw h.error
+      if (resetPending) {
+        await machineToken(api, source.id)
+        setResetPending(false)
+      }
       operation.reset()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : '读取失败')
     } finally {
       setReloading(false)
+    }
+  }
+  async function readSecret() {
+    setLoadingSecret(true)
+    setSecretError(null)
+    setSecret(null)
+    try {
+      setSecret(await machineCredentials(api, source.id))
+    } catch (e) {
+      setSecretError(e)
+    } finally {
+      setLoadingSecret(false)
     }
   }
   async function afterNodes(rows: RecordData[]) {
@@ -298,7 +283,7 @@ function MachineDetail({
   const selected = (all.data ?? []).filter((n) =>
       selection.some((id) => String(id) === String(n.id)),
     ),
-    busy = operation.busy || reloading,
+    busy = operation.busy || loadingSecret || reloading,
     blocked = busy || operation.reviewRequired
   async function attach() {
     if (!selected.length || all.isFetching || all.error) return
@@ -328,6 +313,35 @@ function MachineDetail({
       setReloading(false)
     }
   }
+  async function resetToken() {
+    if (
+      !(await confirmAction({
+        title: '重置主机令牌？',
+        description: '旧令牌将失效，请更新此主机的进程配置。',
+        confirmLabel: '重置主机令牌',
+        destructive: true,
+      }))
+    )
+      return
+    setSecret(null)
+    setResetPending(true)
+    operation.run(
+      () => resetMachineToken(api, source),
+      () => {
+        setResetPending(false)
+        toast.success('已重置令牌，请更新主机配置')
+        void readSecret()
+      },
+    )
+  }
+  async function copySecret(value: string) {
+    try {
+      await navigator.clipboard.writeText(value)
+      toast.success('已复制')
+    } catch {
+      toast.error('复制失败，请手动选择复制')
+    }
+  }
   async function detach(n: RecordData) {
     if (
       await confirmAction({
@@ -349,9 +363,10 @@ function MachineDetail({
       <NodeEditor
         node={addingNode.node}
         nodes={addingNode.nodes}
-        onClose={() => {
+        onClose={() => setAddingNode(null)}
+        onReloadList={async () => {
           setAddingNode(null)
-          void nodes.refetch()
+          await nodes.refetch()
         }}
         onSaved={(saved) => {
           cache.setQueryData<RecordData[]>(['nodes'], (old) => upsertRecord(old, saved))
@@ -368,8 +383,7 @@ function MachineDetail({
   return (
     <EditorDialog
       size="wide"
-      className="editor-dialog-fit"
-      title={'编辑主机 · ' + source.name}
+      title={'主机详情 · ' + source.name}
       description={
         'ID ' +
         text(source.id) +
@@ -399,15 +413,27 @@ function MachineDetail({
           : undefined
       }
       reloadNeeded={
-        operation.reviewRequired || !!nodes.error || !!history.error || (linking && !!all.error)
+        operation.reviewRequired ||
+        resetPending ||
+        !!nodes.error ||
+        !!history.error ||
+        (linking && !!all.error)
       }
       onReload={reload}
     >
-      <Tabs className="gap-4" value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="editor-section-tabs">
+      <Tabs
+        className="gap-4"
+        value={activeTab}
+        onValueChange={(value) => {
+          setActiveTab(value)
+          if (value === 'credentials' && !secret && !loadingSecret) void readSecret()
+        }}
+      >
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4 [&>button]:h-9 [&>button]:min-w-0">
           <TabsTrigger value="profile">基本信息</TabsTrigger>
           <TabsTrigger value="nodes">关联节点</TabsTrigger>
           <TabsTrigger value="history">负载历史</TabsTrigger>
+          <TabsTrigger value="credentials">令牌与安装</TabsTrigger>
         </TabsList>
         <TabsContent value="profile">
           <MachineFields
@@ -421,7 +447,7 @@ function MachineDetail({
         <TabsContent value="nodes">
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <Button type="button" disabled={blocked} onClick={addNode}>
-              新增节点
+              新增节点到此主机
             </Button>
             <Button
               type="button"
@@ -434,6 +460,15 @@ function MachineDetail({
               }}
             >
               {linking ? '收起节点选择' : '关联节点'}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="sm:ml-auto"
+              disabled={blocked}
+              onClick={() => navigate({ to: '/nodes' })}
+            >
+              前往节点管理
             </Button>
           </div>
           {nodes.isPending ? (
@@ -462,16 +497,14 @@ function MachineDetail({
                         <TableCell>{text(n.name)}</TableCell>
                         <TableCell>{text(n.type)}</TableCell>
                         <TableCell>{text(n.port)}</TableCell>
-                        <TableCell>{n.enabled ? '已启用' : '已停用'}</TableCell>
+                        <TableCell>{n.enabled ? '已开启' : '已关闭'}</TableCell>
                         <TableCell className="row-actions-cell">
                           <RowActions
                             label={'节点 ' + n.name + ' 更多操作'}
                             actions={[
                               { label: '编辑信息', run: () => editNode(n), disabled: blocked },
                               {
-                                label: n.enabled
-                                  ? nodeCopy.pauseExecution
-                                  : nodeCopy.allowExecution,
+                                label: n.enabled ? '关闭节点' : '开启节点',
                                 run: () =>
                                   operation.run(
                                     () => updateNodes(api, [n], { enabled: !n.enabled }),
@@ -580,161 +613,64 @@ function MachineDetail({
             </div>
           )}
         </TabsContent>
-      </Tabs>
-      <OperationFeedback operation={operation} />
-    </EditorDialog>
-  )
-}
-function MachineCredentialsDialog({
-  record,
-  onClose,
-}: {
-  record: RecordData
-  onClose: () => void
-}) {
-  const { api } = useSession(),
-    operation = useOperation(),
-    [source, setSource] = useState(record),
-    [secret, setSecret] = useState<{
-      token: string
-      command: string
-    } | null>(null),
-    [loadingSecret, setLoadingSecret] = useState(false),
-    [resetPending, setResetPending] = useState(false),
-    [reloading, setReloading] = useState(false),
-    [secretError, setSecretError] = useState<unknown>(null)
-  const readSecret = useCallback(async () => {
-    setLoadingSecret(true)
-    setSecretError(null)
-    setSecret(null)
-    try {
-      setSecret(await machineCredentials(api, source.id))
-    } catch (error) {
-      setSecretError(error)
-    } finally {
-      setLoadingSecret(false)
-    }
-  }, [api, source.id])
-  useEffect(() => {
-    void readSecret()
-  }, [readSecret])
-
-  const busy = operation.busy || loadingSecret || reloading,
-    blocked = busy || operation.reviewRequired || resetPending
-
-  async function reload() {
-    setReloading(true)
-    try {
-      const fresh = (await machines(api)).find((row) => row.id === source.id)
-      if (!fresh) throw Error('主机已不存在')
-      await machineToken(api, fresh.id)
-      setSource(fresh)
-      setResetPending(false)
-      operation.reset()
-      await readSecret()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : '读取失败')
-    } finally {
-      setReloading(false)
-    }
-  }
-  async function resetToken() {
-    if (
-      !(await confirmAction({
-        title: '重置主机令牌？',
-        description: '旧令牌将失效，请更新此主机的进程配置。',
-        confirmLabel: '重置主机令牌',
-        destructive: true,
-      }))
-    )
-      return
-    setSecret(null)
-    setResetPending(true)
-    operation.run(
-      () => resetMachineToken(api, source),
-      () => {
-        setResetPending(false)
-        toast.success('已重置令牌，请更新主机配置')
-        void readSecret()
-      },
-    )
-  }
-  async function copySecret(value: string) {
-    try {
-      await navigator.clipboard.writeText(value)
-      toast.success('已复制')
-    } catch {
-      toast.error('复制失败，请手动选择复制')
-    }
-  }
-  return (
-    <EditorDialog
-      size="wide"
-      className="editor-dialog-fit"
-      title={'令牌与安装 · ' + source.name}
-      description={'ID ' + text(source.id)}
-      dirty={false}
-      busy={busy}
-      blocked={blocked}
-      onClose={onClose}
-      reloadNeeded={resetPending || operation.reviewRequired}
-      onReload={reload}
-    >
-      {loadingSecret ? (
-        <Loading />
-      ) : secretError ? (
-        <ErrorBox error={secretError} retry={() => void readSecret()} />
-      ) : (
-        secret && (
-          <div className="space-y-5">
-            <div className="field">
-              <span>主机令牌</span>
-              <div className="flex min-w-0 items-start gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  aria-label="复制主机令牌"
-                  title="点击复制主机令牌"
-                  disabled={blocked}
-                  onClick={() => copySecret(secret.token)}
-                  className="group h-auto min-h-10 min-w-0 flex-1 justify-between gap-3 bg-muted/30 px-3 py-2 text-left hover:bg-muted max-sm:min-h-11"
-                >
-                  <code className="min-w-0 whitespace-normal break-all font-mono text-xs font-normal leading-5">
-                    {secret.token}
-                  </code>
-                  <Copy
-                    aria-hidden="true"
-                    className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground"
+        <TabsContent value="credentials">
+          {loadingSecret ? (
+            <Loading />
+          ) : secretError ? (
+            <ErrorBox error={secretError} retry={() => void readSecret()} />
+          ) : (
+            secret && (
+              <div className="space-y-5">
+                <div className="field">
+                  <span>主机令牌</span>
+                  <div className="flex min-w-0 items-start gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      aria-label="复制主机令牌"
+                      title="点击复制主机令牌"
+                      disabled={blocked}
+                      onClick={() => copySecret(secret.token)}
+                      className="group h-auto min-h-10 min-w-0 flex-1 justify-between gap-3 bg-muted/30 px-3 py-2 text-left hover:bg-muted max-sm:min-h-11"
+                    >
+                      <code className="min-w-0 whitespace-normal break-all font-mono text-xs font-normal leading-5">
+                        {secret.token}
+                      </code>
+                      <Copy
+                        aria-hidden="true"
+                        className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground"
+                      />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      aria-label="重置主机令牌"
+                      disabled={blocked}
+                      onClick={resetToken}
+                      className="h-10 shrink-0 max-sm:min-h-11"
+                    >
+                      <RotateCcw aria-hidden="true" className="size-3.5" />
+                      重置
+                    </Button>
+                  </div>
+                </div>
+                <label className="field">
+                  安装命令
+                  <textarea
+                    aria-label="安装命令"
+                    className="text-area min-h-36 font-mono text-xs"
+                    value={secret.command}
+                    readOnly
                   />
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  aria-label="重置主机令牌"
-                  disabled={blocked}
-                  onClick={resetToken}
-                  className="h-10 shrink-0 max-sm:min-h-11"
-                >
-                  <RotateCcw aria-hidden="true" className="size-3.5" />
-                  重置
+                </label>
+                <Button type="button" variant="outline" onClick={() => copySecret(secret.command)}>
+                  复制安装命令
                 </Button>
               </div>
-            </div>
-            <label className="field">
-              安装命令
-              <textarea
-                aria-label="安装命令"
-                className="text-area min-h-36 font-mono text-xs"
-                value={secret.command}
-                readOnly
-              />
-            </label>
-            <Button type="button" variant="outline" onClick={() => copySecret(secret.command)}>
-              复制安装命令
-            </Button>
-          </div>
-        )
-      )}
+            )
+          )}
+        </TabsContent>{' '}
+      </Tabs>
       <OperationFeedback operation={operation} />
     </EditorDialog>
   )
@@ -748,26 +684,11 @@ export function Machines() {
     [size, setSize] = useState(20),
     [creating, setCreating] = useState(false),
     [detail, setDetail] = useState<RecordData | null>(null),
-    [credentials, setCredentials] = useState<RecordData | null>(null),
     [opening, setOpening] = useState(false)
   useUnsaved(false, operation.busy)
-  const [serverNow, setServerNow] = useState(Number.NaN)
   const q = useQuery({
       queryKey: ['resource', 'machines'],
-      queryFn: async ({ signal }) => {
-        let serverNow = Number.NaN
-        const rows = records(
-          await api.admin('server/machine/fetch', undefined, {
-            signal,
-            onResponseHeaders: (headers) => {
-              serverNow = Date.parse(headers.get('date') ?? '')
-            },
-          }),
-        )
-        setServerNow(serverNow)
-        return rows
-      },
-      refetchOnMount: 'always',
+      queryFn: ({ signal }) => api.list('server/machine/fetch', signal),
     }),
     rows = (q.data ?? []).filter((r) =>
       `${r.name} ${r.id} ${r.notes ?? ''}`.toLowerCase().includes(search.toLowerCase()),
@@ -788,29 +709,6 @@ export function Machines() {
     } finally {
       setOpening(false)
     }
-  }
-  async function changeAccess(row: RecordData, active: boolean) {
-    const label = active ? '启用主机' : '停用主机'
-    if (
-      !(await confirmAction({
-        title: label + '？',
-        description: active
-          ? '允许「' + row.name + '」重新接入后台。'
-          : '将拒绝「' +
-            row.name +
-            '」重新接入面板。关联节点的配置同步和上报可能中断，用户连接可能受影响。不会关闭服务器，已有连接不一定立即断开。',
-        confirmLabel: label,
-        destructive: !active,
-      }))
-    )
-      return
-    await operation.run(
-      () => saveMachine(api, row, { is_active: active }),
-      (saved) => {
-        accept(saved)
-        toast.success(active ? '主机已启用' : '主机已停用')
-      },
-    )
   }
   async function drop(row: RecordData) {
     setOpening(true)
@@ -898,8 +796,8 @@ export function Machines() {
           <Table
             columns={[
               'text',
-              'status',
               'text',
+              'status',
               'metric',
               'text',
               'metric',
@@ -912,8 +810,8 @@ export function Machines() {
               <TableRow>
                 {[
                   'ID',
-                  '是否启用',
                   '主机',
+                  '后台接入',
                   '关联节点',
                   '最近心跳',
                   '负载摘要',
@@ -930,31 +828,10 @@ export function Machines() {
                 <TableRow key={String(r.id)}>
                   <TableCell className="w-20 text-muted-foreground">{text(r.id)}</TableCell>
                   <TableCell>
-                    <Switch
-                      aria-label={r.name + ' 是否启用'}
-                      checked={r.is_active === true}
-                      disabled={
-                        typeof r.is_active !== 'boolean' ||
-                        opening ||
-                        operation.busy ||
-                        operation.reviewRequired
-                      }
-                      onCheckedChange={(active) => void changeAccess(r, active)}
-                    />
+                    <strong className="font-medium">{text(r.name)}</strong>
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-0.5">
-                      <MachineOnlineStatus
-                        name={r.name}
-                        lastSeen={r.last_seen_at}
-                        online={
-                          q.isRefetchError
-                            ? null
-                            : machineHeartbeatOnline(r.last_seen_at, serverNow)
-                        }
-                      />
-                      <strong className="font-medium">{text(r.name)}</strong>
-                    </div>
+                    <Badge variant="outline">{r.is_active ? '已开启' : '已关闭'}</Badge>
                   </TableCell>
                   <TableCell>{text(r.servers_count)}</TableCell>
                   <TableCell>{date(r.last_seen_at)}</TableCell>
@@ -973,12 +850,11 @@ export function Machines() {
                       disabled={opening || operation.busy || operation.reviewRequired}
                       actions={[
                         {
-                          label: '编辑信息',
+                          label: '查看详情',
                           run: () => open(r),
                           disabled: opening || operation.busy || operation.reviewRequired,
                         },
-                        { label: '令牌与安装', run: () => setCredentials(r) },
-                        { label: '删除主机', run: () => drop(r) },
+                        ...[{ label: '删除主机', run: () => drop(r) }],
                       ]}
                     />
                   </TableCell>
@@ -1011,9 +887,6 @@ export function Machines() {
             if (r.error) throw r.error
           }}
         />
-      )}
-      {credentials && (
-        <MachineCredentialsDialog record={credentials} onClose={() => setCredentials(null)} />
       )}
       {detail && (
         <MachineDetail

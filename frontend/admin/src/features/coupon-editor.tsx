@@ -8,9 +8,7 @@ import { canonical } from '@/domain/records'
 import { fieldsToDraft, changedFields, type FieldSpec } from '@/domain/forms'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
-import { Button } from '@/components/ui/button'
-import { confirmAction } from '@/components/confirm-action'
-import { Loading, ErrorBox, Field, ContextHelp } from '@/components/common'
+import { Loading, ErrorBox, Field } from '@/components/common'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 const basics: FieldSpec[] = [
     { key: 'name', label: '名称', required: true },
@@ -56,13 +54,11 @@ export function CouponEditor({
   onClose,
   onSaved,
   onRefresh,
-  onUsage,
 }: {
   id: unknown | null
   onClose: () => void
   onSaved: (row: RecordData) => void
   onRefresh: () => Promise<unknown>
-  onUsage: (id: string) => void
 }) {
   const { api } = useSession(),
     [loaded, setLoaded] = useState<{ record: RecordData; plans: RecordData[] } | null>(null),
@@ -108,7 +104,6 @@ export function CouponEditor({
       onClose={onClose}
       onSaved={onSaved}
       onRefresh={onRefresh}
-      onUsage={onUsage}
     />
   )
 }
@@ -118,14 +113,12 @@ function CouponForm({
   onClose,
   onSaved,
   onRefresh,
-  onUsage,
 }: {
   record: RecordData
   plans: RecordData[]
   onClose: () => void
   onSaved: (row: RecordData) => void
   onRefresh: () => Promise<unknown>
-  onUsage: (id: string) => void
 }) {
   const { api } = useSession(),
     operation = useOperation(),
@@ -195,7 +188,7 @@ function CouponForm({
   }
   return (
     <EditorDialog
-      className="editor-dialog-fit"
+      stableLayout
       size="wide"
       title={source.id == null ? '新增优惠券' : '优惠券 · ' + source.name}
       description=""
@@ -205,36 +198,11 @@ function CouponForm({
       onClose={onClose}
       reloadNeeded={operation.reviewRequired}
       onReload={reload}
-      auxiliaryActions={
-        source.id != null && (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={async () => {
-              if (
-                dirty &&
-                !(await confirmAction({
-                  title: '放弃未保存的更改？',
-                  description: '打开用券记录后，未保存的优惠券修改将丢失。',
-                  confirmLabel: '放弃更改',
-                  destructive: true,
-                }))
-              )
-                return
-              onClose()
-              onUsage(String(source.id))
-            }}
-          >
-            用券记录
-          </Button>
-        )
-      }
       onSave={save}
       saveLabel="保存更改"
     >
       <Tabs defaultValue="basic">
-        <TabsList className="editor-section-tabs">
+        <TabsList>
           <TabsTrigger value="basic">基本规则</TabsTrigger>
           <TabsTrigger value="limits">使用限制</TabsTrigger>
         </TabsList>
@@ -269,12 +237,7 @@ function CouponForm({
         </TabsContent>
         <TabsContent value="limits">
           <section className="mb-4 rounded-xl border p-4" aria-label="使用次数限制">
-            <div className="mb-4 flex items-center gap-1.5">
-              <h3 className="text-sm font-medium">使用次数</h3>
-              <ContextHelp label="次数如何计算">
-                剩余总次数在使用优惠券下单时扣减；每用户次数按已支付订单计算。
-              </ContextHelp>
-            </div>
+            <h3 className="mb-4 text-sm font-medium">使用次数</h3>
             <div className="form-grid">
               {counts.map((f) => (
                 <Field
@@ -285,6 +248,12 @@ function CouponForm({
                 />
               ))}
             </div>
+            <details className="mt-3 text-xs text-muted-foreground">
+              <summary className="cursor-pointer">次数如何计算</summary>
+              <p className="mt-2 leading-5">
+                剩余总次数在使用优惠券下单时扣减；每用户次数按已支付订单计算。
+              </p>
+            </details>
           </section>
           <CouponScopeChoices
             plans={plans}

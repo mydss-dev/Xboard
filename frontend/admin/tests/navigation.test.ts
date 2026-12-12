@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest'
-import { LayoutDashboard } from 'lucide-react'
 import {
   navigation,
   menuTarget,
@@ -10,9 +9,9 @@ import {
   navigationLabel,
 } from '../src/app/navigation'
 
-it('retains twenty-one core sidebar destinations plus overview, with optional pages mapped to their parent', () => {
+it('retains twenty core sidebar destinations plus overview, with optional pages mapped to their parent', () => {
   const paths = navigation.flatMap((group) => group.items.map(([path]) => path))
-  expect(new Set(paths).size).toBe(21)
+  expect(new Set(paths).size).toBe(20)
   expect(paths).toEqual(
     expect.arrayContaining([
       '/users',
@@ -22,8 +21,7 @@ it('retains twenty-one core sidebar destinations plus overview, with optional pa
       '/settings',
       '/plugins',
       '/audit',
-      '/statistics/revenue',
-      '/statistics/traffic',
+      '/statistics',
       '/system',
     ]),
   )
@@ -34,22 +32,16 @@ it('retains twenty-one core sidebar destinations plus overview, with optional pa
   expect(navigationLabel('/themes')).toBe('内置主题')
   expect(sectionForPath('/notices')).toBe('content')
   expect(sectionForPath('/knowledge')).toBe('content')
-  expect(sectionForPath('/mail-templates')).toBe('templates')
-  expect(sectionForPath('/subscription-templates')).toBe('templates')
-  expect(navigation.findIndex((group) => group.id === 'templates') + 1).toBe(
-    navigation.findIndex((group) => group.id === 'system'),
-  )
+  expect(sectionForPath('/mail-templates')).toBe('content')
   expect(sectionForPath('/plans')).toBe('subscriptions')
   expect(sectionForPath('/orders')).toBe('subscriptions')
   expect(sectionForPath('/coupons')).toBe('marketing')
-  expect(sectionForPath('/statistics/revenue')).toBe('statistics')
-  expect(sectionForPath('/statistics/traffic')).toBe('statistics')
-  expect(paths).not.toContain('/statistics')
   expect(sectionForPath('/gift-cards')).toBe('marketing')
   expect(paths.slice().sort()).toEqual(
     [
       '/users',
       '/tickets',
+      '/traffic-records',
       '/plans',
       '/orders',
       '/coupons',
@@ -61,31 +53,14 @@ it('retains twenty-one core sidebar destinations plus overview, with optional pa
       '/settings',
       '/payments',
       '/mail-templates',
-      '/subscription-templates',
       '/notices',
       '/knowledge',
       '/plugins',
       '/system',
-      '/statistics/revenue',
-      '/statistics/traffic',
+      '/statistics',
       '/audit',
     ].sort(),
   )
-})
-it('places statistics below user services and leaves operations at the bottom', () => {
-  expect(navigation.slice(0, 3).map(({ id }) => id)).toEqual([
-    'users',
-    'statistics',
-    'subscriptions',
-  ])
-  expect(navigation.at(-1)?.id).toBe('operations')
-})
-it('assigns a distinct icon to each built-in sidebar group and destination', () => {
-  const icons = [
-    LayoutDashboard,
-    ...navigation.flatMap((group) => [group.icon, ...group.items.map((item) => item[2])]),
-  ]
-  expect(new Set(icons).size).toBe(icons.length)
 })
 it('only expands the target section, retaining other open and manually closed sections', () => {
   expect(navigation.every((group) => !sectionExpanded({}, group.id))).toBe(true)
@@ -97,7 +72,7 @@ it('only expands the target section, retaining other open and manually closed se
   expect(manual).toEqual({ users: false, network: true, system: false })
   expect(expandSection({}, sectionForPath('/'))).toEqual({})
   expect(expandSection({}, sectionForPath('/orders'))).toEqual({ subscriptions: true })
-  expect(expandSection({}, sectionForPath('/mail-templates'))).toEqual({ templates: true })
+  expect(expandSection({}, sectionForPath('/mail-templates'))).toEqual({ content: true })
   expect(expandSection({}, sectionForPath('/coupons'))).toEqual({ marketing: true })
 })
 it('ignores malformed or unrelated stored preferences, preserving only boolean section choices', () => {

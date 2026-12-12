@@ -1,5 +1,3 @@
-import * as Popover from '@radix-ui/react-popover'
-import { nodeRuntime, nodeRuntimeStatus } from '@/domain/node-runtime'
 import { nodeCopy } from '@/domain/business-copy'
 import { RowActions } from '@/components/row-actions'
 import { confirmAction } from '@/components/confirm-action'
@@ -8,7 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Server, Wifi, Users, Settings2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
-import { records, type RecordData } from '@/api/client'
+import { type RecordData } from '@/api/client'
 import {
   newNode,
   duplicateNode,
@@ -18,7 +16,7 @@ import {
   sortNodes,
 } from '@/domain/node-operations'
 import { upsertRecord } from '@/domain/records'
-import { date, text, traffic } from '@/domain/format'
+import { text, traffic } from '@/domain/format'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
 import { NodeEditor } from '@/features/node-editor'
@@ -31,12 +29,12 @@ import {
   SearchBox,
   NativeSelect,
   Pager,
+  Field,
 } from '@/components/common'
-import { OperationFeedback } from '@/components/editor-dialog'
+import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
 
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Switch } from '@/components/ui/switch'
 import { Checkbox } from '@/components/ui/checkbox'
 import { SelectionToolbar } from '@/components/selection-toolbar'
 import { ToolbarFilters } from '@/components/toolbar-filters'
@@ -50,51 +48,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-function NodeStatusDot({
-  node,
-  status,
-}: {
-  node: RecordData
-  status: keyof typeof nodeRuntimeStatus
-}) {
-  const { label, dot } = nodeRuntimeStatus[status]
-  const detail = {
-    running: '节点端已上报内核运行。',
-    connected: '面板已收到节点联络，尚不能确认内核是否运行。',
-    pending: '还没收到本次配置后的运行确认，不代表启动失败。',
-    offline: '面板最近 5 分钟未收到节点联络。',
-    disabled: '此节点已停用。',
-    unknown: '暂时无法确认当前节点状态。',
-  }[status]
-  return (
-    <Popover.Root>
-      <Popover.Trigger
-        type="button"
-        aria-label={String(node.name) + '：' + label}
-        title={label}
-        className="inline-flex size-6 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <span aria-hidden="true" className={'size-2 rounded-full ' + dot} />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          aria-label={String(node.name) + '运行状态'}
-          align="start"
-          sideOffset={6}
-          collisionPadding={12}
-          className="z-[80] w-60 max-w-[calc(100vw-24px)] rounded-md border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md"
-        >
-          <p className="font-medium">{label}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
-          <p className="mt-2 text-xs text-muted-foreground">最近联络：{date(node.last_check_at)}</p>
-          <p className="text-xs text-muted-foreground">最近流量上报：{date(node.last_push_at)}</p>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  )
-}
-const nodeEnabled = (node: RecordData) => [true, 1, '1'].includes(node.enabled as never)
-
 export function Nodes() {
   const { api } = useSession(),
     cache = useQueryClient(),
@@ -107,33 +60,25 @@ export function Nodes() {
     [size, setSize] = useState(20)
   const [editing, setEditing] = useState<RecordData | null>(null),
     [selected, setSelected] = useState<Set<string>>(new Set()),
-    [opening, setOpening] = useState(false)
+    [opening, setOpening] = useState(false),
+    [batchMachine, setBatchMachine] = useState(false),
+    [machineId, setMachineId] = useState<number | null>(null)
   const [sorting, setSorting] = useState(false)
   const [selectionAnchor, setSelectionAnchor] = useState<HTMLDivElement | null>(null)
-  const [serverNow, setServerNow] = useState(Number.NaN)
   const q = useQuery({
     queryKey: ['nodes'],
-    queryFn: async ({ signal }) => {
-      let now = Number.NaN
-      const rows = records(
-        await api.admin('server/manage/getNodes', undefined, {
-          signal,
-          onResponseHeaders: (headers) => {
-            now = Date.parse(headers.get('date') ?? '') / 1000
-          },
-        }),
-      )
-      setServerNow(now)
-      return rows
-    },
-    refetchInterval: operation.busy || opening || editing || sorting ? false : 15000,
+    queryFn: ({ signal }) => api.list('server/manage/getNodes', signal),
   })
-  const runtime = (node: RecordData) => nodeRuntime(node, serverNow, q.isRefetchError)
+  const machines = useQuery({
+    queryKey: ['resource', 'machines'],
+    queryFn: ({ signal }) => api.list('server/machine/fetch', signal),
+    enabled: batchMachine,
+  })
   const nodes = q.data ?? [],
     filtered = nodes.filter(
       (n) =>
         (type === 'all' || n.type === type) &&
-        (status === 'all' || runtime(n) === status) &&
+        (status === 'all' || String(Number(n.available_status)) === status) &&
         (!search || `${n.name} ${n.host} ${n.id}`.toLowerCase().includes(search.toLowerCase())),
     )
   const current = Math.min(page, Math.max(1, Math.ceil(filtered.length / size))),
@@ -144,6 +89,7 @@ export function Nodes() {
   function accept(rows: RecordData[]) {
     cache.setQueryData(['nodes'], rows)
     setSelected(new Set())
+    setBatchMachine(false)
   }
   async function refresh() {
     const result = await q.refetch()
@@ -180,18 +126,6 @@ export function Nodes() {
       })
     )
       operation.run(() => updateNodes(api, rows, changes), accept)
-  }
-  async function setNodeEnabled(row: RecordData, enabled: boolean) {
-    if (
-      !enabled &&
-      !(await confirmAction({
-        title: nodeCopy.pauseExecution + '？',
-        description: '停用「' + row.name + '」可能中断使用此节点的连接。',
-        confirmLabel: nodeCopy.pauseExecution,
-      }))
-    )
-      return
-    await update([row], { enabled }, enabled ? nodeCopy.allowExecution : nodeCopy.pauseExecution)
   }
   async function remove(rows: RecordData[]) {
     if (
@@ -234,21 +168,6 @@ export function Nodes() {
         actions={
           <>
             <Refresh errors={[q.error]} busy={q.isFetching || busy} onClick={refresh} />
-            <Button
-              type="button"
-              variant="outline"
-              disabled={
-                blocked ||
-                q.isFetching ||
-                !!search ||
-                type !== 'all' ||
-                status !== 'all' ||
-                nodes.length < 2
-              }
-              onClick={() => setSorting(true)}
-            >
-              调整顺序
-            </Button>
             <Button disabled={blocked} onClick={() => setEditing(newNode())}>
               <Plus size={16} />
               新增节点
@@ -259,7 +178,7 @@ export function Nodes() {
       <div className="node-summary">
         {[
           [Server, '全部节点', nodes.length],
-          [Wifi, '运行中', nodes.filter((n) => runtime(n) === 'running').length],
+          [Wifi, '运行正常', nodes.filter((n) => Number(n.available_status) === 2).length],
           [Users, '在线用户', nodes.reduce((a, n) => a + Number(n.online ?? 0), 0)],
           [Settings2, '协议类型', new Set(nodes.map((n) => n.type)).size],
         ].map(([Icon, label, value]) => {
@@ -275,7 +194,15 @@ export function Nodes() {
       </div>
       <OperationFeedback operation={operation} />
       <section className="data-panel">
-        <div className="toolbar toolbar-filters-first">
+        <div className="toolbar">
+          <SearchBox
+            value={search}
+            onChange={(value) => {
+              setSearch(value)
+              clearSelection()
+            }}
+            placeholder="搜索节点、地址或 ID"
+          />
           <ToolbarFilters active={Number(type !== 'all') + Number(status !== 'all')}>
             <NativeSelect
               label="协议"
@@ -300,20 +227,27 @@ export function Nodes() {
               }}
               options={[
                 ['all', '全部状态'],
-                ...Object.entries(nodeRuntimeStatus).map(
-                  ([key, { label }]) => [key, label] as [string, string],
-                ),
+                ['2', '正常'],
+                ['1', '在线未推送'],
+                ['0', '离线'],
               ]}
             />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={
+                blocked ||
+                q.isFetching ||
+                !!search ||
+                type !== 'all' ||
+                status !== 'all' ||
+                nodes.length < 2
+              }
+              onClick={() => setSorting(true)}
+            >
+              调整顺序
+            </Button>
           </ToolbarFilters>
-          <SearchBox
-            value={search}
-            onChange={(value) => {
-              setSearch(value)
-              clearSelection()
-            }}
-            placeholder="搜索节点、地址或 ID"
-          />
           <div
             ref={setSelectionAnchor}
             className="selection-anchor ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
@@ -326,16 +260,38 @@ export function Nodes() {
           disabled={blocked || q.isFetching}
           onClear={() => setSelected(new Set())}
           actions={[
-            {
-              label: nodeCopy.allowExecution,
-              run: () => update(chosen, { enabled: true }, nodeCopy.allowExecution),
-            },
-            {
-              label: nodeCopy.pauseExecution,
-              run: () => update(chosen, { enabled: false }, nodeCopy.pauseExecution),
-            },
-            { label: '清零已用流量', run: () => reset(chosen) },
-            { label: '删除节点', run: () => remove(chosen) },
+            ...[
+              {
+                label: '加入订阅',
+                section: '订阅下发',
+                run: () => update(chosen, { show: true }, '加入订阅'),
+              },
+              {
+                label: '从订阅隐藏',
+                section: '订阅下发',
+                run: () => update(chosen, { show: false }, '从订阅隐藏'),
+              },
+              {
+                label: '启用节点',
+                section: '节点运行',
+                run: () => update(chosen, { enabled: true }, '启用节点'),
+              },
+              {
+                label: '停用节点',
+                section: '节点运行',
+                run: () => update(chosen, { enabled: false }, '停用节点'),
+              },
+              {
+                label: '关联主机',
+                section: '维护',
+                run: () => {
+                  setMachineId(null)
+                  setBatchMachine(true)
+                },
+              },
+              { label: '清零已用流量', section: '维护', run: () => reset(chosen) },
+              { label: '删除所选节点', run: () => remove(chosen) },
+            ],
           ]}
         />
         {q.isPending ? (
@@ -349,14 +305,15 @@ export function Nodes() {
             columns={[
               'selection',
               'text',
-              'status',
+              'text',
+              'text',
+              'text',
               'text',
               'status',
-              'text',
-              'text',
               'metric',
               'metric',
               'metric',
+              'status',
               'actions',
             ]}
           >
@@ -384,19 +341,18 @@ export function Nodes() {
                 </TableHead>
                 {[
                   'ID',
-                  nodeCopy.visibility,
-                  '名称',
+                  '节点',
                   '协议',
                   '连接地址',
                   '端口',
+                  '状态',
                   '在线用户',
                   '倍率',
                   '已用流量',
+                  '用户订阅',
                   '操作',
                 ].map((h) => (
-                  <TableHead key={h}>
-                    {h === '名称' ? <span className="block ps-6.5">{h}</span> : h}
-                  </TableHead>
+                  <TableHead key={h}>{h}</TableHead>
                 ))}
               </TableRow>
             </TableHeader>
@@ -424,25 +380,7 @@ export function Nodes() {
                   </TableCell>
                   <TableCell className="w-20 text-muted-foreground">{text(n.id)}</TableCell>
                   <TableCell>
-                    <Switch
-                      aria-label={String(n.name) + ' ' + nodeCopy.visibility}
-                      checked={n.show === true || n.show === 1 || n.show === '1'}
-                      disabled={blocked || q.isFetching}
-                      onCheckedChange={(show) =>
-                        operation.run(
-                          () => updateNodes(api, [n], { show }),
-                          (rows) => {
-                            cache.setQueryData(['nodes'], rows)
-                          },
-                        )
-                      }
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-0.5">
-                      <NodeStatusDot node={n} status={runtime(n)} />
-                      <strong className="font-medium">{text(n.name)}</strong>
-                    </div>
+                    <strong className="font-medium">{text(n.name)}</strong>
                   </TableCell>
                   <TableCell>
                     <Badge variant="outline">{text(n.type).toUpperCase()}</Badge>
@@ -451,9 +389,19 @@ export function Nodes() {
                     <span className="font-mono text-xs">{text(n.host)}</span>
                   </TableCell>
                   <TableCell>{text(n.port)}</TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">
+                      {!n.enabled
+                        ? '已关闭'
+                        : (['离线', '在线未推送', '正常'][Number(n.available_status)] ?? '未知')}
+                    </Badge>
+                  </TableCell>
                   <TableCell>{text(n.online)}</TableCell>
                   <TableCell>{text(n.rate)}×</TableCell>
                   <TableCell>{traffic(Number(n.u) + Number(n.d))}</TableCell>
+                  <TableCell>
+                    {n.show ? nodeCopy.inSubscription : nodeCopy.outsideSubscription}
+                  </TableCell>
                   <TableCell className="row-actions-cell">
                     <RowActions
                       label={`节点 ${n.name} 更多操作`}
@@ -473,11 +421,13 @@ export function Nodes() {
                               ),
                           },
                           {
-                            label: nodeEnabled(n)
-                              ? nodeCopy.pauseExecution
-                              : nodeCopy.allowExecution,
-                            disabled: q.isFetching || q.isRefetchError || n.enabled == null,
-                            run: () => setNodeEnabled(n, !nodeEnabled(n)),
+                            label: n.enabled ? nodeCopy.pauseExecution : nodeCopy.allowExecution,
+                            run: () =>
+                              update(
+                                [n],
+                                { enabled: !n.enabled },
+                                n.enabled ? nodeCopy.pauseExecution : nodeCopy.allowExecution,
+                              ),
                           },
                           { label: '清零已用流量', run: () => reset([n]) },
                           { label: '删除节点', run: () => remove([n]) },
@@ -518,15 +468,54 @@ export function Nodes() {
           key={String(editing.id ?? 'new')}
           node={editing}
           nodes={nodes}
-          onClose={() => {
-            setEditing(null)
-            void q.refetch()
+          onReloadList={async () => {
+            const result = await q.refetch()
+            if (result.error) throw result.error
           }}
+          onClose={() => setEditing(null)}
           onSaved={(saved) => {
             cache.setQueryData<RecordData[]>(['nodes'], (old) => upsertRecord(old, saved))
             q.refetch()
           }}
         />
+      )}
+      {batchMachine && (
+        <EditorDialog
+          title="批量关联机器"
+          description={
+            '将修改所选 ' + chosen.length + ' 个节点。关联机器后，启用的节点可能由该机器进程加载。'
+          }
+          dirty
+          busy={operation.busy}
+          blocked={operation.reviewRequired || machines.isPending || !!machines.error}
+          onClose={() => setBatchMachine(false)}
+          onSave={() =>
+            !machines.isPending &&
+            !machines.error &&
+            operation.run(() => updateNodes(api, chosen, { machine_id: machineId }), accept)
+          }
+        >
+          <Field
+            spec={{
+              key: 'machine_id',
+              label: '目标机器',
+              disabled: operation.busy || machines.isPending || !!machines.error,
+              options: [
+                ['', '不关联机器'],
+                ...(machines.data ?? []).map(
+                  (m) => [String(m.id), String(m.name)] as [string, string],
+                ),
+              ],
+            }}
+            value={machineId}
+            onChange={(value) => setMachineId(value === '' ? null : Number(value))}
+          />
+          {machines.isPending && <Loading />}
+          {machines.error && (
+            <ErrorBox error={machines.error} retry={() => void machines.refetch()} />
+          )}
+          <OperationFeedback operation={operation} />
+        </EditorDialog>
       )}
     </>
   )

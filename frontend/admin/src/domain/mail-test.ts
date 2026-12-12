@@ -2,7 +2,7 @@ import { ApiError, isRecord, type XboardApi } from '@/api/client'
 import { ReviewRequiredError } from '@/domain/mutation'
 export type MailTestTarget =
   | { kind: 'smtp'; email: string }
-  | { kind: 'template'; email: string; name: string; variantId?: number | null }
+  | { kind: 'template'; email: string; name: string }
 const templates = ['verify', 'notify', 'remindExpire', 'remindTraffic', 'mailLogin']
 export function mailTestEmail(value: string) {
   const email = value.trim()
@@ -20,11 +20,7 @@ export async function sendMailTest(api: XboardApi, target: MailTestTarget): Prom
     data =
       target.kind === 'smtp'
         ? await api.admin('config/testSendMail', {})
-        : await api.admin('mail/template/test', {
-            name: target.name,
-            ...(target.variantId !== undefined ? { id: target.variantId } : {}),
-            ...(email ? { email } : {}),
-          })
+        : await api.admin('mail/template/test', { name: target.name, ...(email ? { email } : {}) })
   } catch (error) {
     // SMTP exceptions and error fields can contain passwords, hosts and raw mail bodies.
     // Never retain the backend Error or its fields inside operation feedback.

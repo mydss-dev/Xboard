@@ -20,39 +20,22 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 const basics: FieldSpec[] = [
-  { key: 'name', label: '节点名称', placeholder: '例如：日本 01', required: true },
-  { key: 'code', label: '自定义节点 ID', placeholder: '选填' },
-  { key: 'host', label: '连接地址', placeholder: '例如：node.example.com', required: true },
-  { key: 'port', label: '连接端口', placeholder: '例如：10016', required: true },
-  { key: 'server_port', label: '服务端口', placeholder: '例如：10016', required: true },
-  {
-    key: 'relay_port',
-    label: '转发端口',
-    kind: 'number',
-    integer: true,
-    min: 1,
-    max: 65535,
-    placeholder: '选填',
-    help: '用于接收其他节点转发的公网 TCP 端口。留空时，本节点不可作为转发出口。填写后，请确认其他节点能连通该端口。',
-  },
-  {
-    key: 'rate',
-    label: '流量倍率',
-    placeholder: '例如：1.0',
-    kind: 'number',
-    required: true,
-    min: 0,
-  },
+  { key: 'name', label: '节点名称', required: true },
+  { key: 'code', label: '自定义节点 ID' },
+  { key: 'host', label: '连接地址', required: true },
+  { key: 'port', label: '连接端口', required: true, hint: '可保留后端支持的端口范围格式。' },
+  { key: 'server_port', label: '服务端口', required: true },
+  { key: 'rate', label: '流量倍率', kind: 'number', required: true, min: 0 },
   {
     key: 'show',
     label: nodeCopy.visibility,
-    help: '控制用户节点列表和新获取的订阅是否展示此节点。关掉展示不会停用或删除节点。',
+    hint: '控制用户节点列表和新获取的订阅，不会删除节点。',
     kind: 'boolean',
   },
   {
     key: 'enabled',
     label: nodeCopy.execution,
-    help: '控制关联主机是否加载此节点配置，与订阅展示分开设置。',
+    hint: '控制关联主机是否加载此节点配置，与用户订阅分开设置。',
     kind: 'boolean',
   },
 ]
@@ -78,13 +61,7 @@ const advanced: FieldSpec[] = [
     itemKind: 'text',
     itemLabel: '标签',
   },
-  {
-    key: 'transfer_gib',
-    label: '节点流量上限（GiB）',
-    placeholder: '选填',
-    kind: 'number',
-    min: 0,
-  },
+  { key: 'transfer_gib', label: '节点流量上限（GiB）', kind: 'number', min: 0 },
   { key: 'rate_time_enable', label: '分时倍率', kind: 'boolean' },
   {
     key: 'rate_time_ranges',
@@ -96,7 +73,7 @@ const advanced: FieldSpec[] = [
     itemFields: [
       { key: 'start', label: '开始时间', kind: 'time' },
       { key: 'end', label: '结束时间', kind: 'time' },
-      { key: 'rate', label: '流量倍率', placeholder: '例如：1.0', kind: 'number', min: 0 },
+      { key: 'rate', label: '流量倍率', kind: 'number', min: 0 },
     ],
   },
   {
@@ -123,14 +100,17 @@ export function NodeEditor({
   nodes,
   onClose,
   onSaved,
+  onReloadList,
 }: {
   node: RecordData
   nodes: RecordData[]
   onClose: () => void
   onSaved: (saved: RecordData) => void
+  onReloadList: () => Promise<unknown>
 }) {
   const { api } = useSession(),
     operation = useOperation(),
+    [reloading, setReloading] = useState(false),
     [source, setSource] = useState(node),
     [generatingEch, setGeneratingEch] = useState(false),
     [activeTab, setActiveTab] = useState('basic'),
@@ -200,6 +180,27 @@ export function NodeEditor({
       },
     )
   }
+  async function reload() {
+    setReloading(true)
+    try {
+      if (source.id == null) {
+        await onReloadList()
+        onClose()
+        return
+      }
+      const rows = await api.list('server/manage/getNodes')
+      const saved = rows.find((n) => n.id === source.id)
+      if (!saved) throw Error('节点已不存在')
+      setSource(saved)
+      setDraft(fieldsToDraft(nodeFormView(saved), all))
+      operation.reset()
+      onSaved(saved)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '重新加载失败')
+    } finally {
+      setReloading(false)
+    }
+  }
   let settings: RecordData | null = null
   try {
     const parsed = JSON.parse(String(draft.protocol_settings))
@@ -232,7 +233,6 @@ export function NodeEditor({
   return (
     <EditorDialog
       size="wide"
-      className="editor-dialog-fit"
       title={
         (creating ? '新增节点' : '编辑节点') +
         ' · ' +
@@ -240,14 +240,16 @@ export function NodeEditor({
       }
       description=""
       dirty={dirty}
-      busy={operation.busy}
+      busy={operation.busy || reloading}
       blocked={operation.reviewRequired}
       onClose={onClose}
       onSave={save}
+      reloadNeeded={operation.reviewRequired || !!operation.error}
+      onReload={reload}
       saveLabel={creating ? '创建节点' : '保存更改'}
     >
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="editor-section-tabs">
+        <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="basic">基本信息</TabsTrigger>
           <TabsTrigger value="protocol">协议配置</TabsTrigger>
           <TabsTrigger value="routing">路由与权限</TabsTrigger>
@@ -282,26 +284,22 @@ export function NodeEditor({
               />
             </div>
           )}
-          {render(
-            creating ? basics : basics.filter(({ key }) => key !== 'show' && key !== 'enabled'),
-          )}
+          {render(basics)}
         </TabsContent>
         <TabsContent value="protocol">
+          <Button
+            type="button"
+            variant="outline"
+            className="mb-4"
+            disabled={operation.busy || operation.reviewRequired}
+            onClick={() => setGeneratingEch(true)}
+          >
+            生成 ECH 材料
+          </Button>
           {settings ? (
             <ProtocolFields
               type={String(source.type)}
               settings={settings}
-              echAction={
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={operation.busy || operation.reviewRequired}
-                  onClick={() => setGeneratingEch(true)}
-                >
-                  生成 ECH 材料
-                </Button>
-              }
               onChange={(settings) =>
                 change('protocol_settings', JSON.stringify(settings, null, 2))
               }
@@ -369,7 +367,7 @@ export function NodeEditor({
                     id={rateTimeId}
                     aria-label="分时倍率"
                     checked={Boolean(draft.rate_time_enable)}
-                    disabled={operation.busy}
+                    disabled={operation.busy || reloading}
                     onCheckedChange={(value) => change('rate_time_enable', value)}
                   />
                 </div>
@@ -397,10 +395,7 @@ export function NodeEditor({
           {render(advanced.filter((f) => f.key === 'cert_config'))}
         </TabsContent>
       </Tabs>
-      <OperationFeedback
-        reviewHint="保存结果尚未确认，请关闭编辑框，回节点列表核对后再操作。"
-        operation={operation}
-      />
+      <OperationFeedback operation={operation} />
     </EditorDialog>
   )
 }

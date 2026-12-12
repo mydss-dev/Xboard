@@ -29,20 +29,9 @@ const ContentPage = lazyRouteComponent(() => import('@/features/content'), 'Cont
 const PagedList = lazyRouteComponent(() => import('@/features/paged-list'), 'PagedList')
 const ResourcePage = lazyRouteComponent(() => import('@/features/resource'), 'ResourcePage')
 const Settings = lazyRouteComponent(() => import('@/features/settings'), 'Settings')
-const SubscriptionTemplates = lazyRouteComponent(
-  () => import('@/features/subscription-templates'),
-  'SubscriptionTemplates',
-)
 const MailTemplates = lazyRouteComponent(() => import('@/features/mail-templates'), 'MailTemplates')
 const Themes = lazyRouteComponent(() => import('@/features/themes'), 'Themes')
-const RevenueStatistics = lazyRouteComponent(
-  () => import('@/features/statistics'),
-  'RevenueStatistics',
-)
-const TrafficStatistics = lazyRouteComponent(
-  () => import('@/features/statistics'),
-  'TrafficStatistics',
-)
+const Statistics = lazyRouteComponent(() => import('@/features/statistics'), 'Statistics')
 const TrafficRecords = lazyRouteComponent(
   () => import('@/features/traffic-records'),
   'TrafficRecords',
@@ -130,34 +119,22 @@ const routes = [
         Number.isSafeInteger(Number(search.user_id)) && Number(search.user_id) > 0
           ? Number(search.user_id)
           : undefined,
-      order_id:
-        Number.isSafeInteger(Number(search.order_id)) && Number(search.order_id) > 0
-          ? Number(search.order_id)
-          : undefined,
     }),
     component: () => <PagedList resource="order" />,
   }),
   createRoute({ getParentRoute: () => root, path: '/settings', component: Settings }),
-  createRoute({
-    getParentRoute: () => root,
-    path: '/subscription-templates',
-    component: SubscriptionTemplates,
-  }),
   createRoute({ getParentRoute: () => root, path: '/mail-templates', component: MailTemplates }),
   createRoute({ getParentRoute: () => root, path: '/themes', component: Themes }),
-  createRoute({
-    getParentRoute: () => root,
-    path: '/statistics/revenue',
-    component: RevenueStatistics,
-  }),
-  createRoute({
-    getParentRoute: () => root,
-    path: '/statistics/traffic',
-    component: TrafficStatistics,
-  }),
+  createRoute({ getParentRoute: () => root, path: '/statistics', component: Statistics }),
   createRoute({
     getParentRoute: () => root,
     path: '/traffic-records',
+    validateSearch: (search: Record<string, unknown>) => ({
+      user_id:
+        Number.isSafeInteger(Number(search.user_id)) && Number(search.user_id) > 0
+          ? Number(search.user_id)
+          : undefined,
+    }),
     component: TrafficRecords,
   }),
   createRoute({ getParentRoute: () => root, path: '/plugins', component: Plugins }),

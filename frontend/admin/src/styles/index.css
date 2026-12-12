@@ -303,19 +303,6 @@
   border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
 }
-.toolbar-query-pair {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  flex: 1 1 260px;
-  max-width: 20rem;
-}
-.toolbar-query-pair > [data-toolbar-search] {
-  min-width: 0;
-  max-width: none;
-  flex: 1 1 0;
-}
 .toolbar-filters,
 .toolbar-filter-fields {
   display: contents;
@@ -1067,13 +1054,18 @@ label.field,
     width: 100%;
     max-width: 100%;
   }
-  .toolbar > [data-toolbar-search] {
+  .toolbar > :is([data-toolbar-search], .search-query) {
     grid-column: 1 / -1;
     width: 100%;
     max-width: none;
   }
-  .toolbar:has(> button[type='submit']) > [data-toolbar-search] {
+  .toolbar:has(> button[type='submit']) > :is([data-toolbar-search], .search-query) {
     grid-column: 1;
+  }
+  .search-query > select {
+    max-width: 90px;
+    padding-inline: 8px;
+    font-size: 14px !important;
   }
   .toolbar-filter-toggle {
     display: inline-flex;
@@ -1091,14 +1083,6 @@ label.field,
   }
   .toolbar-filters[data-open='true'] > .toolbar-filter-fields {
     display: grid;
-  }
-  .toolbar > .toolbar-query-pair {
-    grid-column: 1 / -1;
-    width: 100%;
-    max-width: none;
-  }
-  .toolbar-filters-first .toolbar-filter-fields {
-    order: 0;
   }
   .toolbar-filter-fields > * {
     min-width: 0;
@@ -1351,42 +1335,5 @@ input[type='checkbox'] {
 @media (max-width: 600px) {
   .detail-grid {
     grid-template-columns: 1fr;
-  }
-}
-
-/* Anchor tabbed editors without reserving space for the longest section. */
-.editor-dialog-fit {
-  --editor-dialog-inset: clamp(16px, 6dvh, 64px);
-  top: var(--editor-dialog-inset);
-  translate: -50% 0;
-  max-height: calc(100dvh - var(--editor-dialog-inset) - 16px);
-}
-.editor-dialog-fit > form {
-  max-height: calc(100dvh - var(--editor-dialog-inset) - 18px);
-}
-
-.editor-dialog .editor-section-tabs {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: grid;
-  width: 100%;
-  height: auto;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 4px;
-  overflow: visible;
-}
-.editor-section-tabs > [role='tab'] {
-  min-width: 0;
-  height: 36px;
-}
-@media (max-width: 639px) {
-  .editor-dialog .editor-section-tabs {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .editor-section-tabs > [role='tab'] {
-    height: 44px;
   }
 }

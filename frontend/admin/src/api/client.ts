@@ -10,7 +10,6 @@ interface RequestOptions {
   mutating?: boolean
   response?: 'csv' | 'json-value' | 'text'
   deferForbidden?: boolean
-  onResponseHeaders?: (headers: Headers) => void
 }
 export interface PageData {
   data: RecordData[]
@@ -168,7 +167,6 @@ export class XboardApi {
     if (!isRecord(body)) throw new ApiError('API 响应格式不匹配', response.status)
     if (opts.envelope) return body
     if (!Object.hasOwn(body, 'data')) throw new ApiError('API 响应缺少 data 字段', response.status)
-    opts.onResponseHeaders?.(response.headers)
     return body.data
   }
   admin(path: string, payload?: unknown, opts?: RequestOptions) {

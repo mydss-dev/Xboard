@@ -34,6 +34,7 @@ const basic: FieldSpec[] = [
       ],
     },
     { key: 'description', label: '描述', kind: 'textarea' },
+    { key: 'sort', label: '排序值', kind: 'number', min: 0, integer: true },
     { key: 'theme_color', label: '主题色', kind: 'color' },
     { key: 'icon', label: '图标标识' },
     { key: 'background_image', label: '背景图片地址' },
@@ -162,7 +163,7 @@ function TemplateForm({
   const configFields = giftConfigFields(plans.data ?? [], plans.isPending || !!plans.error)
   return (
     <EditorDialog
-      className="editor-dialog-fit"
+      stableLayout
       size="wide"
       title={source.id == null ? '新增礼品卡模板' : '模板 · ' + source.name}
       description=""
@@ -185,31 +186,29 @@ function TemplateForm({
       }
     >
       <Tabs defaultValue="basic">
-        <TabsList className="editor-section-tabs">
+        <TabsList>
           <TabsTrigger value="basic">模板信息</TabsTrigger>
           <TabsTrigger value="config">奖励与限制</TabsTrigger>
         </TabsList>
         <TabsContent value="basic">
           <div className="form-grid">
-            {basic
-              .filter((f) => source.id == null || f.key !== 'status')
-              .map((f) => {
-                const field = (
-                  <Field
-                    key={f.key}
-                    spec={{ ...f, disabled: busy }}
-                    value={draft[f.key]}
-                    onChange={(v) => change(f.key, v)}
-                  />
-                )
-                return f.kind === 'boolean' ? (
-                  <div key={f.key} className="col-span-full">
-                    {field}
-                  </div>
-                ) : (
-                  field
-                )
-              })}
+            {basic.map((f) => {
+              const field = (
+                <Field
+                  key={f.key}
+                  spec={{ ...f, disabled: busy }}
+                  value={draft[f.key]}
+                  onChange={(v) => change(f.key, v)}
+                />
+              )
+              return f.kind === 'boolean' ? (
+                <div key={f.key} className="col-span-full">
+                  {field}
+                </div>
+              ) : (
+                field
+              )
+            })}
           </div>
         </TabsContent>
         <TabsContent value="config">

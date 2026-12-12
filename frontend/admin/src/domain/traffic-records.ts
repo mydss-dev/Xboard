@@ -22,11 +22,13 @@ export const resetSources: [string, string][] = [
   ['api', 'API'],
   ['cron', '定时任务'],
   ['user_access', '用户访问'],
-  ['order', '订单'],
-  ['gift_card', '礼品卡'],
 ]
 export function resetSourceLabel(source: string) {
-  return resetSources.find(([key]) => key === source)?.[1] ?? source
+  return (
+    [...resetSources, ['order', '订单'], ['gift_card', '礼品卡']].find(
+      ([key]) => key === source,
+    )?.[1] ?? source
+  )
 }
 export interface ResetFilters {
   page: number

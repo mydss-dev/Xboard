@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { isRecord, type RecordData } from '@/api/client'
 import { Field } from '@/components/common'
 import { type FieldSpec } from '@/domain/forms'
@@ -13,15 +12,12 @@ export function ProtocolFields({
   type,
   settings,
   onChange,
-  echAction,
 }: {
   type: string
   settings: RecordData
   onChange: (settings: RecordData) => void
-  echAction?: ReactNode
 }) {
   const fields: FieldSpec[] = []
-  const tlsActive = ['hysteria', 'tuic', 'anytls'].includes(type) || Number(settings.tls) === 1
   if (['vless', 'vmess', 'trojan', 'socks', 'http', 'naive'].includes(type)) {
     const modes: [string, string][] = [
       ['0', '关闭 TLS'],
@@ -41,37 +37,36 @@ export function ProtocolFields({
     }
     if (Number(settings.tls) === 2)
       fields.push(
-        { key: 'reality_settings.server_name', label: 'Reality 目标域名', placeholder: '例如：www.example.com' },
+        { key: 'reality_settings.server_name', label: 'Reality 目标域名' },
         {
           key: 'reality_settings.server_port',
           label: '目标端口',
-          placeholder: '例如：443',
           kind: 'number',
           integer: true,
           min: 1,
           max: 65535,
         },
-        { key: 'reality_settings.public_key', label: 'Reality 公钥', placeholder: '粘贴 Reality 公钥' },
-        { key: 'reality_settings.private_key', label: 'Reality 私钥', placeholder: '粘贴 Reality 私钥', kind: 'password' },
-        { key: 'reality_settings.short_id', label: 'Short ID', placeholder: '例如：0123abcd' },
+        { key: 'reality_settings.public_key', label: 'Reality 公钥' },
+        { key: 'reality_settings.private_key', label: 'Reality 私钥', kind: 'password' },
+        { key: 'reality_settings.short_id', label: 'Short ID' },
       )
     else if (Number(settings.tls) === 1)
       fields.push(
-        { key: 'tls_settings.server_name', label: 'TLS SNI', placeholder: '选填' },
+        { key: 'tls_settings.server_name', label: 'TLS SNI' },
         { key: 'tls_settings.allow_insecure', label: '允许不安全 TLS', kind: 'boolean' },
       )
     if (settings.network === 'ws')
       fields.push(
-        { key: 'network_settings.path', label: 'WebSocket 路径', placeholder: '例如：/ws' },
-        { key: 'network_settings.headers.Host', label: 'WebSocket Host', placeholder: '选填' },
+        { key: 'network_settings.path', label: 'WebSocket 路径' },
+        { key: 'network_settings.headers.Host', label: 'WebSocket Host' },
       )
     if (settings.network === 'grpc')
-      fields.push({ key: 'network_settings.serviceName', label: 'gRPC 服务名称', placeholder: '例如：proxy' })
+      fields.push({ key: 'network_settings.serviceName', label: 'gRPC 服务名称' })
     if (type === 'vless')
       fields.push({
         key: 'flow',
         label: 'Flow',
-        placeholder: '选填，例如：xtls-rprx-vision',
+        hint: '例如 xtls-rprx-vision；留空时按后端原有行为。',
       })
   }
   if (type === 'shadowsocks')
@@ -103,7 +98,7 @@ export function ProtocolFields({
     )
   if (['hysteria', 'tuic', 'anytls'].includes(type))
     fields.push(
-      { key: 'tls.server_name', label: 'TLS SNI', placeholder: '选填' },
+      { key: 'tls.server_name', label: 'TLS SNI' },
       { key: 'tls.allow_insecure', label: '允许不安全 TLS', kind: 'boolean' },
     )
   if (type === 'hysteria')
@@ -117,8 +112,8 @@ export function ProtocolFields({
           ['2', 'Hysteria 2'],
         ],
       },
-      { key: 'bandwidth.up', label: '上行带宽（Mbps）', placeholder: '选填', kind: 'number', integer: true, min: 0 },
-      { key: 'bandwidth.down', label: '下行带宽（Mbps）', placeholder: '选填', kind: 'number', integer: true, min: 0 },
+      { key: 'bandwidth.up', label: '上行带宽（Mbps）', kind: 'number', integer: true, min: 0 },
+      { key: 'bandwidth.down', label: '下行带宽（Mbps）', kind: 'number', integer: true, min: 0 },
     )
   if (type === 'tuic')
     fields.push({
@@ -169,9 +164,6 @@ export function ProtocolFields({
               />
             ))}
           </div>
-          {section.label === 'ECH' && tlsActive && echAction && (
-            <div className="mt-4">{echAction}</div>
-          )}
         </details>
       ))}
     </div>

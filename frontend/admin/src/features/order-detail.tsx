@@ -11,7 +11,6 @@ import {
   assignOrder,
   defaultOrderAmount,
   orderPeriodLabel,
-  orderCommissionLabel,
 } from '@/domain/order'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
@@ -20,6 +19,7 @@ import { startVisiblePolling } from '@/app/visible-polling'
 import { canonical } from '@/domain/records'
 import { Badge } from '@/components/ui/badge'
 import { date, money, text } from '@/domain/format'
+const commissionLabels = ['待确认', '发放中', '已结算', '无效']
 export function OrderDetail({
   id,
   onClose,
@@ -145,7 +145,10 @@ function OrderContent({
     ['支付时间', date(source.paid_at)],
     ['支付渠道', text(source.payment_id)],
     ['佣金（元）', money(source.commission_balance, 'cent')],
-    ['佣金状态', orderCommissionLabel(source)],
+    [
+      '佣金状态',
+      commissionLabels[Number(source.commission_status)] ?? text(source.commission_status),
+    ],
   ]
   return (
     <EditorDialog

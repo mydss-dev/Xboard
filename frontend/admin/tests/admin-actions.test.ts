@@ -102,21 +102,6 @@ function fixture() {
         per_page: 20,
         last_page: 1,
       })
-    if (p === 'user/sendMail' && body?.preview) {
-      const rows =
-        body.scope === 'selected'
-          ? body.user_ids.includes(1)
-            ? [user]
-            : []
-          : Array.from({ length: count }, (_, i) => ({
-              id: i + 1,
-              email: 'user' + i + '@fixture.invalid',
-              token: canary,
-            }))
-      return json({
-        data: { count: rows.length, rows: rows.slice(0, 20), signature: 'a'.repeat(64) },
-      })
-    }
     if (p === 'user/sendMail' || p === 'config/setTelegramWebhook') {
       if (['400', '401', '403', '422', '500'].includes(mode)) return failure()
       if (mode === 'network') throw Error(canary)
@@ -250,16 +235,15 @@ it('mail preview shows full recipient emails, discards credentials, and sends ex
     scope = bulkMailScope('filtered', [{ id: 'banned', value: 'eq:0' }], ''),
     preview = await bulkMailPreview(f.api, scope)
   expect(preview.rows[0]).toEqual({ id: 1, email: 'user0@fixture.invalid' })
-  expect(f.events[0].body).toEqual({ ...scope, preview: true })
+  expect(f.events[0].body?.sort).toEqual([{ id: 'id', desc: false }])
   expect(JSON.stringify(preview)).not.toContain(canary)
   await queueBulkMail(f.api, scope, preview, 'Subject', '<b>plain text</b>')
-  expect(f.events.filter((e) => e.path === 'user/sendMail' && !e.body?.preview)).toEqual([
+  expect(f.events.filter((e) => e.path === 'user/sendMail')).toEqual([
     {
       path: 'user/sendMail',
       body: {
         scope: 'filtered',
         filter: [{ id: 'banned', value: 'eq:0' }],
-        recipient_signature: 'a'.repeat(64),
         subject: 'Subject',
         content: '<b>plain text</b>',
       },
@@ -273,26 +257,26 @@ it('selected mail preview rechecks exact recipient identity with one batched rea
   expect(p.rows).toEqual([{ id: 1, email: 'admin@fixture.invalid' }])
   expect(f.events).toHaveLength(1)
   expect(f.events[0]).toEqual({
-    path: 'user/sendMail',
-    body: { scope: 'selected', user_ids: [1], preview: true },
+    path: 'user/fetch',
+    body: { current: 1, pageSize: 500, filter: [{ id: 'id', value: [1] }] },
   })
   f.user.email = 'another@fixture.invalid'
   await expect(queueBulkMail(f.api, scope, p, 'Subject', 'Content')).rejects.toThrow('范围已变化')
-  expect(f.events.some((e) => e.path === 'user/sendMail' && !e.body?.preview)).toBe(false)
+  expect(f.events.some((e) => e.path === 'user/sendMail')).toBe(false)
 })
 it('missing selected recipients cannot silently widen scope or enqueue', async () => {
   const f = fixture()
   await expect(bulkMailPreview(f.api, bulkMailScope('selected', [], '1,9'))).rejects.toThrow(
     '读取不完整',
   )
-  expect(f.events.some((e) => e.path === 'user/sendMail' && !e.body?.preview)).toBe(false)
+  expect(f.events.some((e) => e.path === 'user/sendMail')).toBe(false)
 })
 it('mail follows required-only backend validation without invented length caps', async () => {
   const f = fixture(),
     scope = bulkMailScope('all', [], ''),
     p = await bulkMailPreview(f.api, scope)
   await queueBulkMail(f.api, scope, p, 'S'.repeat(256), 'C'.repeat(100001))
-  expect(f.events.filter((e) => e.path === 'user/sendMail' && !e.body?.preview)).toHaveLength(1)
+  expect(f.events.filter((e) => e.path === 'user/sendMail')).toHaveLength(1)
   await expect(queueBulkMail(f.api, scope, p, ' ', 'body')).rejects.toThrow('请填写')
 })
 it('mail recipient count changes block enqueue', async () => {
@@ -301,7 +285,7 @@ it('mail recipient count changes block enqueue', async () => {
     p = await bulkMailPreview(f.api, scope)
   f.setCount(3)
   await expect(queueBulkMail(f.api, scope, p, 'S', 'C')).rejects.toThrow('范围已变化')
-  expect(f.events.some((e) => e.path === 'user/sendMail' && !e.body?.preview)).toBe(false)
+  expect(f.events.some((e) => e.path === 'user/sendMail')).toBe(false)
 })
 it.each(['false', '500', 'network', 'html', '422', '401'])(
   'mail %s never retries and never exposes backend details',
@@ -313,7 +297,7 @@ it.each(['false', '500', 'network', 'html', '422', '401'])(
     const e = await queueBulkMail(f.api, scope, p, 'S', 'C').catch((e) => e)
     expect(requiresReview(e)).toBe(!['422', '401'].includes(mode))
     expect(e.message + JSON.stringify(e)).not.toContain(canary)
-    expect(f.events.filter((e) => e.path === 'user/sendMail' && !e.body?.preview)).toHaveLength(1)
+    expect(f.events.filter((e) => e.path === 'user/sendMail')).toHaveLength(1)
   },
 )
 it('invalid mail scope cannot invoke backend fallback-to-all', async () => {

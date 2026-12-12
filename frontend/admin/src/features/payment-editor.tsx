@@ -18,7 +18,7 @@ import { ErrorBox, Loading, Field } from '@/components/common'
 import { DynamicFields } from '@/components/dynamic-fields'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 const basic: FieldSpec[] = [
-  { key: 'name', label: '名称', required: true },
+  { key: 'name', label: '支付方式名称', required: true },
   { key: 'icon', label: '图标地址' },
   {
     key: 'notify_domain',
@@ -262,7 +262,8 @@ function PaymentForm({
   }
   return (
     <EditorDialog
-      className="editor-dialog-fit payment-editor"
+      stableLayout
+      className="payment-editor"
       size="wide"
       title={creating ? '新增支付渠道' : '编辑支付渠道 · ' + source.name}
       description=""
@@ -276,7 +277,7 @@ function PaymentForm({
       saveLabel={creating ? '创建渠道' : '保存更改'}
     >
       <Tabs defaultValue="basic">
-        <TabsList className="editor-section-tabs">
+        <TabsList>
           <TabsTrigger value="basic">渠道信息</TabsTrigger>
           <TabsTrigger value="config">网关配置</TabsTrigger>
         </TabsList>

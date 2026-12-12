@@ -22,7 +22,6 @@ import {
 } from '@/components/common'
 import { EditorDialog } from '@/components/editor-dialog'
 import { Input } from '@/components/ui/input'
-import { SearchBox } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -84,12 +83,7 @@ export function Audit() {
           <NativeSelect
             label="操作类型"
             value={draft.action}
-            onChange={(action) => {
-              setDraft((d) => ({ ...d, action }))
-              setFilters((f) => ({ ...f, action, current: 1 }))
-              setDetail(null)
-              setError(null)
-            }}
+            onChange={(value) => setDraft({ ...draft, action: value })}
             options={[
               ['', '全部操作'],
               ...Array.from(
@@ -113,39 +107,28 @@ export function Audit() {
             value={draft.adminId}
             onChange={(e) => setDraft({ ...draft, adminId: e.target.value })}
           />
-          <SearchBox
-            onClear={
-              draft.keyword || filters.keyword
-                ? () => {
-                    setDraft({ ...draft, keyword: '' })
-                    setFilters({ ...filters, current: 1, keyword: '' })
-                    setError(null)
-                    setDetail(null)
-                  }
-                : undefined
-            }
+          <Input
+            className="max-w-72"
             aria-label="请求关键词"
-            placeholder="搜索操作名"
+            placeholder="URI 或请求数据关键词"
             value={draft.keyword}
-            onChange={(keyword) => setDraft({ ...draft, keyword })}
+            onChange={(e) => setDraft({ ...draft, keyword: e.target.value })}
           />
           <Button variant="outline" type="submit" disabled={q.isFetching}>
             查询
           </Button>
-          {(filters.action || filters.adminId) && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setDraft({ ...initial, pageSize: filters.pageSize })
-                setFilters({ ...initial, pageSize: filters.pageSize })
-                setError(null)
-                setDetail(null)
-              }}
-            >
-              清除筛选
-            </Button>
-          )}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setDraft(initial)
+              setFilters(initial)
+              setError(null)
+              setDetail(null)
+            }}
+          >
+            重置
+          </Button>
         </form>
         {error != null && <ErrorBox error={error} />}
         {q.isPending ? (

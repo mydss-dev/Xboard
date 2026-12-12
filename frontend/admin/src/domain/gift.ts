@@ -17,23 +17,12 @@ export const templateKeys = [
   'status',
 ]
 export const giftFlag = (v: unknown) => v === true || v === 1 || v === '1'
-export const giftCodeStates = ['未使用', '已使用或用完', '已过期', '已关闭']
+export const giftCodeStates = ['未使用', '已使用', '已过期', '已关闭']
 export type GiftResource = 'templates' | 'codes' | 'usages'
 export function giftObject(v: unknown, label = '配置'): RecordData {
   if (Array.isArray(v) && v.length === 0) return {}
   if (!isRecord(v)) throw Error(label + '需要 JSON 对象')
   return v
-}
-export function giftRedemptionSearch(input: string): RecordData {
-  const term = input.trim()
-  if (!term) return {}
-  if (term.includes('@')) return { user_email: term }
-  // Generated codes have at least 12 characters and may be entirely numeric.
-  // An explicit # keeps long numeric user IDs unambiguous.
-  if (/^#\d+$/.test(term) || /^\d{1,11}$/.test(term)) {
-    return { user_id: term.replace(/^#/, '') }
-  }
-  return { code: term }
 }
 export function giftQuery(
   resource: GiftResource,
@@ -52,25 +41,15 @@ export function giftQuery(
     throw Error('礼品卡分页参数无效')
   const allowed =
       resource === 'templates'
-        ? ['type', 'status', 'keyword']
+        ? ['type', 'status']
         : resource === 'codes'
-          ? ['template_id', 'batch_id', 'status', 'keyword']
-          : ['template_id', 'user_id', 'user_email', 'code'],
+          ? ['template_id', 'batch_id', 'status']
+          : ['template_id', 'user_id'],
     query: RecordData = { page, per_page: size }
   for (const k of allowed) {
     const v = filters[k]
-    if (v == null || v === '' || (v === 'all' && k !== 'keyword' && k !== 'code')) continue
-    if (k === 'keyword') {
-      if (typeof v !== 'string' || v.trim().length > 254) throw Error('搜索关键词最多 254 个字符')
-      if (v.trim()) query[k] = v.trim()
-    } else if (k === 'code') {
-      if (typeof v !== 'string' || v.trim().length > 32) throw Error('兑换码格式无效')
-      if (v.trim()) query[k] = v.trim()
-    } else if (k === 'user_email') {
-      if (typeof v !== 'string' || v.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))
-        throw Error('请输入完整邮箱或用户 ID')
-      query[k] = v
-    } else if (k === 'batch_id') {
+    if (v == null || v === '' || v === 'all') continue
+    if (k === 'batch_id') {
       if (typeof v !== 'string' || v.length > 64) throw Error('批次格式无效')
       query[k] = v
     } else {
@@ -143,10 +122,6 @@ export async function giftPage(
 ): Promise<PageData> {
   const q = giftQuery(resource, page, size, filters),
     qs = new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)]))
-  if (q.keyword || (resource === 'usages' && (q.code || q.user_email)))
-    return pagination(
-      await api.admin('gift-card/' + resource, q, { envelope: true, signal, mutating: false }),
-    )
   return pagination(
     await api.admin('gift-card/' + resource + '?' + qs, undefined, { envelope: true, signal }),
   )
@@ -160,24 +135,6 @@ export async function giftList(
   signal?: AbortSignal,
 ) {
   const r = await giftPage(api, resource, page, size, filters, signal)
-  if (resource === 'usages') {
-    const code = String(filters.code ?? '')
-      .trim()
-      .toLowerCase()
-    const email = String(filters.user_email ?? '')
-      .trim()
-      .toLowerCase()
-    const id = Number(filters.user_id)
-    if (
-      r.data.some(
-        (row) =>
-          (code && usageSummary(row).code.toLowerCase() !== code) ||
-          (email && String(row.user_email ?? '').toLowerCase() !== email) ||
-          (id && row.user_id != null && Number(row.user_id) !== id),
-      )
-    )
-      throw Error('返回的记录与查询条件不符')
-  }
   return {
     ...r,
     data: r.data.map(
@@ -189,24 +146,12 @@ export async function giftList(
     ),
   }
 }
-export async function giftAll(
-  api: XboardApi,
-  resource: GiftResource,
-  filters: RecordData = {},
-  signal?: AbortSignal,
-) {
-  const first = await giftPage(
-      api,
-      resource,
-      1,
-      resource === 'templates' ? 1000 : 500,
-      filters,
-      signal,
-    ),
+export async function giftAll(api: XboardApi, resource: GiftResource, filters: RecordData = {}) {
+  const first = await giftPage(api, resource, 1, resource === 'templates' ? 1000 : 500, filters),
     rows = [...first.data]
   if (first.total > 10000) throw Error('数据超过本次核对上限，请缩小模板或批次范围')
   for (let p = 2; p <= first.last_page; p++) {
-    const next = await giftPage(api, resource, p, first.per_page, filters, signal)
+    const next = await giftPage(api, resource, p, first.per_page, filters)
     if (next.total !== first.total) throw Error('列表范围已变化，请重新读取')
     rows.push(...next.data)
   }
@@ -501,38 +446,6 @@ async function freshCode(api: XboardApi, original: RecordData) {
 export function unusedCode(r: RecordData) {
   return Number(r.usage_count) === 0 && r.user_id == null && r.used_at == null
 }
-export function giftCodeUsageStatus(r: RecordData, now = Math.floor(Date.now() / 1000)) {
-  const used = Number(r.usage_count)
-  const limit = Number(r.max_usage)
-  const status = Number(r.status)
-  if (
-    r.status == null ||
-    ![0, 1, 2, 3].includes(status) ||
-    r.usage_count == null ||
-    !Number.isSafeInteger(used) ||
-    used < 0 ||
-    r.max_usage == null ||
-    !Number.isSafeInteger(limit) ||
-    limit < 1 ||
-    (r.expires_at != null && (!Number.isFinite(Number(r.expires_at)) || Number(r.expires_at) <= 0))
-  )
-    return '未知'
-  if (used >= limit) return '已用完'
-  if (status === 2 || (r.expires_at != null && Number(r.expires_at) < now)) return '已过期'
-  return used > 0 || status === 1 ? '已使用' : '未使用'
-}
-
-export function giftCodeControl(r: RecordData, now = Math.floor(Date.now() / 1000)) {
-  const usage = giftCodeUsageStatus(r, now)
-  const status = r.status == null ? NaN : Number(r.status)
-  const enabled = status === 0 || status === 1 ? true : status === 3 ? false : null
-  return {
-    usage,
-    enabled,
-    canToggle: enabled !== null && (usage === '未使用' || usage === '已使用'),
-  }
-}
-
 export async function setGiftCodeStatus(api: XboardApi, original: RecordData) {
   const fresh = await freshCode(api, original),
     enable = fresh.status === 3
@@ -616,28 +529,39 @@ export async function exportGiftBatch(api: XboardApi, batch: string) {
     count: rows.length,
   }
 }
-export async function giftTemplateCodeCounts(
-  api: XboardApi,
-  templateId: unknown,
-  signal?: AbortSignal,
-) {
-  const id = String(templateId)
-  if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) throw Error('模板编号无效')
-  const codes = await giftAll(api, 'codes', { template_id: id }, signal)
-  let redeemed = 0
-  const ids = new Set<string>()
-  for (const code of codes) {
-    const count = code.usage_count
-    if (
-      String(code.template_id) !== id ||
-      !/^[1-9]\d*$/.test(String(code.id)) ||
-      !/^\d+$/.test(String(count)) ||
-      !Number.isSafeInteger(Number(count))
-    )
-      throw Error('兑换码归属或已用次数无效')
-    if (ids.has(String(code.id))) throw Error('兑换码记录重复')
-    ids.add(String(code.id))
-    if (Number(count) > 0) redeemed++
+export async function giftStatistics(api: XboardApi, dates: { start: string; end: string }) {
+  if (dates.start && dates.end && dates.end < dates.start) throw Error('结束日期不能早于开始日期')
+  const params = new URLSearchParams()
+  for (const [key, value] of [
+    ['start_date', dates.start],
+    ['end_date', dates.end],
+  ]) {
+    if (!value) continue
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw Error('统计日期格式不正确')
+    params.set(key, value)
   }
-  return { redeemed, generated: codes.length }
+  const result = await api.admin('gift-card/statistics?' + params)
+  if (
+    !isRecord(result) ||
+    !isRecord(result.total_stats) ||
+    !Array.isArray(result.daily_usages) ||
+    !Array.isArray(result.type_stats)
+  )
+    throw Error('礼品卡统计结构不匹配')
+  for (const k of [
+    'templates_count',
+    'active_templates_count',
+    'codes_count',
+    'used_codes_count',
+    'usages_count',
+  ])
+    if (!Number.isSafeInteger(result.total_stats[k]) || Number(result.total_stats[k]) < 0)
+      throw Error('礼品卡统计缺少有效总数')
+  if (
+    [...result.daily_usages, ...result.type_stats].some(
+      (row) => !isRecord(row) || !Number.isSafeInteger(Number(row.count)) || Number(row.count) < 0,
+    )
+  )
+    throw Error('礼品卡使用统计格式不匹配')
+  return result
 }

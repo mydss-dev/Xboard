@@ -11,7 +11,8 @@ import { useSession } from '@/app/session'
 import {
   couponList,
   couponEnabled,
-  couponUsageStatus,
+  couponAvailability,
+  couponStatusLabel,
   toggleCoupon,
   removeCoupon,
   type CouponFilters,
@@ -19,9 +20,10 @@ import {
 import { money, date, text } from '@/domain/format'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
+import { SearchQuery } from '@/components/search-query'
 import { CouponEditor } from '@/features/coupon-editor'
 import { CouponGenerateDialog } from '@/features/coupon-generate'
-import { CouponUsage } from '@/features/coupon-reports'
+import { CouponReports } from '@/features/coupon-reports'
 import { CouponBulkDialog } from '@/features/coupon-bulk'
 import { type CouponBulkAction } from '@/domain/coupon-selection'
 import { exportSelectedCoupons } from '@/domain/coupon-export'
@@ -29,20 +31,11 @@ import { pageSelection, updateSelection } from '@/domain/selection'
 import { SelectionToolbar } from '@/components/selection-toolbar'
 import { ToolbarFilters } from '@/components/toolbar-filters'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Switch } from '@/components/ui/switch'
 import { type CouponReportFilters } from '@/domain/coupon-reports'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { OperationFeedback } from '@/components/editor-dialog'
 
-import {
-  Refresh,
-  NativeSelect,
-  Pager,
-  Loading,
-  ErrorBox,
-  Empty,
-  SearchBox,
-} from '@/components/common'
+import { Refresh, NativeSelect, Pager, Loading, ErrorBox, Empty } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { confirmAction } from '@/components/confirm-action'
 import { Badge } from '@/components/ui/badge'
@@ -60,9 +53,9 @@ export function Coupons() {
     [selected, setSelected] = useState('')
   const [reportFilters, setReportFilters] = useState<CouponReportFilters | undefined>()
   const [reportKey, setReportKey] = useState(0)
-  function usage(id: string) {
+  function usage(id: string, filters?: CouponReportFilters) {
     setSelected(id)
-    setReportFilters(undefined)
+    setReportFilters(filters)
     setReportKey((k) => k + 1)
     setTab('usages')
   }
@@ -75,16 +68,29 @@ export function Coupons() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="coupons">优惠券</TabsTrigger>
-          <TabsTrigger value="usages">用券记录</TabsTrigger>
+          <TabsTrigger value="usages">使用记录</TabsTrigger>
+          <TabsTrigger value="stats">统计</TabsTrigger>
         </TabsList>
         <TabsContent value="coupons">
           <CouponList onUsage={usage} />
         </TabsContent>
         <TabsContent value="usages">
-          <CouponUsage
+          <CouponReports
             key={`usages-${reportKey}`}
+            mode="usages"
             couponId={selected}
             initial={reportFilters}
+            onUsage={usage}
+            onApplied={applied}
+          />
+        </TabsContent>
+        <TabsContent value="stats">
+          <CouponReports
+            key={`stats-${reportKey}`}
+            mode="stats"
+            couponId={selected}
+            initial={reportFilters}
+            onUsage={usage}
             onApplied={applied}
           />
         </TabsContent>
@@ -99,6 +105,7 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
     [filters, setFilters] = useState<CouponFilters>({
       current: 1,
       pageSize: 20,
+      field: 'name',
       search: '',
       state: 'all',
       type: 'all',
@@ -116,8 +123,12 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
     }),
     blocked = operation.busy || operation.reviewRequired
   const [selectionAnchor, setSelectionAnchor] = useState<HTMLDivElement | null>(null)
+  const [searchField, setSearchField] = useState<CouponFilters['field']>('name')
   useUnsaved(false, operation.busy)
-  useEffect(() => setSelectedIds(new Set()), [filters.search, filters.state, filters.type])
+  useEffect(
+    () => setSelectedIds(new Set()),
+    [filters.field, filters.search, filters.state, filters.type],
+  )
   useEffect(() => () => exportRequest.current?.abort(), [])
   useEffect(() => {
     const data = q.data
@@ -198,15 +209,48 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
       )}
       <section className="data-panel">
         <form
-          className="toolbar toolbar-filters-first"
+          className="toolbar"
           onSubmit={(e) => {
             e.preventDefault()
-            setFilters({ ...filters, current: 1, search: search.trim() })
+            setFilters({ ...filters, current: 1, field: searchField, search })
           }}
         >
+          <SearchQuery
+            field={searchField}
+            onFieldChange={(v) => setSearchField(v as CouponFilters['field'])}
+            options={[
+              ['name', '名称'],
+              ['code', '优惠码'],
+            ]}
+            value={search}
+            onChange={setSearch}
+            placeholder={searchField === 'code' ? '输入优惠码' : '搜索优惠券'}
+          />
+          <Button variant="outline" type="submit">
+            查询
+          </Button>
           <ToolbarFilters
             active={Number(filters.state !== 'all') + Number((filters.type ?? 'all') !== 'all')}
           >
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={() => {
+                setSearch('')
+                setSearchField('name')
+                setFilters({
+                  ...filters,
+                  current: 1,
+                  field: 'name',
+                  search: '',
+                  state: 'all',
+                  type: 'all',
+                })
+                setSelectedIds(new Set())
+              }}
+            >
+              重置
+            </Button>
             <NativeSelect
               label="优惠券状态"
               value={filters.state}
@@ -231,44 +275,7 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                 ['2', '按比例减免'],
               ]}
             />
-            {(filters.state !== 'all' || (filters.type ?? 'all') !== 'all') && (
-              <Button
-                variant="ghost"
-                type="button"
-                onClick={() => {
-                  setSearch('')
-                  setFilters({
-                    ...filters,
-                    current: 1,
-                    search: '',
-                    state: 'all',
-                    type: 'all',
-                  })
-                  setSelectedIds(new Set())
-                }}
-              >
-                清除筛选
-              </Button>
-            )}
           </ToolbarFilters>
-          <div className="toolbar-query-pair">
-            <SearchBox
-              value={search}
-              onChange={setSearch}
-              onClear={
-                search || filters.search
-                  ? () => {
-                      setSearch('')
-                      setFilters({ ...filters, current: 1, search: '' })
-                    }
-                  : undefined
-              }
-              placeholder="搜索优惠券名称或优惠码"
-            />
-            <Button variant="outline" type="submit" className="shrink-0">
-              查询
-            </Button>
-          </div>
           <div
             ref={setSelectionAnchor}
             className="selection-anchor ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
@@ -281,14 +288,14 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
           disabled={blocked || exporting || q.isFetching}
           onClear={() => setSelectedIds(new Set())}
           actions={[
-            { label: exporting ? '正在导出…' : '导出优惠券', run: exportSelection },
+            { label: exporting ? '正在导出…' : '导出所选优惠券', run: exportSelection },
             ...(['enable', 'disable', 'delete'] as const).map((action) => ({
               label:
                 action === 'enable'
-                  ? couponCopy.allow
+                  ? couponCopy.allow + '（所选优惠券）'
                   : action === 'disable'
-                    ? couponCopy.pause
-                    : '删除优惠券',
+                    ? couponCopy.pause + '（所选优惠券）'
+                    : '删除所选优惠券',
               run: () => setBulk({ action, ids: [...selectedIds] }),
             })),
           ]}
@@ -310,7 +317,6 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
             columns={[
               'selection',
               'text',
-              'status',
               'text',
               'text',
               'number',
@@ -346,11 +352,10 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                 </TableHead>
                 {[
                   'ID',
-                  '是否启用',
                   '名称',
                   '优惠码',
                   '减免规则',
-                  '使用状态',
+                  '状态',
                   '剩余次数',
                   '每人上限',
                   '开始时间',
@@ -380,14 +385,6 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                     />
                   </TableCell>
                   <TableCell className="w-20 text-muted-foreground">{text(r.id)}</TableCell>
-                  <TableCell>
-                    <Switch
-                      aria-label={r.name + ' 是否启用'}
-                      checked={couponEnabled(r)}
-                      disabled={blocked || exporting || q.isFetching || q.isRefetchError}
-                      onCheckedChange={() => void toggle(r)}
-                    />
-                  </TableCell>
                   <TableCell className="max-w-56 whitespace-normal break-all">
                     <strong className="font-medium">{text(r.name)}</strong>
                   </TableCell>
@@ -400,7 +397,12 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                       : '减免 ' + r.value + '%'}
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline">{couponUsageStatus(r)}</Badge>
+                    <Badge
+                      variant={couponStatusLabel(r) === '可用' ? 'secondary' : 'outline'}
+                      title={couponAvailability(r)}
+                    >
+                      {couponStatusLabel(r)}
+                    </Badge>
                   </TableCell>
                   <TableCell>{r.limit_use == null ? '不限' : text(r.limit_use)}</TableCell>
                   <TableCell>
@@ -413,12 +415,19 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                       label={'优惠券 ' + r.name + ' 更多操作'}
                       disabled={blocked}
                       actions={[
+                        { label: '使用记录', run: () => onUsage(String(r.id)), disabled: blocked },
                         {
                           label: '编辑信息',
                           run: () => setEditing({ id: r.id }),
                           disabled: blocked,
                         },
-                        { label: '删除优惠券', run: () => drop(r) },
+                        ...[
+                          {
+                            label: couponEnabled(r) ? couponCopy.pause : couponCopy.allow,
+                            run: () => toggle(r),
+                          },
+                          { label: '删除优惠券', run: () => drop(r) },
+                        ],
                       ]}
                     />
                   </TableCell>
@@ -454,7 +463,6 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
           onClose={() => setEditing(null)}
           onSaved={accept}
           onRefresh={refresh}
-          onUsage={onUsage}
         />
       )}
     </>

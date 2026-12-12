@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input'
 export function MailTestDialog({
   kind,
   name,
-  variantId,
   label,
   pendingDraft = false,
   returnLabel,
@@ -18,7 +17,6 @@ export function MailTestDialog({
 }: {
   kind: 'smtp' | 'template'
   name?: string
-  variantId?: number | null
   label?: string
   pendingDraft?: boolean
   returnLabel?: string
@@ -50,7 +48,7 @@ export function MailTestDialog({
     await operation.run(() =>
       kind === 'smtp'
         ? sendMailTest(api, { kind, email: recipient })
-        : sendMailTest(api, { kind, name: name ?? '', variantId, email: recipient }),
+        : sendMailTest(api, { kind, name: name ?? '', email: recipient }),
     )
   }
   return (

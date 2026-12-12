@@ -18,14 +18,12 @@ import {
   codeSummary,
   giftFlag,
   giftCodeStates,
-  giftCodeControl,
   setGiftTemplateStatus,
   deleteGiftTemplate,
   setGiftCodeStatus,
   deleteGiftCode,
   exportGiftBatch,
-  giftTemplateCodeCounts,
-  giftRedemptionSearch,
+  giftStatistics,
   type GiftResource,
 } from '@/domain/gift'
 import { canonical } from '@/domain/records'
@@ -39,8 +37,7 @@ import { OperationFeedback, EditorDialog } from '@/components/editor-dialog'
 
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Switch } from '@/components/ui/switch'
-import { SearchBox } from '@/components/common'
+import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { PageLayout, PageActions } from '@/components/page-layout'
 import { useRecordSelection } from '@/hooks/use-record-selection'
@@ -55,32 +52,32 @@ import {
 } from '@/components/ui/table'
 const types = ['', '通用礼品卡', '套餐礼品卡', '盲盒礼品卡']
 export function GiftCards() {
-  const [tab, setTab] = useState('templates'),
+  const [tab, setTab] = useState('codes'),
     [batch, setBatch] = useState('')
-  function openBatch(value: string) {
-    setBatch(value)
-    setTab('codes')
-  }
   return (
     <PageLayout title={navigationLabel('/gift-cards')} description="">
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
-          <TabsTrigger value="templates">兑换模板</TabsTrigger>
           <TabsTrigger value="codes">兑换码</TabsTrigger>
-          <TabsTrigger value="usages">兑换记录</TabsTrigger>
+          <TabsTrigger value="templates">模板</TabsTrigger>
+          <TabsTrigger value="usages">使用记录</TabsTrigger>
+          <TabsTrigger value="stats">统计</TabsTrigger>
         </TabsList>
-        {(['templates', 'codes'] as const).map((kind) => (
+        {(['codes', 'templates', 'usages'] as const).map((kind) => (
           <TabsContent key={kind} value={kind}>
             <GiftTable
-              key={kind === 'codes' ? kind + batch : kind}
+              key={kind + batch}
               kind={kind}
               initialBatch={kind === 'codes' ? batch : ''}
-              onBatch={openBatch}
+              onBatch={(b) => {
+                setBatch(b)
+                setTab('codes')
+              }}
             />
           </TabsContent>
         ))}
-        <TabsContent value="usages">
-          <GiftTable kind="usages" initialBatch="" onBatch={openBatch} />
+        <TabsContent value="stats">
+          <GiftStats />
         </TabsContent>
       </Tabs>
     </PageLayout>
@@ -102,7 +99,8 @@ function GiftTable({
     [size, setSize] = useState(20),
     [state, setState] = useState('all'),
     [template, setTemplate] = useState(''),
-    [searchTerm, setSearchTerm] = useState(initialBatch),
+    [batch, setBatch] = useState(initialBatch),
+    [user, setUser] = useState(''),
     [type, setType] = useState('all'),
     [filters, setFilters] = useState<RecordData>(initialBatch ? { batch_id: initialBatch } : {}),
     [editing, setEditing] = useState<{
@@ -134,43 +132,36 @@ function GiftTable({
     kind === 'templates'
       ? [
           {
-            label: giftCopy.allowTemplate,
+            label: giftCopy.allowTemplate + '（所选模板）',
             eligible: (r) => !giftFlag(r.status),
             run: async (r) => setGiftTemplateStatus(api, await fullTemplate(r)),
             warning: '开启模板后，关联兑换码仍需符合有效期和使用次数。',
           },
           {
-            label: giftCopy.pauseTemplate,
+            label: giftCopy.pauseTemplate + '（所选模板）',
             eligible: (r) => giftFlag(r.status),
             run: async (r) => setGiftTemplateStatus(api, await fullTemplate(r)),
-            warning: '停用模板后，关联兑换码暂时不能兑换，不会删除兑换码。',
           },
           {
-            label: '删除模板',
+            label: '删除所选模板',
             run: async (r) => deleteGiftTemplate(api, await fullTemplate(r)),
             warning: '删除所选模板；有关联兑换码时不能删除，删除无法恢复。',
           },
         ]
       : [
           {
-            label: giftCopy.allowCode,
-            eligible: (r) => {
-              const control = giftCodeControl(r)
-              return control.canToggle && control.enabled === false
-            },
-            run: async (r) => setGiftCodeStatus(api, await toggleableCode(r)),
+            label: giftCopy.allowCode + '（所选兑换码）',
+            eligible: (r) => Number(r.status) === 3,
+            run: async (r) => setGiftCodeStatus(api, await fullCode(r)),
             warning: '将所选兑换码设为开启，使用时仍需满足模板、有效期和次数限制。',
           },
           {
-            label: giftCopy.pauseCode,
-            eligible: (r) => {
-              const control = giftCodeControl(r)
-              return control.canToggle && control.enabled === true
-            },
-            run: async (r) => setGiftCodeStatus(api, await toggleableCode(r)),
+            label: giftCopy.pauseCode + '（所选兑换码）',
+            eligible: (r) => [0, 1, 2].includes(Number(r.status)),
+            run: async (r) => setGiftCodeStatus(api, await fullCode(r)),
           },
           {
-            label: '删除兑换码',
+            label: '删除所选兑换码',
             eligible: (r) => Number(r.status) !== 1,
             run: async (r) => deleteGiftCode(api, await fullCode(r)),
             warning: '已使用或存在使用记录的兑换码不能删除，删除无法恢复。',
@@ -187,8 +178,6 @@ function GiftTable({
   async function refresh() {
     const r = await q.refetch()
     if (r.error) throw r.error
-    if (kind === 'templates')
-      await cache.invalidateQueries({ queryKey: ['gift', 'template-code-counts'] })
     operation.reset()
     selection.clear()
   }
@@ -203,16 +192,7 @@ function GiftTable({
     return r
   }
   async function templateToggle(row: RecordData) {
-    if (
-      giftFlag(row.status) &&
-      !(await confirmAction({
-        title: '停用模板？',
-        description: '停用「' + row.name + '」后，关联兑换码暂时不能兑换，不会删除兑换码。',
-        confirmLabel: '停用模板',
-      }))
-    )
-      return
-    await operation.run(async () => setGiftTemplateStatus(api, await fullTemplate(row)), accept)
+    operation.run(async () => setGiftTemplateStatus(api, await fullTemplate(row)), accept)
   }
   async function templateDrop(row: RecordData) {
     if (
@@ -225,13 +205,8 @@ function GiftTable({
     )
       operation.run(async () => deleteGiftTemplate(api, await fullTemplate(row)), accept)
   }
-  async function toggleableCode(row: RecordData) {
-    const fresh = await fullCode(row)
-    if (!giftCodeControl(fresh).canToggle) throw Error('此兑换码已过期、用完或状态不可确认')
-    return fresh
-  }
   async function codeToggle(row: RecordData) {
-    operation.run(async () => setGiftCodeStatus(api, await toggleableCode(row)), accept)
+    operation.run(async () => setGiftCodeStatus(api, await fullCode(row)), accept)
   }
   async function codeDrop(row: RecordData) {
     if (
@@ -244,16 +219,8 @@ function GiftTable({
     )
       operation.run(async () => deleteGiftCode(api, await fullCode(row)), accept)
   }
-  const searchedBatch =
-    kind === 'codes' && !q.isError
-      ? q.data?.data.find(
-          (row) =>
-            row.batch_id &&
-            String(row.batch_id).toLowerCase() === String(filters.keyword ?? '').toLowerCase(),
-        )?.batch_id
-      : undefined
-  const targetBatch = String(filters.batch_id ?? searchedBatch ?? '').trim()
   async function exportBatch() {
+    const targetBatch = String(filters.batch_id ?? '').trim()
     if (!targetBatch) {
       toast.error('请先按批次查询')
       return
@@ -281,40 +248,27 @@ function GiftTable({
       },
     )
   }
-  function applySelect(key: 'template_id' | 'status' | 'type', value: string) {
-    setFilters(({ [key]: _old, ...rest }) =>
-      value && value !== 'all' ? { ...rest, [key]: value } : rest,
-    )
-    setPage(1)
-  }
   function query(e: React.FormEvent) {
     e.preventDefault()
-    if (kind === 'usages') {
-      setFilters(({ code: _code, user_id: _user, user_email: _email, ...rest }) => ({
-        ...rest,
-        ...giftRedemptionSearch(searchTerm),
-      }))
-    } else {
-      setFilters(({ keyword: _keyword, batch_id: _batch, ...rest }) => {
-        const keyword = searchTerm.trim()
-        return keyword ? { ...rest, keyword } : rest
-      })
-    }
+    const f: RecordData =
+      kind === 'templates'
+        ? { status: state, type }
+        : kind === 'codes'
+          ? { status: state, template_id: template, batch_id: batch.trim() }
+          : { template_id: template, user_id: user }
+    setFilters(f)
     setPage(1)
   }
-  const refreshAction = (
-    <Refresh
-      errors={[q.error]}
-      busy={q.isFetching || operation.busy}
-      onClick={() => {
-        refresh().catch((e) => toast.error(e.message))
-      }}
-    />
-  )
   return (
     <>
       <PageActions>
-        {refreshAction}
+        <Refresh
+          errors={[q.error]}
+          busy={q.isFetching || operation.busy}
+          onClick={() => {
+            refresh().catch((e) => toast.error(e.message))
+          }}
+        />
         {kind === 'templates' && (
           <Button disabled={blocked} onClick={() => setEditing({ id: null })}>
             <Plus size={16} />
@@ -340,10 +294,7 @@ function GiftTable({
             <NativeSelect
               label="礼品卡类型"
               value={type}
-              onChange={(value) => {
-                setType(value)
-                applySelect('type', value)
-              }}
+              onChange={setType}
               options={[
                 ['all', '全部类型'],
                 ['1', '通用礼品卡'],
@@ -355,10 +306,7 @@ function GiftTable({
             <NativeSelect
               label="礼品卡模板筛选"
               value={template}
-              onChange={(value) => {
-                setTemplate(value)
-                applySelect('template_id', value)
-              }}
+              onChange={setTemplate}
               disabled={templateChoices.isPending || !!templateChoices.error}
               options={[
                 ['', templateChoices.isPending ? '正在读取模板…' : '全部模板'],
@@ -376,10 +324,7 @@ function GiftTable({
             <NativeSelect
               label={kind === 'templates' ? '模板状态' : '兑换码状态'}
               value={state}
-              onChange={(value) => {
-                setState(value)
-                applySelect('status', value)
-              }}
+              onChange={setState}
               options={
                 kind === 'templates'
                   ? [
@@ -394,81 +339,49 @@ function GiftTable({
               }
             />
           )}
-          <div className="toolbar-query-pair">
-            <SearchBox
-              aria-label={kind === 'usages' ? '按兑换码、用户邮箱或 ID 查询' : undefined}
-              placeholder={
-                kind === 'templates'
-                  ? '搜索模板名称'
-                  : kind === 'codes'
-                    ? '搜索兑换码或批次号'
-                    : '兑换码、用户邮箱或 ID'
-              }
-              title={kind === 'usages' ? '长数字用户 ID 可加 # 前缀' : undefined}
-              maxLength={254}
-              value={searchTerm}
-              onChange={setSearchTerm}
-              onClear={
-                searchTerm ||
-                filters.keyword ||
-                filters.batch_id ||
-                filters.code ||
-                filters.user_id ||
-                filters.user_email
-                  ? () => {
-                      setSearchTerm('')
-                      setFilters(
-                        ({
-                          keyword: _term,
-                          batch_id: _batch,
-                          code: _code,
-                          user_id: _id,
-                          user_email: _email,
-                          ...rest
-                        }) => rest,
-                      )
-                      setPage(1)
-                      if (kind === 'codes' && initialBatch) onBatch('')
-                    }
-                  : undefined
-              }
-            />
-            <Button variant="outline" type="submit" className="shrink-0">
-              查询
-            </Button>
-          </div>
-          {[
-            filters.status,
-            filters.type,
-            filters.template_id,
-            filters.keyword,
-            filters.batch_id,
-            filters.code,
-            filters.user_id,
-            filters.user_email,
-          ].some((value) => value != null && value !== '' && value !== 'all') && (
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setState('all')
-                setType('all')
-                setTemplate('')
-                setSearchTerm('')
-                setFilters({})
-                setPage(1)
-                if (kind === 'codes' && initialBatch) onBatch('')
-              }}
-            >
-              清除筛选
-            </Button>
-          )}
-          {kind !== 'usages' && (
-            <div
-              ref={setSelectionAnchor}
-              className="selection-anchor ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
+          {kind === 'codes' && (
+            <Input
+              className="max-w-xs"
+              aria-label="兑换批次筛选"
+              placeholder="精确批次号"
+              value={batch}
+              onChange={(e) => setBatch(e.target.value)}
             />
           )}
+          {kind === 'usages' && (
+            <Input
+              className="max-w-40"
+              type="number"
+              min="1"
+              aria-label="使用用户 ID 筛选"
+              placeholder="用户 ID"
+              value={user}
+              onChange={(e) => setUser(e.target.value)}
+            />
+          )}
+          <Button variant="outline" type="submit">
+            查询
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              setState('all')
+              setType('all')
+              setTemplate('')
+              setBatch('')
+              setUser('')
+              setFilters({})
+              setPage(1)
+              if (kind === 'codes' && initialBatch) onBatch('')
+            }}
+          >
+            重置
+          </Button>
+          <div
+            ref={setSelectionAnchor}
+            className="selection-anchor ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
+          />
         </form>
         {kind !== 'templates' && templateChoices.error && (
           <ErrorBox error={templateChoices.error} retry={() => void templateChoices.refetch()} />
@@ -478,7 +391,7 @@ function GiftTable({
             allowExport={kind === 'codes'}
             anchor={selectionAnchor}
             scopeActions={
-              kind === 'codes' && targetBatch
+              kind === 'codes' && String(filters.batch_id ?? '').trim()
                 ? [{ label: '导出当前批次 TXT', run: exportBatch }]
                 : []
             }
@@ -539,19 +452,9 @@ function GiftTable({
           <Table
             columns={
               kind === 'templates'
-                ? ['text', 'status', 'text', 'text', 'metric', 'actions']
+                ? ['text', 'text', 'text', 'status', 'metric', 'actions']
                 : kind === 'codes'
-                  ? [
-                      'text',
-                      'status',
-                      'text',
-                      'text',
-                      'text',
-                      'status',
-                      'metric',
-                      'text',
-                      'actions',
-                    ]
+                  ? ['text', 'text', 'text', 'text', 'status', 'metric', 'text', 'actions']
                   : ['text', 'text', 'text', 'text', 'text', 'text', 'actions']
             }
             selection={kind === 'usages' ? undefined : selection.table}
@@ -559,20 +462,10 @@ function GiftTable({
             <TableHeader>
               <TableRow>
                 {(kind === 'templates'
-                  ? ['ID', '是否启用', '模板', '类型', '已兑换 / 已生成', '操作']
+                  ? ['ID', '模板', '类型', '状态', '排序', '操作']
                   : kind === 'codes'
-                    ? [
-                        'ID',
-                        '是否启用',
-                        '兑换码',
-                        '模板',
-                        '批次',
-                        '使用状态',
-                        '已用/上限',
-                        '到期时间',
-                        '操作',
-                      ]
-                    : ['ID', '兑换码', '兑换用户', '模板', '实际奖励', '兑换时间', '操作']
+                    ? ['ID', '兑换码', '模板', '批次', '状态', '已用/上限', '到期时间', '操作']
+                    : ['ID', '兑换码', '用户邮箱', '模板', '实际奖励', '时间', '操作']
                 ).map((t) => (
                   <TableHead key={t}>{t}</TableHead>
                 ))}
@@ -587,23 +480,18 @@ function GiftTable({
                   {kind === 'templates' ? (
                     <>
                       <TableCell className="w-20 text-muted-foreground">{text(row.id)}</TableCell>
-                      <TableCell>
-                        <Switch
-                          aria-label={row.name + ' 是否启用'}
-                          checked={giftFlag(row.status)}
-                          disabled={
-                            blocked || q.isFetching || q.isRefetchError || row.status == null
-                          }
-                          onCheckedChange={() => void templateToggle(row)}
-                        />
-                      </TableCell>
                       <TableCell className="max-w-sm whitespace-normal">
                         <strong>{text(row.name)}</strong>
                       </TableCell>
                       <TableCell>{types[Number(row.type)] ?? '未知类型'}</TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        <TemplateCodeCounts id={row.id} />
+                      <TableCell>
+                        <Badge variant={giftFlag(row.status) ? 'secondary' : 'outline'}>
+                          {giftFlag(row.status)
+                            ? giftCopy.activeTemplate
+                            : giftCopy.inactiveTemplate}
+                        </Badge>
                       </TableCell>
+                      <TableCell>{text(row.sort)}</TableCell>
                       <TableCell className="row-actions-cell">
                         <RowActions
                           label={'模板 ' + row.name + ' 更多操作'}
@@ -616,6 +504,12 @@ function GiftTable({
                             },
                             ...[
                               {
+                                label: giftFlag(row.status)
+                                  ? giftCopy.pauseTemplate
+                                  : giftCopy.allowTemplate,
+                                run: () => templateToggle(row),
+                              },
+                              {
                                 label: '生成兑换码',
                                 disabled: !giftFlag(row.status),
                                 run: () => {
@@ -625,6 +519,12 @@ function GiftTable({
                                       setGenerate({ template: r })
                                     },
                                   )
+                                },
+                              },
+                              {
+                                label: '查看全部兑换码',
+                                run: () => {
+                                  onBatch('')
                                 },
                               },
                               {
@@ -640,33 +540,17 @@ function GiftTable({
                     <>
                       <TableCell className="w-20 text-muted-foreground">{text(row.id)}</TableCell>
                       <TableCell>
-                        {(() => {
-                          const control = giftCodeControl(row)
-                          return control.enabled === null ? (
-                            <span title={control.usage} className="text-muted-foreground">
-                              —
-                            </span>
-                          ) : (
-                            <Switch
-                              aria-label={'兑换码 #' + row.id + ' 是否启用'}
-                              title={control.canToggle ? undefined : control.usage}
-                              checked={control.enabled}
-                              disabled={
-                                blocked || q.isFetching || q.isRefetchError || !control.canToggle
-                              }
-                              onCheckedChange={() => void codeToggle(row)}
-                            />
-                          )
-                        })()}
-                      </TableCell>
-                      <TableCell>
                         <CodeValue value={row.code} label={'兑换码 #' + row.id} />
                       </TableCell>
                       <TableCell>{text(row.template_name) || '—'}</TableCell>
                       <TableCell className="font-mono text-xs">{text(row.batch_id)}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="whitespace-nowrap">
-                          {giftCodeControl(row).usage}
+                        <Badge variant={Number(row.status) === 0 ? 'secondary' : 'outline'}>
+                          {Number(row.status) === 0 &&
+                          row.expires_at != null &&
+                          Number(row.expires_at) < Date.now() / 1000
+                            ? '已过期'
+                            : (giftCodeStates[Number(row.status)] ?? '未知')}
                         </Badge>
                       </TableCell>
                       <TableCell>
@@ -681,11 +565,17 @@ function GiftTable({
                           disabled={blocked}
                           actions={[
                             { label: '编辑信息', run: () => setCode(row), disabled: blocked },
-                            {
-                              label: '删除兑换码',
-                              disabled: Number(row.status) === 1,
-                              run: () => codeDrop(row),
-                            },
+                            ...[
+                              {
+                                label: row.status === 3 ? giftCopy.allowCode : giftCopy.pauseCode,
+                                run: () => codeToggle(row),
+                              },
+                              {
+                                label: '删除兑换码',
+                                disabled: Number(row.status) === 1,
+                                run: () => codeDrop(row),
+                              },
+                            ],
                           ]}
                         />
                       </TableCell>
@@ -696,9 +586,7 @@ function GiftTable({
                       <TableCell>
                         <CodeValue value={row.code} label={'兑换记录 #' + row.id} />
                       </TableCell>
-                      <TableCell>
-                        {text(row.user_email) || (row.user_id ? '用户 #' + row.user_id : '—')}
-                      </TableCell>
+                      <TableCell>{text(row.user_email)}</TableCell>
                       <TableCell>{text(row.template_name)}</TableCell>
                       <TableCell className="max-w-xs">
                         <span className="block truncate text-sm">
@@ -709,7 +597,7 @@ function GiftTable({
                       <TableCell className="row-actions-cell">
                         <RowActions
                           label={'兑换记录操作'}
-                          actions={[{ label: '查看详情', run: () => setUsage(row) }]}
+                          actions={[{ label: '查看奖励', run: () => setUsage(row) }]}
                         />
                       </TableCell>
                     </>
@@ -751,37 +639,13 @@ function GiftTable({
       )}
       {usage && (
         <EditorDialog
-          title={'兑换记录 #' + usage.id}
+          title={'使用记录 #' + usage.id}
           description=""
           dirty={false}
           busy={false}
           onClose={() => setUsage(null)}
         >
           <dl className="detail-grid mb-5">
-            <div>
-              <dt>兑换码</dt>
-              <dd>
-                <CodeValue value={usage.code} label={'兑换记录 #' + usage.id} />
-              </dd>
-            </div>
-            <div>
-              <dt>用户邮箱</dt>
-              <dd className="break-all">{text(usage.user_email) || '—'}</dd>
-            </div>
-            <div>
-              <dt>用户 ID</dt>
-              <dd>{text(usage.user_id) || '—'}</dd>
-            </div>
-            <div>
-              <dt>模板</dt>
-              <dd>{text(usage.template_name) || '—'}</dd>
-            </div>
-            {!!usage.invite_user_email && (
-              <div>
-                <dt>邀请人</dt>
-                <dd className="break-all">{text(usage.invite_user_email)}</dd>
-              </div>
-            )}
             <div>
               <dt>实际奖励</dt>
               <dd>{giftRewardSummary(usage.rewards_given)}</dd>
@@ -819,31 +683,132 @@ function GiftTable({
     </>
   )
 }
-function TemplateCodeCounts({ id }: { id: unknown }) {
-  const { api } = useSession()
-  const q = useQuery({
-    queryKey: ['gift', 'template-code-counts', id],
-    queryFn: ({ signal }) => giftTemplateCodeCounts(api, id, signal),
-  })
+function GiftStats() {
+  const { api } = useSession(),
+    [dates, setDates] = useState({ start: '', end: '' }),
+    [applied, setApplied] = useState({ start: '', end: '' }),
+    [error, setError] = useState(''),
+    q = useQuery({
+      queryKey: ['gift', 'statistics', applied],
+      queryFn: () => giftStatistics(api, applied),
+    })
+  const data = q.data as RecordData | undefined,
+    total = data?.total_stats as RecordData | undefined,
+    daily = Array.isArray(data?.daily_usages) ? (data.daily_usages as RecordData[]) : [],
+    typesData = Array.isArray(data?.type_stats) ? (data.type_stats as RecordData[]) : []
   return (
     <>
-      {q.error ? (
-        <Button
-          size="sm"
-          variant="ghost"
-          title={q.error.message}
-          onClick={() => void q.refetch()}
-          disabled={q.isFetching}
-        >
-          读取失败 · 重试
+      <PageActions>
+        <Refresh errors={[q.error]} busy={q.isFetching} onClick={() => void q.refetch()} />
+      </PageActions>
+      <form
+        className="toolbar mb-5 rounded-lg border"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (dates.start && dates.end && dates.end < dates.start) {
+            setError('结束日期不能早于开始日期')
+            return
+          }
+          setError('')
+          setApplied(dates)
+        }}
+      >
+        <div className="field">
+          <label htmlFor="gift-stat-start">开始日期</label>
+          <Input
+            id="gift-stat-start"
+            type="date"
+            aria-label="统计开始日期"
+            value={dates.start}
+            onChange={(e) => setDates({ ...dates, start: e.target.value })}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="gift-stat-end">结束日期</label>
+          <Input
+            id="gift-stat-end"
+            type="date"
+            aria-label="统计结束日期"
+            value={dates.end}
+            onChange={(e) => setDates({ ...dates, end: e.target.value })}
+          />
+        </div>
+        <Button variant="outline" type="submit">
+          查询统计
         </Button>
-      ) : q.isPending ? (
-        <span className="text-muted-foreground" aria-label="正在读取兑换码数量">
-          …
-        </span>
+        <p className="text-xs text-muted-foreground">
+          日期仅筛选每日使用；总计和类型分布为全部历史。
+        </p>
+      </form>
+      {error && <ErrorBox error={Error(error)} />}
+      {q.isPending ? (
+        <Loading />
+      ) : q.isLoadingError ? (
+        <ErrorBox error={q.error} />
       ) : (
         <>
-          {q.data.redeemed} / {q.data.generated}
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-5 mb-6">
+            {[
+              ['templates_count', '模板数'],
+              ['active_templates_count', '开启的模板'],
+              ['codes_count', '兑换码数'],
+              ['used_codes_count', '已使用码'],
+              ['usages_count', '使用记录'],
+            ].map(([key, label]) => (
+              <div key={key} className="rounded-lg border p-5">
+                <p className="text-xs text-muted-foreground">{label}</p>
+                <p className="mt-2 text-2xl font-semibold">{text(total?.[key])}</p>
+              </div>
+            ))}
+          </div>
+          <section className="data-panel mb-6">
+            <h2 className="p-4 font-medium">每日使用次数</h2>
+            {daily.length ? (
+              <Table columns={['text', 'metric']}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>日期</TableHead>
+                    <TableHead>次数</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {daily.map((r) => (
+                    <TableRow key={String(r.date)}>
+                      <TableCell>{text(r.date)}</TableCell>
+                      <TableCell>{text(r.count)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <Empty />
+            )}
+          </section>
+          <section className="data-panel">
+            <h2 className="p-4 font-medium">历史模板使用分布</h2>
+            {typesData.length ? (
+              <Table columns={['text', 'text', 'metric']}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>模板</TableHead>
+                    <TableHead>类型</TableHead>
+                    <TableHead>次数</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {typesData.map((r, i) => (
+                    <TableRow key={i}>
+                      <TableCell>{text(r.template_name)}</TableCell>
+                      <TableCell>{text(r.type_name)}</TableCell>
+                      <TableCell>{text(r.count)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <Empty />
+            )}
+          </section>
         </>
       )}
     </>

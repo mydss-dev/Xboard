@@ -180,11 +180,12 @@ it('uses ranking type/time filters and full user emails, with no percentage when
         },
       ]),
     ),
-    d = await trafficRanking(api(f), 'user', '2026-12-01', '2026-12-02'),
+    d = await trafficRanking(api(f), 'user', '2026-12-01T00:00', '2026-12-02T00:00'),
     u = new URL((f.mock.calls[0] as unknown as [string])[0])
   expect(u.searchParams.get('type')).toBe('user')
-  expect(u.searchParams.get('start_date')).toBe('2026-12-01')
-  expect(u.searchParams.get('end_date')).toBe('2026-12-02')
+  expect(Number(u.searchParams.get('end_time')) - Number(u.searchParams.get('start_time'))).toBe(
+    86400,
+  )
   expect(d[0].change).toBeNull()
   expect(d[0].value).toBe(2048)
   expect(d[0].name).toBe('owner@example.invalid')
@@ -196,16 +197,16 @@ it('retains node names and negative period comparisons while rejecting negative 
       json([{ id: '2', name: 'Node 2', value: 100, previousValue: 200, change: -50 }]),
     ),
     'node',
-    '2026-12-01',
-    '2026-12-02',
+    '2026-12-01T00:00',
+    '2026-12-02T00:00',
   )
   expect(d[0]).toMatchObject({ name: 'Node 2', change: -50, previousValue: 200 })
   await expect(
     trafficRanking(
       api(async () => json([{ id: '2', value: -1, previousValue: 0 }])),
       'node',
-      '2026-12-01',
-      '2026-12-02',
+      '2026-12-01T00:00',
+      '2026-12-02T00:00',
     ),
   ).rejects.toThrow()
 })
@@ -271,9 +272,7 @@ it('maps reset filters to page/per_page and restricts filters to supported sourc
     start_date: '2026-12-01',
     end_date: '2026-12-02',
   })
-  expect(resetQuery({ ...base, source: 'order' })).toContain('trigger_source=order')
-  expect(resetQuery({ ...base, source: 'gift_card' })).toContain('trigger_source=gift_card')
-  expect(() => resetQuery({ ...base, source: 'other' })).toThrow('不受后端支持')
+  expect(() => resetQuery({ ...base, source: 'order' })).toThrow('不受后端支持')
   expect(resetQuery({ ...base, start: '2026-12-01' })).toContain('start_date=2026-12-01')
   expect(resetQuery({ ...base, email: 'a'.repeat(201) + '@example.test' })).toContain('user_email=')
 })

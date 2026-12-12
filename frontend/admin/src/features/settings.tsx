@@ -36,11 +36,7 @@ function SettingsForm({
   const { api, acceptSecurePath } = useSession()
   const [source, setSource] = useState(data)
   const [activeGroup, setActiveGroup] = useState(
-    data.site
-      ? 'site'
-      : Object.entries(data).find(
-          ([key, value]) => key !== 'subscribe_template' && isRecord(value),
-        )?.[0],
+    data.site ? 'site' : Object.entries(data).find(([, value]) => isRecord(value))?.[0],
   )
   const [changes, setChanges] = useState<RecordData>({})
   const [testing, setTesting] = useState(false),
@@ -48,9 +44,8 @@ function SettingsForm({
     [testBusy, setTestBusy] = useState(false)
   const operation = useOperation(),
     busy = operation.busy || testBusy
-  const groups = Object.entries(source).filter(
-    (entry): entry is [string, RecordData] =>
-      entry[0] !== 'subscribe_template' && isRecord(entry[1]),
+  const groups = Object.entries(source).filter((entry): entry is [string, RecordData] =>
+    isRecord(entry[1]),
   )
   const trialPlans = useQuery({
     queryKey: ['resource', 'plans'],

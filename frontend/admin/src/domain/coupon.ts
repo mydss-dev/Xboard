@@ -19,6 +19,7 @@ export const couponKeys = [
 export interface CouponFilters {
   current: number
   pageSize: number
+  field: 'name' | 'code'
   search: string
   state: 'all' | '0' | '1'
   type?: 'all' | '1' | '2'
@@ -29,17 +30,16 @@ export function couponQuery(f: CouponFilters) {
     !Number.isSafeInteger(f.current) ||
     f.current < 1 ||
     ![10, 20, 50, 100].includes(f.pageSize) ||
+    !['name', 'code'].includes(f.field) ||
     !['all', '0', '1'].includes(f.state) ||
     (f.type != null && !['all', '1', '2'].includes(f.type))
   )
     throw Error('优惠券查询参数无效')
-  const keyword = f.search.trim()
-  if (keyword.length > 254) throw Error('搜索关键词最多 254 个字符')
   return {
     current: f.current,
     pageSize: f.pageSize,
-    ...(keyword ? { keyword } : {}),
     filter: [
+      ...(f.search.trim() ? [{ id: f.field, value: f.search.trim() }] : []),
       ...(f.state !== 'all' ? [{ id: 'show', value: [Number(f.state)] }] : []),
       ...(f.type && f.type !== 'all' ? [{ id: 'type', value: [Number(f.type)] }] : []),
     ],
@@ -223,27 +223,19 @@ export async function removeCoupon(api: XboardApi, original: RecordData) {
     },
   })
 }
-function couponUsageCondition(r: RecordData, now: number) {
+export function couponAvailability(r: RecordData, now = Math.floor(Date.now() / 1000)) {
+  if (!couponEnabled(r)) return couponCopy.inactive
   if (now < Number(r.started_at)) return '尚未开始'
   if (now > Number(r.ended_at)) return '已过期'
   if (r.limit_use != null && Number(r.limit_use) <= 0) return '剩余次数为 0'
   if (r.limit_use_with_user != null && Number(r.limit_use_with_user) <= 0) return '每用户次数为 0'
   return '可用（仍需符合限制）'
 }
-export function couponAvailability(r: RecordData, now = Math.floor(Date.now() / 1000)) {
-  return couponEnabled(r) ? couponUsageCondition(r, now) : couponCopy.inactive
-}
-export function couponUsageStatus(r: RecordData, now = Math.floor(Date.now() / 1000)) {
-  switch (couponUsageCondition(r, now)) {
-    case '可用（仍需符合限制）':
-      return '有效期内'
-    case '尚未开始':
-      return '未开始'
-    case '剩余次数为 0':
-      return '已用完'
-    case '每用户次数为 0':
-      return '每人上限为 0'
-    default:
-      return '已过期'
-  }
+export function couponStatusLabel(r: RecordData, now = Math.floor(Date.now() / 1000)) {
+  const state = couponAvailability(r, now)
+  if (state === '可用（仍需符合限制）') return '可用'
+  if (state === '尚未开始') return '未开始'
+  if (state === '剩余次数为 0') return '次数用完'
+  if (state === '每用户次数为 0') return '不可用'
+  return state
 }

@@ -18,8 +18,7 @@ import {
   saveGiftCode,
   deleteGiftCode,
   exportGiftBatch,
-  giftTemplateCodeCounts,
-  giftRedemptionSearch,
+  giftStatistics,
 } from '../src/domain/gift'
 import { requiresReview } from '../src/domain/mutation'
 import { giftRewardSummary } from '../src/domain/gift-summary'
@@ -420,103 +419,25 @@ it('checks newly referenced plan rewards and keeps existing references without s
     source.rewards,
   )
 })
-it('counts codes, not redemption events, across pages and regardless of current status', async () => {
-  const f = vi
-    .fn()
-    .mockResolvedValueOnce(page([{ ...code, usage_count: 4 }], 3, 1, 2))
-    .mockResolvedValueOnce(
-      page(
-        [
-          { ...code, id: 11, status: 0, usage_count: '2' },
-          { ...code, id: 12 },
-        ],
-        3,
-        2,
-        2,
-      ),
-    )
-  expect(await giftTemplateCodeCounts(api(f), 8)).toEqual({ redeemed: 2, generated: 3 })
-  expect(f.mock.calls.map(([url]) => new URL(url).searchParams.get('template_id'))).toEqual([
-    '8',
-    '8',
-  ])
-  expect(await giftTemplateCodeCounts(api(vi.fn().mockResolvedValueOnce(page([]))), 8)).toEqual({
-    redeemed: 0,
-    generated: 0,
-  })
-})
-
-it.each([{ template_id: 17 }, { usage_count: null }, { usage_count: false }, { usage_count: -1 }])(
-  'fails visibly rather than displaying false counts for %j',
-  async (change) => {
-    const f = vi.fn().mockResolvedValueOnce(page([{ ...code, ...change }]))
-    await expect(giftTemplateCodeCounts(api(f), 8)).rejects.toThrow('兑换码归属或已用次数无效')
-  },
-)
-
-it('looks up redemption records in both directions without placing code or email in URL', async () => {
-  const row = {
-    id: 1,
-    code: 'GCAAA123',
-    user_id: 3,
-    user_email: 'user@fixture.invalid',
-    created_at: 100,
-  }
-  const f = vi
-    .fn()
-    .mockResolvedValueOnce(page([row]))
-    .mockResolvedValueOnce(page([row]))
-  expect((await giftList(api(f), 'usages', 1, 20, { code: ' GCAAA123 ' })).data[0]).toMatchObject(
-    row,
-  )
-  expect(
-    (await giftList(api(f), 'usages', 1, 20, { user_email: row.user_email })).data[0],
-  ).toMatchObject(row)
-  expect(f.mock.calls.map(([url]) => new URL(url).search)).toEqual(['', ''])
-  expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ page: 1, per_page: 20, code: 'GCAAA123' })
-  expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({
-    page: 1,
-    per_page: 20,
-    user_email: row.user_email,
-  })
-})
-
-it('rejects a stale backend that ignores an exact redemption filter', async () => {
-  const f = vi.fn().mockResolvedValueOnce(page([{ id: 1, code: 'GCDIFFERENT' }]))
-  await expect(giftList(api(f), 'usages', 1, 20, { code: 'GCAAA123' })).rejects.toThrow(
-    '查询条件不符',
-  )
-})
-
-it.each([
-  ['', {}],
-  [' abc@fixture.test ', { user_email: 'abc@fixture.test' }],
-  [' 123 ', { user_id: '123' }],
-  ['#123456789012', { user_id: '123456789012' }],
-  ['123456789012', { code: '123456789012' }],
-  ['  GCABCDEF1234  ', { code: 'GCABCDEF1234' }],
-])('routes the single redemption search for %j to the appropriate exact filter', (term, filter) => {
-  expect(giftRedemptionSearch(term)).toEqual(filter)
-})
-
-it('posts gift template and code keywords without exposing them in request URLs', async () => {
-  const f = vi.fn().mockResolvedValueOnce(page([])).mockResolvedValueOnce(page([]))
-  const a = api(f)
-  await giftList(a, 'templates', 1, 20, { keyword: ' 周年 ', type: '2' })
-  await giftList(a, 'codes', 1, 20, { keyword: ' GC001 ', template_id: '8', status: '0' })
-  expect(f.mock.calls.map(([url]) => new URL(url).search)).toEqual(['', ''])
-  expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({
-    page: 1,
-    per_page: 20,
-    keyword: '周年',
-    type: 2,
-  })
-  expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({
-    page: 1,
-    per_page: 20,
-    keyword: 'GC001',
-    template_id: 8,
-    status: 0,
-  })
-  expect(giftQuery('codes', 1, 20, { keyword: 'all' })).toMatchObject({ keyword: 'all' })
+it('validates statistics shape and keeps date filters scoped to the actual statistics query', async () => {
+  const data = {
+      total_stats: {
+        templates_count: 2,
+        active_templates_count: 2,
+        codes_count: 2,
+        used_codes_count: 0,
+        usages_count: 0,
+      },
+      daily_usages: [],
+      type_stats: [],
+    },
+    f = vi.fn().mockResolvedValue(json(data))
+  expect(await giftStatistics(api(f), { start: '2026-12-01', end: '2026-12-02' })).toEqual(data)
+  expect(f.mock.calls[0][0]).toContain('start_date=2026-12-01')
+  await expect(
+    giftStatistics(api(vi.fn().mockResolvedValue(json({}))), { start: '', end: '' }),
+  ).rejects.toThrow('结构不匹配')
+  await expect(
+    giftStatistics(api(vi.fn()), { start: '2026-12-03', end: '2026-12-02' }),
+  ).rejects.toThrow('不能早于')
 })

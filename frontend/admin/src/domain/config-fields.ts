@@ -126,9 +126,9 @@ add('subscribe_url', '订阅域名', 'textarea', {
 add('email_from_address', '发信邮箱', 'email')
 add('email_encryption', 'SMTP 加密方式', 'text', {
   options: [
-    ['', '自动（按服务器协商）'],
-    ['ssl', 'SSL（直接加密）'],
-    ['tls', 'STARTTLS（必须加密）'],
+    ['', '不指定'],
+    ['ssl', 'SSL'],
+    ['tls', 'TLS'],
   ],
 })
 add('captcha_type', '人机验证服务', 'text', {
@@ -186,7 +186,6 @@ add('commission_withdraw_method', '允许的提现方式', 'json', {
   jsonShape: 'array',
   itemKind: 'text',
   itemLabel: '提现方式',
-  orderedTextItems: true,
   hint: '逐项添加，例如“支付宝”或“USDT”。',
 })
 for (const key of ['singbox', 'clash', 'clashmeta', 'stash', 'surge', 'surfboard'])

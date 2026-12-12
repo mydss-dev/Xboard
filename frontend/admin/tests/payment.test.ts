@@ -2,7 +2,6 @@ import { it, expect, vi } from 'vitest'
 import { XboardApi } from '../src/api/client'
 import {
   paymentList,
-  paymentFeeLabel,
   paymentDetail,
   paymentMethods,
   paymentForm,
@@ -179,14 +178,4 @@ it('sorts the full fresh payment set using the ids-object contract', async () =>
   await sortPayments(api(f), rows, [9, 8])
   expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({ ids: [9, 8] })
   await expect(sortPayments(api(vi.fn()), rows, [8])).rejects.toThrow('完整渠道集合')
-})
-
-it('shows payment fees without mistaking malformed values for free payment', () => {
-  expect(paymentFeeLabel(null, undefined)).toBe('免手续费')
-  expect(paymentFeeLabel('0', '0.00')).toBe('免手续费')
-  expect(paymentFeeLabel(125, null)).toBe('1.25 元')
-  expect(paymentFeeLabel(null, '2.50')).toBe('2.5%')
-  expect(paymentFeeLabel(125, '2.50')).toBe('1.25 元 + 2.5%')
-  expect(paymentFeeLabel('unknown', 0)).toBe('手续费数据异常')
-  expect(paymentFeeLabel(0, -1)).toBe('手续费数据异常')
 })

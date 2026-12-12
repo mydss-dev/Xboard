@@ -38,8 +38,7 @@ const basic: FieldSpec[] = [
     kind: 'number',
     integer: true,
     min: 0,
-    hint: '留空不限；填 0 禁止新购。',
-    help: '人数限制只影响新购，不会移除已有用户。',
+    hint: '留空不限人数；0 会阻止新购，不会移除已有用户。',
   },
   {
     key: 'reset_traffic_method',
@@ -127,7 +126,6 @@ export function PlanEditor({
   return (
     <EditorDialog
       size="wide"
-      className="editor-dialog-fit"
       title={creating ? '新增套餐' : '编辑套餐 · ' + source.name}
       description=""
       dirty={dirty}
@@ -184,7 +182,7 @@ export function PlanEditor({
       saveLabel={creating ? '创建套餐' : '保存更改'}
     >
       <Tabs defaultValue="basic">
-        <TabsList className="editor-section-tabs">
+        <TabsList>
           <TabsTrigger value="basic">基本与额度</TabsTrigger>
           <TabsTrigger value="prices">周期价格</TabsTrigger>
           <TabsTrigger value="content">说明与标签</TabsTrigger>

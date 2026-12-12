@@ -37,7 +37,6 @@ import { ListOrderDialog } from '@/components/list-order-dialog'
 import { OperationFeedback } from '@/components/editor-dialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Switch } from '@/components/ui/switch'
 import { useRecordSelection } from '@/hooks/use-record-selection'
 import { ListSelectionActions } from '@/components/list-selection-actions'
 import {
@@ -130,14 +129,6 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
               busy={q.isFetching || operation.busy}
               onClick={() => refresh().catch((e) => toast.error(e.message))}
             />
-            <Button
-              type="button"
-              variant="outline"
-              disabled={blocked || q.isFetching || filtered || all.length < 2}
-              onClick={() => setSorting(true)}
-            >
-              调整顺序
-            </Button>
             <Button disabled={blocked} onClick={() => setEditing({ id: null })}>
               <Plus size={16} />
               新增{kind === 'notice' ? '公告' : '文档'}
@@ -147,7 +138,15 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
       />
       <OperationFeedback operation={operation} />
       <section className="data-panel">
-        <div className="toolbar toolbar-filters-first">
+        <div className="toolbar">
+          <SearchBox
+            placeholder="搜索标题、分类或 ID"
+            value={search}
+            onChange={(v) => {
+              setSearch(v)
+              setPage(1)
+            }}
+          />
           <ToolbarFilters
             active={Number(state !== 'all') + Number(kind === 'knowledge' && category !== 'all')}
           >
@@ -180,15 +179,15 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
                 ]}
               />
             )}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={blocked || q.isFetching || filtered || all.length < 2}
+              onClick={() => setSorting(true)}
+            >
+              调整顺序
+            </Button>
           </ToolbarFilters>
-          <SearchBox
-            placeholder="搜索标题、分类或 ID"
-            value={search}
-            onChange={(v) => {
-              setSearch(v)
-              setPage(1)
-            }}
-          />
           <div
             ref={setSelectionAnchor}
             className="selection-anchor ml-auto flex w-72 max-w-full shrink-0 items-center justify-end"
@@ -210,18 +209,18 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
           onChanged={() => q.refetch()}
           actions={[
             {
-              label: '发布' + noun,
+              label: '发布所选' + noun,
               eligible: (r) => !shown(r.show),
               run: (r) => toggleContent(api, kind, r),
               warning: '将发布所选内容，用户端可见。请先确认正文和发布范围。',
             },
             {
-              label: '撤下' + noun,
+              label: '撤下所选' + noun,
               eligible: (r) => shown(r.show),
               run: (r) => toggleContent(api, kind, r),
             },
             {
-              label: '删除' + noun,
+              label: '删除所选' + noun,
               run: (r) => removeContent(api, kind, r),
               warning: '永久删除所选内容，用户端将不再显示，删除无法恢复。',
             },
@@ -235,66 +234,36 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
           <Empty filtered={!!search || state !== 'all' || category !== 'all'} />
         ) : (
           <Table
-            columns={['text', 'status', 'text', 'text', 'text', 'actions']}
+            columns={['text', 'text', 'text', 'status', 'text', 'actions']}
             selection={selection.table}
           >
             <TableHeader>
               <TableRow>
-                {[
-                  'ID',
-                  '发布状态',
-                  '标题',
-                  kind === 'notice' ? '标签' : '分类',
-                  '更新于',
-                  '操作',
-                ].map((t) => (
-                  <TableHead key={t}>{t}</TableHead>
-                ))}
+                {['ID', '标题', kind === 'notice' ? '标签' : '分类', '状态', '更新于', '操作'].map(
+                  (t) => (
+                    <TableHead key={t}>{t}</TableHead>
+                  ),
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.slice((current - 1) * size, current * size).map((r) => (
                 <TableRow key={String(r.id)} selectionKey={String(r.id)}>
                   <TableCell className="w-20 text-muted-foreground">{text(r.id)}</TableCell>
-                  <TableCell>
-                    <Switch
-                      aria-label={r.title + ' 发布状态'}
-                      checked={shown(r.show)}
-                      disabled={blocked || q.isFetching || q.isRefetchError}
-                      onCheckedChange={() => void toggle(r)}
-                    />
-                  </TableCell>
                   <TableCell className="max-w-sm whitespace-normal">
                     <strong className="font-medium">{text(r.title)}</strong>
                   </TableCell>
                   <TableCell className="max-w-48 whitespace-normal">
-                    {kind === 'notice' ? (
-                      Array.isArray(r.tags) && r.tags.length ? (
-                        <div
-                          className="flex flex-wrap items-center gap-1"
-                          title={r.tags.map(String).join('、')}
-                        >
-                          {r.tags.slice(0, 2).map((tag, index) => (
-                            <Badge
-                              variant="outline"
-                              className="min-w-0 max-w-full rounded-full bg-muted/40 px-2"
-                              key={index}
-                            >
-                              <span className="min-w-0 truncate">{String(tag)}</span>
-                            </Badge>
-                          ))}
-                          {r.tags.length > 2 && (
-                            <Badge variant="secondary" className="rounded-full">
-                              +{r.tags.length - 2}
-                            </Badge>
-                          )}
-                        </div>
-                      ) : (
-                        '—'
-                      )
-                    ) : (
-                      text(r.category)
-                    )}
+                    {kind === 'notice'
+                      ? Array.isArray(r.tags)
+                        ? r.tags.map(String).join('、') || '—'
+                        : '—'
+                      : text(r.category)}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={shown(r.show) ? 'secondary' : 'outline'}>
+                      {shown(r.show) ? '已发布' : '未发布'}
+                    </Badge>
                   </TableCell>
                   <TableCell>{date(r.updated_at)}</TableCell>
                   <TableCell className="row-actions-cell">
@@ -307,7 +276,13 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
                           run: () => setEditing({ id: r.id }),
                           disabled: blocked,
                         },
-                        { label: '删除' + noun, run: () => drop(r) },
+                        ...[
+                          { label: (shown(r.show) ? '撤下' : '发布') + noun, run: () => toggle(r) },
+                          {
+                            label: kind === 'notice' ? '删除公告' : '删除文档',
+                            run: () => drop(r),
+                          },
+                        ],
                       ]}
                     />
                   </TableCell>

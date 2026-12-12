@@ -3,26 +3,25 @@ export const routeActions: [string, string][] = [
   ['block', '禁止访问'],
   ['direct', '直连'],
   ['dns', '指定 DNS 解析'],
-  ['proxy_relay', '转发到节点'],
-  ['proxy_node', '转发到节点（专用账号）'],
+  ['proxy_node', '转发到节点'],
+  ['proxy', '转发到标签（已有规则）'],
 ]
 export function routePayload(values: RecordData): RecordData {
   const match = routeMatches(values.match).filter((line) => line.trim() !== '')
   if (!match.length) throw Error('匹配规则需要至少一条非空字符串')
   if (!routeActions.some(([key]) => key === values.action)) throw Error('请选择有效的路由动作')
-  const needsValue = values.action === 'dns'
+  const needsValue = ['dns', 'proxy'].includes(String(values.action))
   if (needsValue && (typeof values.action_value !== 'string' || !values.action_value.trim()))
-    throw Error('请填写 DNS 服务器')
-  const legacy = values.action === 'proxy_node'
-  const managed = legacy || values.action === 'proxy_relay'
-  if (managed && !validRouteId(values.exit_node_id)) throw Error('请选择出口节点')
-  if (legacy && !validRouteId(values.exit_user_id)) throw Error('请填写专用出口账号 ID')
+    throw Error(values.action === 'dns' ? '请填写 DNS 服务器' : '请填写出站标签')
+  const managed = values.action === 'proxy_node'
+  if (managed && (!validRouteId(values.exit_node_id) || !validRouteId(values.exit_user_id)))
+    throw Error('请选择出口节点，并填写专用出口账号 ID')
   return {
     ...values,
     match,
     action_value: needsValue ? values.action_value : null,
     exit_node_id: managed ? Number(values.exit_node_id) : null,
-    exit_user_id: legacy ? Number(values.exit_user_id) : null,
+    exit_user_id: managed ? Number(values.exit_user_id) : null,
   }
 }
 function validRouteId(value: unknown) {
@@ -32,31 +31,6 @@ function validRouteId(value: unknown) {
     Number.isSafeInteger(Number(value)) &&
     Number(value) > 0
   )
-}
-export function readyIdentityExits(nodes: RecordData[]): [string, string][] {
-  return nodes.flatMap((node) =>
-    validRouteId(node.id) && typeof node.name === 'string'
-      ? [[String(node.id), `${node.name} (#${node.id})`]]
-      : [],
-  )
-}
-export function isRouteExitDisabled(node: RecordData) {
-  return node.enabled === false || node.enabled === 0 || node.enabled === '0'
-}
-export function identityExitOptions(ready: RecordData[], nodes: RecordData[]): [string, string, boolean?][] {
-  const disabledIds = new Set(nodes.filter(isRouteExitDisabled).map((node) => String(node.id)))
-  const available = readyIdentityExits(ready).filter(([id]) => !disabledIds.has(id))
-  const readyIds = new Set(available.map(([id]) => id))
-  const missing: [string, string, boolean][] = nodes.flatMap((node) =>
-    validRouteId(node.id) &&
-    typeof node.name === 'string' &&
-    !readyIds.has(String(node.id)) &&
-    !disabledIds.has(String(node.id)) &&
-    (node.relay_port == null || node.relay_port === '')
-      ? [[String(node.id), `${node.name} (#${node.id}) · 未设置转发端口`, true]]
-      : [],
-  )
-  return [...available, ...missing]
 }
 export function eligibleRouteExits(nodes: RecordData[]): [string, string][] {
   return nodes.flatMap((node) => {

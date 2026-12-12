@@ -64,7 +64,6 @@ export function assertConfigFresh(original: RecordData, latest: RecordData, keys
 export function verifyConfig(expected: RecordData, saved: RecordData) {
   const after = flattenConfig(saved)
   const mismatch = Object.keys(expected).filter((k) => {
-    if (!Object.hasOwn(after, k)) return true
     const a = expected[k],
       b = after[k]
     // Original Laravel TrimStrings trims template boundaries, and fetch pretty-prints
@@ -81,10 +80,8 @@ export function verifyConfig(expected: RecordData, saved: RecordData) {
       return a.trim() !== (b == null ? '' : String(b))
     }
     if (a === '' && b === null) return false
-    if (configField(k, b).kind === 'boolean') {
-      if (![true, false, 1, 0, '1', '0'].some((value) => value === b)) return true
+    if (configField(k, b).kind === 'boolean')
       return (a === true || a === 1 || a === '1') !== (b === true || b === 1 || b === '1')
-    }
     if (typeof a === 'string' && matchesRequestText(a, b)) return false
     if (canonical(requestValue(a)) === canonical(b)) return false
     return a == null || b == null || typeof a === 'object' || typeof b === 'object'

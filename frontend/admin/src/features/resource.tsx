@@ -4,11 +4,11 @@ import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
 import { saveResource, removeResource } from '@/domain/resource'
-import { removeGroup, sortGroups } from '@/domain/group'
+import { removeGroup, sortGroups, groupSortOptions } from '@/domain/group'
 import { fieldsToDraft, parseDraft } from '@/domain/forms'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertCircle, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
@@ -17,7 +17,7 @@ import { type ResourceSpec, resourceSpecs } from '@/features/resource-specs'
 import { canonical, upsertRecord } from '@/domain/records'
 import { text } from '@/domain/format'
 import { RouteMatchEditor } from '@/features/route-match'
-import { eligibleRouteExits, identityExitOptions, isRouteExitDisabled, routeActions, routePayload } from '@/domain/route-match'
+import { eligibleRouteExits, routePayload } from '@/domain/route-match'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -37,7 +37,6 @@ import {
   Pager,
   Field,
   NativeSelect,
-  ContextHelp,
 } from '@/components/common'
 function ResourceEditor({
   spec,
@@ -58,43 +57,21 @@ function ResourceEditor({
   const fields = spec.fields ?? [],
     [draft, setDraft] = useState(() => fieldsToDraft(record, fields))
   const routes = spec.path === 'server/route/fetch'
-  const identityExit = routes && draft.action === 'proxy_relay'
-  const legacyExit = routes && draft.action === 'proxy_node'
-  const managedExit = identityExit || legacyExit
-  const actionOptions = record.action === 'proxy_node'
-    ? routeActions
-    : routeActions.filter(([action]) => action !== 'proxy_node')
-  const unsupportedAction = routes && !actionOptions.some(([action]) => action === draft.action)
+  const managedExit = routes && draft.action === 'proxy_node'
   const exitNodes = useQuery({
-    queryKey: identityExit ? ['relay-exits'] : ['nodes'],
-    queryFn: ({ signal }) => api.list(identityExit ? 'server/route/relayExits' : 'server/manage/getNodes', signal),
-    enabled: managedExit,
-  })
-  const allRelayNodes = useQuery({
     queryKey: ['nodes'],
     queryFn: ({ signal }) => api.list('server/manage/getNodes', signal),
-    enabled: identityExit,
+    enabled: managedExit,
   })
-  const exitPending = exitNodes.isPending || (identityExit && allRelayNodes.isPending)
-  const exitError = exitNodes.error ?? (identityExit ? allRelayNodes.error : null)
-  const availableOptions: [string, string, boolean?][] = identityExit
-    ? identityExitOptions(exitNodes.data ?? [], allRelayNodes.data ?? [])
-    : eligibleRouteExits(exitNodes.data ?? [])
-  const hasSelectableExit = availableOptions.some(([, , unavailable]) => !unavailable)
-  const exitOptions: [string, string, boolean?][] = [
-    ['', identityExit && !hasSelectableExit ? '暂无可用出口' : '请选择出口节点'],
-    ...availableOptions,
+  const exitOptions: [string, string][] = [
+    ['', '请选择出口节点'],
+    ...eligibleRouteExits(exitNodes.data ?? []),
   ]
-  const currentExitDisabled = identityExit && (allRelayNodes.data ?? []).some(
-    (node) => String(node.id) === String(draft.exit_node_id) && isRouteExitDisabled(node),
-  )
-  if (draft.exit_node_id && !currentExitDisabled && !exitOptions.some(([id]) => id === String(draft.exit_node_id)))
-    exitOptions.push([String(draft.exit_node_id), `当前出口 #${draft.exit_node_id}（不可选）`, true])
-  const exitAvailable = exitOptions.some(([id, , unavailable]) =>
-    id !== '' && id === String(draft.exit_node_id) && !unavailable,
-  )
-  const needsRelayPort = identityExit && !exitPending && !exitError &&
-    availableOptions.some(([, label, unavailable]) => unavailable && label.endsWith('未设置转发端口'))
+  if (draft.exit_node_id && !exitOptions.some(([id]) => id === String(draft.exit_node_id)))
+    exitOptions.push([String(draft.exit_node_id), `当前出口 #${draft.exit_node_id}（不可选）`])
+  const exitAvailable = exitOptions
+    .slice(1)
+    .some(([id, label]) => id === String(draft.exit_node_id) && !label.endsWith('（不可选）'))
   const dirty = canonical(draft) !== canonical(fieldsToDraft(source, fields))
   async function save() {
     await operation.run(
@@ -141,41 +118,14 @@ function ResourceEditor({
       toast.error(error instanceof Error ? error.message : '重新加载失败')
     }
   }
-  function renderField(field: (typeof fields)[number]) {
-    return (
-      <Field
-        key={field.key}
-        spec={field}
-        value={draft[field.key]}
-        onChange={(value) => changeField(field.key, value)}
-      />
-    )
-  }
-  function changeField(key: string, value: unknown) {
-    setDraft((current) => ({ ...current, [key]: value }))
-    operation.clearVerified()
-  }
-  const routeNameField = fields.find((field) => field.key === 'remarks')
-  const dnsField = fields.find((field) => field.key === 'action_value')
-  const exitUserField = fields.find((field) => field.key === 'exit_user_id')
   return (
     <EditorDialog
-      size={routes ? 'default' : 'compact'}
-      title={
-        routes
-          ? source.id != null
-            ? '编辑规则'
-            : '新增规则'
-          : (source.id != null ? '编辑' : '新增') + ' · ' + spec.title
-      }
+      size={spec.path.includes('/group/') ? 'compact' : 'default'}
+      title={(source.id != null ? '编辑' : '新增') + ' · ' + spec.title}
       description=""
       dirty={dirty || source.id == null}
       busy={operation.busy}
-      blocked={
-        operation.reviewRequired ||
-        unsupportedAction ||
-        (managedExit && (!exitAvailable || exitPending || !!exitError))
-      }
+      blocked={operation.reviewRequired || (managedExit && (!exitAvailable || exitNodes.isError))}
       onClose={onClose}
       onSave={save}
       saveLabel={
@@ -186,64 +136,68 @@ function ResourceEditor({
       reloadNeeded={operation.reviewRequired || !!operation.error}
       onReload={reload}
     >
-      {routes ? (
-        <div className="grid min-w-0 gap-5">
-          {routeNameField && renderField(routeNameField)}
-          <RouteMatchEditor value={draft.match} onChange={(value) => changeField('match', value)} />
-          <div className={`grid min-w-0 items-start gap-x-4 gap-y-3 ${managedExit || (draft.action === 'dns' && dnsField) ? 'sm:grid-cols-2' : ''}`}>
-            <div className="field min-w-0 [&_select]:w-full [&_select]:min-w-0">
-              <span>动作</span>
-              <NativeSelect
-                label="动作"
-                options={unsupportedAction ? [['', '请选择动作'], ...actionOptions] : actionOptions}
-                value={unsupportedAction ? '' : String(draft.action)}
-                onChange={(value) => changeField('action', value)}
-                disabled={operation.busy}
-              />
-              {unsupportedAction && (
-                <p role="alert" className="text-sm text-destructive">
-                  这条规则使用了不再提供的动作。请选择上方的新动作后再保存。
-                </p>
-              )}
-            </div>
-            {managedExit && (
-              <div className="field min-w-0 [&_select]:w-full [&_select]:min-w-0">
-                <span className="flex items-center gap-1">
-                  出口节点
-                  {needsRelayPort && (
-                    <ContextHelp label="未设置转发端口" icon={AlertCircle}>
-                      未设置转发端口，需要去节点管理编辑对应节点填写转发端口。
-                    </ContextHelp>
-                  )}
-                </span>
-                {exitPending ? (
+      <div className="grid gap-5">
+        {fields.map((field) =>
+          routes && field.key === 'exit_node_id' ? (
+            managedExit && (
+              <div key={field.key} className="grid gap-2">
+                <span className="text-sm font-medium">出口节点</span>
+                {exitNodes.isPending ? (
                   <Loading />
-                ) : exitError ? (
-                  <ErrorBox error={exitError} />
+                ) : exitNodes.isError ? (
+                  <ErrorBox error={exitNodes.error} />
                 ) : (
                   <NativeSelect
                     label="出口节点"
                     options={exitOptions}
-                    value={currentExitDisabled ? '' : String(draft.exit_node_id ?? '')}
-                    onChange={(value) => changeField('exit_node_id', value ? Number(value) : null)}
+                    value={String(draft.exit_node_id ?? '')}
+                    onChange={(value) => {
+                      setDraft({ ...draft, exit_node_id: value ? Number(value) : null })
+                      operation.clearVerified()
+                    }}
                   />
                 )}
-                {legacyExit && !exitPending && !exitError && !hasSelectableExit && (
+                {!exitNodes.isPending && !exitNodes.isError && exitOptions.length === 1 && (
                   <p className="text-sm text-muted-foreground">没有可用的 VLESS TCP 出口节点。</p>
                 )}
               </div>
-            )}
-            {draft.action === 'dns' && dnsField && renderField({ ...dnsField, required: true })}
-            {legacyExit && exitUserField && (
-              <div className="min-w-0 sm:col-span-2">
-                {renderField({ ...exitUserField, required: true })}
-              </div>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="grid gap-5">{fields.map(renderField)}</div>
-      )}
+            )
+          ) : routes && field.key === 'exit_user_id' && !managedExit ? null : spec.path ===
+              'server/route/fetch' &&
+            field.key === 'action_value' &&
+            !['dns', 'proxy'].includes(String(draft.action)) ? null : spec.path ===
+              'server/route/fetch' && field.key === 'match' ? (
+            <RouteMatchEditor
+              key={field.key}
+              value={draft.match}
+              onChange={(value) => {
+                setDraft({ ...draft, match: value })
+                operation.clearVerified()
+              }}
+            />
+          ) : (
+            <Field
+              key={field.key}
+              spec={
+                spec.path === 'server/route/fetch' && field.key === 'action_value'
+                  ? {
+                      ...field,
+                      label: draft.action === 'dns' ? 'DNS 服务器' : '出站标签',
+                      required: true,
+                    }
+                  : routes && field.key === 'action' && source.action !== 'proxy'
+                    ? { ...field, options: field.options?.filter(([value]) => value !== 'proxy') }
+                    : field
+              }
+              value={draft[field.key]}
+              onChange={(value) => {
+                setDraft({ ...draft, [field.key]: value })
+                operation.clearVerified()
+              }}
+            />
+          ),
+        )}
+      </div>
       <OperationFeedback operation={operation} />
     </EditorDialog>
   )
@@ -255,6 +209,7 @@ export function ResourcePage({ name }: { name: string }) {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [size, setSize] = useState(20)
+  const [sort, setSort] = useState('id_desc')
   const [editing, setEditing] = useState<RecordData | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
@@ -264,19 +219,7 @@ export function ResourcePage({ name }: { name: string }) {
     queryKey: ['resource', name],
     queryFn: ({ signal }) => api.list(spec.path, signal),
   })
-  const exitNodes = useQuery({
-    queryKey: ['nodes'],
-    queryFn: ({ signal }) => api.list('server/manage/getNodes', signal),
-    enabled: name === 'routes' && !!q.data?.length,
-  })
-  const exitLabels = new Map(
-    (exitNodes.data ?? []).flatMap((node): [string, string][] =>
-      node.id != null && typeof node.name === 'string' && node.name.trim()
-        ? [[String(node.id), node.name + ' (#' + node.id + ')']]
-        : [],
-    ),
-  )
-  const rows = (name === 'groups' ? sortGroups(q.data ?? []) : (q.data ?? [])).filter((r) =>
+  const rows = (name === 'groups' ? sortGroups(q.data ?? [], sort) : (q.data ?? [])).filter((r) =>
     [r.id, r.name, r.title, r.code, r.remarks].some((v) =>
       String(v ?? '')
         .toLowerCase()
@@ -330,10 +273,9 @@ export function ResourcePage({ name }: { name: string }) {
         actions={
           <>
             <Refresh
-              errors={name === 'routes' ? [q.error, exitNodes.error] : [q.error]}
+              errors={[q.error]}
               onClick={async () => {
                 const result = await q.refetch()
-                if (name === 'routes' && result.data?.length) await exitNodes.refetch()
                 if (!result.error) operation.reset()
               }}
               busy={q.isFetching || operation.busy}
@@ -344,7 +286,7 @@ export function ResourcePage({ name }: { name: string }) {
                 onClick={() => setEditing(spec.defaults ?? {})}
               >
                 <Plus size={16} />
-                新增{name === 'groups' ? '权限组' : name === 'routes' ? '规则' : spec.title}
+                新增{name === 'groups' ? '权限组' : name === 'routes' ? '路由规则' : spec.title}
               </Button>
             )}
           </>
@@ -360,8 +302,19 @@ export function ResourcePage({ name }: { name: string }) {
               setSearch(v)
               setPage(1)
             }}
-            placeholder={name === 'groups' ? '搜索权限组名称或 ID' : '搜索规则名称或 ID'}
+            placeholder={name === 'groups' ? '搜索权限组名称或 ID' : undefined}
           />
+          {name === 'groups' && (
+            <NativeSelect
+              label="权限组排序"
+              value={sort}
+              options={groupSortOptions}
+              onChange={(value) => {
+                setSort(value)
+                setPage(1)
+              }}
+            />
+          )}
         </div>
         {q.isPending ? (
           <Loading />
@@ -389,10 +342,7 @@ export function ResourcePage({ name }: { name: string }) {
                 <TableRow key={text(r.id ?? r.code)}>
                   {spec.columns.map((c) => (
                     <TableCell className="max-w-sm whitespace-normal" key={c.label}>
-                      {c.render(r, exitLabels, {
-                        rows: exitNodes.data ?? [],
-                        state: exitNodes.isError ? 'error' : exitNodes.isPending ? 'loading' : 'ready',
-                      })}
+                      {c.render(r)}
                     </TableCell>
                   ))}
                   {spec.save && (
@@ -410,7 +360,7 @@ export function ResourcePage({ name }: { name: string }) {
                             ? [
                                 ...[
                                   {
-                                    label: name === 'groups' ? '删除权限组' : '删除规则',
+                                    label: name === 'groups' ? '删除权限组' : '删除路由规则',
                                     run: () => drop(r),
                                   },
                                 ],

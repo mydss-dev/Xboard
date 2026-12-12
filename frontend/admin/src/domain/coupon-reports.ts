@@ -1,6 +1,5 @@
 import { pagination, type PageData, type RecordData, type XboardApi } from '@/api/client'
-import { dayRange, localDay, metric, validatePage } from '@/domain/statistics'
-import { findUser } from '@/domain/user'
+import { calendarDay, dayRange, localDay, metric, validatePage } from '@/domain/statistics'
 
 export interface CouponReportFilters {
   start: string
@@ -16,7 +15,10 @@ export interface CouponOrder {
   tradeNo: string
   status: number
   createdAt: number
+  discount: number
+  amount: number
 }
+export const paidCouponOrder = (status: number) => [1, 3, 4].includes(status)
 export function recentCouponDays(days: number, now = new Date()) {
   const start = new Date(now)
   start.setDate(start.getDate() - days + 1)
@@ -30,37 +32,6 @@ function integer(v: unknown, label: string, minimum = 0): number {
 function idFilter(v: string, label: string) {
   if (!/^[1-9]\d*$/.test(v)) throw Error(label + '必须是正整数')
   return integer(v, label, 1)
-}
-export async function resolveCouponOrderSearch(api: XboardApi, input: string) {
-  const term = input.trim()
-  const couponId = /^券#(\d+)$/.exec(term)
-  if (couponId) return { couponId: String(idFilter(couponId[1], '优惠券 ID')) }
-  const forcedCode = /^码[:：]\s*(.+)$/.exec(term)
-  if (!forcedCode && term.includes('@')) {
-    const row = await findUser(api, term)
-    if (!row) throw Error('没找到这个邮箱对应的用户')
-    return { userId: String(integer(row.id, '用户 ID', 1)) }
-  }
-  if (!forcedCode && /^#?\d+$/.test(term)) {
-    return { userId: String(idFilter(term.replace(/^#/, ''), '用户 ID')) }
-  }
-  const code = forcedCode?.[1].trim() ?? term
-  if (!code || code.length > 255) throw Error('优惠码格式无效')
-  const result = pagination(
-    await api.admin(
-      'coupon/fetch',
-      { current: 1, pageSize: 10, filter: [{ id: 'code', value: [code] }] },
-      { envelope: true, mutating: false },
-    ),
-  )
-  if (result.total === 0 && result.data.length === 0) throw Error('没找到这个优惠码')
-  if (
-    result.total !== 1 ||
-    result.data.length !== 1 ||
-    String(result.data[0].code).toLowerCase() !== code.toLowerCase()
-  )
-    throw Error('优惠码查询结果不匹配')
-  return { couponId: String(integer(result.data[0].id, '优惠券 ID', 1)) }
 }
 export function couponReportRange(f: CouponReportFilters) {
   dayRange(f.start, f.end)
@@ -90,6 +61,11 @@ export function couponOrderQuery(f: CouponReportFilters, current: number, pageSi
   }
   return { current, pageSize, filter, sort: [{ id: 'id', desc: true }] }
 }
+function add(a: number, b: number) {
+  const value = a + b
+  if (!Number.isSafeInteger(value)) throw Error('金额汇总超出可准确显示范围')
+  return value
+}
 function couponOrder(row: RecordData, f: CouponReportFilters): CouponOrder {
   const result = {
     id: integer(row.id, '订单 ID', 1),
@@ -98,6 +74,11 @@ function couponOrder(row: RecordData, f: CouponReportFilters): CouponOrder {
     tradeNo: typeof row.trade_no === 'string' ? row.trade_no : '',
     status: integer(row.status, '订单状态'),
     createdAt: integer(row.created_at, '下单时间', 1),
+    discount: integer(row.discount_amount ?? 0, '订单减免'),
+    amount: add(
+      integer(row.total_amount, '订单金额'),
+      integer(row.balance_amount ?? 0, '余额支付'),
+    ),
   }
   const { from, until } = couponReportRange(f)
   if (
@@ -134,6 +115,104 @@ export async function couponUsagePage(
   if (new Set(rows.map((r) => r.id)).size !== rows.length) throw Error('订单记录重复，请刷新重试')
   return { rows, total: result.total, lastPage: result.last_page }
 }
+export function summarizeCouponOrders(rows: CouponOrder[], f: CouponReportFilters) {
+  couponReportRange(f)
+  const users = new Set<number>(),
+    groups = new Map<
+      number,
+      { couponId: number; orders: number; users: Set<number>; discount: number; amount: number }
+    >()
+  const daily = new Map<string, { date: string; orders: number; discount: number }>()
+  const cursor = new Date(f.start + 'T12:00:00')
+  while (localDay(cursor) <= f.end) {
+    const date = calendarDay(localDay(cursor))
+    daily.set(date, { date, orders: 0, discount: 0 })
+    cursor.setDate(cursor.getDate() + 1)
+  }
+  let orders = 0,
+    discount = 0,
+    amount = 0,
+    pending = 0,
+    cancelled = 0,
+    credited = 0
+  for (const r of rows) {
+    if (r.status === 0) pending++
+    if (r.status === 2) cancelled++
+    if (!paidCouponOrder(r.status)) continue
+    if (r.status === 4) credited++
+    orders++
+    users.add(r.userId)
+    discount = add(discount, r.discount)
+    amount = add(amount, r.amount)
+    const day = daily.get(localDay(new Date(r.createdAt * 1000)))
+    if (!day) throw Error('统计日期超出查询范围')
+    day.orders++
+    day.discount = add(day.discount, r.discount)
+    const group = groups.get(r.couponId) ?? {
+      couponId: r.couponId,
+      orders: 0,
+      users: new Set<number>(),
+      discount: 0,
+      amount: 0,
+    }
+    group.orders++
+    group.users.add(r.userId)
+    group.discount = add(group.discount, r.discount)
+    group.amount = add(group.amount, r.amount)
+    groups.set(r.couponId, group)
+  }
+  return {
+    orders,
+    users: users.size,
+    discount,
+    amount,
+    pending,
+    cancelled,
+    credited,
+    total: rows.length,
+    daily: [...daily.values()],
+    ranking: [...groups.values()]
+      .map((g) => ({ ...g, users: g.users.size }))
+      .sort((a, b) => b.orders - a.orders || a.couponId - b.couponId),
+  }
+}
+export async function couponOrderStatistics(
+  api: XboardApi,
+  f: CouponReportFilters,
+  signal?: AbortSignal,
+) {
+  const filters = { ...f, status: 'all' },
+    size = 100,
+    limit = 10000
+  const rows: CouponOrder[] = [],
+    seen = new Set<number>()
+  let total = 0,
+    pages = 1,
+    maximumId: number | undefined
+  for (let page = 1; page <= pages; page++) {
+    signal?.throwIfAborted()
+    const query = couponOrderQuery(filters, page, size)
+    if (maximumId !== undefined) query.filter.push({ id: 'id', value: 'lte:' + maximumId })
+    const result = await api.paged('order', query, signal)
+    checkPage(result, page, size)
+    if (page === 1) {
+      total = result.total
+      pages = result.last_page
+      if (total > limit) throw Error('区间用券订单超过10,000条，请缩小日期范围或指定优惠券后重试')
+    } else if (result.total !== total) throw Error('查询期间订单数量变化，请刷新重试')
+    for (const raw of result.data) {
+      const row = couponOrder(raw, filters)
+      if (seen.has(row.id) || (rows.length && row.id >= rows[rows.length - 1].id))
+        throw Error('分页订单重复或顺序变化，请刷新重试')
+      if (maximumId === undefined) maximumId = row.id
+      seen.add(row.id)
+      rows.push(row)
+    }
+  }
+  signal?.throwIfAborted()
+  if (rows.length !== total) throw Error('区间订单未读取完整，无法统计')
+  return summarizeCouponOrders(rows, filters)
+}
 export async function couponLabels(api: XboardApi, ids: number[], signal?: AbortSignal) {
   const requested = [...new Set(ids)]
   if (!requested.length) return {}
@@ -169,29 +248,4 @@ export async function couponLabels(api: XboardApi, ids: number[], signal?: Abort
     }
   }
   return labels
-}
-
-export async function couponUsageUsers(api: XboardApi, ids: number[], signal?: AbortSignal) {
-  const requested = [...new Set(ids)]
-  if (!requested.length) return {}
-  if (requested.length > 100) throw Error('单页用户数量超出限制')
-  const result = await api.paged(
-    'user',
-    {
-      current: 1,
-      pageSize: 100,
-      filter: [{ id: 'id', value: requested }],
-    },
-    signal,
-  )
-  checkPage(result, 1, 100)
-  if (result.total > requested.length) throw Error('用户查询返回了额外记录')
-  const users: Record<number, string> = {}
-  for (const row of result.data) {
-    const id = integer(row.id, '用户 ID', 1)
-    if (!requested.includes(id) || Object.hasOwn(users, id) || typeof row.email !== 'string')
-      throw Error('查询返回的用户与条件不匹配')
-    users[id] = row.email
-  }
-  return users
 }

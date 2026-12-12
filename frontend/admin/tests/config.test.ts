@@ -81,12 +81,3 @@ it('confirms reloaded configuration and reports silent write loss', () => {
   ).not.toThrow()
   expect(() => verifyConfig({ app_name: 'New' }, source)).toThrow('回读存在差异')
 })
-
-it('requires the saved boolean to be explicitly returned and valid', () => {
-  const expected = { force_https: false }
-  expect(() => verifyConfig(expected, { site: {} })).toThrow('force_https')
-  expect(() => verifyConfig(expected, { site: { force_https: 'unexpected' } })).toThrow(
-    'force_https',
-  )
-  expect(() => verifyConfig(expected, { site: { force_https: false } })).not.toThrow()
-})

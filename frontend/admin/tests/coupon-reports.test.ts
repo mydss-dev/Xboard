@@ -4,10 +4,9 @@ import {
   couponOrderQuery,
   couponReportRange,
   couponUsagePage,
+  couponOrderStatistics,
   couponLabels,
-  couponUsageUsers,
   recentCouponDays,
-  resolveCouponOrderSearch,
   type CouponReportFilters,
 } from '../src/domain/coupon-reports'
 
@@ -94,6 +93,9 @@ it('keeps the inclusive end day and validates returned filter scope and identity
     { created_at: until - 86400000 * 10 },
     { coupon_id: null },
     { status: 8 },
+    { total_amount: undefined },
+    { discount_amount: 'NaN' },
+    { balance_amount: -1 },
     { id: 0 },
     { trade_no: '' },
   ])
@@ -119,6 +121,161 @@ it('keeps the inclusive end day and validates returned filter scope and identity
       ),
     ).rejects.toThrow('不匹配')
 })
+it('counts paid statuses 1/3/4, deduplicates users globally and per coupon, and excludes pending/cancelled money', async () => {
+  const rows = [
+    row(6, { status: 0, total_amount: 999999 }),
+    row(5, { status: 2, total_amount: 999999 }),
+    row(4, { status: 1, total_amount: 100, balance_amount: 50, discount_amount: 20 }),
+    row(3, { status: 3, total_amount: 0, balance_amount: 80, discount_amount: 10 }),
+    row(2, {
+      status: 4,
+      user_id: 10,
+      coupon_id: 8,
+      total_amount: 500,
+      balance_amount: null,
+      discount_amount: null,
+    }),
+    row(1, { status: 3, coupon_id: 8, total_amount: 20, balance_amount: 0, discount_amount: 5 }),
+  ]
+  const result = await couponOrderStatistics(
+    api(vi.fn().mockResolvedValue(response(rows))),
+    filters,
+  )
+  expect(result).toMatchObject({
+    total: 6,
+    orders: 4,
+    users: 2,
+    discount: 35,
+    amount: 750,
+    pending: 1,
+    cancelled: 1,
+    credited: 1,
+  })
+  expect(result.ranking).toEqual([
+    { couponId: 7, orders: 2, users: 1, discount: 30, amount: 230 },
+    { couponId: 8, orders: 2, users: 2, discount: 5, amount: 520 },
+  ])
+  expect(result.daily).toEqual([
+    { date: '2026-12-01', orders: 0, discount: 0 },
+    { date: '2026-12-02', orders: 4, discount: 35 },
+    { date: '2026-12-03', orders: 0, discount: 0 },
+  ])
+})
+it('reads the entire interval with an ID ceiling, forwards cancellation, and omits unrelated raw fields', async () => {
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(
+      response(
+        Array.from({ length: 100 }, (_, i) => row(101 - i, { token: 'must-not-cache' })),
+        101,
+      ),
+    )
+    .mockResolvedValueOnce(response([row(1)], 101, 2))
+  const controller = new AbortController()
+  const result = await couponOrderStatistics(api(f), filters, controller.signal)
+  expect(result.orders).toBe(101)
+  expect(result.amount).toBe(101 * 12400)
+  const second = JSON.parse(f.mock.calls[1][1].body)
+  expect(second.current).toBe(2)
+  expect(second.filter).toContainEqual({ id: 'id', value: 'lte:101' })
+  expect(f.mock.calls.every((call) => call[1].signal instanceof AbortSignal)).toBe(true)
+  const page = await couponUsagePage(
+    api(vi.fn().mockResolvedValue(response([row(1, { token: 'must-not-cache' })], 1, 1, 20))),
+    filters,
+    1,
+    20,
+  )
+  expect(JSON.stringify(page)).not.toContain('must-not-cache')
+})
+it('refuses partial totals after failed, duplicate, reordered or changed pagination', async () => {
+  const first = () =>
+    response(
+      Array.from({ length: 100 }, (_, i) => row(101 - i)),
+      101,
+    )
+  for (const second of [
+    () => response([row(2)], 101, 2),
+    () => response([], 100, 2),
+    () => response([], 101, 2),
+    () => new Response('offline', { status: 503 }),
+  ]) {
+    const f = vi.fn().mockResolvedValueOnce(first()).mockImplementationOnce(second)
+    await expect(couponOrderStatistics(api(f), filters)).rejects.toThrow()
+  }
+  await expect(
+    couponUsagePage(
+      api(vi.fn().mockResolvedValue(response([row(1), row(1)], 2, 1, 20))),
+      filters,
+      1,
+      20,
+    ),
+  ).rejects.toThrow('重复')
+})
+it('refuses over-limit statistics instead of showing a first-page total', async () => {
+  const f = vi.fn().mockResolvedValue(
+    response(
+      Array.from({ length: 100 }, (_, i) => row(10001 - i)),
+      10001,
+    ),
+  )
+  await expect(couponOrderStatistics(api(f), filters)).rejects.toThrow('10,000')
+  expect(f).toHaveBeenCalledOnce()
+})
+it('aborts before the next page and never issues a follow-up after cancellation', async () => {
+  const controller = new AbortController(),
+    f = vi.fn().mockImplementation(() => {
+      controller.abort()
+      return Promise.resolve(
+        response(
+          Array.from({ length: 100 }, (_, i) => row(101 - i)),
+          101,
+        ),
+      )
+    })
+  await expect(couponOrderStatistics(api(f), filters, controller.signal)).rejects.toThrow()
+  expect(f).toHaveBeenCalledOnce()
+})
+it('rejects unsafe financial totals and keeps zero-amount orders in paid usage counts', async () => {
+  const zero = await couponOrderStatistics(
+    api(
+      vi
+        .fn()
+        .mockResolvedValue(
+          response([row(1, { total_amount: 0, balance_amount: 0, discount_amount: 0 })]),
+        ),
+    ),
+    filters,
+  )
+  expect(zero).toMatchObject({ orders: 1, amount: 0, discount: 0 })
+  await expect(
+    couponOrderStatistics(
+      api(
+        vi
+          .fn()
+          .mockResolvedValue(
+            response([
+              row(2, { total_amount: Number.MAX_SAFE_INTEGER, balance_amount: 0 }),
+              row(1),
+            ]),
+          ),
+      ),
+      filters,
+    ),
+  ).rejects.toThrow('范围')
+})
+it('returns honest zero totals for an empty interval and ignores status filters in overall statistics', async () => {
+  const f = vi.fn().mockResolvedValue(response([]))
+  expect(await couponOrderStatistics(api(f), { ...filters, status: '2' })).toMatchObject({
+    orders: 0,
+    users: 0,
+    discount: 0,
+    amount: 0,
+    ranking: [],
+  })
+  expect(
+    JSON.parse(f.mock.calls[0][1].body).filter.some((r: { id: string }) => r.id === 'status'),
+  ).toBe(false)
+})
 it('looks up only visible coupon IDs, keeps missing identities as IDs, and strips unrelated fields', async () => {
   const f = vi
     .fn()
@@ -131,77 +288,4 @@ it('looks up only visible coupon IDs, keeps missing identities as IDs, and strip
       [7],
     ),
   ).rejects.toThrow('不匹配')
-})
-
-it('resolves exact coupon codes and email addresses into the existing numeric order filters', async () => {
-  const f = vi
-    .fn()
-    .mockResolvedValueOnce(response([{ id: 7, code: 'SAVE20' }]))
-    .mockResolvedValueOnce(response([{ id: 9, email: 'user@fixture.invalid' }]))
-    .mockResolvedValueOnce(response([{ id: 5, code: '12345' }]))
-  const a = api(f)
-  expect(await resolveCouponOrderSearch(a, ' SAVE20 ')).toEqual({ couponId: '7' })
-  expect(await resolveCouponOrderSearch(a, ' USER@fixture.invalid ')).toEqual({ userId: '9' })
-  expect(await resolveCouponOrderSearch(a, '码:12345')).toEqual({ couponId: '5' })
-  expect(await resolveCouponOrderSearch(a, '9')).toEqual({ userId: '9' })
-  expect(await resolveCouponOrderSearch(a, '券#7')).toEqual({ couponId: '7' })
-  expect(f).toHaveBeenCalledTimes(3)
-  expect(f.mock.calls.every(([url]) => !new URL(url).search)).toBe(true)
-  expect(JSON.parse(f.mock.calls[0][1].body).filter).toEqual([{ id: 'code', value: ['SAVE20'] }])
-  expect(JSON.parse(f.mock.calls[1][1].body).filter).toEqual([
-    { id: 'email', value: 'eq:user@fixture.invalid' },
-  ])
-})
-
-it('does not widen a missing or mismatched coupon lookup to all orders', async () => {
-  const f = vi
-    .fn()
-    .mockResolvedValueOnce(response([]))
-    .mockResolvedValueOnce(response([{ id: 13, code: 'UNRELATED' }]))
-    .mockResolvedValueOnce(response([]))
-  const a = api(f)
-  await expect(resolveCouponOrderSearch(a, 'MISSING')).rejects.toThrow('没找到这个优惠码')
-  await expect(resolveCouponOrderSearch(a, 'MISMATCH')).rejects.toThrow('查询结果不匹配')
-  await expect(resolveCouponOrderSearch(a, 'missing@fixture.invalid')).rejects.toThrow(
-    '没找到这个邮箱',
-  )
-  expect(f).toHaveBeenCalledTimes(3)
-})
-
-it('reads only record fields and no longer depends on payment or discount amounts', async () => {
-  const f = vi.fn().mockResolvedValueOnce(
-    response(
-      [
-        row(1, {
-          total_amount: undefined,
-          balance_amount: undefined,
-          discount_amount: undefined,
-        }),
-      ],
-      1,
-      1,
-      20,
-    ),
-  )
-  const result = await couponUsagePage(api(f), filters, 1, 20)
-  expect(result.rows[0]).toEqual({
-    id: 1,
-    couponId: 7,
-    userId: 9,
-    tradeNo: 'ORDER-1',
-    status: 3,
-    createdAt: timestamp(),
-  })
-})
-
-it('enriches only visible user IDs with email and rejects unrelated results', async () => {
-  const f = vi
-    .fn()
-    .mockResolvedValueOnce(
-      response([{ id: 9, email: 'user@fixture.invalid', sensitive: 'discard' }]),
-    )
-  expect(await couponUsageUsers(api(f), [9, 10, 9])).toEqual({ 9: 'user@fixture.invalid' })
-  expect(JSON.parse(f.mock.calls[0][1].body).filter).toEqual([{ id: 'id', value: [9, 10] }])
-  const g = vi.fn().mockResolvedValueOnce(response([{ id: 11, email: 'other@fixture.invalid' }]))
-  await expect(couponUsageUsers(api(g), [9])).rejects.toThrow('条件不匹配')
 })

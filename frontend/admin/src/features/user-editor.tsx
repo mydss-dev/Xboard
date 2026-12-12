@@ -12,7 +12,7 @@ import { Field, Loading, ErrorBox } from '@/components/common'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { date, traffic } from '@/domain/format'
 import { UserPasswordDialog } from '@/features/user-password'
-import { UserTrafficRecords } from '@/features/user-traffic-records'
+import { TrafficResetDialog } from '@/features/traffic-reset'
 
 const main: FieldSpec[] = [
   { key: 'email', label: '邮箱', kind: 'email', required: true },
@@ -22,6 +22,7 @@ const main: FieldSpec[] = [
     kind: 'email',
     hint: '留空清除邀请关系，保存后生效。',
   },
+  { key: 'banned', label: '封禁账号', kind: 'boolean' },
   { key: 'remarks', label: '备注', kind: 'textarea' },
 ]
 const wallet: FieldSpec[] = [
@@ -53,7 +54,7 @@ const wallet: FieldSpec[] = [
     ],
   },
 ]
-const subscriptionPlan: FieldSpec[] = [
+const subscription: FieldSpec[] = [
   {
     key: 'plan_id',
     label: '套餐',
@@ -61,42 +62,30 @@ const subscriptionPlan: FieldSpec[] = [
     hint: '选择无套餐不会撤销现有节点访问权限。',
   },
   { key: 'transfer_gib', label: '流量上限（GiB）', kind: 'number', min: 0, required: true },
-]
-const subscriptionLimits: FieldSpec[] = [
-  { key: 'speed_limit', label: '限速（Mbps）', kind: 'number', min: 0, integer: true },
-  { key: 'device_limit', label: '设备数量限制', kind: 'number', min: 0, integer: true },
+  { key: 'upload_gib', label: '已用上行（GiB）', kind: 'number', min: 0, required: true },
+  { key: 'download_gib', label: '已用下行（GiB）', kind: 'number', min: 0, required: true },
   {
     key: 'expired_at',
     label: '到期时间',
     kind: 'datetime',
     hint: '留空为长期有效；日期按当前浏览器时区。',
   },
-]
-const subscriptionUsage: FieldSpec[] = [
-  { key: 'upload_gib', label: '已用上行（GiB）', kind: 'number', min: 0, required: true },
-  { key: 'download_gib', label: '已用下行（GiB）', kind: 'number', min: 0, required: true },
+  { key: 'speed_limit', label: '限速（Mbps）', kind: 'number', min: 0, integer: true },
+  { key: 'device_limit', label: '设备数量限制', kind: 'number', min: 0, integer: true },
 ]
 const roles: FieldSpec[] = [
-  { key: 'banned', label: '封禁账号', kind: 'boolean' },
   { key: 'is_admin', label: '管理员权限', kind: 'boolean' },
   { key: 'is_staff', label: '员工身份', kind: 'boolean' },
 ]
-const fields = [
-  ...main,
-  ...wallet,
-  ...subscriptionPlan,
-  ...subscriptionLimits,
-  ...subscriptionUsage,
-  ...roles,
-]
+const fields = [...main, ...wallet, ...subscription, ...roles]
 export function UserEditor({
   id,
-  passwordOnly = false,
+  initialAction = 'edit',
   onClose,
   onChanged,
 }: {
   id: unknown
-  passwordOnly?: boolean
+  initialAction?: 'edit' | 'traffic' | 'password'
   onClose: () => void
   onChanged: () => void | Promise<unknown>
 }) {
@@ -110,8 +99,20 @@ export function UserEditor({
     return (
       <EditorDialog
         stableLayout
-        size={passwordOnly ? 'compact' : 'wide'}
-        title={passwordOnly ? '修改用户密码' : '编辑用户'}
+        size={
+          initialAction === 'traffic'
+            ? 'default'
+            : initialAction === 'password'
+              ? 'compact'
+              : 'wide'
+        }
+        title={
+          initialAction === 'traffic'
+            ? '流量重置'
+            : initialAction === 'password'
+              ? '修改用户密码'
+              : '用户详情'
+        }
         description={'用户 ID ' + id}
         dirty={false}
         busy={false}
@@ -120,16 +121,24 @@ export function UserEditor({
         {q.error ? <ErrorBox error={q.error} retry={() => q.refetch()} /> : <Loading />}
       </EditorDialog>
     )
-  if (passwordOnly)
-    return <UserPasswordDialog record={q.data} pendingDraft={false} onClose={onClose} />
-  return <UserForm key={String(id)} record={q.data} onClose={onClose} onChanged={onChanged} />
+  return (
+    <UserForm
+      key={String(id)}
+      initialAction={initialAction}
+      record={q.data}
+      onClose={onClose}
+      onChanged={onChanged}
+    />
+  )
 }
 function UserForm({
   record,
+  initialAction,
   onClose,
   onChanged,
 }: {
   record: RecordData
+  initialAction?: 'edit' | 'traffic' | 'password'
   onClose: () => void
   onChanged: () => void | Promise<unknown>
 }) {
@@ -156,9 +165,9 @@ function UserForm({
     setDraft(fieldsToDraft(userView(saved), fields))
     await onChanged()
   }
-  function render(specs: FieldSpec[], columns = '') {
+  function render(specs: FieldSpec[], twoColumns = false) {
     return (
-      <div className={'grid gap-4 ' + columns}>
+      <div className={'grid gap-5' + (twoColumns ? ' sm:grid-cols-2' : '')}>
         {specs.map((field) => {
           const spec = { ...field }
           if (field.key === 'plan_id') {
@@ -177,8 +186,12 @@ function UserForm({
             spec.disabled = planUnavailable
           }
           return (
-            <div key={field.key} className="min-w-0">
+            <div
+              key={field.key}
+              className={twoColumns && field.key === 'expired_at' ? 'sm:col-span-2' : undefined}
+            >
               <Field
+                key={field.key}
                 spec={spec}
                 value={draft[field.key]}
                 onChange={(value) => {
@@ -214,14 +227,32 @@ function UserForm({
       toast.error(error instanceof Error ? error.message : '重新加载失败')
     }
   }
+  if (initialAction === 'password')
+    return <UserPasswordDialog record={source} pendingDraft={dirty} onClose={onClose} />
+  if (initialAction === 'traffic')
+    return (
+      <TrafficResetDialog
+        id={String(source.id)}
+        pendingDraft={dirty}
+        backLabel="取消"
+        onClose={onClose}
+        onReset={(saved) => {
+          setSource((previous) => ({ ...previous, ...saved }))
+          setDraft((previous) => ({
+            ...previous,
+            upload_gib: userView(saved).upload_gib,
+            download_gib: userView(saved).download_gib,
+          }))
+        }}
+      />
+    )
   return (
     <EditorDialog
-      className="editor-dialog-fit"
+      stableLayout
       size="wide"
-      title={'编辑用户 · ' + source.email}
+      title={'用户详情 · ' + source.email}
       description={'用户 ID ' + source.id + ' · 创建于 ' + date(source.created_at)}
       dirty={dirty}
-      confirmDiscard
       busy={operation.busy}
       blocked={operation.reviewRequired || (planChanged && (planUnavailable || !!missingPlan))}
       onClose={onClose}
@@ -230,54 +261,33 @@ function UserForm({
       reloadNeeded={operation.reviewRequired || !!operation.error}
       onReload={reload}
     >
+      <div className="mb-5 grid grid-cols-2 gap-4 rounded-lg border p-4 text-sm">
+        <div>
+          <span className="text-muted-foreground">已用流量</span>
+          <p className="mt-1 font-medium">{traffic(Number(source.u) + Number(source.d))}</p>
+        </div>
+        <div>
+          <span className="text-muted-foreground">最近登录</span>
+          <p className="mt-1">{date(source.last_login_at)}</p>
+        </div>
+      </div>
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="editor-section-tabs">
+        <TabsList>
           <TabsTrigger value="account">账户</TabsTrigger>
           <TabsTrigger value="subscription">订阅</TabsTrigger>
           <TabsTrigger value="wallet">余额与佣金</TabsTrigger>
-          <TabsTrigger value="traffic">流量记录</TabsTrigger>
+          <TabsTrigger value="access">权限</TabsTrigger>
         </TabsList>
-        <TabsContent value="account" className="space-y-4">
-          {render(
-            main.filter((field) => field.key !== 'remarks'),
-            'sm:grid-cols-2',
-          )}
-          <p className="text-xs text-muted-foreground">最近登录：{date(source.last_login_at)}</p>
-          <section className="space-y-3 border-t pt-3" aria-label="账户安全与权限">
-            <h3 className="text-sm font-medium">安全与权限</h3>
-            {render(roles, 'sm:grid-cols-3')}
-          </section>
-          {render(main.filter((field) => field.key === 'remarks'))}
-        </TabsContent>
-        <TabsContent value="subscription" className="space-y-4">
+        <TabsContent value="account">{render(main)}</TabsContent>
+        <TabsContent value="subscription">
           {plans.error && <ErrorBox error={plans.error} retry={() => plans.refetch()} />}
           {!plans.error && planChanged && missingPlan && (
             <ErrorBox error={Error('所选套餐已不存在，请重新选择')} />
           )}
-          <section className="space-y-4" aria-label="套餐与用量限制">
-            {render(subscriptionPlan, 'sm:grid-cols-2')}
-            {render(subscriptionLimits, 'sm:grid-cols-3')}
-          </section>
-          <section className="space-y-3 border-t pt-3" aria-label="已用流量">
-            <h3 className="flex flex-wrap items-center gap-x-2 text-sm font-medium">
-              已用流量
-              <span className="text-xs font-normal text-muted-foreground">
-                {traffic(Number(source.u) + Number(source.d))}
-              </span>
-            </h3>
-            {render(subscriptionUsage, 'sm:grid-cols-2')}
-          </section>
+          {render(subscription, true)}
         </TabsContent>
-        <TabsContent value="wallet" className="space-y-4">
-          {render(wallet.slice(0, 2), 'sm:grid-cols-2')}
-          <section className="space-y-3 border-t pt-3" aria-label="折扣与佣金">
-            <h3 className="text-sm font-medium">折扣与佣金</h3>
-            {render(wallet.slice(2), 'sm:grid-cols-3')}
-          </section>
-        </TabsContent>
-        <TabsContent value="traffic">
-          <UserTrafficRecords id={String(source.id)} />
-        </TabsContent>
+        <TabsContent value="wallet">{render(wallet)}</TabsContent>
+        <TabsContent value="access">{render(roles)}</TabsContent>
       </Tabs>
       <OperationFeedback operation={{ ...operation, verified: false }} />
     </EditorDialog>

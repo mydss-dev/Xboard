@@ -47,7 +47,6 @@ export function protocolAdvancedSections(type: string): ProtocolSection[] {
         {
           key: 'multiplex.max_connections',
           label: '最大物理连接数',
-          placeholder: '选填',
           kind: 'number',
           integer: true,
         },
@@ -56,14 +55,12 @@ export function protocolAdvancedSections(type: string): ProtocolSection[] {
         {
           key: 'multiplex.brutal.up_mbps',
           label: 'Brutal 上行（Mbps）',
-          placeholder: '例如：100',
           kind: 'number',
           integer: true,
         },
         {
           key: 'multiplex.brutal.down_mbps',
           label: 'Brutal 下行（Mbps）',
-          placeholder: '例如：100',
           kind: 'number',
           integer: true,
         },
@@ -74,7 +71,7 @@ export function protocolAdvancedSections(type: string): ProtocolSection[] {
       label: 'uTLS 指纹',
       fields: [
         { key: 'utls.enabled', label: '开启 uTLS', kind: 'boolean' },
-        { key: 'utls.fingerprint', label: 'uTLS 指纹', placeholder: '选填，默认 chrome' },
+        { key: 'utls.fingerprint', label: 'uTLS 指纹', hint: '留空使用默认指纹 chrome。' },
       ],
     })
   const tlsKey = ['hysteria', 'tuic', 'anytls'].includes(type)
@@ -87,7 +84,7 @@ export function protocolAdvancedSections(type: string): ProtocolSection[] {
       label: 'ECH',
       fields: [
         { key: tlsKey + '.ech.enabled', label: '开启 ECH', kind: 'boolean' },
-        { key: tlsKey + '.ech.query_server_name', label: 'ECH 查询域名', placeholder: '选填' },
+        { key: tlsKey + '.ech.query_server_name', label: 'ECH 查询域名' },
         { key: tlsKey + '.ech.config', label: 'ECH 配置', kind: 'textarea' },
         { key: tlsKey + '.ech.key', label: 'ECH 密钥', kind: 'textarea' },
       ],
@@ -120,19 +117,19 @@ export function certificateFields(config: RecordData): FieldSpec[] {
       ],
     },
   ]
-  if (['http', 'dns', 'self'].includes(mode)) fields.push({ key: 'domain', label: '证书域名', placeholder: '例如：node.example.com' })
-  if (['http', 'dns'].includes(mode)) fields.push({ key: 'email', label: '证书联系邮箱', placeholder: '例如：admin@example.com' })
+  if (['http', 'dns', 'self'].includes(mode)) fields.push({ key: 'domain', label: '证书域名' })
+  if (['http', 'dns'].includes(mode)) fields.push({ key: 'email', label: '证书联系邮箱' })
   if (mode === 'http')
-    fields.push({ key: 'http_port', label: 'HTTP 验证端口', placeholder: '选填，默认 80', kind: 'number', integer: true })
+    fields.push({ key: 'http_port', label: 'HTTP 验证端口', kind: 'number', integer: true })
   if (mode === 'dns')
     fields.push(
-      { key: 'dns_provider', label: 'DNS 服务商', placeholder: '填写 DNS 服务商标识' },
+      { key: 'dns_provider', label: 'DNS 服务商' },
       { key: 'dns_env', label: 'DNS 环境变量', kind: 'json', jsonShape: 'object' },
     )
   if (mode === 'file')
     fields.push(
-      { key: 'cert_content', label: '证书内容', placeholder: '粘贴 PEM 格式证书', kind: 'textarea' },
-      { key: 'key_content', label: '证书私钥', placeholder: '粘贴 PEM 格式私钥', kind: 'textarea' },
+      { key: 'cert_content', label: '证书内容', kind: 'textarea' },
+      { key: 'key_content', label: '证书私钥', kind: 'textarea' },
     )
   return fields
 }

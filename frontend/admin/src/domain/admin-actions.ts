@@ -177,46 +177,62 @@ export function bulkMailPreview(api: XboardApi, payload: RecordData) {
   return safeActionRead(() => loadBulkMailPreview(api, payload))
 }
 async function loadBulkMailPreview(api: XboardApi, payload: RecordData) {
-  const scope = payload.scope
-  if (scope !== 'filtered' && scope !== 'all' && scope !== 'selected') throw Error('邮件范围无效')
-  const ids = scope === 'selected' ? payload.user_ids : undefined
-  if (
-    scope === 'selected' &&
-    (!Array.isArray(ids) || !ids.length || ids.length > 500 || new Set(ids).size !== ids.length)
+  if (!['filtered', 'all', 'selected'].includes(String(payload.scope))) throw Error('邮件范围无效')
+  if (payload.scope === 'selected') {
+    const ids = payload.user_ids as number[]
+    if (!Array.isArray(ids) || !ids.length || ids.length > 500 || new Set(ids).size !== ids.length)
+      throw Error('用户ID范围无效')
+    ids.forEach((id) => positiveId(String(id)))
+    const page = await api.paged('user', {
+      current: 1,
+      pageSize: 500,
+      filter: [{ id: 'id', value: ids }],
+    })
+    const rows = page.data.map(recipient).sort((a, b) => a.id - b.id)
+    if (
+      page.total !== ids.length ||
+      rows.length !== ids.length ||
+      new Set(rows.map((r) => r.id)).size !== ids.length ||
+      ids.some((id) => !rows.some((r) => r.id === id))
+    )
+      throw Error('选中用户已不存在或读取不完整，请重新选择')
+    const identities = rows.map((row) => row.id + ':' + row.email)
+    return { count: rows.length, rows, signature: await recipientSignature(identities) }
+  }
+  const checked = userExportPayload(
+    payload.scope as 'all' | 'filtered',
+    (payload.filter ?? []) as RecordData[],
   )
-    throw Error('用户ID范围无效')
-  if (Array.isArray(ids)) ids.forEach((id) => positiveId(String(id)))
-  const response = await api.admin(
-    'user/sendMail',
-    { ...payload, preview: true },
-    { mutating: false },
-  )
-  if (
-    !isRecord(response) ||
-    !Number.isSafeInteger(response.count) ||
-    Number(response.count) < 0 ||
-    !Array.isArray(response.rows) ||
-    typeof response.signature !== 'string' ||
-    !/^[a-f0-9]{64}$/.test(response.signature)
-  )
-    throw Error('收件范围返回不完整，请重新读取')
-  const count = Number(response.count)
-  const rows = response.rows.map((row: unknown) => {
-    if (!isRecord(row) || typeof row.email !== 'string' || !row.email.trim())
-      throw Error('用户邮箱格式无效')
-    return { id: positiveId(String(row.id)), email: row.email }
+  const page = await api.paged('user', {
+    current: 1,
+    pageSize: 20,
+    filter: checked.filter ?? [],
+    sort: [{ id: 'id', desc: false }],
   })
+  const rows = page.data.map(recipient)
   if (
-    rows.length !== (scope === 'selected' ? count : Math.min(count, 20)) ||
+    page.current_page !== 1 ||
+    rows.length !== Math.min(page.total, 20) ||
+    new Set(rows.map((r) => r.id)).size !== rows.length ||
     rows.some((r, index) => index > 0 && r.id <= rows[index - 1].id)
   )
     throw Error('收件范围返回不完整或顺序不匹配，请重新读取')
-  if (
-    Array.isArray(ids) &&
-    (ids.length !== count || ids.some((id) => !rows.some((r) => r.id === id)))
+  return {
+    count: page.total,
+    rows,
+    signature: await recipientSignature(rows.map((r) => r.id + ':' + r.email)),
+  }
+}
+function recipient(row: RecordData) {
+  if (typeof row.email !== 'string' || !row.email.trim()) throw Error('用户邮箱格式无效')
+  return { id: positiveId(String(row.id)), email: row.email }
+}
+async function recipientSignature(values: string[]) {
+  const bytes = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(JSON.stringify(values)),
   )
-    throw Error('选中用户已不存在或读取不完整，请重新选择')
-  return { count, rows, signature: response.signature }
+  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 export async function queueBulkMail(
   api: XboardApi,
@@ -230,18 +246,9 @@ export async function queueBulkMail(
   if (expected.count < 1 || canonical(fresh) !== canonical(expected))
     throw Error('收件范围已变化，请核对最新人数后再次发送')
   try {
-    if (
-      (await api.admin('user/sendMail', {
-        ...scope,
-        recipient_signature: expected.signature,
-        subject,
-        content,
-      })) !== true
-    )
+    if ((await api.admin('user/sendMail', { ...scope, subject, content })) !== true)
       throw Error('ack')
   } catch (error) {
-    if (error instanceof ApiError && error.status === 409)
-      throw Error('收件范围已变化，请核对最新名单后再次发送')
     actionFailure(error, '邮件任务可能已入队，请先检查队列与邮件日志，不要重复提交')
   }
 }

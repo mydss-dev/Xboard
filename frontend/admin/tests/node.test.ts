@@ -51,17 +51,6 @@ describe('node preservation and verification', () => {
     expect(saved).not.toHaveProperty('groups')
     expect(node.name).toBe('original')
   })
-  it('saves and clears the public relay port without changing regular node ports', async () => {
-    const original = { ...node, relay_port: null }
-    const f = vi.fn().mockResolvedValueOnce(response(original))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ data: true })))
-      .mockResolvedValueOnce(response({ ...original, relay_port: '28043' }))
-    const api = new XboardApi({ apiOrigin: 'https://backend.example', securePath: 'x' }, '', f)
-    expect((await saveNode(api, original, { relay_port: 28043 })).relay_port).toBe('28043')
-    const sent = JSON.parse(f.mock.calls[1][1].body)
-    expect(sent).toMatchObject({ relay_port: 28043, port: node.port, server_port: node.server_port })
-    expect(nodePayload({ ...original, relay_port: 28043 }, { relay_port: null }).relay_port).toBeNull()
-  })
   it('rejects malformed settings before making a request', () => {
     expect(() => nodePayload(node, { protocol_settings: [] })).toThrow()
     expect(() => nodePayload(node, { host: '' })).toThrow()

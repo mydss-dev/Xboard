@@ -53,22 +53,24 @@ it.each(['all', 'filtered'] as const)(
     await expect(exportUserCsv(api(f), scope, [])).rejects.toThrow('邮箱缺失或重复')
   },
 )
-const mailPreview = (rows: unknown[], count = rows.length, signature = 'a'.repeat(64)) =>
-  new Response(JSON.stringify({ data: { rows, count, signature } }))
 const a = { id: 1, email: 'one@example.test' },
   b = { id: 2, email: 'two@example.test' }
 it.each([
-  { rows: [a], total: 2 },
-  { rows: [a, a], total: 2 },
-  { rows: [b, a], total: 2 },
-])('rejects incomplete or non-deterministic mail preview (%j)', async ({ rows, total }) => {
-  await expect(
-    bulkMailPreview(
-      api(async () => mailPreview(rows, total)),
-      { scope: 'all' },
-    ),
-  ).rejects.toThrow('收件范围返回不完整或顺序不匹配')
-})
+  { rows: [a], total: 2, current: 1 },
+  { rows: [a, a], total: 2, current: 1 },
+  { rows: [b, a], total: 2, current: 1 },
+  { rows: [a, b], total: 2, current: 2 },
+])(
+  'rejects incomplete or non-deterministic mail preview (%j)',
+  async ({ rows, total, current }) => {
+    await expect(
+      bulkMailPreview(
+        api(async () => page(rows, total, current)),
+        { scope: 'all' },
+      ),
+    ).rejects.toThrow('收件范围返回不完整或顺序不匹配')
+  },
+)
 it('accepts a full twenty-user sample of a larger range and an empty range', async () => {
   const rows = Array.from({ length: 20 }, (_, i) => ({
     id: i + 1,
@@ -76,7 +78,7 @@ it('accepts a full twenty-user sample of a larger range and an empty range', asy
     token: 'never-retain',
   }))
   const preview = await bulkMailPreview(
-    api(async () => mailPreview(rows, 27)),
+    api(async () => page(rows, 27)),
     { scope: 'filtered', filter: [] },
   )
   expect(preview.count).toBe(27)
@@ -85,7 +87,7 @@ it('accepts a full twenty-user sample of a larger range and an empty range', asy
   expect(
     (
       await bulkMailPreview(
-        api(async () => mailPreview([], 0)),
+        api(async () => page([], 0)),
         { scope: 'all' },
       )
     ).count,
@@ -94,43 +96,13 @@ it('accepts a full twenty-user sample of a larger range and an empty range', asy
 it('never sends if the preview becomes incomplete during final recheck', async () => {
   const f = vi
     .fn()
-    .mockResolvedValueOnce(mailPreview([a, b]))
-    .mockResolvedValueOnce(mailPreview([a], 2))
+    .mockResolvedValueOnce(page([a, b]))
+    .mockResolvedValueOnce(page([a], 2))
   const instance = api(f),
     scope = { scope: 'all' },
     preview = await bulkMailPreview(instance, scope)
   await expect(queueBulkMail(instance, scope, preview, '主题', '正文')).rejects.toThrow(
     '收件范围返回不完整',
   )
-  expect(f.mock.calls.every(([, req]) => JSON.parse(String(req.body)).preview)).toBe(true)
-})
-
-it('refuses a changed full-cohort signature even if the displayed sample is identical', async () => {
-  const f = vi
-    .fn()
-    .mockResolvedValueOnce(mailPreview([a, b]))
-    .mockResolvedValueOnce(mailPreview([a, b], 2, 'b'.repeat(64)))
-  const instance = api(f),
-    scope = { scope: 'all' }
-  const preview = await bulkMailPreview(instance, scope)
-  await expect(queueBulkMail(instance, scope, preview, '主题', '正文')).rejects.toThrow(
-    '范围已变化',
-  )
-  expect(f.mock.calls.every(([, req]) => JSON.parse(String(req.body)).preview)).toBe(true)
-})
-it('shows a normal retryable confirmation error when final verification rejects the cohort', async () => {
-  const f = vi
-    .fn()
-    .mockResolvedValueOnce(mailPreview([a, b]))
-    .mockResolvedValueOnce(mailPreview([a, b]))
-    .mockResolvedValueOnce(
-      new Response(JSON.stringify({ message: 'synthetic conflict' }), { status: 409 }),
-    )
-  const instance = api(f),
-    scope = { scope: 'all' }
-  const preview = await bulkMailPreview(instance, scope)
-  await expect(queueBulkMail(instance, scope, preview, '主题', '正文')).rejects.toThrow(
-    '范围已变化',
-  )
-  expect(JSON.parse(String(f.mock.calls[2][1].body)).recipient_signature).toBe(preview.signature)
+  expect(f.mock.calls.some(([url]) => String(url).includes('sendMail'))).toBe(false)
 })
