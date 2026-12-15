@@ -16,6 +16,7 @@ export interface FieldSpec {
   hint?: string
   help?: string
   placeholder?: string
+  autoComplete?: string
   dateClearLabel?: string
   required?: boolean
   options?: [string, string][]

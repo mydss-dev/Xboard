@@ -478,6 +478,7 @@ export function Field({
                       : 'text'
             }
             required={spec.required}
+            autoComplete={spec.autoComplete}
             placeholder={spec.placeholder ?? (requiredNumber ? '请输入数值' : undefined)}
             min={spec.min}
             max={spec.max}

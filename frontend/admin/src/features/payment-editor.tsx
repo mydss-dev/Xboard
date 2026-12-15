@@ -23,28 +23,70 @@ import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
 import { ErrorBox, Loading, Field } from '@/components/common'
 import { DynamicFields } from '@/components/dynamic-fields'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+const gatewayCopy: Record<string, Partial<Pick<FieldSpec, 'label' | 'placeholder' | 'help'>>> = {
+  coinpayments_merchant_id: { label: '商户 ID', placeholder: '取自 Account Settings' },
+  coinpayments_ipn_secret: { label: 'IPN 通知密钥', placeholder: '取自 Merchant Settings' },
+  coinpayments_currency: {
+    placeholder: '例如 USD',
+    help: '使用大写货币代码，建议和 Merchant Settings 一致。',
+  },
+  coinbase_url: { label: 'Coinbase Commerce API 地址', placeholder: 'https://…' },
+  coinbase_api_key: { label: 'API 密钥' },
+  coinbase_webhook_key: { label: 'Webhook 签名密钥' },
+  btcpay_url: {
+    label: 'BTCPay 服务地址',
+    placeholder: 'https://btcpay.example.com/',
+    help: '地址末尾必须有斜杠（/）。',
+  },
+  btcpay_storeId: { label: '商店 ID', placeholder: 'BTCPay 商店标识，不是登录邮箱' },
+  btcpay_api_key: { label: 'API 密钥', placeholder: '取自个人设置，不是商店设置' },
+  btcpay_webhook_key: { label: 'Webhook 通知密钥' },
+  mgate_url: { label: 'MGate 网关地址', placeholder: 'https://…' },
+  mgate_app_id: { label: '应用 ID（APP ID）' },
+  mgate_app_secret: { label: '应用密钥（App Secret）' },
+  mgate_source_currency: { placeholder: '留空使用 CNY' },
+}
 function gatewayDisplay(spec: DynamicSpec): DynamicSpec {
-  if (!spec.supported || !spec.hint) return spec
+  if (!spec.supported) return spec
+  const field: DynamicSpec = {
+    ...spec,
+    autoComplete: spec.sensitive ? 'new-password' : 'off',
+  }
+  const copy = gatewayCopy[spec.key]
+  if (copy) return { ...field, ...copy, hint: undefined }
+  if (!spec.hint) return field
   const normalize = (value: string) => value.replace(/[\s。！.!]/g, '').toLowerCase()
   const hint = normalize(spec.hint)
   const label = normalize(spec.label)
-  if (hint === '请填写' + label || hint === '填写' + label) return { ...spec, hint: undefined }
-  if (label === '支付网关地址' || label === '支付类型')
-    return { ...spec, help: spec.hint, hint: undefined }
-  return spec
+  return {
+    ...field,
+    hint: undefined,
+    help:
+      hint === label || hint === '请填写' + label || hint === '填写' + label
+        ? undefined
+        : spec.hint,
+  }
 }
 const basic: FieldSpec[] = [
-  { key: 'name', label: '名称', required: true },
-  { key: 'icon', label: '图标地址' },
+  { key: 'name', label: '名称', required: true, placeholder: '例如：微信支付' },
+  { key: 'icon', label: '图标地址', placeholder: '选填，图片链接' },
   {
     key: 'notify_domain',
     label: '自定义通知域名',
     placeholder: '留空使用默认通知域名',
   },
-  { key: 'fixed_yuan', label: '固定手续费（元）', kind: 'number', min: 0, step: '0.01' },
+  {
+    key: 'fixed_yuan',
+    label: '固定手续费（元）',
+    kind: 'number',
+    min: 0,
+    step: '0.01',
+    placeholder: '留空不收固定手续费',
+  },
   {
     key: 'handling_fee_percent',
     label: '手续费比例（%）',
+    placeholder: '留空不收比例手续费',
     kind: 'number',
     min: 0,
     max: 100,
@@ -295,7 +337,7 @@ function PaymentForm({
       <Tabs defaultValue="basic">
         <TabsList className="editor-section-tabs">
           <TabsTrigger value="basic">渠道信息</TabsTrigger>
-          <TabsTrigger value="config">网关配置</TabsTrigger>
+          <TabsTrigger value="config">{method ? method + ' 配置' : '网关配置'}</TabsTrigger>
         </TabsList>
         <TabsContent value="basic">
           <div className="form-grid">
@@ -353,6 +395,7 @@ function PaymentForm({
               ) : (
                 <>
                   <DynamicFields
+                    key={method}
                     schema={schema}
                     draft={configDraft}
                     editSecrets={true}
