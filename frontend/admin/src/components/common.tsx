@@ -284,19 +284,21 @@ export function Pager({
   size: number
   total: number
   onPage: (n: number) => void
-  onSize: (n: number) => void
+  onSize?: (n: number) => void
 }) {
   const pages = Math.max(1, Math.ceil(total / size))
   return (
     <div className="pager">
       <span className="pager-total">共 {total} 条</span>
       <div className="pager-controls flex items-center gap-2">
-        <NativeSelect
-          label="每页条数"
-          value={String(size)}
-          onChange={(v) => onSize(Number(v))}
-          options={[10, 20, 50, 100].map((n) => [String(n), `${n} 条 / 页`])}
-        />
+        {onSize && (
+          <NativeSelect
+            label="每页条数"
+            value={String(size)}
+            onChange={(v) => onSize(Number(v))}
+            options={[10, 20, 50, 100].map((n) => [String(n), `${n} 条 / 页`])}
+          />
+        )}
         <span
           className="pager-position px-2 tabular-nums"
           aria-label={`第 ${page} 页，共 ${pages} 页`}

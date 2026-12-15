@@ -7,6 +7,7 @@ import { PageTitle, ErrorBox, Loading, Refresh, NativeSelect, Empty } from '@/co
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DateRangeCalendar } from '@/components/date-range-calendar'
 import { MetricTrend } from '@/components/metric-trend'
+import { QueueMonitor } from '@/features/system'
 import {
   defaultDays,
   recentDays,
@@ -217,6 +218,9 @@ export function Dashboard() {
             </div>
           </CardContent>
         </Card>
+      </div>
+      <div className="mt-6">
+        <QueueMonitor />
       </div>
     </>
   )
