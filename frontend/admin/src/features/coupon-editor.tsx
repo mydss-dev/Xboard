@@ -92,7 +92,7 @@ export function CouponEditor({
         stableLayout
         size="wide"
         title="优惠券规则"
-        description="读取完整规则与可选套餐。"
+        description=""
         dirty={false}
         busy={false}
         onClose={onClose}

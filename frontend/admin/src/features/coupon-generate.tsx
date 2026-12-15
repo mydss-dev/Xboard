@@ -131,7 +131,7 @@ export function CouponGenerateDialog({
       className="editor-dialog-fit"
       size="wide"
       title="生成优惠券"
-      description="数量为1时生成单张，多张使用相同规则、不同优惠码。"
+      description=""
       dirty={!frozen && validCount}
       navigationDirty={!operation.verified}
       busy={operation.busy}
@@ -198,9 +198,6 @@ export function CouponGenerateDialog({
           </TabsTrigger>
         </TabsList>
         <TabsContent value="basic">
-          <p className="mb-4 text-xs text-muted-foreground">
-            设置名称、优惠额度与有效期，使用范围在“使用限制”中选择。
-          </p>
           <fieldset disabled={frozen} className="form-grid">
             {renderFields(basicFields.filter((f) => f.kind !== 'datetime' && f.key !== 'code'))}
             <Field

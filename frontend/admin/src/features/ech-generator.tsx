@@ -34,7 +34,7 @@ export function EchGenerator({
     <EditorDialog
       size="compact"
       title="生成 ECH 密钥与配置"
-      description="仅生成材料，不保存或启用节点。"
+      description=""
       dirty={!!name && !result}
       navigationDirty={pendingDraft || !!name || !!result}
       busy={busy}
@@ -58,8 +58,7 @@ export function EchGenerator({
       busyLabel="生成中…"
     >
       <p className="mb-4 text-sm">
-        填写 ECH
-        公用域名。生成结果包含服务端私钥，请妥善保管；窗口关闭后不保留。当前节点草稿继续保留。
+        生成结果含服务端私钥，关闭后不保留，请先下载保存。当前节点草稿保留。
       </p>
       <label className="field">
         ECH 公用域名
@@ -71,8 +70,7 @@ export function EchGenerator({
         />
       </label>
       <p className="my-4 text-sm text-muted-foreground">
-        现有后端存在 ECH
-        字段路径保存差异，因此本工具不自动覆盖协议JSON或启用ECH。生成成功不代表节点保存或实际握手可用。
+        后端 ECH 保存仍有限制，生成材料不会自动写入或启用节点，也未验证实际连接。
       </p>
       {error != null && <ErrorBox error={error} />}
       {result && (

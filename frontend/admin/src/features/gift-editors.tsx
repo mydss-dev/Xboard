@@ -105,7 +105,7 @@ export function GiftTemplateEditor({
         stableLayout
         size="wide"
         title="礼品卡模板"
-        description="读取完整模板。"
+        description=""
         dirty={false}
         busy={false}
         onClose={onClose}
@@ -281,7 +281,7 @@ export function GiftCodeEditor({
         stableLayout
         size="compact"
         title="兑换码详情"
-        description="按批次读取并核对身份。"
+        description=""
         dirty={false}
         busy={false}
         onClose={onClose}
