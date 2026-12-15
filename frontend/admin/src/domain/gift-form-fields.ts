@@ -24,7 +24,6 @@ export function giftConfigFields(
     },
     { key: 'expire_days', label: '延长订阅（天）', kind: 'number', min: 0, integer: true },
     { key: 'device_limit', label: '增加设备数', kind: 'number', min: 0, integer: true },
-    { key: 'reset_package', label: '重置已用流量', kind: 'boolean' },
     {
       key: 'plan_id',
       label: '奖励套餐',
@@ -42,6 +41,7 @@ export function giftConfigFields(
       storageScale: 0.01,
       step: 'any',
     },
+    { key: 'reset_package', label: '重置已用流量', kind: 'boolean' },
   ]
   return {
     rewards: [
@@ -67,7 +67,8 @@ export function giftConfigFields(
         kind: 'number',
         min: 0,
         integer: true,
-        hint: '仅限新用户时生效；未设置时按7天判断。',
+        placeholder: '留空按 7 天',
+        help: '仅开启「仅限新用户」时生效。',
       },
       { key: 'paid_user_only', label: '仅限已付费用户', kind: 'boolean' },
       { key: 'require_invite', label: '必须有邀请人', kind: 'boolean' },
@@ -89,7 +90,8 @@ export function giftConfigFields(
         kind: 'number',
         min: 0,
         integer: true,
-        hint: '未设置为不限；0禁止兑换。',
+        placeholder: '不限次数',
+        help: '填 0 禁止兑换。',
       },
       { key: 'cooldown_hours', label: '兑换间隔（小时）', kind: 'number', min: 0, integer: true },
     ],
@@ -99,7 +101,8 @@ export function giftConfigFields(
         label: '活动奖励倍率',
         kind: 'number',
         min: 0,
-        hint: '可能影响所有数值奖励，启用前请核对实际奖励。',
+        placeholder: '留空为 1 倍',
+        help: '可能影响所有数值奖励，启用前请核对实际奖励。',
       },
       { key: 'start_time', label: '活动开始时间', kind: 'datetime' },
       { key: 'end_time', label: '活动结束时间', kind: 'datetime' },

@@ -1,7 +1,8 @@
 import { DateTimeField } from '@/components/date-time-field'
 import { useId, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
-import { ChoiceCard } from '@/components/choice-card'
+import { PlanScopeChoices } from '@/components/plan-scope-choices'
+import { ContextHelp } from '@/components/common'
 import { isRecord } from '@/api/client'
 import { localDateTime, type FieldSpec } from '@/domain/forms'
 import {
@@ -261,45 +262,17 @@ function ValueEditor({
   if (array) {
     const rows = Array.isArray(value) ? value : []
     if (spec?.jsonOptions) {
-      const options = [
-        ...spec.jsonOptions,
-        ...rows
-          .filter((v) => !spec.jsonOptions!.some(([key]) => key === String(v)))
-          .map((v): [string, string] => [String(v), `已保存选项 ${String(v)}（当前未返回）`]),
-      ]
       return (
-        <div className="space-y-2">
-          <p className="text-xs text-muted-foreground">
-            {spec.emptyAsNull
-              ? value == null
-                ? '当前不限制。'
-                : rows.length
-                  ? `已选择 ${rows.length} 项。`
-                  : '当前限制为空，请选择允许项或取消限制。'
-              : '不勾选为不限。'}
-          </p>
-          <div className="grid max-h-52 gap-2 overflow-auto sm:grid-cols-2">
-            {options.map(([key, name]) => (
-              <ChoiceCard
-                key={key}
-                label={label + ' ' + name}
-                displayLabel={name}
-                checked={rows.some((v) => String(v) === key)}
-                onChange={(checked) => {
-                  const next = checked
-                    ? [...rows, spec.jsonNumberValues ? Number(key) : key]
-                    : rows.filter((v) => String(v) !== key)
-                  onChange(spec.emptyAsNull && !next.length ? null : next)
-                }}
-              />
-            ))}
-          </div>
-          {spec.emptyAsNull && value != null && (
-            <Button type="button" size="sm" variant="ghost" onClick={() => onChange(null)}>
-              取消{label}限制
-            </Button>
-          )}
-        </div>
+        <PlanScopeChoices
+          label={label}
+          plans={spec.jsonOptions.map(([key, name]) => ({
+            id: spec.jsonNumberValues ? Number(key) : key,
+            name,
+          }))}
+          selectedPlans={rows}
+          explicitEmpty={spec.emptyAsNull && Array.isArray(value) && !rows.length}
+          onPlans={(next) => onChange(spec.emptyAsNull && !next?.length ? null : next ?? [])}
+        />
       )
     }
     if (
@@ -396,8 +369,12 @@ function ValueEditor({
       known = spec?.jsonFields ?? []
     const extras = Object.keys(data).filter((k) => !known.some((f) => f.key === k))
     const renderKey = (name: string, field?: FieldSpec) => (
-      <fieldset key={name} disabled={field?.disabled} className="min-w-0 space-y-2">
-        {(field?.kind === 'json' || (data[name] !== null && typeof data[name] === 'object')) && (
+      <fieldset
+        key={name}
+        disabled={field?.disabled}
+        className={field?.jsonOptions ? 'col-span-full min-w-0' : 'min-w-0 space-y-2'}
+      >
+        {!field?.jsonOptions && (field?.kind === 'json' || (data[name] !== null && typeof data[name] === 'object')) && (
           <p className="text-sm font-medium">{field?.label ?? name}</p>
         )}
         <ValueEditor
@@ -493,7 +470,14 @@ function ValueEditor({
   }
   return (
     <div className={kind === 'boolean' ? 'field field-switch' : 'field'}>
-      <label htmlFor={id}>{label}</label>
+      {spec?.help ? (
+        <div className="flex min-w-0 items-center gap-1.5">
+          <label htmlFor={id} className="text-sm font-medium">{label}</label>
+          <ContextHelp label={label + '说明'}>{spec.help}</ContextHelp>
+        </div>
+      ) : (
+        <label htmlFor={id}>{label}</label>
+      )}
       {kind === 'select' ? (
         <select
           id={id}
@@ -580,6 +564,7 @@ function ValueEditor({
           min={spec?.min}
           max={spec?.max}
           step={spec?.step ?? (spec?.integer ? '1' : 'any')}
+          placeholder={spec?.placeholder}
           {...(spec?.kind === 'time'
             ? {
                 placeholder: 'HH:mm',
