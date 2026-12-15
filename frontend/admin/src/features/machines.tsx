@@ -444,7 +444,7 @@ function MachineDetail({
             <>
               {!(nodes.data ?? []).length ? (
                 <p className="rounded-md border border-dashed px-4 py-5 text-center text-sm text-muted-foreground">
-                  暂无关联节点，可新增节点或关联已有节点。
+                  暂无关联节点
                 </p>
               ) : (
                 <Table columns={['text', 'text', 'text', 'text', 'status', 'actions']}>

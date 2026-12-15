@@ -121,6 +121,12 @@ export function Plugins() {
         }
       />
       <OperationFeedback operation={operation} />
+      {!q.isLoadingError && catalog.error && (
+        <div className="mb-4 space-y-2">
+          <h2 className="text-sm font-medium">插件扩展入口加载失败</h2>
+          <ErrorBox error={catalog.error} retry={() => void catalog.refetch()} />
+        </div>
+      )}
       <div className="toolbar mb-5 rounded-lg border">
         <NativeSelect
           label="插件类型"
@@ -166,9 +172,9 @@ export function Plugins() {
                   {plugin.is_installed ? (plugin.is_enabled ? '已开启' : '已关闭') : '未安装'}
                 </Badge>
               </div>
-              <p className="min-h-12 text-sm leading-6 text-muted-foreground">
-                {String(plugin.description ?? '')}
-              </p>
+              {typeof plugin.description === 'string' && plugin.description.trim() && (
+                <p className="text-sm leading-6 text-muted-foreground">{plugin.description}</p>
+              )}
               <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
                 {(catalog.data ?? [])
                   .filter(

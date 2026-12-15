@@ -23,6 +23,7 @@ import {
 } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { DateTimeField } from '@/components/date-time-field'
 import { PageLayout, PageActions } from '@/components/page-layout'
 import {
   Table,
@@ -81,6 +82,9 @@ function ResetRecords() {
     if (q.data && filter.page > q.data.lastPage)
       setFilter((f) => ({ ...f, page: q.data!.lastPage }))
   }, [q.data, filter.page])
+  const hasFilters = Boolean(
+    filter.userId || filter.email || filter.type || filter.source || filter.start || filter.end,
+  )
   return (
     <>
       <section className="data-panel">
@@ -142,34 +146,29 @@ function ResetRecords() {
               onChange={(email) => setDraft({ ...draft, email })}
             />
           </label>
-          <label className="grid min-w-0 gap-2 text-sm">
+          <div className="grid min-w-0 gap-2 text-sm">
             <span>开始日期</span>
-            <Input
-              type="date"
-              aria-label="日志开始日期"
+            <DateTimeField
+              dateOnly
+              label="日志开始日期"
               value={draft.start}
-              onChange={(e) => setDraft({ ...draft, start: e.target.value })}
+              onChange={(start) => setDraft((previous) => ({ ...previous, start }))}
             />
-          </label>
-          <label className="grid min-w-0 gap-2 text-sm">
+          </div>
+          <div className="grid min-w-0 gap-2 text-sm">
             <span>结束日期</span>
-            <Input
-              type="date"
-              aria-label="日志结束日期"
+            <DateTimeField
+              dateOnly
+              label="日志结束日期"
               value={draft.end}
-              onChange={(e) => setDraft({ ...draft, end: e.target.value })}
+              onChange={(end) => setDraft((previous) => ({ ...previous, end }))}
             />
-          </label>
+          </div>
           <div className="col-span-2 flex flex-wrap justify-end gap-2">
             <Button variant="outline" type="submit" disabled={q.isFetching}>
               查询
             </Button>
-            {(filter.userId ||
-              filter.email ||
-              filter.type ||
-              filter.source ||
-              filter.start ||
-              filter.end) && (
+            {hasFilters && (
               <Button
                 type="button"
                 variant="outline"
@@ -207,7 +206,7 @@ function ResetRecords() {
         ) : q.isError ? (
           <ErrorBox error={q.error} retry={() => q.refetch()} />
         ) : !q.data.rows.length ? (
-          <Empty />
+          <Empty filtered={hasFilters} />
         ) : (
           <Table columns={['text', 'text', 'text', 'text', 'text', 'metric', 'metric']}>
             <TableHeader>

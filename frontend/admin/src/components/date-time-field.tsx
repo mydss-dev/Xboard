@@ -18,7 +18,8 @@ export function DateTimeField({
   required = false,
   disabled = false,
   clearLabel = '清除',
-  emptyLabel = '选择日期和时间',
+  dateOnly = false,
+  emptyLabel = dateOnly ? '选择日期' : '选择日期和时间',
   id: controlId,
   describedBy,
   value,
@@ -29,6 +30,7 @@ export function DateTimeField({
   disabled?: boolean
   clearLabel?: string
   emptyLabel?: string
+  dateOnly?: boolean
   id?: string
   describedBy?: string
   value: string
@@ -58,6 +60,15 @@ export function DateTimeField({
   }
 
   function apply() {
+    if (dateOnly) {
+      if (!validDay(day)) {
+        setError('请输入有效的日期。')
+        return
+      }
+      if (day !== value) onChange(day)
+      close()
+      return
+    }
     const next = day + 'T' + time
     const timestamp = new Date(next).getTime() / 1000
     if (!validDay(day) || !/^\d{2}:\d{2}$/.test(time) || localDateTime(timestamp) !== next) {
@@ -102,7 +113,9 @@ export function DateTimeField({
               setError('')
             }}
           />
-          <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
+          <div
+            className={dateOnly ? undefined : 'grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2'}
+          >
             <label className="grid min-w-0 gap-1 text-xs">
               日期
               <Input
@@ -118,17 +131,19 @@ export function DateTimeField({
                 }}
               />
             </label>
-            <label className="grid min-w-0 gap-1 text-xs">
-              本地时间
-              <Input
-                placeholder="HH:mm"
-                value={time}
-                onChange={(event) => {
-                  setTime(event.target.value)
-                  setError('')
-                }}
-              />
-            </label>
+            {!dateOnly && (
+              <label className="grid min-w-0 gap-1 text-xs">
+                本地时间
+                <Input
+                  placeholder="HH:mm"
+                  value={time}
+                  onChange={(event) => {
+                    setTime(event.target.value)
+                    setError('')
+                  }}
+                />
+              </label>
+            )}
           </div>
           {error && (
             <p className="text-xs text-destructive" role="alert">
