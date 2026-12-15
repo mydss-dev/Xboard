@@ -566,11 +566,9 @@ function ValueEditor({
           type={
             kind === 'number'
               ? 'number'
-              : spec?.kind === 'time'
-                ? 'time'
-                : spec?.kind === 'password'
-                  ? 'password'
-                  : 'text'
+              : spec?.kind === 'password'
+                ? 'password'
+                : 'text'
           }
           value={
             value == null
@@ -582,6 +580,15 @@ function ValueEditor({
           min={spec?.min}
           max={spec?.max}
           step={spec?.step ?? (spec?.integer ? '1' : 'any')}
+          {...(spec?.kind === 'time'
+            ? {
+                placeholder: 'HH:mm',
+                pattern: '(?:[01][0-9]|2[0-3]):[0-5][0-9]',
+                title: '请输入 24 小时制时间，例如 09:30',
+                required: spec.required,
+                spellCheck: false,
+              }
+            : {})}
           onChange={(e) => (kind === 'number' ? numeric(e.target) : onChange(e.target.value))}
         />
       )}

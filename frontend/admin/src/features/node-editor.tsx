@@ -1,5 +1,5 @@
 import { nodeCopy } from '@/domain/business-copy'
-import { useId, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
@@ -17,8 +17,6 @@ import { ProtocolFields } from '@/features/node-protocol'
 import { NodeCertificateFields } from '@/features/node-certificate'
 import { EchGenerator } from '@/features/ech-generator'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 const basics: FieldSpec[] = [
   { key: 'name', label: '节点名称', placeholder: '例如：日本 01', required: true },
   { key: 'code', label: '自定义节点 ID', placeholder: '选填' },
@@ -94,8 +92,8 @@ const advanced: FieldSpec[] = [
     itemKind: 'object',
     itemLabel: '时段',
     itemFields: [
-      { key: 'start', label: '开始时间', kind: 'time' },
-      { key: 'end', label: '结束时间', kind: 'time' },
+      { key: 'start', label: '开始时间', kind: 'time', required: true },
+      { key: 'end', label: '结束时间', kind: 'time', required: true },
       { key: 'rate', label: '流量倍率', placeholder: '例如：1.0', kind: 'number', min: 0 },
     ],
   },
@@ -136,7 +134,6 @@ export function NodeEditor({
     [activeTab, setActiveTab] = useState('basic'),
     [draft, setDraft] = useState(() => fieldsToDraft(nodeFormView(node), all))
   const protocolDrafts = useRef<Record<string, string>>({})
-  const rateTimeId = useId()
   const groups = useQuery({
     queryKey: ['resource', 'groups'],
     queryFn: ({ signal }) => api.list('server/group/fetch', signal),
@@ -352,31 +349,12 @@ export function NodeEditor({
         </TabsContent>
         <TabsContent value="advanced">
           <div className="space-y-5">
-            {render(advanced.filter((f) => f.key === 'tags'))}
-            <div className="form-grid">
-              <Field
-                spec={advanced.find((f) => f.key === 'transfer_gib')!}
-                value={draft.transfer_gib}
-                onChange={(value) => change('transfer_gib', value)}
-              />
-              <div className="field">
-                <Label htmlFor={rateTimeId}>分时倍率</Label>
-                <div className="flex h-9 items-center justify-between rounded-md border px-3">
-                  <span className="text-sm text-muted-foreground">
-                    {draft.rate_time_enable ? '已开启' : '已关闭'}
-                  </span>
-                  <Switch
-                    id={rateTimeId}
-                    aria-label="分时倍率"
-                    checked={Boolean(draft.rate_time_enable)}
-                    disabled={operation.busy}
-                    onCheckedChange={(value) => change('rate_time_enable', value)}
-                  />
-                </div>
-              </div>
-            </div>
-            {Boolean(draft.rate_time_enable) &&
-              render(advanced.filter((f) => f.key === 'rate_time_ranges'))}
+            {render(advanced.filter((f) => f.key === 'tags' || f.key === 'transfer_gib'))}
+            <section className="space-y-4 border-t pt-4" aria-label="分时倍率">
+              {render(advanced.filter((f) => f.key === 'rate_time_enable'))}
+              {Boolean(draft.rate_time_enable) &&
+                render(advanced.filter((f) => f.key === 'rate_time_ranges'))}
+            </section>
             {['custom_outbounds', 'custom_routes']
               .filter(
                 (key) =>

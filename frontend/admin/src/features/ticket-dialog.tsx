@@ -212,7 +212,6 @@ function Conversation({
                   {fromUser ? '发起人' : '客服'}
                   {m.user_id === actor ? '（当前账号）' : ''}
                 </strong>
-                <span>#{text(m.id)}</span>
                 <time>{date(m.created_at)}</time>
               </div>
               <p className="whitespace-pre-wrap break-words text-sm leading-7">
