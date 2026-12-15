@@ -1,4 +1,5 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
+import * as Popover from '@radix-ui/react-popover'
 import { CalendarDays } from 'lucide-react'
 import { DateRangeCalendar } from '@/components/date-range-calendar'
 import { Button } from '@/components/ui/button'
@@ -35,7 +36,6 @@ export function DateTimeField({
 }) {
   const generatedId = useId()
   const id = controlId ?? generatedId
-  const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [day, setDay] = useState('')
   const [time, setTime] = useState('')
@@ -45,7 +45,6 @@ export function DateTimeField({
 
   function close() {
     setOpen(false)
-    trigger.current?.focus()
   }
 
   function start() {
@@ -70,32 +69,29 @@ export function DateTimeField({
   }
 
   return (
-    <div className="min-w-0">
-      <Button
-        ref={trigger}
-        id={id}
-        type="button"
-        variant="outline"
-        className="w-full justify-between tabular-nums"
-        disabled={disabled}
-        aria-label={label + '：' + (value ? value.replace('T', ' ') : emptyLabel)}
-        aria-describedby={describedBy}
-        aria-expanded={open}
-        aria-controls={open ? id + '-selection' : undefined}
-        onClick={() => (open ? close() : start())}
-      >
-        {value ? value.replaceAll('-', '/').replace('T', ' ') : emptyLabel}
-        <CalendarDays aria-hidden="true" />
-      </Button>
-      {open && (
-        <div
+    <Popover.Root open={open} onOpenChange={(next) => (next ? start() : close())}>
+      <Popover.Trigger asChild>
+        <Button
+          id={id}
+          type="button"
+          variant="outline"
+          className="w-full justify-between tabular-nums"
+          disabled={disabled}
+          aria-label={label + '：' + (value ? value.replace('T', ' ') : emptyLabel)}
+          aria-describedby={describedBy}
+        >
+          {value ? value.replaceAll('-', '/').replace('T', ' ') : emptyLabel}
+          <CalendarDays aria-hidden="true" />
+        </Button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
           id={id + '-selection'}
-          className="mt-2 min-w-0 max-w-sm space-y-3 rounded-lg border bg-popover p-2 text-popover-foreground"
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape') return
-            event.stopPropagation()
-            close()
-          }}
+          aria-label={label}
+          align="end"
+          sideOffset={6}
+          collisionPadding={12}
+          className="z-[60] w-80 max-w-[calc(100vw-1.5rem)] max-h-[var(--radix-popover-content-available-height)] space-y-3 overflow-y-auto rounded-lg border bg-popover p-3 text-popover-foreground shadow-md"
         >
           <DateRangeCalendar
             key={calendarDay}
@@ -169,8 +165,8 @@ export function DateTimeField({
               确定
             </Button>
           </div>
-        </div>
-      )}
-    </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   )
 }

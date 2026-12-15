@@ -756,7 +756,22 @@ label.field,
 }
 .settings-panel {
   padding: 28px;
-  max-width: 1050px;
+  min-width: 0;
+  container: settings / inline-size;
+}
+.settings-fields,
+.settings-switches {
+  align-items: start;
+}
+.settings-switches > .field-switch {
+  min-height: 44px;
+  padding: 8px 12px;
+}
+@container settings (min-width: 1100px) {
+  .settings-fields,
+  .settings-switches {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .sticky-save {
   display: flex;
@@ -767,7 +782,6 @@ label.field,
   bottom: 0;
   background: var(--background);
   z-index: 5;
-  max-width: 1050px;
   border-top: 1px solid var(--border);
 }
 .sticky-save .form-actions-auxiliary {

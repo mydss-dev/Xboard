@@ -106,6 +106,38 @@ function SettingsForm({
       },
     )
   }
+  function renderField(key: string, value: unknown) {
+    const spec = configField(key, value),
+      current = Object.hasOwn(changes, key) ? changes[key] : configValue(key, value)
+    const trial = key === 'try_out_plan_id'
+    const trialOptions: [string, string][] = [
+      ['0', '关闭试用'],
+      ...(trialPlans.data ?? []).map((p) => [String(p.id), String(p.name)] as [string, string]),
+    ]
+    if (trial && !trialOptions.some(([id]) => id === String(current)))
+      trialOptions.push([String(current), '当前套餐 #' + String(current)])
+    return (
+      <Field
+        key={key}
+        spec={{
+          ...spec,
+          ...(trial ? { label: '试用套餐', options: trialOptions, hint: undefined } : {}),
+          disabled:
+            spec.disabled ||
+            busy ||
+            operation.reviewRequired ||
+            (trial && (trialPlans.isPending || !!trialPlans.error)),
+        }}
+        value={current}
+        onChange={(v) => {
+          const next = { ...changes }
+          if (configDraftEqual(key, v, value)) delete next[key]
+          else next[key] = v
+          setChanges(next)
+        }}
+      />
+    )
+  }
   if (registeringTelegram)
     return (
       <TelegramWebhookDialog
@@ -134,69 +166,55 @@ function SettingsForm({
             </TabsTrigger>
           ))}
         </TabsList>
-        {groups.map(([group, values]) => (
-          <TabsContent key={group} value={group}>
-            <section className="settings-panel">
-              <div className="mb-6">
-                <h2 className="text-lg font-semibold">{names[group] ?? group}</h2>
-                {group === 'frontend' && (
-                  <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
-                    <Button variant="outline" asChild>
-                      <Link to="/themes">管理内置主题</Link>
-                    </Button>
-                    <span className="text-muted-foreground">用于后端一体部署的用户端主题。</span>
+        {groups.map(([group, values]) => {
+          const entries = Object.entries(values).filter(
+            ([key]) =>
+              configKnown(key) &&
+              !['device_limit_mode', 'recaptcha_enable', 'frontend_admin_path'].includes(key),
+          )
+          const switches = entries.filter(
+            ([key, value]) => configField(key, value).kind === 'boolean',
+          )
+          const fields = entries.filter(
+            ([key, value]) => configField(key, value).kind !== 'boolean',
+          )
+          return (
+            <TabsContent key={group} value={group}>
+              <section className="settings-panel">
+                <div className="mb-6">
+                  <h2 className="text-lg font-semibold">{names[group] ?? group}</h2>
+                  {group === 'frontend' && (
+                    <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+                      <Button variant="outline" asChild>
+                        <Link to="/themes">管理内置主题</Link>
+                      </Button>
+                      <span className="text-muted-foreground">用于后端一体部署的用户端主题。</span>
+                    </div>
+                  )}
+                </div>
+                {Object.hasOwn(values, 'try_out_plan_id') && trialPlans.error && (
+                  <ErrorBox error={trialPlans.error} retry={() => void trialPlans.refetch()} />
+                )}
+                {fields.length > 0 && (
+                  <div className="form-grid settings-fields">
+                    {fields.map(([key, value]) => renderField(key, value))}
                   </div>
                 )}
-              </div>
-              {Object.hasOwn(values, 'try_out_plan_id') && trialPlans.error && (
-                <ErrorBox error={trialPlans.error} retry={() => void trialPlans.refetch()} />
-              )}
-              <div className="form-grid">
-                {Object.entries(values).map(([key, value]) => {
-                  const spec = configField(key, value),
-                    current = Object.hasOwn(changes, key) ? changes[key] : configValue(key, value)
-                  if (
-                    !configKnown(key) ||
-                    ['device_limit_mode', 'recaptcha_enable', 'frontend_admin_path'].includes(key)
-                  )
-                    return null
-                  const trial = key === 'try_out_plan_id'
-                  const trialOptions: [string, string][] = [
-                    ['0', '关闭试用'],
-                    ...(trialPlans.data ?? []).map(
-                      (p) => [String(p.id), String(p.name)] as [string, string],
-                    ),
-                  ]
-                  if (trial && !trialOptions.some(([id]) => id === String(current)))
-                    trialOptions.push([String(current), '当前套餐 #' + String(current)])
-                  return (
-                    <Field
-                      key={key}
-                      spec={{
-                        ...spec,
-                        ...(trial
-                          ? { label: '试用套餐', options: trialOptions, hint: undefined }
-                          : {}),
-                        disabled:
-                          spec.disabled ||
-                          busy ||
-                          operation.reviewRequired ||
-                          (trial && (trialPlans.isPending || !!trialPlans.error)),
-                      }}
-                      value={current}
-                      onChange={(v) => {
-                        const next = { ...changes }
-                        if (configDraftEqual(key, v, value)) delete next[key]
-                        else next[key] = v
-                        setChanges(next)
-                      }}
-                    />
-                  )
-                })}
-              </div>
-            </section>
-          </TabsContent>
-        ))}
+                {switches.length > 0 && (
+                  <section
+                    className={fields.length ? 'mt-6 border-t pt-6' : undefined}
+                    aria-label="开关设置"
+                  >
+                    {fields.length > 0 && <h3 className="mb-3 text-sm font-medium">开关设置</h3>}
+                    <div className="form-grid settings-switches">
+                      {switches.map(([key, value]) => renderField(key, value))}
+                    </div>
+                  </section>
+                )}
+              </section>
+            </TabsContent>
+          )
+        })}
       </Tabs>
       <OperationFeedback operation={operation} />
       <div className="sticky-save">
