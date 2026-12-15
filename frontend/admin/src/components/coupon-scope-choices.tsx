@@ -1,3 +1,4 @@
+import { type ReactNode } from 'react'
 import { CalendarDays } from 'lucide-react'
 import { type RecordData } from '@/api/client'
 import { planPeriods } from '@/domain/plan'
@@ -12,6 +13,7 @@ export function CouponScopeChoices({
   onPlans,
   onPeriods,
   disabled = false,
+  planStatus,
 }: {
   plans: RecordData[]
   planIds: unknown[] | null
@@ -19,6 +21,7 @@ export function CouponScopeChoices({
   onPlans: (value: unknown[] | null) => void
   onPeriods: (value: unknown[] | null) => void
   disabled?: boolean
+  planStatus?: ReactNode
 }) {
   const selectedPlans = planIds ?? [],
     selectedPeriods = periods ?? []
@@ -30,13 +33,15 @@ export function CouponScopeChoices({
   ]
   return (
     <fieldset disabled={disabled} className="col-span-full min-w-0 space-y-4">
-      <PlanScopeChoices
-        label="适用套餐"
-        plans={plans}
-        selectedPlans={selectedPlans}
-        onPlans={onPlans}
-        description="不选择则适用全部套餐，选择后仅限所选套餐。"
-      />
+      {planStatus ?? (
+        <PlanScopeChoices
+          label="适用套餐"
+          plans={plans}
+          selectedPlans={selectedPlans}
+          onPlans={onPlans}
+          description="不选择则适用全部套餐，选择后仅限所选套餐。"
+        />
+      )}
       <section className="min-w-0 rounded-xl border p-4" aria-label="适用周期选择">
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-medium">

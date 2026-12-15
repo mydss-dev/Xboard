@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
-import { type RecordData } from '@/api/client'
+import { type RecordData, type XboardApi } from '@/api/client'
 import {
   paymentDetail,
   paymentMethods,
@@ -20,7 +20,7 @@ import { fieldsToDraft, parseDraft, type FieldSpec } from '@/domain/forms'
 import { canonical } from '@/domain/records'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
-import { ErrorBox, Loading, Field } from '@/components/common'
+import { ErrorBox, Field } from '@/components/common'
 import { DynamicFields } from '@/components/dynamic-fields'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 const gatewayCopy: Record<string, Partial<Pick<FieldSpec, 'label' | 'placeholder' | 'help'>>> = {
@@ -30,7 +30,10 @@ const gatewayCopy: Record<string, Partial<Pick<FieldSpec, 'label' | 'placeholder
     placeholder: '例如 USD',
     help: '使用大写货币代码，建议和 Merchant Settings 一致。',
   },
-  coinbase_url: { label: 'Coinbase Commerce API 地址', placeholder: '例如：https://api.example.com/charges' },
+  coinbase_url: {
+    label: 'Coinbase Commerce API 地址',
+    placeholder: '例如：https://api.example.com/charges',
+  },
   coinbase_api_key: { label: 'API 密钥', placeholder: '粘贴 Commerce 后台的 API 密钥' },
   coinbase_webhook_key: { label: 'Webhook 签名密钥', placeholder: '粘贴 Webhook 的签名密钥' },
   btcpay_url: {
@@ -111,84 +114,38 @@ interface Loaded {
   methods: string[]
   schemaError: unknown
 }
-export function PaymentEditor({
-  id,
-  onClose,
-  onSaved,
-  onRefresh,
-}: {
-  id: unknown | null
-  onClose: () => void
-  onSaved: (r: RecordData) => void
-  onRefresh: () => Promise<unknown>
-}) {
-  const { api } = useSession(),
-    [loaded, setLoaded] = useState<Loaded | null>(null),
-    [error, setError] = useState<unknown>(null),
-    [revision, setRevision] = useState(0)
-  useEffect(() => {
-    let active = true
-    setLoaded(null)
-    setError(null)
-    ;(async () => {
-      try {
-        const record =
-            id == null
-              ? {
-                  name: '',
-                  payment: '',
-                  config: {},
-                  icon: null,
-                  notify_domain: null,
-                  handling_fee_fixed: 0,
-                  handling_fee_percent: 0,
-                }
-              : await paymentDetail(api, id),
-          methods = await paymentMethods(api)
-        let schema = {},
-          schemaError: unknown = null
-        if (record.payment) {
-          try {
-            schema = await paymentForm(api, String(record.payment), record.id)
-          } catch (e) {
-            schemaError = e
-          }
+export async function readPaymentEditor(
+  api: XboardApi,
+  id: unknown | null,
+  signal: AbortSignal,
+): Promise<Loaded> {
+  const [record, methods] = await Promise.all([
+    id == null
+      ? {
+          name: '',
+          payment: '',
+          config: {},
+          icon: null,
+          notify_domain: null,
+          handling_fee_fixed: 0,
+          handling_fee_percent: 0,
         }
-        if (active) setLoaded({ record, schema, methods, schemaError })
-      } catch (e) {
-        if (active) setError(e)
-      }
-    })()
-    return () => {
-      active = false
+      : paymentDetail(api, id, signal),
+    paymentMethods(api, signal),
+  ])
+  let schema: RecordData = {}
+  let schemaError: unknown = null
+  if (record.payment) {
+    try {
+      schema = await paymentForm(api, String(record.payment), id ?? undefined, signal)
+    } catch (error) {
+      if (signal.aborted) throw error
+      schemaError = error
     }
-  }, [api, id, revision])
-  if (!loaded)
-    return (
-      <EditorDialog
-        stableLayout
-        className="payment-editor"
-        size="wide"
-        title={id == null ? '新增支付渠道' : '编辑支付渠道'}
-        description=""
-        dirty={false}
-        busy={false}
-        onClose={onClose}
-      >
-        {error ? <ErrorBox error={error} retry={() => setRevision((v) => v + 1)} /> : <Loading />}
-      </EditorDialog>
-    )
-  return (
-    <PaymentForm
-      key={revision}
-      loaded={loaded}
-      onClose={onClose}
-      onSaved={onSaved}
-      onRefresh={onRefresh}
-    />
-  )
+  }
+  return { record, methods, schema, schemaError }
 }
-function PaymentForm({
+export function PaymentEditor({
   loaded,
   onClose,
   onSaved,

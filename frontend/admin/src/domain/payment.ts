@@ -50,24 +50,33 @@ export function paymentSummary(row: RecordData) {
 export async function paymentList(api: XboardApi) {
   return (await api.list('payment/fetch')).map(paymentSummary)
 }
-export async function paymentDetail(api: XboardApi, id: unknown): Promise<RecordData> {
-  const row = (await api.list('payment/fetch')).find((p) => p.id === id)
+export async function paymentDetail(
+  api: XboardApi,
+  id: unknown,
+  signal?: AbortSignal,
+): Promise<RecordData> {
+  const row = (await api.list('payment/fetch', signal)).find((p) => p.id === id)
   if (!row) throw Error('支付渠道已不存在')
   return { ...row, config: configObject(row.config) }
 }
-export async function paymentMethods(api: XboardApi) {
-  const result = await api.admin('payment/getPaymentMethods'),
+export async function paymentMethods(api: XboardApi, signal?: AbortSignal) {
+  const result = await api.admin('payment/getPaymentMethods', undefined, { signal }),
     values = Array.isArray(result) ? result : isRecord(result) ? Object.values(result) : null
   if (!values || values.some((v) => typeof v !== 'string' || !v))
     throw Error('支付网关列表格式不匹配')
   return [...new Set(values as string[])]
 }
-export async function paymentForm(api: XboardApi, method: string, id?: unknown) {
+export async function paymentForm(
+  api: XboardApi,
+  method: string,
+  id?: unknown,
+  signal?: AbortSignal,
+) {
   return configObject(
     await api.admin(
       'payment/getPaymentForm',
       { payment: method, ...(id != null ? { id } : {}) },
-      { mutating: false },
+      { mutating: false, signal },
     ),
   )
 }

@@ -19,16 +19,25 @@ export function contentSummary(row: RecordData) {
 export async function contentList(api: XboardApi, kind: ContentKind) {
   return (await api.list(kind + '/fetch')).map(contentSummary)
 }
-async function fromRow(api: XboardApi, kind: ContentKind, row: RecordData) {
+async function fromRow(api: XboardApi, kind: ContentKind, row: RecordData, signal?: AbortSignal) {
   if (kind === 'notice') return row
-  const detail = await api.admin('knowledge/fetch?id=' + encodeURIComponent(String(row.id)))
+  const detail = await api.admin(
+    'knowledge/fetch?id=' + encodeURIComponent(String(row.id)),
+    undefined,
+    { signal },
+  )
   if (!isRecord(detail) || detail.id !== row.id) throw Error('文章详情格式或身份不匹配')
   return detail
 }
-export async function contentDetail(api: XboardApi, kind: ContentKind, id: unknown) {
-  const row = (await api.list(kind + '/fetch')).find((r) => r.id === id)
+export async function contentDetail(
+  api: XboardApi,
+  kind: ContentKind,
+  id: unknown,
+  signal?: AbortSignal,
+) {
+  const row = (await api.list(kind + '/fetch', signal)).find((r) => r.id === id)
   if (!row) throw Error('内容已不存在，请刷新列表')
-  return fromRow(api, kind, row)
+  return fromRow(api, kind, row, signal)
 }
 export function contentDefaults(kind: ContentKind, popupSupported = false): RecordData {
   return kind === 'notice'

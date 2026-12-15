@@ -1,20 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { type RecordData } from '@/api/client'
 import { useSession } from '@/app/session'
-import {
-  contentDefaults,
-  contentDetail,
-  contentSummary,
-  saveContent,
-  type ContentKind,
-} from '@/domain/content'
+import { contentDetail, contentSummary, saveContent, type ContentKind } from '@/domain/content'
 import { canonical } from '@/domain/records'
 import { fieldsToDraft, changedFields, type FieldSpec } from '@/domain/forms'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
 import { ContentBody } from '@/components/content-body'
-import { ErrorBox, Loading, Field } from '@/components/common'
+import { ErrorBox, Field } from '@/components/common'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
@@ -55,96 +50,28 @@ function basicFields(kind: ContentKind): FieldSpec[] {
 }
 export function ContentEditor({
   kind,
-  id,
-  popupSupported,
-  onClose,
-  onSaved,
-  onRefresh,
-}: {
-  kind: ContentKind
-  id: unknown | null
-  popupSupported: boolean
-  onClose: () => void
-  onSaved: (row: RecordData) => void
-  onRefresh: () => Promise<unknown>
-}) {
-  const { api } = useSession(),
-    [record, setRecord] = useState<RecordData | null>(null),
-    [categories, setCategories] = useState<string[]>([]),
-    [error, setError] = useState<unknown>(null),
-    [revision, setRevision] = useState(0)
-  useEffect(() => {
-    let active = true
-    setRecord(null)
-    setError(null)
-    ;(async () => {
-      try {
-        const row =
-          id == null ? contentDefaults(kind, popupSupported) : await contentDetail(api, kind, id)
-        let options: string[] = []
-        if (kind === 'knowledge') {
-          try {
-            const raw = await api.admin('knowledge/getCategory')
-            if (Array.isArray(raw)) options = raw.filter((v): v is string => typeof v === 'string')
-          } catch {
-            /* 分类可自由输入，不阻止读取文章。 */
-          }
-        }
-        if (active) {
-          setRecord(row)
-          setCategories(options)
-        }
-      } catch (e) {
-        if (active) setError(e)
-      }
-    })()
-    return () => {
-      active = false
-    }
-  }, [api, kind, id, popupSupported, revision])
-  if (!record)
-    return (
-      <EditorDialog
-        stableLayout
-        size="wide"
-        title={kind === 'notice' ? '公告编辑' : '文档编辑'}
-        description=""
-        dirty={false}
-        busy={false}
-        onClose={onClose}
-      >
-        {error ? <ErrorBox error={error} retry={() => setRevision((v) => v + 1)} /> : <Loading />}
-      </EditorDialog>
-    )
-  return (
-    <ContentForm
-      key={revision}
-      kind={kind}
-      record={record}
-      categories={categories}
-      onClose={onClose}
-      onSaved={onSaved}
-      onRefresh={onRefresh}
-    />
-  )
-}
-function ContentForm({
-  kind,
   record,
-  categories,
   onClose,
   onSaved,
   onRefresh,
 }: {
   kind: ContentKind
   record: RecordData
-  categories: string[]
   onClose: () => void
   onSaved: (row: RecordData) => void
   onRefresh: () => Promise<unknown>
 }) {
-  const { api } = useSession(),
-    operation = useOperation(),
+  const { api } = useSession()
+  const categories = useQuery({
+    queryKey: ['knowledge-categories'],
+    queryFn: async ({ signal }) => {
+      const raw = await api.admin('knowledge/getCategory', undefined, { signal })
+      if (!Array.isArray(raw)) throw Error('分类建议格式不匹配')
+      return raw.filter((v): v is string => typeof v === 'string')
+    },
+    enabled: kind === 'knowledge',
+  })
+  const operation = useOperation(),
     [source, setSource] = useState(record),
     [loading, setLoading] = useState(false),
     [reset, setReset] = useState(0)
@@ -230,10 +157,16 @@ function ContentForm({
                     onChange={(e) => change('category', e.target.value)}
                   />
                   <datalist id="content-categories">
-                    {categories.map((c) => (
+                    {(categories.data ?? []).map((c) => (
                       <option key={c} value={c} />
                     ))}
                   </datalist>
+                  {categories.error && (
+                    <ErrorBox
+                      error={Error('分类建议暂不可用，仍可手动填写')}
+                      retry={() => void categories.refetch()}
+                    />
+                  )}
                 </div>
               ) : (
                 <Field

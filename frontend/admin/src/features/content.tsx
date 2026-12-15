@@ -1,3 +1,4 @@
+import { useEditorRead, EditorReadFeedback } from '@/hooks/use-editor-read'
 import { RowActions } from '@/components/row-actions'
 import { ToolbarFilters } from '@/components/toolbar-filters'
 import { confirmAction } from '@/components/confirm-action'
@@ -11,6 +12,8 @@ import { useSession } from '@/app/session'
 import {
   contentList,
   contentSummary,
+  contentDefaults,
+  contentDetail,
   removeContent,
   sortContent,
   toggleContent,
@@ -57,10 +60,12 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
     [category, setCategory] = useState('all'),
     [page, setPage] = useState(1),
     [size, setSize] = useState(20),
-    [editing, setEditing] = useState<{
-      id: unknown | null
-    } | null>(null),
     key = ['content', kind]
+  const editor = useEditorRead((id, signal) =>
+    id == null
+      ? Promise.resolve(contentDefaults(kind, popupSupported))
+      : contentDetail(api, kind, id, signal),
+  )
   useUnsaved(false, operation.busy)
   const q = useQuery({ queryKey: key, queryFn: () => contentList(api, kind) }),
     all = q.data ?? [],
@@ -138,7 +143,7 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
             >
               调整顺序
             </Button>
-            <Button disabled={blocked} onClick={() => setEditing({ id: null })}>
+            <Button disabled={blocked || editor.pending} onClick={() => void editor.open(null)}>
               <Plus size={16} />
               新增{kind === 'notice' ? '公告' : '文档'}
             </Button>
@@ -146,6 +151,7 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
         }
       />
       <OperationFeedback operation={operation} />
+      <EditorReadFeedback {...editor} />
       <section className="data-panel">
         <div className="toolbar toolbar-filters-first">
           <ToolbarFilters
@@ -304,8 +310,8 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
                       actions={[
                         {
                           label: '编辑信息',
-                          run: () => setEditing({ id: r.id }),
-                          disabled: blocked,
+                          run: () => void editor.open(r.id),
+                          disabled: blocked || editor.pending,
                         },
                         { label: '删除' + noun, run: () => drop(r) },
                       ]}
@@ -342,12 +348,11 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
           onClose={() => setSorting(false)}
         />
       )}
-      {editing && (
+      {editor.record && (
         <ContentEditor
           kind={kind}
-          id={editing.id}
-          popupSupported={popupSupported}
-          onClose={() => setEditing(null)}
+          record={editor.record}
+          onClose={editor.close}
           onSaved={accept}
           onRefresh={refresh}
         />

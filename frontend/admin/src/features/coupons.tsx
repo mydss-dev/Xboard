@@ -1,3 +1,4 @@
+import { useEditorRead, EditorReadFeedback } from '@/hooks/use-editor-read'
 import { couponCopy } from '@/domain/business-copy'
 import { RowActions } from '@/components/row-actions'
 import { CodeValue } from '@/components/code-value'
@@ -10,6 +11,8 @@ import { type RecordData } from '@/api/client'
 import { useSession } from '@/app/session'
 import {
   couponList,
+  couponDetail,
+  newCoupon,
   couponEnabled,
   couponUsageStatus,
   toggleCoupon,
@@ -109,13 +112,15 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
     exportRequest = useRef<AbortController | null>(null),
     [bulk, setBulk] = useState<{ action: CouponBulkAction; ids: number[] } | null>(null),
     [generating, setGenerating] = useState(false),
-    [editing, setEditing] = useState<{ id: unknown | null } | null>(null),
     q = useQuery({
       queryKey: ['coupons', filters],
       queryFn: ({ signal }) => couponList(api, filters, signal),
     }),
     blocked = operation.busy || operation.reviewRequired
   const [selectionAnchor, setSelectionAnchor] = useState<HTMLDivElement | null>(null)
+  const editor = useEditorRead((id, signal) =>
+    id == null ? Promise.resolve(newCoupon()) : couponDetail(api, id, signal),
+  )
   useUnsaved(false, operation.busy)
   useEffect(() => setSelectedIds(new Set()), [filters.search, filters.state, filters.type])
   useEffect(() => () => exportRequest.current?.abort(), [])
@@ -193,6 +198,7 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
         </Button>
       </PageActions>
       <OperationFeedback operation={operation} />
+      <EditorReadFeedback {...editor} />
       {generating && (
         <CouponGenerateDialog onClose={() => setGenerating(false)} onChanged={accept} />
       )}
@@ -415,8 +421,8 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                       actions={[
                         {
                           label: '编辑信息',
-                          run: () => setEditing({ id: r.id }),
-                          disabled: blocked,
+                          run: () => void editor.open(r.id),
+                          disabled: blocked || editor.pending,
                         },
                         { label: '查看用券记录', run: () => onUsage(String(r.id)) },
                         { label: '删除优惠券', run: () => drop(r) },
@@ -449,10 +455,10 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
           }}
         />
       )}
-      {editing && (
+      {editor.record && (
         <CouponEditor
-          id={editing.id}
-          onClose={() => setEditing(null)}
+          record={editor.record}
+          onClose={editor.close}
           onSaved={accept}
           onRefresh={refresh}
         />

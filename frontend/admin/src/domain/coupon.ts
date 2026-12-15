@@ -73,9 +73,13 @@ export const couponList = (api: XboardApi, f: CouponFilters, signal?: AbortSigna
 async function byCode(api: XboardApi, code: string) {
   return page(api, { current: 1, pageSize: 100, filter: [{ id: 'code', value: [code] }] })
 }
-export async function couponDetail(api: XboardApi, id: unknown) {
+export async function couponDetail(api: XboardApi, id: unknown, signal?: AbortSignal) {
   if (!Number.isSafeInteger(id) || Number(id) < 1) throw Error('优惠券 ID 无效')
-  const result = await page(api, { current: 1, pageSize: 10, filter: [{ id: 'id', value: [id] }] })
+  const result = await page(
+    api,
+    { current: 1, pageSize: 10, filter: [{ id: 'id', value: [id] }] },
+    signal,
+  )
   if (result.total !== 1 || result.data.length !== 1 || result.data[0].id !== id)
     throw Error('优惠券已不存在或身份不匹配')
   return result.data[0]

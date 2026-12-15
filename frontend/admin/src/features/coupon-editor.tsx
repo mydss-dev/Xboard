@@ -1,14 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { type RecordData } from '@/api/client'
 import { useSession } from '@/app/session'
-import { couponDetail, newCoupon, couponView, saveCoupon } from '@/domain/coupon'
+import { couponDetail, couponView, saveCoupon } from '@/domain/coupon'
 import { CouponScopeChoices } from '@/components/coupon-scope-choices'
 import { canonical } from '@/domain/records'
 import { fieldsToDraft, changedFields, type FieldSpec } from '@/domain/forms'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
-import { Loading, ErrorBox, Field, ContextHelp } from '@/components/common'
+import { ErrorBox, Field, ContextHelp } from '@/components/common'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 const basics: FieldSpec[] = [
     { key: 'name', label: '名称', required: true },
@@ -49,78 +50,24 @@ const basics: FieldSpec[] = [
   ],
   allFields = [...basics, ...counts]
 export function CouponEditor({
-  id,
-  onClose,
-  onSaved,
-  onRefresh,
-}: {
-  id: unknown | null
-  onClose: () => void
-  onSaved: (row: RecordData) => void
-  onRefresh: () => Promise<unknown>
-}) {
-  const { api } = useSession(),
-    [loaded, setLoaded] = useState<{ record: RecordData; plans: RecordData[] } | null>(null),
-    [error, setError] = useState<unknown>(null),
-    [revision, setRevision] = useState(0)
-  useEffect(() => {
-    let active = true
-    setLoaded(null)
-    setError(null)
-    Promise.all([
-      id == null ? Promise.resolve(newCoupon()) : couponDetail(api, id),
-      api.list('plan/fetch'),
-    ])
-      .then(([record, plans]) => {
-        if (active) setLoaded({ record, plans })
-      })
-      .catch((e) => {
-        if (active) setError(e)
-      })
-    return () => {
-      active = false
-    }
-  }, [api, id, revision])
-  if (!loaded)
-    return (
-      <EditorDialog
-        stableLayout
-        size="wide"
-        title="优惠券规则"
-        description=""
-        dirty={false}
-        busy={false}
-        onClose={onClose}
-      >
-        {error ? <ErrorBox error={error} retry={() => setRevision((v) => v + 1)} /> : <Loading />}
-      </EditorDialog>
-    )
-  return (
-    <CouponForm
-      key={revision}
-      record={loaded.record}
-      plans={loaded.plans}
-      onClose={onClose}
-      onSaved={onSaved}
-      onRefresh={onRefresh}
-    />
-  )
-}
-function CouponForm({
   record,
-  plans,
   onClose,
   onSaved,
   onRefresh,
 }: {
   record: RecordData
-  plans: RecordData[]
   onClose: () => void
   onSaved: (row: RecordData) => void
   onRefresh: () => Promise<unknown>
 }) {
-  const { api } = useSession(),
-    operation = useOperation(),
+  const { api } = useSession()
+  const [tab, setTab] = useState('basic')
+  const plans = useQuery({
+    queryKey: ['coupon-editor-plans'],
+    queryFn: ({ signal }) => api.list('plan/fetch', signal),
+    enabled: tab === 'limits',
+  })
+  const operation = useOperation(),
     [source, setSource] = useState(record),
     [draft, setDraft] = useState(() => fieldsToDraft(couponView(record), allFields)),
     [planIds, setPlanIds] = useState<unknown[] | null>(() =>
@@ -200,7 +147,7 @@ function CouponForm({
       onSave={save}
       saveLabel="保存更改"
     >
-      <Tabs defaultValue="basic">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="editor-section-tabs">
           <TabsTrigger value="basic">基本规则</TabsTrigger>
           <TabsTrigger value="limits">使用限制</TabsTrigger>
@@ -254,7 +201,16 @@ function CouponForm({
             </div>
           </section>
           <CouponScopeChoices
-            plans={plans}
+            plans={plans.data ?? []}
+            planStatus={
+              plans.isPending ? (
+                <p className="text-sm text-muted-foreground" role="status">
+                  正在读取套餐…
+                </p>
+              ) : plans.error ? (
+                <ErrorBox error={plans.error} retry={() => void plans.refetch()} />
+              ) : undefined
+            }
             planIds={planIds}
             periods={periods}
             disabled={disabled}

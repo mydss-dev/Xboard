@@ -1,3 +1,4 @@
+import { useEditorRead, EditorReadFeedback } from '@/hooks/use-editor-read'
 import { paymentCopy } from '@/domain/business-copy'
 import { RowActions } from '@/components/row-actions'
 import { ToolbarFilters } from '@/components/toolbar-filters'
@@ -17,7 +18,7 @@ import {
   paymentFeeLabel,
 } from '@/domain/payment'
 import { upsertRecord } from '@/domain/records'
-import { PaymentEditor } from '@/features/payment-editor'
+import { PaymentEditor, readPaymentEditor } from '@/features/payment-editor'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
 import { OperationFeedback } from '@/components/editor-dialog'
@@ -55,10 +56,8 @@ export function Payments() {
     [state, setState] = useState('all'),
     [page, setPage] = useState(1),
     [size, setSize] = useState(20),
-    [sorting, setSorting] = useState(false),
-    [editing, setEditing] = useState<{
-      id: unknown | null
-    } | null>(null)
+    [sorting, setSorting] = useState(false)
+  const editor = useEditorRead((id, signal) => readPaymentEditor(api, id, signal))
   useUnsaved(false, operation.busy)
   const q = useQuery({ queryKey: ['payment-summaries'], queryFn: () => paymentList(api) }),
     all = q.data ?? [],
@@ -140,7 +139,7 @@ export function Payments() {
             >
               调整顺序
             </Button>
-            <Button disabled={blocked} onClick={() => setEditing({ id: null })}>
+            <Button disabled={blocked || editor.pending} onClick={() => void editor.open(null)}>
               <Plus size={16} />
               新增渠道
             </Button>
@@ -148,6 +147,7 @@ export function Payments() {
         }
       />
       <OperationFeedback operation={operation} />
+      <EditorReadFeedback {...editor} />
       <section className="data-panel">
         <div className="toolbar toolbar-filters-first">
           <ToolbarFilters active={Number(state !== 'all')}>
@@ -261,8 +261,8 @@ export function Payments() {
                       actions={[
                         {
                           label: '编辑信息',
-                          run: () => setEditing({ id: r.id }),
-                          disabled: blocked,
+                          run: () => void editor.open(r.id),
+                          disabled: blocked || editor.pending,
                         },
                         { label: '删除渠道', run: () => drop(r) },
                       ]}
@@ -299,10 +299,10 @@ export function Payments() {
           onClose={() => setSorting(false)}
         />
       )}
-      {editing && (
+      {editor.record && (
         <PaymentEditor
-          id={editing.id}
-          onClose={() => setEditing(null)}
+          loaded={editor.record}
+          onClose={editor.close}
           onSaved={accept}
           onRefresh={refresh}
         />
