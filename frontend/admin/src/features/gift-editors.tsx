@@ -36,9 +36,8 @@ const basic: FieldSpec[] = [
     },
     { key: 'description', label: '描述', kind: 'textarea' },
     { key: 'theme_color', label: '主题色', kind: 'color' },
-    { key: 'icon', label: '图标标识' },
-    { key: 'background_image', label: '背景图片地址' },
-    { key: 'status', label: '开启模板', kind: 'boolean' },
+    { key: 'icon', label: '图标标识', placeholder: '例如 🎁' },
+    { key: 'background_image', label: '背景图片地址', placeholder: 'https://example.com/gift.png' },
   ],
   configs: FieldSpec[] = [
     {
@@ -176,11 +175,7 @@ function TemplateForm({
       .map((f) => (
         <div
           key={f.key}
-          className={
-            ['description', 'background_image', 'status'].includes(f.key)
-              ? 'col-span-full'
-              : 'min-w-0'
-          }
+          className={f.key === 'background_image' ? 'col-span-full' : 'min-w-0'}
         >
           <Field
             spec={{ ...f, disabled: busy }}
@@ -235,11 +230,7 @@ function TemplateForm({
         <TabsContent value="basic">
           <FormSection title="基本信息">
             <div className="form-grid">
-              {renderBasic(
-                source.id == null
-                  ? ['name', 'type', 'description', 'status']
-                  : ['name', 'type', 'description'],
-              )}
+              {renderBasic(['name', 'type'])}
             </div>
           </FormSection>
           <FormSection title="外观">
@@ -247,6 +238,7 @@ function TemplateForm({
               {renderBasic(['theme_color', 'icon', 'background_image'])}
             </div>
           </FormSection>
+          {renderBasic(['description'])}
         </TabsContent>
         <TabsContent value="rewards">
           {plans.error && <ErrorBox error={plans.error} retry={() => void plans.refetch()} />}

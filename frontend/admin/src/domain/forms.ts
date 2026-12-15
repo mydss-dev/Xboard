@@ -33,6 +33,7 @@ export interface FieldSpec {
   itemLabel?: string
   itemKind?: 'text' | 'number' | 'object'
   orderedTextItems?: boolean
+  jsonFullWidth?: boolean
   jsonOptions?: [string, string][]
   jsonNumberValues?: boolean
   storageScale?: number

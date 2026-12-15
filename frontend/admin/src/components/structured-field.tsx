@@ -372,7 +372,11 @@ function ValueEditor({
       <fieldset
         key={name}
         disabled={field?.disabled}
-        className={field?.jsonOptions ? 'col-span-full min-w-0' : 'min-w-0 space-y-2'}
+        className={
+          field?.jsonOptions || field?.jsonFullWidth
+            ? 'col-span-full min-w-0'
+            : 'min-w-0 space-y-2'
+        }
       >
         {!field?.jsonOptions && (field?.kind === 'json' || (data[name] !== null && typeof data[name] === 'object')) && (
           <p className="text-sm font-medium">{field?.label ?? name}</p>
