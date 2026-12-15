@@ -32,6 +32,7 @@ const basics: FieldSpec[] = [
   counts: FieldSpec[] = [
     {
       key: 'limit_use',
+      placeholder: '不限次数',
       label: '剩余总次数',
       kind: 'number',
       integer: true,
@@ -39,6 +40,7 @@ const basics: FieldSpec[] = [
     },
     {
       key: 'limit_use_with_user',
+      placeholder: '不限次数',
       label: '每用户次数上限',
       kind: 'number',
       integer: true,
@@ -237,7 +239,7 @@ function CouponForm({
             <div className="mb-4 flex items-center gap-1.5">
               <h3 className="text-sm font-medium">使用次数</h3>
               <ContextHelp label="次数如何计算">
-                留空不限，填 0 不可用。剩余总次数在下单时扣减；每用户次数按已支付订单计算。
+                填 0 不可用。剩余总次数在下单时扣减；每用户次数按已支付订单计算。
               </ContextHelp>
             </div>
             <div className="form-grid">

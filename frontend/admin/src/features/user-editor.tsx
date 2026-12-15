@@ -20,6 +20,7 @@ const main: FieldSpec[] = [
     key: 'invite_user_email',
     label: '邀请人邮箱',
     kind: 'email',
+    placeholder: '未绑定邀请人',
   },
   { key: 'remarks', label: '备注', kind: 'textarea' },
 ]
@@ -32,11 +33,20 @@ const wallet: FieldSpec[] = [
     step: '0.01',
     required: true,
   },
-  { key: 'discount', label: '专属折扣（%）', kind: 'number', min: 0, max: 100, integer: true },
+  {
+    key: 'discount',
+    label: '专属折扣（%）',
+    kind: 'number',
+    min: 0,
+    max: 100,
+    integer: true,
+    placeholder: '无专属折扣',
+  },
   {
     key: 'commission_rate',
     label: '邀请佣金（%）',
     kind: 'number',
+    placeholder: '跟随系统比例',
     min: 0,
     max: 100,
     integer: true,
@@ -61,8 +71,22 @@ const subscriptionPlan: FieldSpec[] = [
   { key: 'transfer_gib', label: '流量上限（GiB）', kind: 'number', min: 0, required: true },
 ]
 const subscriptionLimits: FieldSpec[] = [
-  { key: 'speed_limit', label: '限速（Mbps）', kind: 'number', min: 0, integer: true },
-  { key: 'device_limit', label: '设备数量限制', kind: 'number', min: 0, integer: true },
+  {
+    key: 'speed_limit',
+    label: '限速（Mbps）',
+    kind: 'number',
+    min: 0,
+    integer: true,
+    placeholder: '不限速',
+  },
+  {
+    key: 'device_limit',
+    label: '设备数量限制',
+    kind: 'number',
+    min: 0,
+    integer: true,
+    placeholder: '不限设备数',
+  },
   {
     key: 'expired_at',
     label: '到期时间',
@@ -174,15 +198,15 @@ function UserForm({
                 : []),
             ]
             spec.disabled = planUnavailable
-            if (planChanged && (draft.plan_id === '' || draft.plan_id == null))
-              spec.hint = '保存后，现有节点访问权限仍保留。'
           }
-          if (
-            field.key === 'invite_user_email' &&
-            originalDraft.invite_user_email &&
-            !String(draft.invite_user_email ?? '').trim()
-          )
-            spec.hint = '保存后解除邀请关系。'
+          if (field.key === 'invite_user_email') {
+            if (originalDraft.invite_user_email && !String(draft.invite_user_email ?? '').trim()) {
+              spec.placeholder = undefined
+              spec.hint = '保存后解除邀请关系。'
+            } else if (source.invite_user_id != null && !originalDraft.invite_user_email) {
+              spec.placeholder = '已绑定，邮箱未返回'
+            }
+          }
           function update(value: unknown) {
             setDraft((current) => ({ ...current, [field.key]: value }))
             operation.clearVerified()

@@ -44,6 +44,7 @@ const basicFields: FieldSpec[] = [
 const limitFields: FieldSpec[] = [
   {
     key: 'limit_use',
+    placeholder: '不限次数',
     label: '每券剩余总次数',
     kind: 'number',
     min: 0,
@@ -51,6 +52,7 @@ const limitFields: FieldSpec[] = [
   },
   {
     key: 'limit_use_with_user',
+    placeholder: '不限次数',
     label: '每用户使用次数',
     kind: 'number',
     min: 0,
@@ -227,7 +229,7 @@ export function CouponGenerateDialog({
             <div className="mb-4 flex items-center gap-1.5">
               <h3 className="text-sm font-medium">每张券的使用次数</h3>
               <ContextHelp label="次数如何计算">
-                留空不限，填 0 不可用。剩余总次数在下单时扣减；每用户次数按已支付订单计算。
+                填 0 不可用。剩余总次数在下单时扣减；每用户次数按已支付订单计算。
               </ContextHelp>
             </div>
             <fieldset disabled={frozen} className="form-grid">

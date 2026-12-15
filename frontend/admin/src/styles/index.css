@@ -705,11 +705,12 @@ label.field,
 }
 .field-switch {
   display: grid;
+  align-self: start;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   align-content: center;
   min-height: 44px;
-  padding: 12px;
+  padding: 8px 12px;
   border: 1px solid var(--border);
   border-radius: 6px;
 }
@@ -762,10 +763,6 @@ label.field,
 .settings-fields,
 .settings-switches {
   align-items: start;
-}
-.settings-switches > .field-switch {
-  min-height: 44px;
-  padding: 8px 12px;
 }
 @container settings (min-width: 1100px) {
   .settings-fields,

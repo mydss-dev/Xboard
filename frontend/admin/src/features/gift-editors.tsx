@@ -452,7 +452,8 @@ export function GiftGenerateDialog({
         kind: 'number',
         integer: true,
         min: 1,
-        hint: '留空长期；生成后开始计时。',
+        placeholder: '长期有效',
+        hint: '生成后开始计时。',
       },
       {
         key: 'max_usage',

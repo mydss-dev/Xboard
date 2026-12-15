@@ -492,7 +492,7 @@ function ValueEditor({
     }
   }
   return (
-    <div className="field">
+    <div className={kind === 'boolean' ? 'field field-switch' : 'field'}>
       <label htmlFor={id}>{label}</label>
       {kind === 'select' ? (
         <select
