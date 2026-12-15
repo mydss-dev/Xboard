@@ -30,9 +30,9 @@ const gatewayCopy: Record<string, Partial<Pick<FieldSpec, 'label' | 'placeholder
     placeholder: '例如 USD',
     help: '使用大写货币代码，建议和 Merchant Settings 一致。',
   },
-  coinbase_url: { label: 'Coinbase Commerce API 地址', placeholder: 'https://…' },
-  coinbase_api_key: { label: 'API 密钥' },
-  coinbase_webhook_key: { label: 'Webhook 签名密钥' },
+  coinbase_url: { label: 'Coinbase Commerce API 地址', placeholder: '例如：https://api.example.com/charges' },
+  coinbase_api_key: { label: 'API 密钥', placeholder: '粘贴 Commerce 后台的 API 密钥' },
+  coinbase_webhook_key: { label: 'Webhook 签名密钥', placeholder: '粘贴 Webhook 的签名密钥' },
   btcpay_url: {
     label: 'BTCPay 服务地址',
     placeholder: 'https://btcpay.example.com/',
@@ -40,10 +40,10 @@ const gatewayCopy: Record<string, Partial<Pick<FieldSpec, 'label' | 'placeholder
   },
   btcpay_storeId: { label: '商店 ID', placeholder: 'BTCPay 商店标识，不是登录邮箱' },
   btcpay_api_key: { label: 'API 密钥', placeholder: '取自个人设置，不是商店设置' },
-  btcpay_webhook_key: { label: 'Webhook 通知密钥' },
-  mgate_url: { label: 'MGate 网关地址', placeholder: 'https://…' },
-  mgate_app_id: { label: '应用 ID（APP ID）' },
-  mgate_app_secret: { label: '应用密钥（App Secret）' },
+  btcpay_webhook_key: { label: 'Webhook 通知密钥', placeholder: '粘贴 BTCPay Webhook 的签名密钥' },
+  mgate_url: { label: 'MGate 网关地址', placeholder: '例如：https://pay.example.com' },
+  mgate_app_id: { label: '应用 ID（APP ID）', placeholder: '粘贴 MGate 后台的 APP ID' },
+  mgate_app_secret: { label: '应用密钥（App Secret）', placeholder: '粘贴该应用的 App Secret' },
   mgate_source_currency: { placeholder: '留空使用 CNY' },
 }
 const epayExamples: Record<string, string> = {
