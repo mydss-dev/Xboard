@@ -34,10 +34,10 @@ const basic: FieldSpec[] = [
         ['3', '盲盒礼品卡'],
       ],
     },
-    { key: 'description', label: '描述', kind: 'textarea' },
     { key: 'theme_color', label: '主题色', kind: 'color' },
     { key: 'icon', label: '图标标识', placeholder: '例如 🎁' },
     { key: 'background_image', label: '背景图片地址', placeholder: 'https://example.com/gift.png' },
+    { key: 'description', label: '描述', kind: 'textarea' },
   ],
   configs: FieldSpec[] = [
     {
