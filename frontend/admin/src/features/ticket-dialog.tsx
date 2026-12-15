@@ -186,7 +186,7 @@ function Conversation({
       saveLabel="发送回复"
       backLabel="关闭"
     >
-      <div className="mb-5 flex flex-wrap items-center gap-3 text-sm">
+      <div className="mb-5 flex flex-wrap items-center gap-3 border-b pb-4 text-sm">
         <Badge variant={open ? 'secondary' : 'outline'}>{open ? '处理中' : '已关闭'}</Badge>
         <span>
           用户 #{text(record.user_id)} · {text(user?.email)}
