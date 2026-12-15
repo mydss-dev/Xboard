@@ -90,7 +90,8 @@ function Conversation({
     busy = loading || operation.busy,
     open = record.status === 0,
     messages = record.messages as RecordData[],
-    user = record.user as RecordData | undefined
+    user = record.user as RecordData | undefined,
+    requesterEmail = typeof user?.email === 'string' ? user.email.trim() : ''
   const currentRecord = useRef(record),
     currentChanged = useRef(onChanged),
     livePaused = useRef(false)
@@ -188,8 +189,8 @@ function Conversation({
     >
       <div className="mb-5 flex flex-wrap items-center gap-3 border-b pb-4 text-sm">
         <Badge variant={open ? 'secondary' : 'outline'}>{open ? '处理中' : '已关闭'}</Badge>
-        <span>
-          用户 #{text(record.user_id)} · {text(user?.email)}
+        <span className="min-w-0 break-all">
+          {requesterEmail || '用户 #' + text(record.user_id)}
         </span>
         <span className="text-muted-foreground">更新于 {date(record.updated_at)}</span>
       </div>
