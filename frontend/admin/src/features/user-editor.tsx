@@ -8,6 +8,7 @@ import { canonical } from '@/domain/records'
 import { userDetail, userView, saveUser, generateUsers } from '@/domain/user'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
+import { ExpiryDateField } from '@/features/user-expiry-date'
 import { Field, Loading, ErrorBox } from '@/components/common'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { date, traffic } from '@/domain/format'
@@ -20,7 +21,6 @@ const main: FieldSpec[] = [
     key: 'invite_user_email',
     label: '邀请人邮箱',
     kind: 'email',
-    hint: '留空清除邀请关系，保存后生效。',
   },
   { key: 'remarks', label: '备注', kind: 'textarea' },
 ]
@@ -58,7 +58,6 @@ const subscriptionPlan: FieldSpec[] = [
     key: 'plan_id',
     label: '套餐',
     kind: 'number',
-    hint: '选择无套餐不会撤销现有节点访问权限。',
   },
   { key: 'transfer_gib', label: '流量上限（GiB）', kind: 'number', min: 0, required: true },
 ]
@@ -69,7 +68,6 @@ const subscriptionLimits: FieldSpec[] = [
     key: 'expired_at',
     label: '到期时间',
     kind: 'datetime',
-    hint: '留空为长期有效；日期按当前浏览器时区。',
   },
 ]
 const subscriptionUsage: FieldSpec[] = [
@@ -143,8 +141,9 @@ function UserForm({
     queryFn: ({ signal }) => api.list('plan/fetch', signal),
   })
   const view = userView(source),
-    dirty = canonical(draft) !== canonical(fieldsToDraft(view, fields))
-  const planChanged = canonical(draft.plan_id) !== canonical(fieldsToDraft(view, fields).plan_id)
+    originalDraft = fieldsToDraft(view, fields),
+    dirty = canonical(draft) !== canonical(originalDraft)
+  const planChanged = canonical(draft.plan_id) !== canonical(originalDraft.plan_id)
   const planUnavailable = plans.isPending || plans.isError || plans.isFetching
   const missingPlan =
     draft.plan_id != null &&
@@ -175,17 +174,30 @@ function UserForm({
                 : []),
             ]
             spec.disabled = planUnavailable
+            if (planChanged && (draft.plan_id === '' || draft.plan_id == null))
+              spec.hint = '保存后，现有节点访问权限仍保留。'
           }
+          if (
+            field.key === 'invite_user_email' &&
+            originalDraft.invite_user_email &&
+            !String(draft.invite_user_email ?? '').trim()
+          )
+            spec.hint = '保存后解除邀请关系。'
+          function update(value: unknown) {
+            setDraft((current) => ({ ...current, [field.key]: value }))
+            operation.clearVerified()
+          }
+          if (field.key === 'expired_at')
+            return (
+              <ExpiryDateField
+                key={field.key}
+                value={String(draft.expired_at ?? '')}
+                onChange={update}
+              />
+            )
           return (
             <div key={field.key} className="min-w-0">
-              <Field
-                spec={spec}
-                value={draft[field.key]}
-                onChange={(value) => {
-                  setDraft({ ...draft, [field.key]: value })
-                  operation.clearVerified()
-                }}
-              />
+              <Field spec={spec} value={draft[field.key]} onChange={update} />
             </div>
           )
         })}
@@ -219,7 +231,14 @@ function UserForm({
       className="editor-dialog-fit"
       size="wide"
       title={'编辑用户 · ' + source.email}
-      description={'用户 ID ' + source.id + ' · 创建于 ' + date(source.created_at)}
+      description={
+        '用户 ID ' +
+        source.id +
+        ' · 创建于 ' +
+        date(source.created_at) +
+        ' · 最近登录 ' +
+        date(source.last_login_at)
+      }
       dirty={dirty}
       confirmDiscard
       busy={operation.busy}
@@ -242,7 +261,6 @@ function UserForm({
             main.filter((field) => field.key !== 'remarks'),
             'sm:grid-cols-2',
           )}
-          <p className="text-xs text-muted-foreground">最近登录：{date(source.last_login_at)}</p>
           <section className="space-y-3 border-t pt-3" aria-label="账户安全与权限">
             <h3 className="text-sm font-medium">安全与权限</h3>
             {render(roles, 'sm:grid-cols-3')}

@@ -1354,6 +1354,12 @@ input[type='checkbox'] {
   }
 }
 
+@media (min-width: 640px) {
+  .detail-grid.reset-history-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* Anchor tabbed editors without reserving space for the longest section. */
 .editor-dialog-fit {
   --editor-dialog-inset: clamp(16px, 6dvh, 64px);

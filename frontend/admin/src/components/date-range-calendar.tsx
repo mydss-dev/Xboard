@@ -15,12 +15,16 @@ const daysAfter = (date: Date, days: number) => {
 export function DateRangeCalendar({
   initialDate,
   onSelect,
+  selectedDay,
+  onSelectDay,
   autoFocus = false,
 }: {
   initialDate: string
-  onSelect: (start: string, end: string) => void
   autoFocus?: boolean
-}) {
+} & (
+  | { onSelect: (start: string, end: string) => void; onSelectDay?: never; selectedDay?: never }
+  | { onSelect?: never; onSelectDay: (day: string) => void; selectedDay: string }
+)) {
   const [month, setMonth] = useState(() => monthOf(atNoon(initialDate)))
   const [active, setActive] = useState(initialDate)
   const [start, setStart] = useState('')
@@ -50,6 +54,10 @@ export function DateRangeCalendar({
   }
   function select(day: string) {
     setError('')
+    if (onSelectDay) {
+      onSelectDay(day)
+      return
+    }
     if (!start) {
       setStart(day)
       setHover('')
@@ -57,7 +65,7 @@ export function DateRangeCalendar({
     }
     const [from, to] = [start, day].sort()
     try {
-      onSelect(from, to)
+      onSelect?.(from, to)
       setStart('')
       setHover('')
     } catch (err) {
@@ -102,7 +110,7 @@ export function DateRangeCalendar({
         {Array.from({ length }, (_, index) => {
           const date = daysAfter(month, index)
           const day = localDay(date)
-          const edge = day === start || (!!start && day === hover)
+          const edge = day === selectedDay || day === start || (!!start && day === hover)
           const inRange = !!start && day >= preview[0] && day <= preview[1]
           return (
             <Button
@@ -113,7 +121,7 @@ export function DateRangeCalendar({
               className={`h-9 min-w-0 px-0 tabular-nums ${day === today && !edge ? 'underline underline-offset-4' : ''}`}
               tabIndex={active === day ? 0 : -1}
               aria-label={day}
-              aria-pressed={day === start}
+              aria-pressed={day === (selectedDay ?? start)}
               aria-current={day === today ? 'date' : undefined}
               onFocus={() => setActive(day)}
               onMouseEnter={() => setHover(day)}
@@ -136,9 +144,11 @@ export function DateRangeCalendar({
           )
         })}
       </div>
-      <p className="px-1 text-xs text-muted-foreground" role="status">
-        {start ? `已选 ${start}，请选择另一端日期` : '请选择开始日期'}
-      </p>
+      {!onSelectDay && (
+        <p className="px-1 text-xs text-muted-foreground" role="status">
+          {start ? `已选 ${start}，请选择另一端日期` : '请选择开始日期'}
+        </p>
+      )}
       {error && (
         <p role="alert" className="px-1 text-xs text-destructive">
           {error}

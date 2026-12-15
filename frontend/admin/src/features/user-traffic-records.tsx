@@ -120,7 +120,7 @@ function ResetHistory({ id }: { id: string }) {
       {summary.isError ? (
         <ErrorBox error={summary.error} retry={() => summary.refetch()} />
       ) : summary.data ? (
-        <dl className="detail-grid border-b pb-3">
+        <dl className="detail-grid reset-history-grid border-b pb-3">
           <div>
             <dt>累计重置次数</dt>
             <dd>{text(summary.data.user.count)}</dd>
