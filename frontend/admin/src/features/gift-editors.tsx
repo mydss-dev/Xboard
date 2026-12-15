@@ -175,7 +175,7 @@ function TemplateForm({
       .map((f) => (
         <div
           key={f.key}
-          className={f.key === 'background_image' ? 'col-span-full' : 'min-w-0'}
+          className={['background_image', 'description'].includes(f.key) ? 'col-span-full' : 'min-w-0'}
         >
           <Field
             spec={{ ...f, disabled: busy }}
@@ -235,10 +235,9 @@ function TemplateForm({
           </FormSection>
           <FormSection title="外观">
             <div className="form-grid">
-              {renderBasic(['theme_color', 'icon', 'background_image'])}
+              {renderBasic(['theme_color', 'icon', 'background_image', 'description'])}
             </div>
           </FormSection>
-          {renderBasic(['description'])}
         </TabsContent>
         <TabsContent value="rewards">
           {plans.error && <ErrorBox error={plans.error} retry={() => void plans.refetch()} />}
