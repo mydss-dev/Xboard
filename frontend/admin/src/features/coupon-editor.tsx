@@ -8,8 +8,6 @@ import { canonical } from '@/domain/records'
 import { fieldsToDraft, changedFields, type FieldSpec } from '@/domain/forms'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
-import { Button } from '@/components/ui/button'
-import { confirmAction } from '@/components/confirm-action'
 import { Loading, ErrorBox, Field, ContextHelp } from '@/components/common'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 const basics: FieldSpec[] = [
@@ -18,7 +16,6 @@ const basics: FieldSpec[] = [
       key: 'code',
       label: '优惠码',
       required: true,
-      hint: '可自定义优惠码。',
     },
     {
       key: 'type',
@@ -39,7 +36,6 @@ const basics: FieldSpec[] = [
       kind: 'number',
       integer: true,
       min: 0,
-      hint: '留空不限，0 表示不可使用。',
     },
     {
       key: 'limit_use_with_user',
@@ -47,7 +43,6 @@ const basics: FieldSpec[] = [
       kind: 'number',
       integer: true,
       min: 0,
-      hint: '留空不限，0 表示不可使用。',
     },
   ],
   allFields = [...basics, ...counts]
@@ -56,13 +51,11 @@ export function CouponEditor({
   onClose,
   onSaved,
   onRefresh,
-  onUsage,
 }: {
   id: unknown | null
   onClose: () => void
   onSaved: (row: RecordData) => void
   onRefresh: () => Promise<unknown>
-  onUsage: (id: string) => void
 }) {
   const { api } = useSession(),
     [loaded, setLoaded] = useState<{ record: RecordData; plans: RecordData[] } | null>(null),
@@ -108,7 +101,6 @@ export function CouponEditor({
       onClose={onClose}
       onSaved={onSaved}
       onRefresh={onRefresh}
-      onUsage={onUsage}
     />
   )
 }
@@ -118,14 +110,12 @@ function CouponForm({
   onClose,
   onSaved,
   onRefresh,
-  onUsage,
 }: {
   record: RecordData
   plans: RecordData[]
   onClose: () => void
   onSaved: (row: RecordData) => void
   onRefresh: () => Promise<unknown>
-  onUsage: (id: string) => void
 }) {
   const { api } = useSession(),
     operation = useOperation(),
@@ -205,31 +195,6 @@ function CouponForm({
       onClose={onClose}
       reloadNeeded={operation.reviewRequired}
       onReload={reload}
-      auxiliaryActions={
-        source.id != null && (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={async () => {
-              if (
-                dirty &&
-                !(await confirmAction({
-                  title: '放弃未保存的更改？',
-                  description: '打开用券记录后，未保存的优惠券修改将丢失。',
-                  confirmLabel: '放弃更改',
-                  destructive: true,
-                }))
-              )
-                return
-              onClose()
-              onUsage(String(source.id))
-            }}
-          >
-            用券记录
-          </Button>
-        )
-      }
       onSave={save}
       saveLabel="保存更改"
     >
@@ -272,7 +237,7 @@ function CouponForm({
             <div className="mb-4 flex items-center gap-1.5">
               <h3 className="text-sm font-medium">使用次数</h3>
               <ContextHelp label="次数如何计算">
-                剩余总次数在使用优惠券下单时扣减；每用户次数按已支付订单计算。
+                留空不限，填 0 不可用。剩余总次数在下单时扣减；每用户次数按已支付订单计算。
               </ContextHelp>
             </div>
             <div className="form-grid">

@@ -12,7 +12,7 @@ import { useOperation } from '@/hooks/use-operation'
 import { requiresReview } from '@/domain/mutation'
 import { useUnsaved } from '@/hooks/use-unsaved'
 import { EditorDialog } from '@/components/editor-dialog'
-import { Field, ErrorBox } from '@/components/common'
+import { ContextHelp, Field, ErrorBox } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { confirmAction } from '@/components/confirm-action'
 import { CouponScopeChoices } from '@/components/coupon-scope-choices'
@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/dialog'
 const basicFields: FieldSpec[] = [
   { key: 'name', label: '名称', required: true },
-  { key: 'code', label: '优惠码', required: true, hint: '已自动生成，也可以填写自定义优惠码。' },
+  { key: 'code', label: '优惠码', placeholder: '留空随机生成' },
   {
     key: 'type',
     label: '优惠类型',
@@ -48,7 +48,6 @@ const limitFields: FieldSpec[] = [
     kind: 'number',
     min: 0,
     integer: true,
-    hint: '留空不限，0 表示不可使用。',
   },
   {
     key: 'limit_use_with_user',
@@ -56,7 +55,6 @@ const limitFields: FieldSpec[] = [
     kind: 'number',
     min: 0,
     integer: true,
-    hint: '留空不限，0 表示不可使用。',
   },
 ]
 const fields = [...basicFields, ...limitFields]
@@ -71,7 +69,7 @@ export function CouponGenerateDialog({
     operation = useOperation(),
     running = useRef(false),
     [source] = useState(() => newCoupon()),
-    [draft, setDraft] = useState(() => fieldsToDraft(couponView(source), fields)),
+    [draft, setDraft] = useState(() => fieldsToDraft({ ...couponView(source), code: '' }, fields)),
     [planIds, setPlanIds] = useState<unknown[] | null>(null),
     [periods, setPeriods] = useState<unknown[] | null>([]),
     [count, setCount] = useState('1'),
@@ -226,7 +224,12 @@ export function CouponGenerateDialog({
         </TabsContent>
         <TabsContent value="limits">
           <section className="mb-4 rounded-xl border p-4" aria-label="批量使用次数限制">
-            <h3 className="mb-4 text-sm font-medium">每张券的使用次数</h3>
+            <div className="mb-4 flex items-center gap-1.5">
+              <h3 className="text-sm font-medium">每张券的使用次数</h3>
+              <ContextHelp label="次数如何计算">
+                留空不限，填 0 不可用。剩余总次数在下单时扣减；每用户次数按已支付订单计算。
+              </ContextHelp>
+            </div>
             <fieldset disabled={frozen} className="form-grid">
               {renderFields(limitFields)}
             </fieldset>

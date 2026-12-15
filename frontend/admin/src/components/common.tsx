@@ -1,3 +1,4 @@
+import { DateTimeField } from '@/components/date-time-field'
 import {
   type ReactNode,
   type ComponentProps,
@@ -146,8 +147,14 @@ export function Refresh({
   )
 }
 export function ContextHelp({
-  label, children, icon: Icon = Info,
-}: { label: string; children: ReactNode; icon?: typeof Info }) {
+  label,
+  children,
+  icon: Icon = Info,
+}: {
+  label: string
+  children: ReactNode
+  icon?: typeof Info
+}) {
   const help = useId()
   return (
     <Popover.Root>
@@ -434,6 +441,18 @@ export function Field({
           aria-describedby={spec.hint ? hint : undefined}
           disabled={spec.disabled}
         />
+      ) : spec.kind === 'datetime' ? (
+        <DateTimeField
+          id={id}
+          label={spec.label}
+          value={typeof value === 'string' ? value : ''}
+          onChange={onChange}
+          required={spec.required}
+          disabled={spec.disabled}
+          describedBy={spec.hint ? hint : undefined}
+          clearLabel={spec.dateClearLabel}
+          emptyLabel={spec.dateClearLabel}
+        />
       ) : (
         <div className="relative">
           <Input
@@ -442,17 +461,15 @@ export function Field({
             type={
               spec.kind === 'time'
                 ? 'time'
-                : spec.kind === 'datetime'
-                  ? 'datetime-local'
-                  : spec.kind === 'email'
-                    ? 'email'
-                    : spec.kind === 'number'
-                      ? 'number'
-                      : spec.kind === 'password'
-                        ? showPassword
-                          ? 'text'
-                          : 'password'
-                        : 'text'
+                : spec.kind === 'email'
+                  ? 'email'
+                  : spec.kind === 'number'
+                    ? 'number'
+                    : spec.kind === 'password'
+                      ? showPassword
+                        ? 'text'
+                        : 'password'
+                      : 'text'
             }
             required={spec.required}
             placeholder={spec.placeholder}

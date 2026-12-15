@@ -12,6 +12,7 @@ import {
   createCouponBatch,
   couponBatchCsv,
 } from '../src/domain/coupon-batch'
+import { couponPayload } from '../src/domain/coupon'
 import { routeMatches, changeRouteMatch } from '../src/domain/route-match'
 import { ReviewRequiredError } from '../src/domain/mutation'
 const json = (data: unknown) => new Response(JSON.stringify({ data })),
@@ -198,9 +199,17 @@ it('unified quantity one preserves a custom code and multi-quantity replaces it 
   ])
   expect(multiple.every((r) => r.value === 123)).toBe(true)
   expect(couponGenerationSeeds({ ...template, code: '中文优惠 A!' }, 1)[0].code).toBe('中文优惠 A!')
-  expect(() => couponGenerationSeeds({ ...template, code: '' }, 1)).toThrow('优惠码')
   for (const count of [0, 501, 1.5, NaN])
     expect(() => couponGenerationSeeds({ ...template, code: 'VALID_CODE' }, count)).toThrow('数量')
+})
+it('creates a random code only for a new single coupon left blank', () => {
+  const make = (code: string) => couponGenerationSeeds({ ...template, code }, 1)[0].code
+  expect(make('')).toMatch(/^CPN_[A-F0-9]{20}$/)
+  expect(make('   ')).toMatch(/^CPN_[A-F0-9]{20}$/)
+  expect(make('')).not.toBe(make(''))
+  expect(() => couponPayload({ ...template, id: 14, code: 'EXISTING' }, { code: '' })).toThrow(
+    '优惠码',
+  )
 })
 it('creation rejects existing IDs and invalid later rules before any request', async () => {
   const f = vi.fn<typeof fetch>(),

@@ -12,14 +12,29 @@ function validDay(day: string) {
   return Number.isFinite(parsed.getTime()) && localDay(parsed) === day
 }
 
-export function ExpiryDateField({
+export function DateTimeField({
+  label,
+  required = false,
+  disabled = false,
+  clearLabel = '清除',
+  emptyLabel = '选择日期和时间',
+  id: controlId,
+  describedBy,
   value,
   onChange,
 }: {
+  label: string
+  required?: boolean
+  disabled?: boolean
+  clearLabel?: string
+  emptyLabel?: string
+  id?: string
+  describedBy?: string
   value: string
   onChange: (value: string) => void
 }) {
-  const id = useId()
+  const generatedId = useId()
+  const id = controlId ?? generatedId
   const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [day, setDay] = useState('')
@@ -50,31 +65,32 @@ export function ExpiryDateField({
       setError('请输入有效的日期和时间。')
       return
     }
-    onChange(next)
+    if (next !== value) onChange(next)
     close()
   }
 
   return (
-    <div className="field min-w-0">
-      <label htmlFor={id}>到期时间</label>
+    <div className="min-w-0">
       <Button
         ref={trigger}
         id={id}
         type="button"
         variant="outline"
         className="w-full justify-between tabular-nums"
-        aria-label={'到期时间：' + (value ? value.replace('T', ' ') : '长期有效')}
+        disabled={disabled}
+        aria-label={label + '：' + (value ? value.replace('T', ' ') : emptyLabel)}
+        aria-describedby={describedBy}
         aria-expanded={open}
         aria-controls={open ? id + '-selection' : undefined}
         onClick={() => (open ? close() : start())}
       >
-        {value ? value.replaceAll('-', '/').replace('T', ' ') : '长期有效'}
+        {value ? value.replaceAll('-', '/').replace('T', ' ') : emptyLabel}
         <CalendarDays aria-hidden="true" />
       </Button>
       {open && (
         <div
           id={id + '-selection'}
-          className="min-w-0 space-y-3 rounded-lg border bg-popover p-2 text-popover-foreground"
+          className="mt-2 min-w-0 max-w-sm space-y-3 rounded-lg border bg-popover p-2 text-popover-foreground"
           onKeyDown={(event) => {
             if (event.key !== 'Escape') return
             event.stopPropagation()
@@ -136,17 +152,19 @@ export function ExpiryDateField({
             >
               今天
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                onChange('')
-                close()
-              }}
-            >
-              长期有效
-            </Button>
+            {!required && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  if (value) onChange('')
+                  close()
+                }}
+              >
+                {clearLabel}
+              </Button>
+            )}
             <Button type="button" size="sm" onClick={apply}>
               确定
             </Button>

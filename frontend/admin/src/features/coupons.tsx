@@ -418,6 +418,7 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                           run: () => setEditing({ id: r.id }),
                           disabled: blocked,
                         },
+                        { label: '查看用券记录', run: () => onUsage(String(r.id)) },
                         { label: '删除优惠券', run: () => drop(r) },
                       ]}
                     />
@@ -454,7 +455,6 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
           onClose={() => setEditing(null)}
           onSaved={accept}
           onRefresh={refresh}
-          onUsage={onUsage}
         />
       )}
     </>

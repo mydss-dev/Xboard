@@ -1,3 +1,4 @@
+import { DateTimeField } from '@/components/date-time-field'
 import { useId, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { ChoiceCard } from '@/components/choice-card'
@@ -549,44 +550,39 @@ function ValueEditor({
             ))}
           </div>
         </details>
+      ) : kind === 'datetime' ? (
+        <DateTimeField
+          id={id}
+          label={label}
+          disabled={spec?.disabled}
+          required={spec?.required}
+          value={localDateTime(value)}
+          onChange={(next) => onChange(next ? Math.floor(new Date(next).getTime() / 1000) : null)}
+        />
       ) : (
         <Input
           id={id}
           aria-label={label}
           type={
-            kind === 'datetime'
-              ? 'datetime-local'
-              : kind === 'number'
-                ? 'number'
-                : spec?.kind === 'time'
-                  ? 'time'
-                  : spec?.kind === 'password'
-                    ? 'password'
-                    : 'text'
+            kind === 'number'
+              ? 'number'
+              : spec?.kind === 'time'
+                ? 'time'
+                : spec?.kind === 'password'
+                  ? 'password'
+                  : 'text'
           }
           value={
-            kind === 'datetime'
-              ? localDateTime(value)
-              : value == null
-                ? ''
-                : kind === 'number' && spec?.storageScale
-                  ? displayedStructuredNumber(value, spec)
-                  : String(value)
+            value == null
+              ? ''
+              : kind === 'number' && spec?.storageScale
+                ? displayedStructuredNumber(value, spec)
+                : String(value)
           }
           min={spec?.min}
           max={spec?.max}
           step={spec?.step ?? (spec?.integer ? '1' : 'any')}
-          onChange={(e) =>
-            kind === 'number'
-              ? numeric(e.target)
-              : onChange(
-                  kind === 'datetime'
-                    ? e.target.value
-                      ? Math.floor(new Date(e.target.value).getTime() / 1000)
-                      : null
-                    : e.target.value,
-                )
-          }
+          onChange={(e) => (kind === 'number' ? numeric(e.target) : onChange(e.target.value))}
         />
       )}
       {!spec?.kind && !spec?.jsonShape && value != null && (

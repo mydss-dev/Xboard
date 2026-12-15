@@ -1,3 +1,4 @@
+import { FormSection } from '@/components/form-section'
 import { CodeValue } from '@/components/code-value'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -46,28 +47,24 @@ const basic: FieldSpec[] = [
       kind: 'json',
       jsonShape: 'object',
       required: true,
-      hint: '按需要填写奖励；未修改的其他设置会完整保留。',
     },
     {
       key: 'conditions',
       label: '使用条件',
       kind: 'json',
       jsonShape: 'object',
-      hint: '可按用户类型、注册时间、现有套餐与邀请关系设置。',
     },
     {
       key: 'limits',
       label: '使用限制',
       kind: 'json',
       jsonShape: 'object',
-      hint: '未设置次数为不限；次数为0时禁止兑换。',
     },
     {
       key: 'special_config',
       label: '活动设置',
       kind: 'json',
       jsonShape: 'object',
-      hint: '可设置活动时段和奖励倍率，扩展设置仍会保留。',
     },
   ],
   all = [...basic, ...configs]
@@ -160,6 +157,50 @@ function TemplateForm({
     queryFn: ({ signal }) => api.list('plan/fetch', signal),
   })
   const configFields = giftConfigFields(plans.data ?? [], plans.isPending || !!plans.error)
+  let giftRewards: unknown
+  try {
+    giftRewards = JSON.parse(String(draft.rewards))
+  } catch {
+    giftRewards = null
+  }
+  const showCandidates =
+    Number(draft.type) === 3 ||
+    (!!giftRewards &&
+      typeof giftRewards === 'object' &&
+      'random_rewards' in giftRewards &&
+      Array.isArray(giftRewards.random_rewards) &&
+      giftRewards.random_rewards.length > 0)
+  function renderBasic(keys: string[]) {
+    return basic
+      .filter((f) => keys.includes(f.key))
+      .map((f) => (
+        <div
+          key={f.key}
+          className={
+            ['description', 'background_image', 'status'].includes(f.key)
+              ? 'col-span-full'
+              : 'min-w-0'
+          }
+        >
+          <Field
+            spec={{ ...f, disabled: busy }}
+            value={draft[f.key]}
+            onChange={(v) => change(f.key, v)}
+          />
+        </div>
+      ))
+  }
+  function renderConfig(key: string) {
+    const spec = configs.find((f) => f.key === key)!
+    const jsonFields = configFields[key].filter((f) => f.key !== 'random_rewards' || showCandidates)
+    return (
+      <Field
+        spec={{ ...spec, disabled: busy, jsonFields }}
+        value={draft[key]}
+        onChange={(v) => change(key, v)}
+      />
+    )
+  }
   return (
     <EditorDialog
       className="editor-dialog-fit"
@@ -187,43 +228,37 @@ function TemplateForm({
       <Tabs defaultValue="basic">
         <TabsList className="editor-section-tabs">
           <TabsTrigger value="basic">模板信息</TabsTrigger>
-          <TabsTrigger value="config">奖励与限制</TabsTrigger>
+          <TabsTrigger value="rewards">奖励</TabsTrigger>
+          <TabsTrigger value="conditions">使用条件</TabsTrigger>
+          <TabsTrigger value="limits">限制与活动</TabsTrigger>
         </TabsList>
         <TabsContent value="basic">
-          <div className="form-grid">
-            {basic
-              .filter((f) => source.id == null || f.key !== 'status')
-              .map((f) => {
-                const field = (
-                  <Field
-                    key={f.key}
-                    spec={{ ...f, disabled: busy }}
-                    value={draft[f.key]}
-                    onChange={(v) => change(f.key, v)}
-                  />
-                )
-                return f.kind === 'boolean' ? (
-                  <div key={f.key} className="col-span-full">
-                    {field}
-                  </div>
-                ) : (
-                  field
-                )
-              })}
-          </div>
+          <FormSection title="基本信息">
+            <div className="form-grid">
+              {renderBasic(
+                source.id == null
+                  ? ['name', 'type', 'description', 'status']
+                  : ['name', 'type', 'description'],
+              )}
+            </div>
+          </FormSection>
+          <FormSection title="外观">
+            <div className="form-grid">
+              {renderBasic(['theme_color', 'icon', 'background_image'])}
+            </div>
+          </FormSection>
         </TabsContent>
-        <TabsContent value="config">
-          <div className="space-y-6">
-            {plans.error && <ErrorBox error={plans.error} retry={() => void plans.refetch()} />}
-            {configs.map((f) => (
-              <Field
-                key={f.key}
-                spec={{ ...f, disabled: busy, jsonFields: configFields[f.key] }}
-                value={draft[f.key]}
-                onChange={(v) => change(f.key, v)}
-              />
-            ))}
-          </div>
+        <TabsContent value="rewards">
+          {plans.error && <ErrorBox error={plans.error} retry={() => void plans.refetch()} />}
+          {renderConfig('rewards')}
+        </TabsContent>
+        <TabsContent value="conditions">
+          {plans.error && <ErrorBox error={plans.error} retry={() => void plans.refetch()} />}
+          {renderConfig('conditions')}
+        </TabsContent>
+        <TabsContent value="limits" className="space-y-5">
+          {renderConfig('limits')}
+          {renderConfig('special_config')}
         </TabsContent>
       </Tabs>
       <OperationFeedback operation={operation} />
@@ -235,7 +270,7 @@ const codeFields: FieldSpec[] = [
     key: 'expires_at',
     label: '兑换码到期时间',
     kind: 'datetime',
-    hint: '留空为长期；按浏览器本地时区保存。',
+    dateClearLabel: '长期有效',
   },
   {
     key: 'max_usage',

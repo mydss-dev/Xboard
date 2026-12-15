@@ -17,7 +17,14 @@ export function couponBatchSeeds(
 }
 export function couponGenerationSeeds(template: RecordData, count: number, batchId?: string) {
   if (!Number.isInteger(count) || count < 1 || count > 500) throw Error('生成数量须为1–500')
-  if (count === 1) return [couponPayload(newCoupon(), template)]
+  if (count === 1) {
+    const defaults = newCoupon()
+    const code =
+      template.code == null || (typeof template.code === 'string' && !template.code.trim())
+        ? defaults.code
+        : template.code
+    return [couponPayload(defaults, { ...template, code })]
+  }
   return couponBatchSeeds({ ...template, code: newCoupon().code }, count, batchId)
 }
 export async function createCouponBatch(

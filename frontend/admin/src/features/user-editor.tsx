@@ -8,7 +8,6 @@ import { canonical } from '@/domain/records'
 import { userDetail, userView, saveUser, generateUsers } from '@/domain/user'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
-import { ExpiryDateField } from '@/features/user-expiry-date'
 import { Field, Loading, ErrorBox } from '@/components/common'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { date, traffic } from '@/domain/format'
@@ -68,6 +67,7 @@ const subscriptionLimits: FieldSpec[] = [
     key: 'expired_at',
     label: '到期时间',
     kind: 'datetime',
+    dateClearLabel: '长期有效',
   },
 ]
 const subscriptionUsage: FieldSpec[] = [
@@ -187,14 +187,6 @@ function UserForm({
             setDraft((current) => ({ ...current, [field.key]: value }))
             operation.clearVerified()
           }
-          if (field.key === 'expired_at')
-            return (
-              <ExpiryDateField
-                key={field.key}
-                value={String(draft.expired_at ?? '')}
-                onChange={update}
-              />
-            )
           return (
             <div key={field.key} className="min-w-0">
               <Field spec={spec} value={draft[field.key]} onChange={update} />

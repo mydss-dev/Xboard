@@ -15,7 +15,7 @@ import {
 } from '@/domain/plan'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
-import { Field, ErrorBox } from '@/components/common'
+import { Field, ErrorBox, ContextHelp } from '@/components/common'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { FormSection } from '@/components/form-section'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -38,8 +38,7 @@ const basic: FieldSpec[] = [
     kind: 'number',
     integer: true,
     min: 0,
-    hint: '留空不限；填 0 禁止新购。',
-    help: '人数限制只影响新购，不会移除已有用户。',
+    help: '留空不限；填 0 禁止新购。不会移除已有用户。',
   },
   {
     key: 'reset_traffic_method',
@@ -201,7 +200,10 @@ export function PlanEditor({
           </FormSection>
         </TabsContent>
         <TabsContent value="prices">
-          <p className="mb-5 text-sm text-muted-foreground">留空或填 0 则不提供该付费周期。</p>
+          <div className="mb-3 flex items-center gap-1.5">
+            <span className="text-sm font-medium">价格设置</span>
+            <ContextHelp label="价格设置说明">留空或填 0 则不提供对应购买选项。</ContextHelp>
+          </div>
           <div className="form-grid">
             {planPeriods.map(([key, label]) => (
               <Field
