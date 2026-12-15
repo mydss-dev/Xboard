@@ -83,8 +83,14 @@ export function userPayload(original: RecordData, changes: RecordData): RecordDa
   } else payload.invite_user_email = null
   return payload
 }
-export async function userDetail(api: XboardApi, id: unknown): Promise<RecordData> {
-  const data = await api.admin('user/getUserInfoById?id=' + encodeURIComponent(String(id)))
+export async function userDetail(
+  api: XboardApi,
+  id: unknown,
+  signal?: AbortSignal,
+): Promise<RecordData> {
+  const data = await api.admin('user/getUserInfoById?id=' + encodeURIComponent(String(id)), undefined, {
+    signal,
+  })
   if (!isRecord(data) || Number(data.id) !== Number(id)) throw Error('用户详情响应不匹配')
   return data
 }

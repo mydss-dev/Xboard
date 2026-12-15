@@ -5,7 +5,7 @@ import { confirmAction } from '@/components/confirm-action'
 import { useOperation } from '@/hooks/use-operation'
 import { OperationFeedback } from '@/components/editor-dialog'
 import { RowActions } from '@/components/row-actions'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '@/app/session'
 import { isRecord, type RecordData } from '@/api/client'
@@ -30,7 +30,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Plus } from 'lucide-react'
-import { UserEditor, UserCreateDialog } from '@/features/user-editor'
+import { UserEditor, UserCreateDialog, UserPasswordEditor } from '@/features/user-editor'
 import { TrafficResetDialog } from '@/features/traffic-reset'
 import { OrderDetail, OrderCreateDialog } from '@/features/order-detail'
 import {
@@ -67,10 +67,14 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   const [conditions, setConditions] = useState<UserCondition[]>([])
   const [filtering, setFiltering] = useState(false)
   const [orderType, setOrderType] = useState('all')
-  const [detail, setDetail] = useState<{
-    id: unknown
-    action: 'detail' | 'password' | 'traffic-reset'
-  } | null>(null)
+  const [detail, setDetail] = useState<
+    | { id: unknown; action: 'detail' | 'password' | 'traffic-reset' }
+    | { id: unknown; action: 'user-edit'; record: RecordData }
+    | null
+  >(null)
+  const pendingUserEdit = useRef<AbortController | null>(null)
+  const [openingUser, setOpeningUser] = useState(false)
+  useEffect(() => () => pendingUserEdit.current?.abort(), [resource])
   const [creating, setCreating] = useState(false)
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [banDraft, setBanDraft] = useState<{ filters: RecordData[]; ids: number[] } | null>(null)
@@ -117,6 +121,24 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
     if (q.data && !q.error && page > q.data.last_page) setPage(q.data.last_page)
   }, [q.data, q.error, page])
   useEffect(() => setSelected(new Set()), [search, status, resource, conditions])
+  async function editUser(id: unknown) {
+    if (pendingUserEdit.current && !pendingUserEdit.current.signal.aborted) return
+    const controller = new AbortController()
+    pendingUserEdit.current = controller
+    setOpeningUser(true)
+    try {
+      const record = await userDetail(api, id, controller.signal)
+      if (!controller.signal.aborted) setDetail({ id, action: 'user-edit', record })
+    } catch (error) {
+      if (!controller.signal.aborted)
+        toast.error(error instanceof Error ? error.message : '读取用户失败')
+    } finally {
+      if (pendingUserEdit.current === controller) {
+        pendingUserEdit.current = null
+        if (!controller.signal.aborted) setOpeningUser(false)
+      }
+    }
+  }
   async function copySubscription(id: unknown) {
     setCopying(true)
     try {
@@ -198,6 +220,11 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                 }
               }}
             />
+            {users && openingUser && (
+              <span role="status" className="text-sm text-muted-foreground">
+                正在读取用户…
+              </span>
+            )}
             {users && (
               <Button type="button" variant="outline" onClick={() => setFiltering(true)}>
                 筛选{conditions.length ? `（${conditions.length}）` : ''}
@@ -539,15 +566,13 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                   <TableCell className="row-actions-cell">
                     <RowActions
                       label={`查看${users ? '用户' : '订单'} ${users ? row.email : row.trade_no}`}
-                      disabled={q.isFetching || operation.busy || operation.reviewRequired}
+                      disabled={q.isFetching || openingUser || operation.busy || operation.reviewRequired}
                       actions={
                         users
                           ? [
                               {
                                 label: '编辑信息',
-                                run: () => {
-                                  setDetail({ id: row.id, action: 'detail' })
-                                },
+                                run: () => void editUser(row.id),
                               },
                               {
                                 label: '复制订阅链接',
@@ -674,14 +699,16 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
       {activeDetail != null &&
         (activeDetail.action === 'traffic-reset' ? (
           <TrafficResetDialog id={String(activeDetail.id)} onClose={() => setDetail(null)} />
-        ) : users ? (
+        ) : activeDetail.action === 'user-edit' ? (
           <UserEditor
-            id={activeDetail.id}
-            passwordOnly={activeDetail.action === 'password'}
+            key={String(activeDetail.id)}
+            record={activeDetail.record}
             onClose={() => setDetail(null)}
             onChanged={() => q.refetch()}
           />
-        ) : (
+        ) : activeDetail.action === 'password' ? (
+          <UserPasswordEditor id={activeDetail.id} onClose={() => setDetail(null)} />
+        ) : !users ? (
           <OrderDetail
             id={activeDetail.id}
             onClose={() => {
@@ -695,7 +722,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
             }}
             onChanged={() => q.refetch()}
           />
-        ))}
+        ) : null)}
       {!users && assignment && assignment.id === routeSearch.user_id && (
         <OrderCreateDialog
           initialEmail={assignment.email}

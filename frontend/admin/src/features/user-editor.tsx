@@ -111,17 +111,7 @@ const fields = [
   ...subscriptionUsage,
   ...roles,
 ]
-export function UserEditor({
-  id,
-  passwordOnly = false,
-  onClose,
-  onChanged,
-}: {
-  id: unknown
-  passwordOnly?: boolean
-  onClose: () => void
-  onChanged: () => void | Promise<unknown>
-}) {
+export function UserPasswordEditor({ id, onClose }: { id: unknown; onClose: () => void }) {
   const { api } = useSession(),
     q = useQuery({
       queryKey: ['user-detail', id],
@@ -132,8 +122,8 @@ export function UserEditor({
     return (
       <EditorDialog
         stableLayout
-        size={passwordOnly ? 'compact' : 'wide'}
-        title={passwordOnly ? '修改用户密码' : '编辑用户'}
+        size="compact"
+        title="修改用户密码"
         description={'用户 ID ' + id}
         dirty={false}
         busy={false}
@@ -142,11 +132,9 @@ export function UserEditor({
         {q.error ? <ErrorBox error={q.error} retry={() => q.refetch()} /> : <Loading />}
       </EditorDialog>
     )
-  if (passwordOnly)
-    return <UserPasswordDialog record={q.data} pendingDraft={false} onClose={onClose} />
-  return <UserForm key={String(id)} record={q.data} onClose={onClose} onChanged={onChanged} />
+  return <UserPasswordDialog record={q.data} pendingDraft={false} onClose={onClose} />
 }
-function UserForm({
+export function UserEditor({
   record,
   onClose,
   onChanged,
@@ -245,6 +233,7 @@ function UserForm({
   return (
     <EditorDialog
       className="editor-dialog-fit"
+      animate={false}
       size="wide"
       title={'编辑用户 · ' + source.email}
       description={
