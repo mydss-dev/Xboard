@@ -9,7 +9,13 @@ import {
   savePayment,
   paymentSummary,
 } from '@/domain/payment'
-import { configObject, schemaValues, dynamicDraft, dynamicChanges } from '@/domain/dynamic'
+import {
+  configObject,
+  schemaValues,
+  dynamicDraft,
+  dynamicChanges,
+  type DynamicSpec,
+} from '@/domain/dynamic'
 import { fieldsToDraft, parseDraft, type FieldSpec } from '@/domain/forms'
 import { canonical } from '@/domain/records'
 import { useOperation } from '@/hooks/use-operation'
@@ -17,12 +23,23 @@ import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
 import { ErrorBox, Loading, Field } from '@/components/common'
 import { DynamicFields } from '@/components/dynamic-fields'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+function gatewayDisplay(spec: DynamicSpec): DynamicSpec {
+  if (!spec.supported || !spec.hint) return spec
+  const normalize = (value: string) => value.replace(/[\s。！.!]/g, '').toLowerCase()
+  const hint = normalize(spec.hint)
+  const label = normalize(spec.label)
+  if (hint === '请填写' + label || hint === '填写' + label) return { ...spec, hint: undefined }
+  if (label === '支付网关地址' || label === '支付类型')
+    return { ...spec, help: spec.hint, hint: undefined }
+  return spec
+}
 const basic: FieldSpec[] = [
   { key: 'name', label: '名称', required: true },
   { key: 'icon', label: '图标地址' },
   {
     key: 'notify_domain',
     label: '自定义通知域名',
+    placeholder: '留空使用默认通知域名',
   },
   { key: 'fixed_yuan', label: '固定手续费（元）', kind: 'number', min: 0, step: '0.01' },
   {
@@ -339,7 +356,7 @@ function PaymentForm({
                     schema={schema}
                     draft={configDraft}
                     editSecrets={true}
-                    plainSecrets
+                    displaySpec={gatewayDisplay}
                     onChange={(key, value) => {
                       setConfigDraft({ ...configDraft, [key]: value })
                       operation.clearVerified()
