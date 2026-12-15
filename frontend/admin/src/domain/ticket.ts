@@ -103,14 +103,18 @@ export async function ticketDetail(api: XboardApi, id: unknown, signal?: AbortSi
   if (result.id !== Number(id)) throw Error('工单详情身份不匹配')
   return result
 }
-export async function ticketActor(api: XboardApi) {
-  const user = await api.request('/api/v2/user/info')
+export async function ticketActor(api: XboardApi, signal?: AbortSignal) {
+  const user = await api.request('/api/v2/user/info', undefined, { signal })
   if (!isRecord(user) || typeof user.email !== 'string') throw Error('当前账号身份读取失败')
-  const result = await api.paged('user', {
-    current: 1,
-    pageSize: 10,
-    filter: [{ id: 'email', value: 'eq:' + user.email }],
-  })
+  const result = await api.paged(
+    'user',
+    {
+      current: 1,
+      pageSize: 10,
+      filter: [{ id: 'email', value: 'eq:' + user.email }],
+    },
+    signal,
+  )
   const row = result.data[0]
   if (
     result.total !== 1 ||

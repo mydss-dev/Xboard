@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { onlineManager } from '@tanstack/react-query'
+import { onlineManager, useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { type RecordData } from '@/api/client'
 import { useSession } from '@/app/session'
@@ -27,23 +27,25 @@ export function TicketDialog({
   onChanged: (row: RecordData) => void
 }) {
   const { api } = useSession(),
-    [loaded, setLoaded] = useState<{ record: RecordData; actor: number } | null>(null),
+    [loaded, setLoaded] = useState<RecordData | null>(null),
     [error, setError] = useState<unknown>(null),
     [revision, setRevision] = useState(0)
+  const actor = useQuery({
+    queryKey: ['ticket-reply-actor'],
+    queryFn: ({ signal }) => ticketActor(api, signal),
+  })
   useEffect(() => {
-    let active = true
+    const request = new AbortController()
     setLoaded(null)
     setError(null)
-    Promise.all([ticketDetail(api, id), ticketActor(api)])
-      .then(([record, actor]) => {
-        if (active) setLoaded({ record, actor })
+    ticketDetail(api, id, request.signal)
+      .then((record) => {
+        if (!request.signal.aborted) setLoaded(record)
       })
       .catch((e) => {
-        if (active) setError(e)
+        if (!request.signal.aborted) setError(e)
       })
-    return () => {
-      active = false
-    }
+    return () => request.abort()
   }, [api, id, revision])
   if (!loaded)
     return (
@@ -62,8 +64,10 @@ export function TicketDialog({
   return (
     <Conversation
       key={revision}
-      initial={loaded.record}
-      actor={loaded.actor}
+      initial={loaded}
+      actor={actor.isError ? null : (actor.data ?? null)}
+      actorPending={actor.isPending || actor.isFetching}
+      retryActor={() => void actor.refetch()}
       onClose={onClose}
       onChanged={onChanged}
     />
@@ -72,11 +76,15 @@ export function TicketDialog({
 function Conversation({
   initial,
   actor,
+  actorPending,
+  retryActor,
   onClose,
   onChanged,
 }: {
   initial: RecordData
-  actor: number
+  actor: number | null
+  actorPending: boolean
+  retryActor: () => void
   onClose: () => void
   onChanged: (row: RecordData) => void
 }) {
@@ -130,11 +138,12 @@ function Conversation({
     onChanged(ticketSummary(fresh))
   }
   async function reload() {
+    if (operation.reviewRequired && actor == null) return
     livePaused.current = true
     setLoading(true)
     try {
       const fresh = await ticketDetail(api, record.id),
-        found = draft.trim() ? matchingReply(record, fresh, actor, draft) : []
+        found = actor != null && draft.trim() ? matchingReply(record, fresh, actor, draft) : []
       setNotice(
         found.length > 1
           ? '发现多条相同的新回复，请核对重复消息，不要重发原文。'
@@ -155,6 +164,7 @@ function Conversation({
     }
   }
   async function reply() {
+    if (actor == null) return
     if (!draft.trim()) {
       toast.error('回复不能为空')
       return
@@ -178,11 +188,11 @@ function Conversation({
       description=""
       dirty={!!draft}
       busy={busy}
-      blocked={operation.reviewRequired}
+      blocked={operation.reviewRequired || actor == null}
       onClose={onClose}
       reloadNeeded={operation.reviewRequired || !!operation.error || !!liveError}
       reloadPreservesDraft
-      onReload={reload}
+      onReload={operation.reviewRequired && actor == null ? undefined : reload}
       onSave={reply}
       saveLabel="发送回复"
       backLabel="关闭"
@@ -215,14 +225,23 @@ function Conversation({
                 </strong>
                 <time>{date(m.created_at)}</time>
               </div>
-              <p className="whitespace-pre-wrap text-sm leading-6">
-                {String(m.message)}
-              </p>
+              <p className="whitespace-pre-wrap text-sm leading-6">{String(m.message)}</p>
             </li>
           )
         })}
       </ol>
       {!messages.length && <p className="mb-5 text-sm text-muted-foreground">当前没有对话消息。</p>}
+      {actor == null && (
+        <div className="mt-4">
+          {actorPending ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              正在确认回复账号…
+            </p>
+          ) : (
+            <ErrorBox error={Error('未能确认当前客服身份，暂时只能查看工单')} retry={retryActor} />
+          )}
+        </div>
+      )}
       {
         <div className="field mt-6">
           <label className="font-medium" htmlFor="ticket-reply-draft">
@@ -232,7 +251,7 @@ function Conversation({
             id="ticket-reply-draft"
             className="text-area"
             rows={5}
-            disabled={busy || operation.reviewRequired}
+            disabled={busy || operation.reviewRequired || actor == null}
             value={draft}
             onChange={(e) => {
               setDraft(e.target.value)

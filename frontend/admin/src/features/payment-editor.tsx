@@ -21,6 +21,7 @@ import { canonical } from '@/domain/records'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
 import { ErrorBox, Field } from '@/components/common'
+import { Button } from '@/components/ui/button'
 import { DynamicFields } from '@/components/dynamic-fields'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 const gatewayCopy: Record<string, Partial<Pick<FieldSpec, 'label' | 'placeholder' | 'help'>>> = {
@@ -161,6 +162,7 @@ export function PaymentEditor({
     [source, setSource] = useState(loaded.record),
     [schema, setSchema] = useState(loaded.schema),
     [schemaError, setSchemaError] = useState<unknown>(loaded.schemaError),
+    [switchFailure, setSwitchFailure] = useState<{ method: string; error: unknown } | null>(null),
     [draft, setDraft] = useState(() => fieldsToDraft(view(loaded.record), basic)),
     [method, setMethod] = useState(String(loaded.record.payment ?? '')),
     [configBase, setConfigBase] = useState(() => configObject(loaded.record.config)),
@@ -173,7 +175,14 @@ export function PaymentEditor({
   const gatewayDrafts = useRef(
     new Map<
       string,
-      { schema: RecordData; base: RecordData; draft: RecordData; advanced: boolean; raw: string }
+      {
+        schema: RecordData
+        schemaError: unknown
+        base: RecordData
+        draft: RecordData
+        advanced: boolean
+        raw: string
+      }
     >(),
   )
   const creating = source.id == null,
@@ -191,35 +200,43 @@ export function PaymentEditor({
       : { ...configBase, ...dynamicChanges(schema, configBase, configDraft) }
   }
   async function changeMethod(next: string) {
-    if (next === method) return
+    if (busy || next === method) return
     gatewayDrafts.current.set(method, {
       schema,
+      schemaError,
       base: configBase,
       draft: configDraft,
       advanced,
       raw,
     })
     setLoading(true)
-    setSchemaError(null)
+    setSwitchFailure(null)
     try {
       const cached = gatewayDrafts.current.get(next)
-      const form = cached?.schema ?? (next ? await paymentForm(api, next) : {}),
+      const form =
+          cached && cached.schemaError == null
+            ? cached.schema
+            : next
+              ? await paymentForm(api, next, next === source.payment ? source.id : undefined)
+              : {},
         values = cached?.base ?? schemaValues(form)
       setMethod(next)
       setSchema(form)
+      setSchemaError(null)
       setConfigBase(values)
       setConfigDraft(cached?.draft ?? dynamicDraft(form, values))
       setAdvanced(cached?.advanced ?? !Object.keys(form).length)
       setRaw(cached?.raw ?? JSON.stringify(values, null, 2))
       operation.clearVerified()
     } catch (e) {
-      setSchemaError(e)
+      setSwitchFailure({ method: next, error: e })
     } finally {
       setLoading(false)
     }
   }
   function accept(saved: RecordData, form = schema) {
     gatewayDrafts.current.clear()
+    setSwitchFailure(null)
     setSource(saved)
     setDraft(fieldsToDraft(view(saved), basic))
     setMethod(String(saved.payment))
@@ -255,6 +272,7 @@ export function PaymentEditor({
     }
   }
   async function save() {
+    if (switchFailure) return
     operation.run(
       () =>
         savePayment(api, source, { ...parseDraft(draft, basic), payment: method }, finalConfig()),
@@ -292,7 +310,9 @@ export function PaymentEditor({
       description=""
       dirty={dirty}
       busy={busy}
-      blocked={operation.reviewRequired || (creating && (!method || !!schemaError))}
+      blocked={
+        operation.reviewRequired || !!switchFailure || (creating && (!method || !!schemaError))
+      }
       onClose={onClose}
       onSave={save}
       reloadNeeded={operation.reviewRequired}
@@ -305,6 +325,25 @@ export function PaymentEditor({
           <TabsTrigger value="config">{method ? method + ' 配置' : '网关配置'}</TabsTrigger>
         </TabsList>
         <TabsContent value="basic">
+          {switchFailure && (
+            <div className="mb-4 space-y-2">
+              <p className="text-sm font-medium">未能切换到 {switchFailure.method}</p>
+              <ErrorBox
+                error={switchFailure.error}
+                retry={() => void changeMethod(switchFailure.method)}
+              />
+              {method && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSwitchFailure(null)}
+                >
+                  保留 {method}
+                </Button>
+              )}
+            </div>
+          )}
           <div className="form-grid">
             <Field
               spec={{
