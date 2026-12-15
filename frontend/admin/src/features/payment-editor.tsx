@@ -46,12 +46,20 @@ const gatewayCopy: Record<string, Partial<Pick<FieldSpec, 'label' | 'placeholder
   mgate_app_secret: { label: '应用密钥（App Secret）' },
   mgate_source_currency: { placeholder: '留空使用 CNY' },
 }
-function gatewayDisplay(spec: DynamicSpec): DynamicSpec {
+const epayExamples: Record<string, string> = {
+  url: 'https://pay.example.com',
+  pid: '例如：10001',
+  key: '粘贴商户后台的通信密钥',
+  type: '例如：wxpay 或 alipay',
+}
+function gatewayDisplay(method: string, spec: DynamicSpec): DynamicSpec {
   if (!spec.supported) return spec
   const field: DynamicSpec = {
     ...spec,
     autoComplete: spec.sensitive ? 'new-password' : 'off',
   }
+  if (method.toLowerCase() === 'epay' && Object.hasOwn(epayExamples, spec.key))
+    return { ...field, placeholder: epayExamples[spec.key], hint: undefined }
   const copy = gatewayCopy[spec.key]
   if (copy) return { ...field, ...copy, hint: undefined }
   if (!spec.hint) return field
@@ -399,7 +407,7 @@ function PaymentForm({
                     schema={schema}
                     draft={configDraft}
                     editSecrets={true}
-                    displaySpec={gatewayDisplay}
+                    displaySpec={(spec) => gatewayDisplay(method, spec)}
                     onChange={(key, value) => {
                       setConfigDraft({ ...configDraft, [key]: value })
                       operation.clearVerified()
