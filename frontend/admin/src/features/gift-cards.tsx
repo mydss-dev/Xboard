@@ -3,7 +3,7 @@ import { RowActions } from '@/components/row-actions'
 import { CodeValue } from '@/components/code-value'
 import { confirmAction } from '@/components/confirm-action'
 import { navigationLabel } from '@/app/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
@@ -13,6 +13,7 @@ import {
   giftList,
   giftAll,
   giftTemplate,
+  newGiftTemplate,
   giftCode,
   templateSummary,
   codeSummary,
@@ -105,9 +106,10 @@ function GiftTable({
     [searchTerm, setSearchTerm] = useState(initialBatch),
     [type, setType] = useState('all'),
     [filters, setFilters] = useState<RecordData>(initialBatch ? { batch_id: initialBatch } : {}),
-    [editing, setEditing] = useState<{
-      id: unknown | null
-    } | null>(null),
+    [editing, setEditing] = useState<RecordData | null>(null),
+    [openingTemplate, setOpeningTemplate] = useState(false),
+    [templateReadError, setTemplateReadError] = useState<{ id: unknown; error: unknown } | null>(null),
+    templateRead = useRef<AbortController | null>(null),
     [code, setCode] = useState<RecordData | null>(null),
     [generate, setGenerate] = useState<{
       template?: RecordData
@@ -177,6 +179,7 @@ function GiftTable({
           },
         ]
   useUnsaved(false, operation.busy)
+  useEffect(() => () => templateRead.current?.abort(), [])
   useEffect(() => {
     const r = q.data
     if (r && page > r.last_page) setPage(r.last_page)
@@ -191,6 +194,24 @@ function GiftTable({
       await cache.invalidateQueries({ queryKey: ['gift', 'template-code-counts'] })
     operation.reset()
     selection.clear()
+  }
+  async function openTemplate(id: unknown) {
+    if (templateRead.current && !templateRead.current.signal.aborted) return
+    const request = new AbortController()
+    templateRead.current = request
+    setOpeningTemplate(true)
+    setTemplateReadError(null)
+    try {
+      const record = await giftTemplate(api, id, request.signal)
+      if (!request.signal.aborted) setEditing(record)
+    } catch (error) {
+      if (!request.signal.aborted) setTemplateReadError({ id, error })
+    } finally {
+      if (templateRead.current === request) {
+        templateRead.current = null
+        if (!request.signal.aborted) setOpeningTemplate(false)
+      }
+    }
   }
   async function fullTemplate(row: RecordData) {
     const r = await giftTemplate(api, row.id)
@@ -316,7 +337,10 @@ function GiftTable({
       <PageActions>
         {refreshAction}
         {kind === 'templates' && (
-          <Button disabled={blocked} onClick={() => setEditing({ id: null })}>
+          <Button disabled={blocked || openingTemplate} onClick={() => {
+            setTemplateReadError(null)
+            setEditing(newGiftTemplate())
+          }}>
             <Plus size={16} />
             新增模板
           </Button>
@@ -334,6 +358,12 @@ function GiftTable({
         )}
       </PageActions>
       <OperationFeedback operation={operation} />
+      {openingTemplate && <p className="mb-3 text-sm text-muted-foreground" role="status">正在读取模板…</p>}
+      {templateReadError && (
+        <div className="mb-3">
+          <ErrorBox error={templateReadError.error} retry={() => void openTemplate(templateReadError.id)} />
+        </div>
+      )}
       <section className="data-panel">
         <form className="toolbar" onSubmit={query}>
           {kind === 'templates' ? (
@@ -611,8 +641,8 @@ function GiftTable({
                           actions={[
                             {
                               label: '编辑信息',
-                              run: () => setEditing({ id: row.id }),
-                              disabled: blocked,
+                              run: () => void openTemplate(row.id),
+                              disabled: blocked || openingTemplate,
                             },
                             ...[
                               {
@@ -733,7 +763,7 @@ function GiftTable({
         )}
       </section>
       {editing && (
-        <GiftTemplateEditor id={editing.id} onClose={() => setEditing(null)} onSaved={accept} />
+        <GiftTemplateEditor record={editing} onClose={() => setEditing(null)} onSaved={accept} />
       )}{' '}
       {code && <GiftCodeEditor row={code} onClose={() => setCode(null)} onSaved={accept} />}{' '}
       {generate && (

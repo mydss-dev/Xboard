@@ -9,7 +9,6 @@ import {
   giftTemplate,
   giftAll,
   giftCode,
-  newGiftTemplate,
   giftFlag,
   saveGiftTemplate,
   saveGiftCode,
@@ -68,50 +67,6 @@ const basic: FieldSpec[] = [
   ],
   all = [...basic, ...configs]
 export function GiftTemplateEditor({
-  id,
-  onClose,
-  onSaved,
-}: {
-  id: unknown | null
-  onClose: () => void
-  onSaved: () => void
-}) {
-  const { api } = useSession(),
-    [record, setRecord] = useState<RecordData | null>(null),
-    [error, setError] = useState<unknown>(null),
-    [revision, setRevision] = useState(0)
-  useEffect(() => {
-    let active = true
-    setRecord(null)
-    setError(null)
-    ;(id == null ? Promise.resolve(newGiftTemplate()) : giftTemplate(api, id))
-      .then((r) => {
-        if (active) setRecord(r)
-      })
-      .catch((e) => {
-        if (active) setError(e)
-      })
-    return () => {
-      active = false
-    }
-  }, [api, id, revision])
-  if (!record)
-    return (
-      <EditorDialog
-        stableLayout
-        size="wide"
-        title="礼品卡模板"
-        description=""
-        dirty={false}
-        busy={false}
-        onClose={onClose}
-      >
-        {error ? <ErrorBox error={error} retry={() => setRevision((v) => v + 1)} /> : <Loading />}
-      </EditorDialog>
-    )
-  return <TemplateForm key={revision} record={record} onClose={onClose} onSaved={onSaved} />
-}
-function TemplateForm({
   record,
   onClose,
   onSaved,

@@ -22,8 +22,13 @@ export function UserFiltersDialog({
   const { api } = useSession(),
     [draft, setDraft] = useState(conditions),
     [error, setError] = useState<unknown>(null)
+  const needsPlans = draft.some(
+    (condition) =>
+      condition.field === 'plan_id' && !['null', 'notnull'].includes(condition.operator),
+  )
   const plans = useQuery({
     queryKey: ['resource', 'plans'],
+    enabled: needsPlans,
     queryFn: ({ signal }) => api.list('plan/fetch', signal),
   })
   function change(index: number, value: Partial<UserCondition>) {
@@ -127,8 +132,16 @@ export function UserFiltersDialog({
                             : 'text',
                       ...(kind === 'plan'
                         ? {
+                            disabled: plans.isPending || !!plans.error,
                             options: [
-                              ['', '请选择套餐'],
+                              [
+                                '',
+                                plans.isPending
+                                  ? '正在读取套餐…'
+                                  : plans.error
+                                    ? '套餐加载失败'
+                                    : '请选择套餐',
+                              ],
                               ...(plans.data ?? []).map(
                                 (p) => [String(p.id), String(p.name)] as [string, string],
                               ),
@@ -164,7 +177,10 @@ export function UserFiltersDialog({
         >
           添加条件
         </Button>
-        {!!error && <ErrorBox error={error} />} {!!plans.error && <ErrorBox error={plans.error} />}
+        {error != null && <ErrorBox error={error} />}
+        {needsPlans && plans.error && (
+          <ErrorBox error={plans.error} retry={() => void plans.refetch()} />
+        )}
       </div>
     </EditorDialog>
   )

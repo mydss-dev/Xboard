@@ -214,8 +214,8 @@ export async function giftAll(
     throw Error('分页记录不完整或重复，请重新读取')
   return rows
 }
-export async function giftTemplate(api: XboardApi, id: unknown) {
-  const row = (await giftAll(api, 'templates')).find((r) => r.id === id)
+export async function giftTemplate(api: XboardApi, id: unknown, signal?: AbortSignal) {
+  const row = (await giftAll(api, 'templates', {}, signal)).find((r) => r.id === id)
   if (!row) throw Error('模板已不存在')
   return row
 }
