@@ -340,6 +340,12 @@ export function Field({
 }) {
   const id = useId()
   const hint = id + '-hint'
+  const errorId = id + '-error'
+  const requiredNumber = spec.kind === 'number' && spec.required && !spec.options
+  const empty = value == null || value === ''
+  const showRequiredMark = spec.required && (!requiredNumber || empty)
+  const [numberEdited, setNumberEdited] = useState(false)
+  const missingNumber = requiredNumber && empty && numberEdited && !spec.disabled
   const [showPassword, setShowPassword] = useState(false)
   return (
     <div
@@ -355,14 +361,14 @@ export function Field({
         <div className="flex min-w-0 items-center gap-1.5">
           <Label htmlFor={id}>
             {spec.label}
-            {spec.required && ' *'}
+            {showRequiredMark && <span aria-hidden="true"> *</span>}
           </Label>
           <ContextHelp label={spec.label + '说明'}>{spec.help}</ContextHelp>
         </div>
       ) : (
         <Label htmlFor={id}>
           {spec.label}
-          {spec.required && ' *'}
+          {showRequiredMark && <span aria-hidden="true"> *</span>}
         </Label>
       )}
       {spec.kind === 'boolean' ? (
@@ -472,13 +478,14 @@ export function Field({
                       : 'text'
             }
             required={spec.required}
-            placeholder={spec.placeholder}
+            placeholder={spec.placeholder ?? (requiredNumber ? '请输入数值' : undefined)}
             min={spec.min}
             max={spec.max}
             step={spec.step ?? (spec.integer ? '1' : 'any')}
             disabled={spec.disabled}
             value={value == null ? '' : String(value)}
-            onChange={(e) =>
+            onChange={(e) => {
+              if (requiredNumber) setNumberEdited(true)
               onChange(
                 spec.kind === 'number'
                   ? e.target.value === ''
@@ -486,8 +493,12 @@ export function Field({
                     : Number(e.target.value)
                   : e.target.value,
               )
+            }}
+            aria-invalid={missingNumber || undefined}
+            aria-describedby={
+              [spec.hint ? hint : '', missingNumber ? errorId : ''].filter(Boolean).join(' ') ||
+              undefined
             }
-            aria-describedby={spec.hint ? hint : undefined}
             className={spec.kind === 'password' ? 'pr-11' : undefined}
           />
           {spec.kind === 'password' && (
@@ -504,6 +515,11 @@ export function Field({
             </Button>
           )}
         </div>
+      )}
+      {missingNumber && (
+        <span id={errorId} className="text-xs text-destructive" role="alert">
+          请输入数值
+        </span>
       )}
       {spec.hint && <p id={hint}>{spec.hint}</p>}
     </div>

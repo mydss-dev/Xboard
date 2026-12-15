@@ -261,7 +261,7 @@ export function Tickets() {
                       actions={[
                         { label: '查看对话', run: () => setId(r.id) },
                         ...(r.status === 0
-                          ? [{ label: '结束工单', run: () => finishTicket(r) }]
+                          ? [{ label: '结束工单', destructive: true, run: () => finishTicket(r) }]
                           : []),
                       ]}
                     />
