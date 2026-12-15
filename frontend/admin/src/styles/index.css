@@ -1334,14 +1334,30 @@ label.field,
   gap: 16px;
 }
 .ticket-message {
-  padding: 16px;
+  align-self: flex-start;
+  inline-size: fit-content;
+  max-inline-size: min(78%, 36rem);
+  min-inline-size: 0;
+  padding: 10px 14px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 14px;
+  border-end-start-radius: 4px;
+  background: var(--card);
   overflow-wrap: anywhere;
 }
 .ticket-admin {
+  align-self: flex-end;
+  border-end-start-radius: 14px;
+  border-end-end-radius: 4px;
   background: var(--muted);
-  margin-left: 24px;
+}
+.ticket-admin .ticket-message-meta {
+  justify-content: flex-end;
+}
+@media (max-width: 640px) {
+  .ticket-message {
+    max-inline-size: 88%;
+  }
 }
 .detail-grid dt {
   color: var(--muted-foreground);

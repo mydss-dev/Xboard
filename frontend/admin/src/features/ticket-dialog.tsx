@@ -207,14 +207,14 @@ function Conversation({
               key={String(m.id)}
               className={fromUser ? 'ticket-message' : 'ticket-message ticket-admin'}
             >
-              <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <div className="ticket-message-meta mb-1 flex flex-wrap gap-x-2 gap-y-1 text-xs text-muted-foreground">
                 <strong className="text-foreground">
                   {fromUser ? '发起人' : '客服'}
                   {m.user_id === actor ? '（当前账号）' : ''}
                 </strong>
                 <time>{date(m.created_at)}</time>
               </div>
-              <p className="whitespace-pre-wrap break-words text-sm leading-7">
+              <p className="whitespace-pre-wrap text-sm leading-6">
                 {String(m.message)}
               </p>
             </li>
