@@ -161,6 +161,7 @@ function ResourceEditor({
   return (
     <EditorDialog
       size={routes ? 'default' : 'compact'}
+      animate={!routes}
       title={
         routes
           ? source.id != null
@@ -216,18 +217,20 @@ function ResourceEditor({
                     </ContextHelp>
                   )}
                 </span>
-                {exitPending ? (
-                  <Loading />
-                ) : exitError ? (
-                  <ErrorBox error={exitError} />
-                ) : (
-                  <NativeSelect
-                    label="出口节点"
-                    options={exitOptions}
-                    value={currentExitDisabled ? '' : String(draft.exit_node_id ?? '')}
-                    onChange={(value) => changeField('exit_node_id', value ? Number(value) : null)}
-                  />
-                )}
+                <NativeSelect
+                  label="出口节点"
+                  options={
+                    exitPending
+                      ? [['', '正在加载出口节点…']]
+                      : exitError
+                        ? [['', '无法读取出口节点']]
+                        : exitOptions
+                  }
+                  value={exitPending || exitError || currentExitDisabled ? '' : String(draft.exit_node_id ?? '')}
+                  disabled={exitPending || !!exitError || operation.busy}
+                  onChange={(value) => changeField('exit_node_id', value ? Number(value) : null)}
+                />
+                {!exitPending && exitError && <ErrorBox error={exitError} />}
                 {legacyExit && !exitPending && !exitError && !hasSelectableExit && (
                   <p className="text-sm text-muted-foreground">没有可用的 VLESS TCP 出口节点。</p>
                 )}

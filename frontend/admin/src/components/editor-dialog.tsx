@@ -56,6 +56,7 @@ export function EditorDialog({
   auxiliaryActions,
   scrollClassName = '',
   stableLayout = false,
+  animate = !stableLayout,
   className = '',
   backLabel,
   size = 'default',
@@ -78,6 +79,7 @@ export function EditorDialog({
   auxiliaryActions?: ReactNode
   scrollClassName?: string
   stableLayout?: boolean
+  animate?: boolean
   className?: string
   backLabel?: string
   size?: 'compact' | 'default' | 'wide'
@@ -107,7 +109,7 @@ export function EditorDialog({
     >
       <DialogContent
         className={`editor-dialog editor-dialog-${size}${stableLayout ? ' editor-dialog-stable' : ''} ${className}`}
-        animate={!stableLayout}
+        animate={animate}
         closeButtonDisabled={busy}
         onInteractOutside={(e) => e.preventDefault()}
       >
