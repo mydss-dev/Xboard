@@ -26,7 +26,7 @@ export function certificateDraft(config: RecordData, field: FieldSpec, value: un
 
 export interface ProtocolSection {
   label: string
-  fields: FieldSpec[]
+  fields: [FieldSpec, ...FieldSpec[]]
 }
 export function protocolAdvancedSections(type: string): ProtocolSection[] {
   const sections: ProtocolSection[] = []
@@ -71,10 +71,10 @@ export function protocolAdvancedSections(type: string): ProtocolSection[] {
     })
   if (['vless', 'vmess', 'trojan'].includes(type))
     sections.push({
-      label: 'uTLS 指纹',
+      label: 'uTLS',
       fields: [
         { key: 'utls.enabled', label: '开启 uTLS', kind: 'boolean' },
-        { key: 'utls.fingerprint', label: 'uTLS 指纹', placeholder: '选填，默认 chrome' },
+        { key: 'utls.fingerprint', label: '指纹', placeholder: '选填，默认 chrome' },
       ],
     })
   const tlsKey = ['hysteria', 'tuic', 'anytls'].includes(type)
@@ -87,9 +87,9 @@ export function protocolAdvancedSections(type: string): ProtocolSection[] {
       label: 'ECH',
       fields: [
         { key: tlsKey + '.ech.enabled', label: '开启 ECH', kind: 'boolean' },
-        { key: tlsKey + '.ech.query_server_name', label: 'ECH 查询域名', placeholder: '选填' },
-        { key: tlsKey + '.ech.config', label: 'ECH 配置', kind: 'textarea' },
-        { key: tlsKey + '.ech.key', label: 'ECH 密钥', kind: 'textarea' },
+        { key: tlsKey + '.ech.query_server_name', label: '查询域名', placeholder: '选填' },
+        { key: tlsKey + '.ech.config', label: '配置', kind: 'textarea' },
+        { key: tlsKey + '.ech.key', label: '密钥', kind: 'textarea' },
       ],
     })
   if (type === 'vless')

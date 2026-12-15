@@ -1382,6 +1382,7 @@ input[type='checkbox'] {
   grid-auto-columns: minmax(0, 1fr);
   gap: 4px;
   overflow: visible;
+  box-shadow: 0 -24px 0 var(--background);
 }
 .editor-section-tabs > [role='tab'] {
   min-width: 0;

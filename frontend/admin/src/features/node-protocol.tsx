@@ -139,6 +139,18 @@ export function ProtocolFields({
         ['UDP', 'UDP'],
       ],
     })
+  const renderAdvanced = (spec: FieldSpec) => (
+    <Field
+      key={spec.key}
+      spec={spec}
+      value={readPath(settings, spec.key)}
+      onChange={(value) => onChange(changeProtocolField(settings, spec, value))}
+    />
+  )
+  const enabled = (spec: FieldSpec) => {
+    const flag = readPath(settings, spec.key)
+    return flag === true || flag === 1 || flag === '1'
+  }
   return (
     <div className="space-y-5">
       <div className="form-grid">
@@ -156,24 +168,54 @@ export function ProtocolFields({
           />
         ))}
       </div>
-      {protocolAdvancedSections(type).map((section) => (
-        <details key={section.label} className="rounded-lg border p-4">
-          <summary className="cursor-pointer text-sm font-medium">{section.label}</summary>
-          <div className="form-grid mt-4">
-            {section.fields.map((spec) => (
-              <Field
-                key={spec.key}
-                spec={spec}
-                value={readPath(settings, spec.key)}
-                onChange={(value) => onChange(changeProtocolField(settings, spec, value))}
-              />
-            ))}
-          </div>
-          {section.label === 'ECH' && tlsActive && echAction && (
-            <div className="mt-4">{echAction}</div>
-          )}
-        </details>
-      ))}
+      {protocolAdvancedSections(type).map(({ label, fields: [toggle, ...options] }) => {
+        const active = enabled(toggle)
+        const multiplex = toggle.key === 'multiplex.enabled'
+        const brutal = options.find((field) => field.key === 'multiplex.brutal.enabled')
+        const ech = toggle.key.endsWith('.ech.enabled')
+        return (
+          <details key={toggle.key} className="group rounded-lg border p-4">
+            <summary className="cursor-pointer text-sm font-medium">
+              {label}
+              <span className="ml-2 text-xs font-normal text-muted-foreground group-open:hidden">
+                {active ? '已开启' : '已关闭'}
+              </span>
+            </summary>
+            <div className="mt-4 space-y-4">
+              {renderAdvanced(toggle)}
+              {active &&
+                (multiplex ? (
+                  <>
+                    <div className="form-grid">
+                      {options
+                        .filter(
+                          (field) =>
+                            !field.key.startsWith('multiplex.brutal.') && field.kind !== 'boolean',
+                        )
+                        .map(renderAdvanced)}
+                    </div>
+                    <div className="form-grid">
+                      {options.filter((field) => field.kind === 'boolean').map(renderAdvanced)}
+                    </div>
+                    {brutal && enabled(brutal) && (
+                      <div className="form-grid">
+                        {options
+                          .filter(
+                            (field) =>
+                              field.key.startsWith('multiplex.brutal.') && field.kind !== 'boolean',
+                          )
+                          .map(renderAdvanced)}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="space-y-4">{options.map(renderAdvanced)}</div>
+                ))}
+              {ech && tlsActive && echAction && <div>{echAction}</div>}
+            </div>
+          </details>
+        )
+      })}
     </div>
   )
 }

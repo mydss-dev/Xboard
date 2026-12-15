@@ -268,7 +268,7 @@ function TemplateForm({
 const codeFields: FieldSpec[] = [
   {
     key: 'expires_at',
-    label: '兑换码到期时间',
+    label: '到期时间',
     kind: 'datetime',
     dateClearLabel: '长期有效',
   },
@@ -381,20 +381,20 @@ function CodeForm({
         )
       }
     >
-      <div className="mb-5 rounded-md border p-4">
+      <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border p-3">
         <CodeValue value={source.code} label={'兑换码 #' + source.id} />
-        <p className="mt-2 text-xs text-muted-foreground">
+        <p className="min-w-0 break-all text-xs text-muted-foreground">
           批次 {String(source.batch_id)} · 已使用 {String(source.usage_count)} 次
         </p>
       </div>
-      <div className="form-grid">
+      <div className="grid gap-4">
         {codeFields.map((f) => (
           <Field
             key={f.key}
             spec={{ ...f, disabled: busy }}
             value={draft[f.key]}
             onChange={(v) => {
-              setDraft({ ...draft, [f.key]: v })
+              setDraft((current) => ({ ...current, [f.key]: v }))
               operation.clearVerified()
             }}
           />
