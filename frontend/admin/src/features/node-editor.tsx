@@ -6,7 +6,7 @@ import { useSession } from '@/app/session'
 import { isRecord, type RecordData } from '@/api/client'
 import { type FieldSpec, fieldsToDraft, parseDraft } from '@/domain/forms'
 import { canonical } from '@/domain/records'
-import { saveNode, nodeFormView, nodeFormChanges, canGenerateRealityKeys, hasNoRealityKeys } from '@/domain/node'
+import { saveNode, nodeFormView, nodeFormChanges, canGenerateRealityKeys, canGenerateRealityShortId, hasNoRealityKeys } from '@/domain/node'
 import { createNode, nodeTypes, protocolDefaults } from '@/domain/node-operations'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
@@ -291,6 +291,7 @@ export function NodeEditor({
               type={String(source.type)}
               settings={settings}
               allowKeyGeneration={hasNoRealityKeys(source.protocol_settings)}
+              allowShortIdGeneration={canGenerateRealityShortId(source.type, settings, creating ? undefined : source)}
               echAction={
                 <Button
                   type="button"

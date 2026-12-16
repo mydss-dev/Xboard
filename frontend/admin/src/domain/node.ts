@@ -82,12 +82,45 @@ export function canGenerateRealityKeys(type: unknown, settings: unknown, priorSe
     usesReality(type, settings) && hasNoRealityKeys(settings) && hasNoRealityKeys(priorSettings)
   )
 }
+function blankShortId(value: unknown) {
+  return value == null || (typeof value === 'string' && !value.trim())
+}
+export function canGenerateRealityShortId(type: unknown, settings: unknown, original?: RecordData) {
+  if (!usesReality(type, settings)) return false
+  const keys = realityKeys(settings)
+  const prior = realityKeys(original?.protocol_settings)
+  if (!blankShortId(keys.short_id) || !blankShortId(prior.short_id)) return false
+  if (canGenerateRealityKeys(type, settings, original?.protocol_settings ?? {})) return true
+  if (missingRealityKey(keys.public_key) || missingRealityKey(keys.private_key)) return false
+  return !usesReality(original?.type, original?.protocol_settings) || canonical(keys) !== canonical(prior)
+}
+
 export async function prepareRealityKeys(payload: RecordData, original?: RecordData) {
   const settings = payload.protocol_settings
   if (!usesReality(payload.type, settings) || !isRecord(settings)) return payload
   const keys = realityKeys(settings)
   const prior = realityKeys(original?.protocol_settings)
-  if (canGenerateRealityKeys(payload.type, settings, original ? original.protocol_settings : {})) {
+  const activation = !usesReality(original?.type, original?.protocol_settings)
+  const generateKeys = canGenerateRealityKeys(payload.type, settings, original?.protocol_settings ?? {})
+  const keysChanged = keys.public_key !== prior.public_key || keys.private_key !== prior.private_key
+  if (!generateKeys && (activation || keysChanged) &&
+      (missingRealityKey(keys.public_key) || missingRealityKey(keys.private_key))) {
+    if (original && hasNoRealityKeys(settings))
+      throw Error('不能清空已有的 Reality 密钥，请保留原值或填写完整的新密钥对。')
+    throw Error('Reality 公钥和私钥请一并填写，或在没有旧密钥时两项都留空。')
+  }
+
+  const shortChanged = keys.short_id !== prior.short_id
+  const generateId = canGenerateRealityShortId(payload.type, settings, original)
+  if (!generateId && blankShortId(keys.short_id) && !blankShortId(prior.short_id))
+    throw Error('不能清空已有的 Short ID，请保留原值或填写新值。')
+  if (!blankShortId(keys.short_id) && (activation || shortChanged || generateKeys) &&
+      (typeof keys.short_id !== 'string' || !/^(?:[a-f\d]{2}){1,8}$/i.test(keys.short_id.trim())))
+    throw Error('Short ID 必须是 2 到 16 位、长度为偶数的十六进制字符。')
+
+  if (!generateKeys && !generateId) return payload
+  const next = { ...keys }
+  if (generateKeys) {
     let key: JsonWebKey
     try {
       const pair = await crypto.subtle.generateKey('X25519', true, ['deriveBits'])
@@ -96,29 +129,14 @@ export async function prepareRealityKeys(payload: RecordData, original?: RecordD
       throw Error('当前浏览器无法生成 Reality 密钥，请更新浏览器或填写已有密钥对。')
     }
     if (!key.x || !key.d) throw Error('未能生成完整的 Reality 密钥对，请重试。')
-    const shortId =
-      keys.short_id ||
-      Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) =>
-        byte.toString(16).padStart(2, '0'),
-      ).join('')
-    return {
-      ...payload,
-      protocol_settings: {
-        ...settings,
-        reality_settings: { ...keys, public_key: key.x, private_key: key.d, short_id: shortId },
-      },
-    }
+    next.public_key = key.x
+    next.private_key = key.d
   }
-  const changed = keys.public_key !== prior.public_key || keys.private_key !== prior.private_key
-  if (
-    (!original || changed) &&
-    (missingRealityKey(keys.public_key) || missingRealityKey(keys.private_key))
-  ) {
-    if (original && hasNoRealityKeys(settings))
-      throw Error('不能清空已有的 Reality 密钥，请保留原值或填写完整的新密钥对。')
-    throw Error('Reality 公钥和私钥请一并填写，或在没有旧密钥时两项都留空。')
-  }
-  return payload
+  if (generateId)
+    next.short_id = Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) =>
+      byte.toString(16).padStart(2, '0'),
+    ).join('')
+  return { ...payload, protocol_settings: { ...settings, reality_settings: next } }
 }
 export function nodePayload(original: RecordData, changes: RecordData): RecordData {
   const result = pick({ ...original, ...changes }, nodeKeys)
@@ -197,7 +215,7 @@ export function nodePayload(original: RecordData, changes: RecordData): RecordDa
       ['private_key', 'Reality 私钥'],
     ]) {
       const value = settings.reality_settings[key]
-      if (original.id != null && value === prior[key]) continue
+      if (existing && usesReality(original.type, previous) && value === prior[key]) continue
       if (value == null || value === '') continue
       if (typeof value !== 'string' || !/^[A-Za-z0-9_-]{43}=?$/.test(value.trim()))
         throw Error(label + '格式不正确，请核对粘贴的密钥。')
@@ -251,21 +269,30 @@ export function nodeTransportReadbackShape(node: RecordData): RecordData {
   }
 }
 
-function withRealityReadbackDefaults(request: RecordData, saved: RecordData): RecordData {
+function withTlsReadbackDefaults(request: RecordData, saved: RecordData): RecordData {
   const requested = request.protocol_settings
   const returned = saved.protocol_settings
-  if (!usesReality(request.type, requested) || !isRecord(requested) || !isRecord(returned) ||
-      !isRecord(requested.reality_settings) || !isRecord(returned.reality_settings)) return request
+  if (!isRecord(requested) || !isRecord(returned)) return request
 
-  // Server::REALITY_CONFIGURATION supplies these exact values for omitted
-  // optional fields. Never substitute for an explicitly submitted value.
-  const defaults: RecordData = { allow_insecure: false, server_port: null, short_id: null }
-  const reality = { ...requested.reality_settings }
-  for (const [key, value] of Object.entries(defaults)) {
-    if (!Object.hasOwn(reality, key) && Object.hasOwn(returned.reality_settings, key) &&
-        returned.reality_settings[key] === value) reality[key] = value
-  }
-  return { ...request, protocol_settings: { ...requested, reality_settings: reality } }
+  // Only accept exact defaults from Server model for omitted optional fields.
+  // Explicit fields must still be present and match the request.
+  const reality = usesReality(request.type, requested)
+  const standard = ['vless', 'vmess', 'trojan', 'http', 'naive'].includes(String(request.type)) &&
+    Number(requested.tls) === 1
+  if (!reality && !standard) return request
+  const key = reality ? 'reality_settings' : 'tls_settings'
+  const source = requested[key]
+  const actual = returned[key]
+  if (!isRecord(source) || !isRecord(actual)) return request
+
+  const defaults: RecordData = reality
+    ? { allow_insecure: false, server_port: null, short_id: null }
+    : { allow_insecure: false, server_name: null, ech: null }
+  const reconciled = { ...source }
+  for (const [field, value] of Object.entries(defaults))
+    if (!Object.hasOwn(source, field) && Object.hasOwn(actual, field) && actual[field] === value)
+      reconciled[field] = value
+  return { ...request, protocol_settings: { ...requested, [key]: reconciled } }
 }
 
 export function nodeRequestDefaults(payload: RecordData): RecordData {
@@ -309,7 +336,7 @@ export async function saveNode(api: XboardApi, original: RecordData, changes: Re
       if (!compare(payload).length) return
       const request = requestValue(payload) as RecordData
       if (!compare(request).length) return
-      const mismatch = compare(withRealityReadbackDefaults(nodeRequestDefaults(request), saved))
+      const mismatch = compare(withTlsReadbackDefaults(nodeRequestDefaults(request), saved))
       if (mismatch.length) throw new ReadbackError(mismatch)
     },
   })

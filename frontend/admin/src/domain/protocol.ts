@@ -20,7 +20,9 @@ export function changeProtocolField(source: RecordData, field: FieldSpec, value:
           ? String(value)
           : Number(value)
       : value
-  return changeProtocolPath(source, field.key, typed)
+  const next = changeProtocolPath(source, field.key, typed)
+  if (field.key === 'network' && typed !== source.network) next.network_settings = null
+  return next
 }
 export function changeProtocolPath(source: RecordData, path: string, value: unknown): RecordData {
   const result = structuredClone(source),

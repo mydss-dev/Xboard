@@ -121,12 +121,14 @@ export function ProtocolFields({
   type,
   settings,
   allowKeyGeneration = false,
+  allowShortIdGeneration = false,
   onChange,
   echAction,
 }: {
   type: string
   settings: RecordData
   allowKeyGeneration?: boolean
+  allowShortIdGeneration?: boolean
   onChange: (settings: RecordData) => void
   echAction?: ReactNode
 }) {
@@ -182,7 +184,7 @@ export function ProtocolFields({
         {
           key: 'reality_settings.short_id',
           label: 'Short ID',
-          placeholder: generatePlaceholder ?? '选填',
+          placeholder: allowShortIdGeneration ? '留空自动生成' : '例如：a1b2c3d4',
           autoComplete: 'off',
         },
         { key: 'reality_settings.allow_insecure', label: '允许不安全', kind: 'boolean' },
