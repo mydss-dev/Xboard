@@ -1,4 +1,5 @@
 import { confirmAction } from '@/components/confirm-action'
+import { settingsSections } from '@/domain/settings-layout'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
 import { OperationFeedback } from '@/components/editor-dialog'
@@ -22,6 +23,15 @@ import { MailTestDialog } from '@/features/mail-test'
 import { TelegramWebhookDialog } from '@/features/telegram-webhook'
 import { FormActions } from '@/components/form-actions'
 import { useQuery } from '@tanstack/react-query'
+
+const examples: Record<string, string> = {
+  app_url: 'https://example.com',
+  subscribe_url: 'https://subscribe.example.com',
+  email_host: 'smtp.example.com',
+  email_from_address: 'notify@example.com',
+  server_ws_url: 'wss://nodes.example.com',
+}
+
 function SettingsForm({
   data,
   onDirtyChange,
@@ -52,6 +62,10 @@ function SettingsForm({
     (entry): entry is [string, RecordData] =>
       entry[0] !== 'subscribe_template' && isRecord(entry[1]),
   )
+  if (groups[0]?.[0] !== 'site') {
+    const index = groups.findIndex(([key]) => key === 'site')
+    if (index > 0) groups.unshift(...groups.splice(index, 1))
+  }
   const trialPlans = useQuery({
     queryKey: ['resource', 'plans'],
     queryFn: ({ signal }) => api.list('plan/fetch', signal),
@@ -117,25 +131,37 @@ function SettingsForm({
     if (trial && !trialOptions.some(([id]) => id === String(current)))
       trialOptions.push([String(current), '当前套餐 #' + String(current)])
     return (
-      <Field
+      <div
         key={key}
-        spec={{
-          ...spec,
-          ...(trial ? { label: '试用套餐', options: trialOptions, hint: undefined } : {}),
-          disabled:
-            spec.disabled ||
-            busy ||
-            operation.reviewRequired ||
-            (trial && (trialPlans.isPending || !!trialPlans.error)),
-        }}
-        value={current}
-        onChange={(v) => {
-          const next = { ...changes }
-          if (configDraftEqual(key, v, value)) delete next[key]
-          else next[key] = v
-          setChanges(next)
-        }}
-      />
+        className={
+          spec.kind === 'textarea' ||
+          spec.kind === 'json' ||
+          (key.endsWith('_url') && !key.endsWith('_download_url')) ||
+          key === 'logo'
+            ? 'col-span-full'
+            : undefined
+        }
+      >
+        <Field
+          spec={{
+            ...spec,
+            placeholder: examples[key] ?? spec.placeholder,
+            ...(trial ? { label: '试用套餐', options: trialOptions, hint: undefined } : {}),
+            disabled:
+              spec.disabled ||
+              busy ||
+              operation.reviewRequired ||
+              (trial && (trialPlans.isPending || !!trialPlans.error)),
+          }}
+          value={current}
+          onChange={(v) => {
+            const next = { ...changes }
+            if (configDraftEqual(key, v, value)) delete next[key]
+            else next[key] = v
+            setChanges(next)
+          }}
+        />
+      </div>
     )
   }
   if (registeringTelegram)
@@ -172,46 +198,52 @@ function SettingsForm({
               configKnown(key) &&
               !['device_limit_mode', 'recaptcha_enable', 'frontend_admin_path'].includes(key),
           )
-          const switches = entries.filter(
-            ([key, value]) => configField(key, value).kind === 'boolean',
-          )
-          const fields = entries.filter(
-            ([key, value]) => configField(key, value).kind !== 'boolean',
-          )
+          const sections = settingsSections(group, entries)
           return (
             <TabsContent key={group} value={group}>
-              <section className="settings-panel">
-                <div className="mb-6">
-                  <h2 className="text-lg font-semibold">{names[group] ?? group}</h2>
-                  {group === 'frontend' && (
-                    <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
-                      <Button variant="outline" asChild>
-                        <Link to="/themes">管理内置主题</Link>
-                      </Button>
-                      <span className="text-muted-foreground">用于后端一体部署的用户端主题。</span>
-                    </div>
-                  )}
-                </div>
+              <div className="settings-panel">
                 {Object.hasOwn(values, 'try_out_plan_id') && trialPlans.error && (
                   <ErrorBox error={trialPlans.error} retry={() => void trialPlans.refetch()} />
                 )}
-                {fields.length > 0 && (
-                  <div className="form-grid settings-fields">
-                    {fields.map(([key, value]) => renderField(key, value))}
-                  </div>
-                )}
-                {switches.length > 0 && (
-                  <section
-                    className={fields.length ? 'mt-6 border-t pt-6' : undefined}
-                    aria-label="开关设置"
-                  >
-                    {fields.length > 0 && <h3 className="mb-3 text-sm font-medium">开关设置</h3>}
-                    <div className="form-grid settings-switches">
-                      {switches.map(([key, value]) => renderField(key, value))}
-                    </div>
-                  </section>
-                )}
-              </section>
+                {sections.map(({ title, fields }, index) => {
+                  const action =
+                    index === 0 &&
+                    (group === 'email' ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={busy || operation.reviewRequired}
+                        onClick={() => setTesting(true)}
+                      >
+                        测试发送
+                      </Button>
+                    ) : group === 'telegram' ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={busy || operation.reviewRequired}
+                        onClick={() => setRegisteringTelegram(true)}
+                      >
+                        注册 Webhook
+                      </Button>
+                    ) : group === 'frontend' ? (
+                      <Button variant="outline" asChild>
+                        <Link to="/themes">管理一体部署主题</Link>
+                      </Button>
+                    ) : null)
+                  return (
+                    <section key={title} className="settings-section">
+                      <div className="settings-section-heading">
+                        <h2 className="text-sm font-semibold">{title}</h2>
+                        {action}
+                      </div>
+                      <div className="settings-fields">
+                        {fields.map(([key, value]) => renderField(key, value))}
+                      </div>
+                    </section>
+                  )
+                })}
+              </div>
             </TabsContent>
           )
         })}
@@ -220,34 +252,10 @@ function SettingsForm({
       <div className="sticky-save">
         <FormActions
           auxiliary={
-            (currentDirty || activeGroup === 'email' || activeGroup === 'telegram') && (
-              <>
-                {currentDirty && (
-                  <span className="text-sm text-muted-foreground">
-                    {Object.keys(currentChanges).length} 项未保存
-                  </span>
-                )}
-                {activeGroup === 'email' && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={busy || operation.reviewRequired}
-                    onClick={() => setTesting(true)}
-                  >
-                    测试发送
-                  </Button>
-                )}
-                {activeGroup === 'telegram' && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={busy || operation.reviewRequired}
-                    onClick={() => setRegisteringTelegram(true)}
-                  >
-                    注册 Webhook
-                  </Button>
-                )}
-              </>
+            currentDirty && (
+              <span className="text-sm text-muted-foreground">
+                {Object.keys(currentChanges).length} 项未保存
+              </span>
             )
           }
         >

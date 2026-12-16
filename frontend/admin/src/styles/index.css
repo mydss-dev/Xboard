@@ -750,24 +750,59 @@ label.field,
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
 }
 .settings-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  height: auto !important;
-  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+.settings-tabs [role='tab'] {
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--muted-foreground);
+}
+.settings-tabs [role='tab']:is(:hover, [data-state='active']) {
+  color: var(--foreground);
+}
+.settings-tabs [role='tab'][data-state='active'] {
+  border-bottom-color: var(--primary);
+  background: transparent;
+  box-shadow: none;
+}
+.settings-tabs [role='tab']:focus-visible {
+  outline-offset: -3px;
 }
 .settings-panel {
-  padding: 28px;
+  padding: 24px 28px;
   min-width: 0;
   container: settings / inline-size;
 }
-.settings-fields,
-.settings-switches {
-  align-items: start;
+.settings-section + .settings-section {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
 }
-@container settings (min-width: 1100px) {
-  .settings-fields,
-  .settings-switches {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+.settings-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.settings-fields {
+  display: grid;
+  align-items: start;
+  gap: 14px 20px;
+}
+@container settings (min-width: 640px) {
+  .settings-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .sticky-save {
