@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '@/app/session'
 import { systemStatus, queueStats, queueWorkload, periodLabel } from '@/domain/system'
@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EditorDialog } from '@/components/editor-dialog'
 import { PageLayout, PageActions } from '@/components/page-layout'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import {
   Table,
   TableHeader,
@@ -157,8 +156,10 @@ function Overview() {
           />
         )}
       </PageActions>
-      <section className="mb-6 rounded-lg border p-5" aria-label="服务状态">
-        <h2 className="mb-4 font-semibold">服务状态</h2>
+      <section className="rounded-lg border p-5" aria-labelledby="system-service-heading">
+        <h2 id="system-service-heading" className="mb-4 font-semibold">
+          服务概况
+        </h2>
         {status.isPending ? (
           <Loading shape="details" />
         ) : status.error ? (
@@ -184,7 +185,7 @@ function Overview() {
           </dl>
         )}
       </section>
-      <section className="mb-6" aria-label="队列统计">
+      <section aria-label="队列统计">
         <h2 className="mb-4 font-semibold">队列统计</h2>
         {stats.isPending ? (
           <Loading shape="metrics" count={4} />
@@ -262,10 +263,7 @@ function QueueProcesses() {
     queryFn: ({ signal }) => queueWorkload(api, signal),
   })
   return (
-    <section className="data-panel" aria-label="队列负载">
-      <div className="p-5">
-        <h2 className="font-semibold">队列负载</h2>
-      </div>
+    <div className="data-panel" aria-label="队列负载" role="region">
       {workload.isPending ? (
         <Loading />
       ) : workload.error ? (
@@ -293,6 +291,42 @@ function QueueProcesses() {
           </TableBody>
         </Table>
       )}
+    </div>
+  )
+}
+
+function StatusDetails({
+  title,
+  openLabel,
+  children,
+}: {
+  title: string
+  openLabel: string
+  children: ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+  const panelId = useId()
+  const headingId = useId()
+  return (
+    <section className="rounded-lg border p-4 sm:p-5" aria-labelledby={headingId}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id={headingId} className="font-semibold">
+          {title}
+        </h2>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((value) => !value)}
+        >
+          {open ? '收起' + title : openLabel}
+        </Button>
+      </div>
+      <div id={panelId} hidden={!open} className={open ? 'mt-4 min-w-0' : undefined}>
+        {open && children}
+      </div>
     </section>
   )
 }
@@ -300,28 +334,15 @@ function QueueProcesses() {
 export function System() {
   return (
     <PageLayout title="运行状态" description="">
-      <Tabs defaultValue="overview" activationMode="manual">
-        <TabsList aria-label="运行状态" className="self-start">
-          <TabsTrigger value="overview" className="px-4">
-            服务概况
-          </TabsTrigger>
-          <TabsTrigger value="processes" className="px-4">
-            队列进程
-          </TabsTrigger>
-          <TabsTrigger value="failed" className="px-4">
-            失败任务
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="overview">
-          <Overview />
-        </TabsContent>
-        <TabsContent value="processes">
+      <div className="grid min-w-0 gap-5">
+        <Overview />
+        <StatusDetails title="队列进程" openLabel="查看队列负载">
           <QueueProcesses />
-        </TabsContent>
-        <TabsContent value="failed">
+        </StatusDetails>
+        <StatusDetails title="失败任务" openLabel="查看失败任务">
           <FailedJobs />
-        </TabsContent>
-      </Tabs>
+        </StatusDetails>
+      </div>
     </PageLayout>
   )
 }
