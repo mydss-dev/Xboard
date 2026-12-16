@@ -58,7 +58,7 @@ it('blocks missing targets and out-of-range target ports before sending', async 
   expect(f).not.toHaveBeenCalled()
 })
 
-it('does not offer or save new SOCKS TLS while allowing old subscription settings to be kept or disabled', async () => {
+it('does not offer or save new SOCKS TLS while allowing old subscription settings to survive unrelated edits', async () => {
   const f = vi.fn<typeof fetch>()
   const input = { ...draft('socks'), protocol_settings: { tls: 1 } }
   await expect(createNode(api(f), input)).rejects.toThrow('不支持')
@@ -66,9 +66,8 @@ it('does not offer or save new SOCKS TLS while allowing old subscription setting
   expect(f).not.toHaveBeenCalled()
   const original = { ...input, id: 1 }
   expect(nodePayload(original, { name: 'new name' }).protocol_settings).toEqual({ tls: 1 })
-  expect(nodePayload(original, { protocol_settings: { tls: 0 } }).protocol_settings).toEqual({ tls: 0 })
   expect(renderToStaticMarkup(<ProtocolFields type="socks" settings={{ tls: 0 }} onChange={() => {}} />)).not.toContain('TLS')
-  expect(renderToStaticMarkup(<ProtocolFields type="socks" settings={{ tls: 1 }} savedSocksTls onChange={() => {}} />)).toContain('保留现有设置')
+  expect(renderToStaticMarkup(<ProtocolFields type="socks" settings={{ tls: 1 }} onChange={() => {}} />)).not.toContain('TLS')
 })
 
 it('preserves zero as a valid multiplier and blocks a blank time-window multiplier', () => {

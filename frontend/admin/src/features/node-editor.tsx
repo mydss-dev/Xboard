@@ -291,11 +291,6 @@ export function NodeEditor({
               type={String(source.type)}
               settings={settings}
               allowKeyGeneration={hasNoRealityKeys(source.protocol_settings)}
-              savedSocksTls={
-                !creating &&
-                isRecord(source.protocol_settings) &&
-                Number(source.protocol_settings.tls) === 1
-              }
               echAction={
                 <Button
                   type="button"

@@ -60,14 +60,12 @@ export function ProtocolFields({
   type,
   settings,
   allowKeyGeneration = false,
-  savedSocksTls = false,
   onChange,
   echAction,
 }: {
   type: string
   settings: RecordData
   allowKeyGeneration?: boolean
-  savedSocksTls?: boolean
   onChange: (settings: RecordData) => void
   echAction?: ReactNode
 }) {
@@ -75,16 +73,6 @@ export function ProtocolFields({
   const generatePlaceholder =
     allowKeyGeneration && hasNoRealityKeys(settings) ? '留空自动生成' : undefined
   const tlsActive = ['hysteria', 'tuic', 'anytls'].includes(type) || Number(settings.tls) === 1
-  // Both managed SOCKS inbounds are plain SOCKS. Preserve the existing
-  // subscription setting for deployments that terminate TLS outside the node.
-  if (type === 'socks' && savedSocksTls)
-    fields.push({
-      key: 'tls',
-      label: '订阅 TLS',
-      help: '仅保留既有订阅配置。节点本身不终止 TLS。',
-      kind: 'number',
-      options: [['0', '关闭 TLS'], ['1', '保留现有设置']],
-    })
   if (['vless', 'vmess', 'trojan', 'http', 'naive'].includes(type)) {
     const modes: [string, string][] = [
       ['0', '关闭 TLS'],
