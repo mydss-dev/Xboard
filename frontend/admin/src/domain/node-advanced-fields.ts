@@ -105,8 +105,8 @@ export function protocolAdvancedSections(type: string): ProtocolSection[] {
       label: 'VLESS 加密',
       fields: [
         { key: 'encryption.enabled', label: '开启 VLESS 加密', kind: 'boolean' },
-        { key: 'encryption.encryption', label: '客户端加密参数', kind: 'textarea' },
-        { key: 'encryption.decryption', label: '服务端解密参数', kind: 'textarea' },
+        { key: 'encryption.encryption', label: '客户端加密参数', kind: 'textarea', required: true },
+        { key: 'encryption.decryption', label: '服务端解密参数', kind: 'textarea', required: true },
       ],
     })
   return sections

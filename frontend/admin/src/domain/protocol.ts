@@ -23,6 +23,10 @@ export function changeProtocolField(source: RecordData, field: FieldSpec, value:
   const next = changeProtocolPath(source, field.key, typed)
   if (field.key === 'network' && typed !== source.network) next.network_settings = null
   if (field.key === 'plugin' && typed !== (source.plugin ?? '')) next.plugin_opts = null
+  // v1 downlink treats the password itself as the enable flag.
+  if ((field.key === 'obfs.open' && typed === false && Number(source.version) === 1) ||
+      (field.key === 'version' && typed === 1 && isRecord(next.obfs) && !next.obfs.open))
+    return changeProtocolPath(next, 'obfs.password', null)
   return next
 }
 export function changeProtocolPath(source: RecordData, path: string, value: unknown): RecordData {

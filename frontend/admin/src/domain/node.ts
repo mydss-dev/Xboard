@@ -192,6 +192,10 @@ export function nodePayload(original: RecordData, changes: RecordData): RecordDa
   if (result.rate == null || result.rate === '' || !Number.isFinite(Number(result.rate)) || Number(result.rate) < 0)
     throw new Error('倍率必须是非负数')
   if (!isRecord(result.protocol_settings)) throw new Error('协议配置必须是 JSON 对象')
+  if (!/^\d+$/.test(String(result.server_port).trim()) ||
+      !Number.isInteger(Number(result.server_port)) || Number(result.server_port) < 1 ||
+      Number(result.server_port) > 65535)
+    throw Error('服务端口必须是 1 到 65535 的整数')
   const settings = protocolSettingsForSave(String(result.type), result.protocol_settings)
   result.protocol_settings = settings
   const existing = original.id != null
@@ -203,6 +207,18 @@ export function nodePayload(original: RecordData, changes: RecordData): RecordDa
       (!existing || settings.plugin !== previous.plugin || settings.plugin_opts !== previous.plugin_opts) &&
       missing(settings.plugin_opts)) {
     throw Error('选择 Shadowsocks 插件后请填写插件参数。')
+  }
+  if (result.type === 'vless') {
+    const encryption = isRecord(settings.encryption) ? settings.encryption : {}
+    const configured = enabled(encryption.enabled)
+    const transportChanged = !existing || ['flow', 'network', 'tls', 'encryption'].some(
+      (key) => canonical(settings[key]) !== canonical(previous[key]),
+    )
+    if (transportChanged && configured && (missing(encryption.encryption) || missing(encryption.decryption)))
+      throw Error('开启 VLESS 加密需要同时填写客户端加密参数和服务端解密参数。')
+    if (transportChanged && settings.flow === 'xtls-rprx-vision' && settings.network === 'tcp' &&
+        Number(settings.tls) === 0 && !configured)
+      throw Error('TCP 上使用 xtls-rprx-vision 需要 TLS、Reality 或 VLESS 加密。')
   }
   if (result.type === 'socks' && Number(settings.tls) !== 0 && !missing(settings.tls) &&
       (!existing || Number(settings.tls) !== Number(previous.tls))) {

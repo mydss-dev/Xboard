@@ -11,10 +11,12 @@ use App\Services\ServerService;
 use App\Services\RouteExit;
 use App\Services\IdentityRelayLinks;
 use App\Services\NodeSyncService;
+use App\Services\NodeListenerPorts;
 use App\Models\ServerRoute;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class ManageController extends Controller
 {
@@ -56,73 +58,109 @@ class ManageController extends Controller
     public function save(ServerSave $request)
     {
         $params = $request->validated();
-        if ($request->input('id')) {
-            $server = Server::find($request->input('id'));
-            if (!$server) {
-                return $this->fail([400202, '服务器不存在']);
-            }
-            RouteExit::validateNodeAssignment($server, $params['route_ids'] ?? $server->route_ids ?? []);
-            $proposed = clone $server;
-            $proposed->fill($params);
-            IdentityRelayLinks::validateConnectPort($proposed);
-            $relayChanged = $proposed->isDirty('relay_port');
-            if ($proposed->isDirty(['route_ids', 'machine_id', 'enabled'])) {
-                IdentityRelayLinks::validateAssignment($proposed, $proposed->route_ids ?? []);
-            }
-            try {
-                $server->update($params);
+        $id = $request->input('id');
+        try {
+            return DB::transaction(function () use ($params, $id) {
+                $server = $id ? Server::query()->lockForUpdate()->find($id) : new Server();
+                if (!$server) {
+                    return $this->fail([400202, '服务器不存在']);
+                }
+
+                if ($id) {
+                    RouteExit::validateNodeAssignment($server, $params['route_ids'] ?? $server->route_ids ?? []);
+                }
+                $server->fill($params);
+                if (!$id && $server->enabled === null) {
+                    $server->enabled = true; // Match the database default before checking listeners.
+                }
+                if (!$id || $server->isDirty(['route_ids', 'machine_id', 'enabled'])) {
+                    IdentityRelayLinks::validateAssignment($server, $server->route_ids ?? []);
+                }
+                $this->validateVlessOptions($server);
+                NodeListenerPorts::validate([$server]);
+                $relayChanged = $id && $server->isDirty('relay_port');
+                $server->save();
                 if ($relayChanged) {
-                    foreach (IdentityRelayLinks::configuredSources((int) $server->id) as $source) {
-                        NodeSyncService::notifyConfigUpdated($source);
-                    }
+                    DB::afterCommit(function () use ($server) {
+                        foreach (IdentityRelayLinks::configuredSources((int) $server->id) as $source) {
+                            NodeSyncService::notifyConfigUpdated($source);
+                        }
+                    });
                 }
                 return $this->success(true);
-            } catch (\Exception $e) {
-                Log::error($e);
-                return $this->fail([500, '保存失败']);
-            }
-        }
-
-        IdentityRelayLinks::validateConnectPort(new Server($params));
-        IdentityRelayLinks::validateAssignment(new Server($params), $params['route_ids'] ?? []);
-        try {
-            Server::create($params);
-            return $this->success(true);
+            }, 3);
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error($e);
-            return $this->fail([500, '创建失败']);
+            return $this->fail([500, $id ? '保存失败' : '创建失败']);
         }
     }
 
     public function update(Request $request)
     {
+        if (in_array($request->input('machine_id'), [0, '0'], true)) {
+            $request->merge(['machine_id' => null]);
+        }
         $params = $request->validate([
             'id' => 'required|integer',
             'show' => 'nullable|integer',
-            'machine_id' => 'nullable|integer',
+            'machine_id' => 'nullable|integer|exists:v2_server_machine,id',
             'enabled' => 'nullable|boolean',
         ]);
 
-        $server = Server::find($request->id);
-        if (!$server) {
-            return $this->fail([400202, '服务器不存在']);
-        }
+        return DB::transaction(function () use ($params) {
+            $server = Server::query()->lockForUpdate()->find($params['id']);
+            if (!$server) {
+                return $this->fail([400202, '服务器不存在']);
+            }
+            if (array_key_exists('show', $params)) {
+                $server->show = (int) $params['show'];
+            }
+            if (array_key_exists('machine_id', $params)) {
+                $server->machine_id = $params['machine_id'] ?: null;
+            }
+            if (array_key_exists('enabled', $params)) {
+                $server->enabled = (bool) $params['enabled'];
+            }
+            $this->validateNodeStateChanges([$server]);
+            return $server->save() ? $this->success(true) : $this->fail([500, '保存失败']);
+        }, 3);
+    }
 
-        if (array_key_exists('show', $params)) {
-            $server->show = (int) $params['show'];
+    private function validateNodeStateChanges(array $servers): void
+    {
+        foreach ($servers as $server) {
+            if ($server->isDirty(['machine_id', 'enabled'])) {
+                IdentityRelayLinks::validateAssignment($server, $server->route_ids ?? []);
+            }
+            $this->validateVlessOptions($server);
         }
-        if (array_key_exists('machine_id', $params)) {
-            $server->machine_id = $params['machine_id'] ?: null;
-        }
-        if (array_key_exists('enabled', $params)) {
-            $server->enabled = (bool) $params['enabled'];
-        }
+        NodeListenerPorts::validate($servers);
+    }
 
-        if (!$server->save()) {
-            return $this->fail([500, '保存失败']);
+    private function validateVlessOptions(Server $node): void
+    {
+        if ($node->type !== Server::TYPE_VLESS) {
+            return;
         }
-
-        return $this->success(true);
+        $settings = $node->protocol_settings ?? [];
+        $prior = $node->getOriginal('protocol_settings') ?? [];
+        $changing = !$node->exists || $node->isDirty('type') || ($node->enabled && $node->isDirty('enabled'));
+        foreach (['flow', 'network', 'tls', 'encryption'] as $field) {
+            $changing = $changing || data_get($settings, $field) !== data_get($prior, $field);
+        }
+        if (!$changing) {
+            return;
+        }
+        $encrypted = (bool) data_get($settings, 'encryption.enabled');
+        if ($encrypted && (blank(data_get($settings, 'encryption.encryption')) || blank(data_get($settings, 'encryption.decryption')))) {
+            RouteExit::reject('protocol_settings.encryption', '开启 VLESS 加密需要同时填写客户端加密参数和服务端解密参数');
+        }
+        if (!$encrypted && data_get($settings, 'flow') === 'xtls-rprx-vision' &&
+            data_get($settings, 'network') === 'tcp' && (int) data_get($settings, 'tls') === 0) {
+            RouteExit::reject('protocol_settings.flow', 'TCP 上使用 xtls-rprx-vision 需要 TLS、Reality 或 VLESS 加密');
+        }
     }
 
     /**
@@ -167,14 +205,24 @@ class ManageController extends Controller
         }
 
         try {
-            if (ServerRoute::whereIn('exit_node_id', $ids)->exists()) {
-            RouteExit::reject('ids', '所选节点仍被用作路由出口，请先修改相关路由');
-        }
-        $deleted = Server::whereIn('id', $ids)->delete();
-            if ($deleted === false) {
-                return $this->fail([500, '批量删除失败']);
-            }
+            DB::transaction(function () use ($ids) {
+                $servers = Server::query()->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
+                if ($servers->count() !== count(array_unique($ids))) {
+                    RouteExit::reject('ids', '有节点已不存在，请刷新后重试');
+                }
+                if (ServerRoute::whereIn('exit_node_id', $ids)->exists()) {
+                    RouteExit::reject('ids', '所选节点仍被用作路由出口，请先修改相关路由');
+                }
+                foreach ($servers as $server) {
+                    // Use model deletion so machine discovery is notified after commit.
+                    if (!$server->delete()) {
+                        throw new ApiException('批量删除失败');
+                    }
+                }
+            }, 3);
             return $this->success(true);
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error($e);
             return $this->fail([500, '批量删除失败']);
@@ -246,12 +294,15 @@ class ManageController extends Controller
      */
     public function batchUpdate(Request $request)
     {
+        if (in_array($request->input('machine_id'), [0, '0'], true)) {
+            $request->merge(['machine_id' => null]);
+        }
         $params = $request->validate([
             'ids' => 'required|array',
             'ids.*' => 'integer',
             'show' => 'nullable|integer|in:0,1',
             'enabled' => 'nullable|boolean',
-            'machine_id' => 'nullable|integer',
+            'machine_id' => 'nullable|integer|exists:v2_server_machine,id',
         ]);
 
         $ids = $params['ids'];
@@ -275,14 +326,22 @@ class ManageController extends Controller
         }
 
         try {
-            $servers = Server::whereIn('id', $ids)->get();
-            DB::transaction(function () use ($servers, $update) {
-                /** @var Server $server */
-                foreach ($servers as $server) {
-                    $server->update($update);
+            DB::transaction(function () use ($ids, $update) {
+                $servers = Server::query()->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
+                if ($servers->count() !== count(array_unique($ids))) {
+                    RouteExit::reject('ids', '有节点已不存在，请刷新后重试');
                 }
-            });
+                foreach ($servers as $server) {
+                    $server->fill($update);
+                }
+                $this->validateNodeStateChanges($servers->all());
+                foreach ($servers as $server) {
+                    $server->save();
+                }
+            }, 3);
             return $this->success(true);
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error($e);
             return $this->fail([500, '批量更新失败']);

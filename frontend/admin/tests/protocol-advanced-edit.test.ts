@@ -141,7 +141,7 @@ it.each(cases)(
         server_name: 'unchanged.test',
         ech: { enabled: false, config: null, key: 'existing-fixture-key', query_server_name: null },
       },
-      encryption: { enabled: false, encryption: null, decryption: null },
+      encryption: { enabled: false, encryption: 'fixture-client', decryption: 'fixture-server' },
     }
     if (['hysteria', 'tuic', 'anytls'].includes(type))
       settings.tls = {
