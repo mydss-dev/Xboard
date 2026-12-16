@@ -468,7 +468,7 @@ export function Nodes() {
                                 () => duplicateNode(api, n),
                                 (rows) => {
                                   cache.setQueryData(['nodes'], rows)
-                                  toast.success('已复制节点')
+                                  toast.success('已复制，副本未启用')
                                 },
                               ),
                           },
