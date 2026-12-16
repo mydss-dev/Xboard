@@ -1,0 +1,92 @@
+import { expect, it, vi } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { XboardApi, type RecordData } from '../src/api/client'
+import { ProtocolFields } from '../src/features/node-protocol'
+import { certificateFields } from '../src/domain/node-advanced-fields'
+import { createNode, newNode, protocolDefaults } from '../src/domain/node-operations'
+import { nodePayload } from '../src/domain/node'
+import { transportTemplateText } from '../src/domain/protocol'
+
+const render = (type: string, settings = protocolDefaults(type)) =>
+  renderToStaticMarkup(<ProtocolFields type={type} settings={settings} allowKeyGeneration onChange={() => {}} />)
+const valid = (type = 'vless') => ({
+  ...newNode(type), name: 'fixture', host: 'fixture.invalid', port: '10443', server_port: '443',
+})
+const client = (fetcher: typeof fetch) =>
+  new XboardApi({ apiOrigin: 'https://fixture.invalid', securePath: 'test' }, '', fetcher)
+
+it('uses upstream creation defaults without filling either port', () => {
+  expect(newNode()).toMatchObject({ port: '', server_port: '' })
+  expect(protocolDefaults('tuic')).toMatchObject({ version: 5, congestion_control: 'bbr', alpn: ['h3'], udp_relay_mode: 'native' })
+  expect(protocolDefaults('naive').tls).toBe(0)
+  expect(protocolDefaults('vless').multiplex).toMatchObject({
+    enabled: false, protocol: 'smux', max_connections: 4, brutal: { up_mbps: 100, down_mbps: 100 },
+  })
+  expect(() => nodePayload({ ...valid(), port: '' }, {})).toThrow('port')
+})
+
+it.each(['vless', 'vmess', 'trojan'])('restores transport selection and one transport config editor for %s', (type) => {
+  const html = render(type, { ...protocolDefaults(type), network: 'xhttp' })
+  expect(html).toContain('value="xhttp"')
+  expect(html).toContain('使用 XHTTP 模板')
+  expect(html).toContain('传输参数（JSON）')
+  expect(html.includes('value="kcp"')).toBe(type === 'vless')
+})
+
+it('blocks invalid transport JSON before any request and saves valid JSON as an object', async () => {
+  const f = vi.fn<typeof fetch>()
+  const node = (raw: string) => ({
+    ...valid(), protocol_settings: { ...protocolDefaults('vless'), network: 'xhttp', network_settings: raw },
+  })
+  await expect(createNode(client(f), node('{bad'))).rejects.toThrow('JSON 格式')
+  await expect(createNode(client(f), node('["not-a-map"]'))).rejects.toThrow('JSON 对象')
+  expect(f).not.toHaveBeenCalled()
+  const text = transportTemplateText('xhttp')
+  expect(nodePayload(node(text), {}).protocol_settings).toMatchObject({
+    network: 'xhttp', network_settings: { mode: 'auto', path: '/yourpath', extra: { xPaddingBytes: '100-1000' } },
+  })
+  expect(nodePayload(node(''), {}).protocol_settings).toMatchObject({ network_settings: null })
+})
+
+it('shows the active uTLS dropdown and agreed Reality controls, not TLS controls for plain VMess', () => {
+  const plain = render('vmess', { tls: 0, network: 'tcp', utls: { enabled: true } })
+  expect(plain).not.toContain('指纹')
+  expect(plain).not.toContain('开启 ECH')
+  const reality = render('vless', { tls: 2, network: 'tcp', utls: { enabled: true } })
+  expect(reality).toContain('<option value="chrome" selected="">Chrome</option>')
+  expect(reality).toContain('xtls-rprx-vision')
+  expect(reality).toContain('允许不安全')
+  expect(reality).toContain('留空自动生成')
+  expect(reality).not.toContain('开启 ECH')
+  expect(render('trojan')).not.toContain('关闭 TLS')
+})
+
+it('restores protocol-specific fields without new or unsavable controls', () => {
+  expect(render('shadowsocks')).toContain('v2ray-plugin')
+  expect(render('shadowsocks')).toContain('aes-192-gcm')
+  const plugin = render('shadowsocks', { ...protocolDefaults('shadowsocks'), plugin: 'shadow-tls' })
+  expect(plugin).toContain('插件参数')
+  expect(plugin).not.toContain('指纹')
+  expect(render('hysteria', { version: 2, obfs: { open: true, type: 'salamander' } })).toContain('Salamander')
+  expect(render('hysteria', { version: 1 })).not.toContain('ALPN')
+  expect(render('hysteria')).toContain('跳端口间隔')
+  expect(render('tuic')).toContain('UDP 中继方式')
+  expect(render('tuic')).toContain('ALPN')
+  expect(render('mieru')).toContain('Traffic Pattern')
+  expect(render('mieru')).not.toContain('多路复用')
+  expect(certificateFields({}).flatMap((field) => field.options ?? []).map(([value]) => value))
+    .toEqual(['none', 'http', 'dns', 'self', 'content'])
+  expect(certificateFields({ cert_mode: 'file' }).map((field) => field.key))
+    .toEqual(['cert_mode', 'cert_file', 'key_file'])
+})
+
+it('requires active Hysteria obfs password and parses AnyTLS lines without altering a saved list', () => {
+  expect(() => nodePayload(valid('hysteria'), {
+    protocol_settings: { version: 2, obfs: { open: true, type: 'salamander' } },
+  })).toThrow('混淆密码')
+  expect(nodePayload(valid('anytls'), { protocol_settings: { padding_scheme: '\n stop=8\r\n4=500-1000\n' } }).protocol_settings)
+    .toEqual({ padding_scheme: ['stop=8', '4=500-1000'] })
+  const protocol_settings: RecordData = { padding_scheme: ['stop=5', '1=20-35'], unknown: true }
+  expect(nodePayload({ ...valid('anytls'), id: 2, protocol_settings }, { name: 'renamed' }).protocol_settings)
+    .toEqual(protocol_settings)
+})

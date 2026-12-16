@@ -17,17 +17,21 @@ export const nodeTypes = [
   'mieru',
 ]
 export function protocolDefaults(type: string): RecordData {
+  const multiplex = {
+    enabled: false, protocol: 'smux', max_connections: 4, padding: false,
+    brutal: { enabled: false, up_mbps: 100, down_mbps: 100 },
+  }
   const values: Record<string, RecordData> = {
-    shadowsocks: { cipher: 'aes-128-gcm' },
-    vless: { tls: 0, network: 'tcp' },
-    vmess: { tls: 0, network: 'tcp' },
-    trojan: { tls: 1, network: 'tcp' },
-    hysteria: { version: 2 },
-    tuic: { version: 5, congestion_control: 'cubic', alpn: ['h3'], udp_relay_mode: 'native' },
+    shadowsocks: { cipher: 'aes-128-gcm', plugin: '' },
+    vless: { tls: 0, network: 'tcp', multiplex },
+    vmess: { tls: 0, network: 'tcp', multiplex },
+    trojan: { tls: 1, network: 'tcp', multiplex },
+    hysteria: { version: 2, obfs: { open: false, type: 'salamander' } },
+    tuic: { version: 5, congestion_control: 'bbr', alpn: ['h3'], udp_relay_mode: 'native' },
     anytls: {},
     socks: { tls: 0 },
     http: { tls: 0 },
-    naive: { tls: 1 },
+    naive: { tls: 0 },
     mieru: { transport: 'TCP' },
   }
   if (!values[type]) throw Error('不支持的节点协议')
@@ -38,8 +42,8 @@ export function newNode(type = 'vless'): RecordData {
     type,
     name: '',
     host: '',
-    port: '443',
-    server_port: '443',
+    port: '',
+    server_port: '',
     rate: 1,
     show: false,
     enabled: true,

@@ -4,7 +4,7 @@ import { newNode } from '../src/domain/node-operations'
 import { eligibleRouteExits, identityExitOptions, routeActions, routePayload } from '../src/domain/route-match'
 it('edits GiB without rescaling untouched byte values and sends only real node fields', () => {
   const node = {
-    ...newNode(),
+    ...newNode(), port: '443', server_port: '443',
     name: 'fixture',
     host: 'node.example.test',
     transfer_enable: 1073741825,

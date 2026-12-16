@@ -4,8 +4,12 @@ import { isRecord, type RecordData } from '@/api/client'
 import { Field } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Checkbox } from '@/components/ui/checkbox'
 import { type FieldSpec } from '@/domain/forms'
-import { changeProtocolField, vlessFlowOptions } from '@/domain/protocol'
+import {
+  anyTlsDefaultPadding, changeProtocolField, changeProtocolPath, transportTemplateOptions,
+  transportTemplateText, vlessFlowOptions,
+} from '@/domain/protocol'
 import { hasNoRealityKeys } from '@/domain/node'
 import { protocolAdvancedSections } from '@/domain/node-advanced-fields'
 function readPath(record: RecordData, path: string): unknown {
@@ -56,6 +60,63 @@ function RealityPrivateKey({
     </div>
   )
 }
+const ciphers = [
+  'aes-128-gcm', 'aes-192-gcm', 'aes-256-gcm', 'chacha20-ietf-poly1305',
+  '2022-blake3-aes-128-gcm', '2022-blake3-aes-256-gcm', '2022-blake3-chacha20-poly1305',
+]
+function CipherField({ value, onChange }: { value: unknown; onChange: (value: string) => void }) {
+  const id = useId()
+  return (
+    <div className="field">
+      <label htmlFor={id}>加密方式<span aria-hidden="true"> *</span></label>
+      <Input id={id} list={id + '-presets'} required value={typeof value === 'string' ? value : ''} onChange={(event) => onChange(event.target.value)} />
+      <datalist id={id + '-presets'}>
+        {ciphers.map((cipher) => <option key={cipher} value={cipher} />)}
+      </datalist>
+    </div>
+  )
+}
+function NetworkFields({ settings, onChange }: { settings: RecordData; onChange: (settings: RecordData) => void }) {
+  const network = String(settings.network ?? '')
+  const templates = transportTemplateOptions(network)
+  const raw = settings.network_settings
+  const value = typeof raw === 'string' ? raw : isRecord(raw) ? JSON.stringify(raw, null, 2) : ''
+  const update = (next: unknown) => onChange(changeProtocolPath(settings, 'network_settings', next))
+  return (
+    <details className="rounded-lg border p-4">
+      <summary className="cursor-pointer text-sm font-medium">传输配置</summary>
+      <div className="mt-4 space-y-3">
+        {templates.length > 0 && <div className="flex flex-wrap gap-2">
+          {templates.map(([key, label]) => (
+            <Button key={key} type="button" variant="outline" size="sm" onClick={() => update(transportTemplateText(key))}>
+              使用 {label} 模板
+            </Button>
+          ))}
+        </div>}
+        <Field spec={{ key: 'network_settings', label: '传输参数（JSON）', kind: 'json', jsonEditor: 'raw' }} value={value} onChange={update} />
+      </div>
+    </details>
+  )
+}
+const alpnOptions: Record<string, string> = { h3: 'HTTP/3', h2: 'HTTP/2', 'http/1.1': 'HTTP/1.1' }
+function TuicAlpn({ value, onChange }: { value: unknown; onChange: (values: string[]) => void }) {
+  const selected = Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-medium">ALPN</legend>
+      <div className="flex flex-wrap gap-x-4 gap-y-2">
+        {[...new Set([...Object.keys(alpnOptions), ...selected])].map((option) => (
+          <label key={option} className="flex items-center gap-2 text-sm">
+            <Checkbox checked={selected.includes(option)} onCheckedChange={(checked) => onChange(
+              checked === true ? [...selected, option] : selected.filter((item) => item !== option),
+            )} />
+            {alpnOptions[option] ?? option}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
 export function ProtocolFields({
   type,
   settings,
@@ -72,16 +133,20 @@ export function ProtocolFields({
   const fields: FieldSpec[] = []
   const generatePlaceholder =
     allowKeyGeneration && hasNoRealityKeys(settings) ? '留空自动生成' : undefined
-  const tlsActive = ['hysteria', 'tuic', 'anytls'].includes(type) || Number(settings.tls) === 1
+  const tlsMode = Number(settings.tls)
+  const tlsActive = ['hysteria', 'tuic', 'anytls'].includes(type) || tlsMode === 1
+  const hasTransport = ['vless', 'vmess', 'trojan'].includes(type)
   if (['vless', 'vmess', 'trojan', 'http', 'naive'].includes(type)) {
     const modes: [string, string][] = [
       ['0', '关闭 TLS'],
       ['1', 'TLS'],
     ]
+    if (type === 'trojan') modes.shift()
     if (['vless', 'trojan'].includes(type)) modes.push(['2', 'Reality'])
     fields.push({ key: 'tls', label: '安全层', kind: 'number', options: modes, required: type !== 'trojan' })
-    if (['vless', 'vmess', 'trojan'].includes(type)) {
-      const networks = ['tcp', 'ws', 'grpc', 'httpupgrade', 'h2']
+    if (hasTransport) {
+      const networks = ['tcp', 'ws', 'grpc', 'h2', 'httpupgrade', 'xhttp']
+      if (type === 'vless') networks.push('kcp')
       if (settings.network && !networks.includes(String(settings.network)))
         networks.push(String(settings.network))
       fields.push({
@@ -91,7 +156,7 @@ export function ProtocolFields({
         options: networks.map((n) => [n, n.toUpperCase()]),
       })
     }
-    if (Number(settings.tls) === 2)
+    if (tlsMode === 2 && ['vless', 'trojan'].includes(type))
       fields.push(
         { key: 'reality_settings.server_name', label: 'Reality 目标域名', required: true, placeholder: '例如：www.example.com' },
         {
@@ -120,19 +185,13 @@ export function ProtocolFields({
           placeholder: generatePlaceholder ?? '选填',
           autoComplete: 'off',
         },
+        { key: 'reality_settings.allow_insecure', label: '允许不安全', kind: 'boolean' },
       )
-    else if (Number(settings.tls) === 1)
+    else if (tlsMode === 1)
       fields.push(
         { key: 'tls_settings.server_name', label: 'TLS SNI', placeholder: '选填' },
         { key: 'tls_settings.allow_insecure', label: '允许不安全 TLS', kind: 'boolean' },
       )
-    if (settings.network === 'ws')
-      fields.push(
-        { key: 'network_settings.path', label: 'WebSocket 路径', placeholder: '例如：/ws' },
-        { key: 'network_settings.headers.Host', label: 'WebSocket Host', placeholder: '选填' },
-      )
-    if (settings.network === 'grpc')
-      fields.push({ key: 'network_settings.serviceName', label: 'gRPC 服务名称', placeholder: '例如：proxy' })
     if (type === 'vless')
       fields.push({
         key: 'flow',
@@ -140,40 +199,24 @@ export function ProtocolFields({
         options: vlessFlowOptions(settings.flow),
       })
   }
-  if (type === 'shadowsocks')
-    fields.push(
-      {
-        key: 'cipher',
-        label: '加密方式',
-        required: true,
-        options: [
-          'aes-128-gcm',
-          'aes-256-gcm',
-          'chacha20-ietf-poly1305',
-          '2022-blake3-aes-128-gcm',
-          '2022-blake3-aes-256-gcm',
-          '2022-blake3-chacha20-poly1305',
-          String(settings.cipher ?? 'aes-128-gcm'),
-        ]
-          .filter((n, i, a) => a.indexOf(n) === i)
-          .map((n) => [n, n]),
-      },
-      {
-        key: 'obfs',
-        label: '混淆类型',
-        options: [
-          ['', '无'],
-          ['http', 'HTTP'],
-          ['tls', 'TLS'],
-        ],
-      },
-    )
+  if (type === 'shadowsocks') {
+    fields.push({
+      key: 'plugin', label: '插件',
+      options: [
+        [settings.plugin === 'none' ? 'none' : '', '无'],
+        ['obfs', 'Simple Obfs'], ['v2ray-plugin', 'V2Ray Plugin'], ['gost-plugin', 'Gost Plugin'],
+        ['shadow-tls', 'Shadow TLS'], ['restls', 'ResTLS'], ['kcptun', 'KCPTun'],
+      ],
+    })
+    if (settings.plugin && settings.plugin !== 'none')
+      fields.push({ key: 'plugin_opts', label: '插件参数', placeholder: '例如：obfs=http;obfs-host=example.com' })
+  }
   if (['hysteria', 'tuic', 'anytls'].includes(type))
     fields.push(
       { key: 'tls.server_name', label: 'TLS SNI', placeholder: '选填' },
       { key: 'tls.allow_insecure', label: '允许不安全 TLS', kind: 'boolean' },
     )
-  if (type === 'hysteria')
+  if (type === 'hysteria') {
     fields.push(
       {
         key: 'version',
@@ -187,9 +230,19 @@ export function ProtocolFields({
       },
       { key: 'bandwidth.up', label: '上行带宽（Mbps）', placeholder: '选填', kind: 'number', integer: true, min: 0 },
       { key: 'bandwidth.down', label: '下行带宽（Mbps）', placeholder: '选填', kind: 'number', integer: true, min: 0 },
+      { key: 'hop_interval', label: '跳端口间隔（秒）', placeholder: '例如：30', kind: 'number', integer: true },
+      { key: 'obfs.open', label: '开启混淆', kind: 'boolean' },
     )
+    if ([true, 1, '1'].includes(readPath(settings, 'obfs.open') as boolean | number | string)) {
+      if (Number(settings.version) === 2)
+        fields.push({ key: 'obfs.type', label: '混淆类型', options: [['salamander', 'Salamander']] })
+      fields.push({ key: 'obfs.password', label: '混淆密码', autoComplete: 'off', required: true })
+    }
+  }
   if (type === 'tuic')
     fields.push({
+      key: 'version', label: '协议版本', kind: 'number', options: [['5', 'TUIC 5'], ['4', 'TUIC 4']],
+    }, {
       key: 'congestion_control',
       label: '拥塞控制',
       options: [
@@ -197,6 +250,8 @@ export function ProtocolFields({
         ['bbr', 'BBR'],
         ['new_reno', 'New Reno'],
       ],
+    }, {
+      key: 'udp_relay_mode', label: 'UDP 中继方式', options: [['native', 'Native'], ['quic', 'QUIC']],
     })
   if (type === 'mieru')
     fields.push({
@@ -207,12 +262,12 @@ export function ProtocolFields({
         ['TCP', 'TCP'],
         ['UDP', 'UDP'],
       ],
-    })
+    }, { key: 'traffic_pattern', label: 'Traffic Pattern', placeholder: '选填' })
   const renderAdvanced = (spec: FieldSpec) => (
     <Field
       key={spec.key}
       spec={spec}
-      value={readPath(settings, spec.key)}
+      value={spec.key === 'utls.fingerprint' ? readPath(settings, spec.key) || 'chrome' : readPath(settings, spec.key)}
       onChange={(value) => onChange(changeProtocolField(settings, spec, value))}
     />
   )
@@ -223,14 +278,19 @@ export function ProtocolFields({
   return (
     <div className="space-y-5">
       <div className="form-grid">
+        {type === 'shadowsocks' && <CipherField value={settings.cipher} onChange={(cipher) => onChange({ ...settings, cipher })} />}
         {fields.map((spec) => {
           const onFieldChange = (value: unknown) => {
             const next = changeProtocolField(settings, spec, value)
             if (type === 'trojan' && spec.key === 'tls_settings.server_name')
               next.server_name = value
+            if (spec.key === 'obfs.open' && value === true && Number(settings.version) === 2 && !readPath(next, 'obfs.type'))
+              return onChange(changeProtocolPath(next, 'obfs.type', 'salamander'))
             onChange(next)
           }
-          const value = readPath(settings, spec.key)
+          const value = readPath(settings, spec.key) ?? ({
+            'plugin': '', 'obfs.type': 'salamander', 'udp_relay_mode': 'native',
+          } as RecordData)[spec.key]
           if (spec.key === 'reality_settings.private_key')
             return (
               <RealityPrivateKey
@@ -246,7 +306,23 @@ export function ProtocolFields({
           ) : field
         })}
       </div>
+      {hasTransport && <NetworkFields settings={settings} onChange={onChange} />}
+      {type === 'tuic' && <TuicAlpn value={settings.alpn} onChange={(alpn) => onChange({ ...settings, alpn })} />}
+      {type === 'anytls' && (
+        <div className="space-y-2">
+          <Field
+            spec={{ key: 'padding_scheme', label: '填充方案', kind: 'textarea', placeholder: '每行一条，例如：stop=8' }}
+            value={Array.isArray(settings.padding_scheme) ? settings.padding_scheme.join('\n') : settings.padding_scheme}
+            onChange={(padding_scheme) => onChange({ ...settings, padding_scheme })}
+          />
+          <Button type="button" variant="outline" size="sm" onClick={() => onChange({ ...settings, padding_scheme: [...anyTlsDefaultPadding] })}>
+            使用默认方案
+          </Button>
+        </div>
+      )}
       {protocolAdvancedSections(type).map(({ label, fields: [toggle, ...options] }) => {
+        if (toggle.key === 'utls.enabled' && !(type === 'trojan' || tlsActive || (type === 'vless' && tlsMode === 2))) return null
+        if (toggle.key.endsWith('.ech.enabled') && !(type === 'trojan' || tlsActive)) return null
         const active = enabled(toggle)
         const multiplex = toggle.key === 'multiplex.enabled'
         const brutal = options.find((field) => field.key === 'multiplex.brutal.enabled')

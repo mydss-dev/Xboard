@@ -30,7 +30,7 @@ export interface ProtocolSection {
 }
 export function protocolAdvancedSections(type: string): ProtocolSection[] {
   const sections: ProtocolSection[] = []
-  if (['vless', 'vmess', 'trojan', 'mieru'].includes(type))
+  if (['vless', 'vmess', 'trojan'].includes(type))
     sections.push({
       label: '多路复用',
       fields: [
@@ -74,7 +74,11 @@ export function protocolAdvancedSections(type: string): ProtocolSection[] {
       label: 'uTLS',
       fields: [
         { key: 'utls.enabled', label: '开启 uTLS', kind: 'boolean' },
-        { key: 'utls.fingerprint', label: '指纹', placeholder: '选填，默认 chrome' },
+        {
+          key: 'utls.fingerprint', label: '指纹',
+          options: [['chrome', 'Chrome'], ['firefox', 'Firefox'], ['safari', 'Safari'],
+            ['ios', 'iOS'], ['edge', 'Edge'], ['random', 'Random']],
+        },
       ],
     })
   const tlsKey = ['hysteria', 'tuic', 'anytls'].includes(type)
@@ -117,12 +121,11 @@ export function certificateFields(config: RecordData): FieldSpec[] {
         ['dns', 'DNS 验证'],
         ['self', '自签证书'],
         ['content', '证书内容'],
-        ['file', '服务器证书路径'],
       ],
     },
   ]
-  if (['http', 'dns', 'self'].includes(mode))
-    fields.push({ key: 'domain', label: '证书域名', required: mode !== 'self', placeholder: '例如：node.example.com' })
+  if (['http', 'dns', 'self', 'content'].includes(mode))
+    fields.push({ key: 'domain', label: '证书域名', required: mode === 'http' || mode === 'dns', placeholder: '例如：node.example.com' })
   if (['http', 'dns'].includes(mode)) fields.push({ key: 'email', label: '证书联系邮箱', placeholder: '例如：admin@example.com' })
   if (mode === 'http')
     fields.push({ key: 'http_port', label: 'HTTP 验证端口', placeholder: '选填，默认 80', kind: 'number', integer: true })

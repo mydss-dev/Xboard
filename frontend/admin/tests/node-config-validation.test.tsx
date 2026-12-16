@@ -7,7 +7,7 @@ import { createNode, newNode } from '../src/domain/node-operations'
 import { nodePayload, saveNode } from '../src/domain/node'
 
 const draft = (type = 'vless'): RecordData => ({
-  ...newNode(type), name: 'fixture', host: 'fixture.invalid',
+  ...newNode(type), port: '443', server_port: '443', name: 'fixture', host: 'fixture.invalid',
 })
 const api = (f: typeof fetch) =>
   new XboardApi({ apiOrigin: 'https://fixture.invalid', securePath: 'test' }, '', f)
