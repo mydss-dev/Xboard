@@ -230,6 +230,44 @@ const normalized = (data: RecordData) => {
     if (copy[k] !== undefined && copy[k] !== null) copy[k] = Boolean(copy[k])
   return copy
 }
+// Eloquent round-trips network settings through PHP associative arrays.
+// A JSON object with zero keys then comes back as an empty array; missing keys
+// and nonempty values still have to match. Do not change the submitted data.
+export function nodeTransportReadbackShape(node: RecordData): RecordData {
+  const settings = node.protocol_settings
+  if (!['vless', 'vmess', 'trojan'].includes(String(node.type)) ||
+      !isRecord(settings) || !Object.hasOwn(settings, 'network_settings')) return node
+  function normalizeEmptyMaps(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(normalizeEmptyMaps)
+    if (!isRecord(value)) return value
+    const entries = Object.entries(value)
+    return entries.length
+      ? Object.fromEntries(entries.map(([key, item]) => [key, normalizeEmptyMaps(item)]))
+      : []
+  }
+  return {
+    ...node,
+    protocol_settings: { ...settings, network_settings: normalizeEmptyMaps(settings.network_settings) },
+  }
+}
+
+function withRealityReadbackDefaults(request: RecordData, saved: RecordData): RecordData {
+  const requested = request.protocol_settings
+  const returned = saved.protocol_settings
+  if (!usesReality(request.type, requested) || !isRecord(requested) || !isRecord(returned) ||
+      !isRecord(requested.reality_settings) || !isRecord(returned.reality_settings)) return request
+
+  // Server::REALITY_CONFIGURATION supplies these exact values for omitted
+  // optional fields. Never substitute for an explicitly submitted value.
+  const defaults: RecordData = { allow_insecure: false, server_port: null, short_id: null }
+  const reality = { ...requested.reality_settings }
+  for (const [key, value] of Object.entries(defaults)) {
+    if (!Object.hasOwn(reality, key) && Object.hasOwn(returned.reality_settings, key) &&
+        returned.reality_settings[key] === value) reality[key] = value
+  }
+  return { ...request, protocol_settings: { ...requested, reality_settings: reality } }
+}
+
 export function nodeRequestDefaults(payload: RecordData): RecordData {
   const result = structuredClone(payload)
   if (isRecord(result.protocol_settings)) {
@@ -265,17 +303,14 @@ export async function saveNode(api: XboardApi, original: RecordData, changes: Re
       return saved
     },
     verify: (saved) => {
-      const mismatch = differences(normalized(payload), normalized(saved))
-      if (mismatch.length) {
-        const request = requestValue(payload) as RecordData
-        if (differences(normalized(request), normalized(saved)).length) {
-          const normalizedMismatch = differences(
-            normalized(nodeRequestDefaults(request)),
-            normalized(saved),
-          )
-          if (normalizedMismatch.length) throw new ReadbackError(normalizedMismatch)
-        }
-      }
+      const actual = normalized(nodeTransportReadbackShape(saved))
+      const compare = (expected: RecordData) =>
+        differences(normalized(nodeTransportReadbackShape(expected)), actual)
+      if (!compare(payload).length) return
+      const request = requestValue(payload) as RecordData
+      if (!compare(request).length) return
+      const mismatch = compare(withRealityReadbackDefaults(nodeRequestDefaults(request), saved))
+      if (mismatch.length) throw new ReadbackError(mismatch)
     },
   })
 }

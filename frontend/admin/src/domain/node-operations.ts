@@ -1,5 +1,5 @@
 import { type RecordData, XboardApi } from '@/api/client'
-import { nodePayload, nodeKeys, nodeRequestDefaults, prepareRealityKeys } from '@/domain/node'
+import { nodePayload, nodeKeys, nodeRequestDefaults, nodeTransportReadbackShape, prepareRealityKeys } from '@/domain/node'
 import { canonical, pick, equivalent, ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
 import { requestValue } from '@/domain/request-text'
@@ -128,14 +128,13 @@ export async function createNode(api: XboardApi, input: RecordData) {
       return fresh[0]
     },
     verify: (saved) => {
-      const diff = subset(payload, saved)
-      if (diff.length) {
-        const request = requestValue(payload) as RecordData
-        if (subset(request, saved).length) {
-          const normalizedDiff = subset(nodeRequestDefaults(request), saved)
-          if (normalizedDiff.length) throw new ReadbackError(normalizedDiff)
-        }
-      }
+      const actual = nodeTransportReadbackShape(saved)
+      const compare = (expected: RecordData) => subset(nodeTransportReadbackShape(expected), actual)
+      if (!compare(payload).length) return
+      const request = requestValue(payload) as RecordData
+      if (!compare(request).length) return
+      const diff = compare(nodeRequestDefaults(request))
+      if (diff.length) throw new ReadbackError(diff)
     },
   })
 }
