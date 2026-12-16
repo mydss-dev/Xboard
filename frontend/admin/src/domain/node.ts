@@ -1,5 +1,6 @@
 import { type RecordData, XboardApi, isRecord } from '@/api/client'
 import { canonical, pick, differences, ReadbackError } from '@/domain/records'
+import { certificateFields } from '@/domain/node-advanced-fields'
 import { requestValue } from '@/domain/request-text'
 import { verifiedMutation } from '@/domain/mutation'
 export { canonical, pick, differences, ReadbackError } from '@/domain/records'
@@ -127,9 +128,53 @@ export function nodePayload(original: RecordData, changes: RecordData): RecordDa
       String(result[field]).trim() === ''
     )
       throw new Error(`${field} 不能为空`)
-  if (!Number.isFinite(Number(result.rate)) || Number(result.rate) < 0)
+  if (result.rate == null || result.rate === '' || !Number.isFinite(Number(result.rate)) || Number(result.rate) < 0)
     throw new Error('倍率必须是非负数')
   if (!isRecord(result.protocol_settings)) throw new Error('协议配置必须是 JSON 对象')
+  const settings = result.protocol_settings
+  const existing = original.id != null
+  const previous = existing && isRecord(original.protocol_settings) ? original.protocol_settings : {}
+  const missing = (value: unknown) => value == null || (typeof value === 'string' && !value.trim())
+  if (result.type === 'socks' && Number(settings.tls) !== 0 && !missing(settings.tls) &&
+      (!existing || Number(settings.tls) !== Number(previous.tls))) {
+    throw Error('SOCKS 节点不支持在面板开启 TLS。')
+  }
+  const requiredProtocolFields: Record<string, [string, string][]> = {
+    shadowsocks: [['cipher', '加密方式']],
+    vless: [['tls', '安全层'], ['network', '传输协议']],
+    vmess: [['tls', '安全层'], ['network', '传输协议']],
+    trojan: [['network', '传输协议']],
+    hysteria: [['version', '协议版本']],
+    http: [['tls', '安全层']],
+    naive: [['tls', '安全层']],
+    mieru: [['transport', '传输方式']],
+  }
+  for (const [key, label] of requiredProtocolFields[String(result.type)] ?? [])
+    if (missing(settings[key])) throw Error(`${label}不能为空`)
+  if (usesReality(result.type, settings)) {
+    const reality = isRecord(settings.reality_settings) ? settings.reality_settings : {}
+    const prior = isRecord(previous.reality_settings) ? previous.reality_settings : {}
+    if (missing(reality.server_name) &&
+        (!usesReality(original.type, previous) ||
+          canGenerateRealityKeys(result.type, settings, previous) ||
+          !missing(prior.server_name))) {
+      throw Error('Reality 目标域名不能为空')
+    }
+    if (!missing(reality.server_port) && (!existing || reality.server_port !== prior.server_port)) {
+      const port = Number(reality.server_port)
+      if (!/^\d+$/.test(String(reality.server_port)) || !Number.isInteger(port) || port < 1 || port > 65535)
+        throw Error('Reality 目标端口必须是 1 到 65535 的整数')
+    }
+  }
+  if (Array.isArray(result.rate_time_ranges) && canonical(result.rate_time_ranges) !== canonical(existing ? original.rate_time_ranges : undefined)) {
+    for (const row of result.rate_time_ranges)
+      if (isRecord(row) && missing(row.rate)) throw Error('分时倍率不能为空')
+  }
+  const cert = result.cert_config
+  if (isRecord(cert) && (!existing || canonical(cert) !== canonical(original.cert_config))) {
+    for (const field of certificateFields(cert))
+      if (field.required && missing(cert[field.key])) throw Error(`${field.label}不能为空`)
+  }
   if (
     ['vless', 'trojan'].includes(String(result.type)) &&
     Number(result.protocol_settings.tls) === 2 &&

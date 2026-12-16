@@ -117,7 +117,7 @@ const protocolCases: Record<string, RecordData> = {
     extra,
   },
   anytls: { tls, alpn: 'h2', padding_scheme: ['stop=8', '0=30-30'], extra },
-  socks: { tls: 1, tls_settings: tls, extra },
+  socks: { tls: 0, tls_settings: tls, extra },
   http: { tls: 1, tls_settings: tls, extra },
   naive: { tls: 1, tls_settings: tls, extra },
   mieru: {

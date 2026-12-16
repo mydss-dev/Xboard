@@ -79,7 +79,7 @@ export function protocolAdvancedSections(type: string): ProtocolSection[] {
     })
   const tlsKey = ['hysteria', 'tuic', 'anytls'].includes(type)
     ? 'tls'
-    : ['vless', 'vmess', 'trojan', 'socks', 'http', 'naive'].includes(type)
+    : ['vless', 'vmess', 'trojan', 'http', 'naive'].includes(type)
       ? 'tls_settings'
       : null
   if (tlsKey)
@@ -116,23 +116,30 @@ export function certificateFields(config: RecordData): FieldSpec[] {
         ['http', 'HTTP 验证'],
         ['dns', 'DNS 验证'],
         ['self', '自签证书'],
-        ['file', '证书内容'],
+        ['content', '证书内容'],
+        ['file', '服务器证书路径'],
       ],
     },
   ]
-  if (['http', 'dns', 'self'].includes(mode)) fields.push({ key: 'domain', label: '证书域名', placeholder: '例如：node.example.com' })
+  if (['http', 'dns', 'self'].includes(mode))
+    fields.push({ key: 'domain', label: '证书域名', required: mode !== 'self', placeholder: '例如：node.example.com' })
   if (['http', 'dns'].includes(mode)) fields.push({ key: 'email', label: '证书联系邮箱', placeholder: '例如：admin@example.com' })
   if (mode === 'http')
     fields.push({ key: 'http_port', label: 'HTTP 验证端口', placeholder: '选填，默认 80', kind: 'number', integer: true })
   if (mode === 'dns')
     fields.push(
-      { key: 'dns_provider', label: 'DNS 服务商', placeholder: '填写 DNS 服务商标识' },
+      { key: 'dns_provider', label: 'DNS 服务商', required: true, placeholder: '填写 DNS 服务商标识' },
       { key: 'dns_env', label: 'DNS 环境变量', kind: 'json', jsonShape: 'object' },
+    )
+  if (mode === 'content')
+    fields.push(
+      { key: 'cert_content', label: '证书内容', required: true, placeholder: '粘贴 PEM 格式证书', kind: 'textarea' },
+      { key: 'key_content', label: '证书私钥', required: true, placeholder: '粘贴 PEM 格式私钥', kind: 'textarea' },
     )
   if (mode === 'file')
     fields.push(
-      { key: 'cert_content', label: '证书内容', placeholder: '粘贴 PEM 格式证书', kind: 'textarea' },
-      { key: 'key_content', label: '证书私钥', placeholder: '粘贴 PEM 格式私钥', kind: 'textarea' },
+      { key: 'cert_file', label: '证书文件路径', required: true },
+      { key: 'key_file', label: '私钥文件路径', required: true },
     )
   return fields
 }

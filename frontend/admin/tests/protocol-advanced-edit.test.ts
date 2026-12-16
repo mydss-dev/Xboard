@@ -175,14 +175,15 @@ it.each(cases)(
   },
 )
 it('does not expose model-commented stream limits or unvalidated ECH paths as supported controls', () => {
-  expect(cases.length).toBe(73)
+  expect(cases.length).toBe(69)
+  expect(protocolAdvancedSections('socks')).toEqual([])
   expect(
     cases.map((c) => c.path).filter((p) => /min_streams|max_streams|key_path|config_path/.test(p)),
   ).toEqual([])
   expect(protocolAdvancedSections('shadowsocks')).toEqual([])
   expect(protocolAdvancedSections('mieru').map((s) => s.label)).toEqual(['多路复用'])
 })
-const certCases = ['none', 'http', 'dns', 'self', 'file'].flatMap((mode) =>
+const certCases = ['none', 'http', 'dns', 'self', 'content', 'file'].flatMap((mode) =>
   certificateFields({ cert_mode: mode }).map((field) => ({ mode, field, path: field.key })),
 )
 it.each(certCases)(
@@ -197,6 +198,8 @@ it.each(certCases)(
       http_port: 80,
       cert_content: 'old cert',
       key_content: 'old key',
+      cert_file: '/tls/cert.pem',
+      key_file: '/tls/key.pem',
       extension: extra,
     }
     const value =
@@ -224,7 +227,7 @@ it.each(certCases)(
   },
 )
 it('retains legacy certificate mode keys and does not rewrite unknown extension values', () => {
-  const config = { mode: 'file', cert_content: 'before', extension: extra }
+  const config = { mode: 'content', cert_content: 'before', extension: extra }
   const fields = certificateFields(config)
   expect(fields[0].key).toBe('mode')
   expect(

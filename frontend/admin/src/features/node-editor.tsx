@@ -94,7 +94,7 @@ const advanced: FieldSpec[] = [
     itemFields: [
       { key: 'start', label: '开始时间', kind: 'time', required: true },
       { key: 'end', label: '结束时间', kind: 'time', required: true },
-      { key: 'rate', label: '流量倍率', placeholder: '例如：1.0', kind: 'number', min: 0 },
+      { key: 'rate', label: '流量倍率', placeholder: '例如：1.0', kind: 'number', required: true, min: 0 },
     ],
   },
   {
@@ -291,6 +291,11 @@ export function NodeEditor({
               type={String(source.type)}
               settings={settings}
               allowKeyGeneration={hasNoRealityKeys(source.protocol_settings)}
+              savedSocksTls={
+                !creating &&
+                isRecord(source.protocol_settings) &&
+                Number(source.protocol_settings.tls) === 1
+              }
               echAction={
                 <Button
                   type="button"

@@ -60,12 +60,14 @@ export function ProtocolFields({
   type,
   settings,
   allowKeyGeneration = false,
+  savedSocksTls = false,
   onChange,
   echAction,
 }: {
   type: string
   settings: RecordData
   allowKeyGeneration?: boolean
+  savedSocksTls?: boolean
   onChange: (settings: RecordData) => void
   echAction?: ReactNode
 }) {
@@ -73,13 +75,23 @@ export function ProtocolFields({
   const generatePlaceholder =
     allowKeyGeneration && hasNoRealityKeys(settings) ? '留空自动生成' : undefined
   const tlsActive = ['hysteria', 'tuic', 'anytls'].includes(type) || Number(settings.tls) === 1
-  if (['vless', 'vmess', 'trojan', 'socks', 'http', 'naive'].includes(type)) {
+  // Both managed SOCKS inbounds are plain SOCKS. Preserve the existing
+  // subscription setting for deployments that terminate TLS outside the node.
+  if (type === 'socks' && savedSocksTls)
+    fields.push({
+      key: 'tls',
+      label: '订阅 TLS',
+      help: '仅保留既有订阅配置。节点本身不终止 TLS。',
+      kind: 'number',
+      options: [['0', '关闭 TLS'], ['1', '保留现有设置']],
+    })
+  if (['vless', 'vmess', 'trojan', 'http', 'naive'].includes(type)) {
     const modes: [string, string][] = [
       ['0', '关闭 TLS'],
       ['1', 'TLS'],
     ]
     if (['vless', 'trojan'].includes(type)) modes.push(['2', 'Reality'])
-    fields.push({ key: 'tls', label: '安全层', kind: 'number', options: modes })
+    fields.push({ key: 'tls', label: '安全层', kind: 'number', options: modes, required: type !== 'trojan' })
     if (['vless', 'vmess', 'trojan'].includes(type)) {
       const networks = ['tcp', 'ws', 'grpc', 'httpupgrade', 'h2']
       if (settings.network && !networks.includes(String(settings.network)))
@@ -87,12 +99,13 @@ export function ProtocolFields({
       fields.push({
         key: 'network',
         label: '传输协议',
+        required: true,
         options: networks.map((n) => [n, n.toUpperCase()]),
       })
     }
     if (Number(settings.tls) === 2)
       fields.push(
-        { key: 'reality_settings.server_name', label: 'Reality 目标域名', placeholder: '例如：www.example.com' },
+        { key: 'reality_settings.server_name', label: 'Reality 目标域名', required: true, placeholder: '例如：www.example.com' },
         {
           key: 'reality_settings.server_port',
           label: '目标端口',
@@ -144,6 +157,7 @@ export function ProtocolFields({
       {
         key: 'cipher',
         label: '加密方式',
+        required: true,
         options: [
           'aes-128-gcm',
           'aes-256-gcm',
@@ -176,6 +190,7 @@ export function ProtocolFields({
       {
         key: 'version',
         label: '协议版本',
+        required: true,
         kind: 'number',
         options: [
           ['1', 'Hysteria 1'],
@@ -199,6 +214,7 @@ export function ProtocolFields({
     fields.push({
       key: 'transport',
       label: '传输方式',
+      required: true,
       options: [
         ['TCP', 'TCP'],
         ['UDP', 'UDP'],

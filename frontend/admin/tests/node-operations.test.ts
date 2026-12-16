@@ -133,7 +133,7 @@ it('creates a new Reality node with a matching key pair and Short ID when both k
   })
   const result = await createNode(api(f), {
     ...newNode(), name: 'fixture', host: 'fixture.invalid',
-    protocol_settings: { tls: 2, network: 'tcp', flow: '', reality_settings: { public_key: '', private_key: '', short_id: '' } },
+    protocol_settings: { tls: 2, network: 'tcp', flow: '', reality_settings: { server_name: 'target.fixture.invalid', public_key: '', private_key: '', short_id: '' } },
   })
   const settings = result.protocol_settings as { flow: string; reality_settings: Record<string, string> }
   const keys = settings.reality_settings
@@ -150,7 +150,7 @@ it('does not make a request for a new Reality node with only one key', async () 
   const f = vi.fn<typeof fetch>()
   await expect(createNode(api(f), {
     ...newNode('trojan'), name: 'fixture', host: 'fixture.invalid',
-    protocol_settings: { tls: 2, network: 'tcp', reality_settings: { public_key: 'A'.repeat(43) } },
+    protocol_settings: { tls: 2, network: 'tcp', reality_settings: { server_name: 'target.fixture.invalid', public_key: 'A'.repeat(43) } },
   })).rejects.toThrow('一并填写')
   expect(f).not.toHaveBeenCalled()
 })
