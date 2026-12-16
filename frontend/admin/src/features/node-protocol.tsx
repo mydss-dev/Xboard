@@ -211,7 +211,12 @@ export function ProtocolFields({
       ],
     })
     if (settings.plugin && settings.plugin !== 'none')
-      fields.push({ key: 'plugin_opts', label: '插件参数', placeholder: '例如：obfs=http;obfs-host=example.com' })
+      fields.push({
+        key: 'plugin_opts', label: '插件参数', required: true,
+        placeholder: settings.plugin === 'obfs' || settings.plugin === 'obfs-local'
+          ? '例如：obfs=http;obfs-host=example.com'
+          : undefined,
+      })
   }
   if (['hysteria', 'tuic', 'anytls'].includes(type))
     fields.push(
@@ -268,7 +273,9 @@ export function ProtocolFields({
   const renderAdvanced = (spec: FieldSpec) => (
     <Field
       key={spec.key}
-      spec={spec}
+      spec={spec.key.endsWith('.ech.key')
+        ? { ...spec, required: !String(readPath(settings, spec.key + '_path') ?? '').trim() }
+        : spec}
       value={spec.key === 'utls.fingerprint' ? readPath(settings, spec.key) || 'chrome' : readPath(settings, spec.key)}
       onChange={(value) => onChange(changeProtocolField(settings, spec, value))}
     />

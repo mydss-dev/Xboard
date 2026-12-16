@@ -56,6 +56,8 @@ export function protocolAdvancedSections(type: string): ProtocolSection[] {
         {
           key: 'multiplex.brutal.up_mbps',
           label: 'Brutal 上行（Mbps）',
+          required: true,
+          min: 1,
           placeholder: '例如：100',
           kind: 'number',
           integer: true,
@@ -63,6 +65,8 @@ export function protocolAdvancedSections(type: string): ProtocolSection[] {
         {
           key: 'multiplex.brutal.down_mbps',
           label: 'Brutal 下行（Mbps）',
+          required: true,
+          min: 1,
           placeholder: '例如：100',
           kind: 'number',
           integer: true,

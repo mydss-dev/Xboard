@@ -139,14 +139,14 @@ it.each(cases)(
       utls: { enabled: false, fingerprint: 'chrome' },
       tls_settings: {
         server_name: 'unchanged.test',
-        ech: { enabled: false, config: null, key: null, query_server_name: null },
+        ech: { enabled: false, config: null, key: 'existing-fixture-key', query_server_name: null },
       },
       encryption: { enabled: false, encryption: null, decryption: null },
     }
     if (['hysteria', 'tuic', 'anytls'].includes(type))
       settings.tls = {
         server_name: 'unchanged.test',
-        ech: { enabled: false, config: null, key: null, query_server_name: null },
+        ech: { enabled: false, config: null, key: 'existing-fixture-key', query_server_name: null },
       }
     const value =
       field.kind === 'boolean'

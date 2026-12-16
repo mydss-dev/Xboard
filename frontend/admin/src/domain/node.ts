@@ -138,6 +138,48 @@ export async function prepareRealityKeys(payload: RecordData, original?: RecordD
     ).join('')
   return { ...payload, protocol_settings: { ...settings, reality_settings: next } }
 }
+const multiplexTypes = ['vless', 'vmess', 'trojan']
+const objectTlsTypes = ['hysteria', 'tuic', 'anytls']
+const standardTlsTypes = ['vless', 'vmess', 'trojan', 'http', 'naive']
+function echSettingsKey(type: string) {
+  if (objectTlsTypes.includes(type)) return 'tls'
+  if (standardTlsTypes.includes(type)) return 'tls_settings'
+  return null
+}
+function enabled(value: unknown) {
+  return value === true || value === 1 || value === '1'
+}
+
+function validateAdvancedToggles(type: string, settings: RecordData, previous: RecordData, existing: boolean) {
+  const tlsField = echSettingsKey(type)
+  if (tlsField) {
+    const tls = settings[tlsField]
+    const priorTls = previous[tlsField]
+    const ech = isRecord(tls) && isRecord(tls.ech) ? tls.ech : null
+    const priorEch = isRecord(priorTls) ? priorTls.ech : null
+    const activatingTls = standardTlsTypes.includes(type) &&
+      Number(settings.tls) === 1 && Number(previous.tls) !== 1
+    const filled = (value: unknown) => typeof value === 'string' && !!value.trim()
+    if (ech && enabled(ech.enabled) &&
+        (!existing || activatingTls || canonical(ech) !== canonical(priorEch)) &&
+        !filled(ech.key) && !filled(ech.key_path))
+      throw Error('开启 ECH 需要填写密钥，或保留已有的密钥文件路径。')
+  }
+
+  const mux = settings.multiplex
+  const priorMux = previous.multiplex
+  if (!multiplexTypes.includes(type) || !isRecord(mux) || !enabled(mux.enabled) ||
+      !isRecord(mux.brutal) || !enabled(mux.brutal.enabled)) return
+  if (existing && isRecord(priorMux) && enabled(priorMux.enabled) &&
+      canonical(mux.brutal) === canonical(priorMux.brutal)) return
+  for (const [name, label] of [['up_mbps', '上行'], ['down_mbps', '下行']]) {
+    const value = mux.brutal[name]
+    const numeric = typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value) : value
+    if (typeof numeric !== 'number' || !Number.isSafeInteger(numeric) || numeric <= 0)
+      throw Error(`Brutal ${label}带宽必须是大于 0 的整数（Mbps）。`)
+  }
+}
+
 export function nodePayload(original: RecordData, changes: RecordData): RecordData {
   const result = pick({ ...original, ...changes }, nodeKeys)
   for (const field of ['name', 'host', 'port', 'server_port', 'type'])
@@ -154,7 +196,14 @@ export function nodePayload(original: RecordData, changes: RecordData): RecordDa
   result.protocol_settings = settings
   const existing = original.id != null
   const previous = existing && isRecord(original.protocol_settings) ? original.protocol_settings : {}
+  validateAdvancedToggles(String(result.type), settings, previous, existing)
   const missing = (value: unknown) => value == null || (typeof value === 'string' && !value.trim())
+  if (result.type === 'shadowsocks' && typeof settings.plugin === 'string' &&
+      settings.plugin.trim() && settings.plugin !== 'none' &&
+      (!existing || settings.plugin !== previous.plugin || settings.plugin_opts !== previous.plugin_opts) &&
+      missing(settings.plugin_opts)) {
+    throw Error('选择 Shadowsocks 插件后请填写插件参数。')
+  }
   if (result.type === 'socks' && Number(settings.tls) !== 0 && !missing(settings.tls) &&
       (!existing || Number(settings.tls) !== Number(previous.tls))) {
     throw Error('SOCKS 节点不支持在面板开启 TLS。')
@@ -269,30 +318,54 @@ export function nodeTransportReadbackShape(node: RecordData): RecordData {
   }
 }
 
-function withTlsReadbackDefaults(request: RecordData, saved: RecordData): RecordData {
+function withModelReadbackDefaults(request: RecordData, saved: RecordData): RecordData {
   const requested = request.protocol_settings
   const returned = saved.protocol_settings
   if (!isRecord(requested) || !isRecord(returned)) return request
 
-  // Only accept exact defaults from Server model for omitted optional fields.
-  // Explicit fields must still be present and match the request.
-  const reality = usesReality(request.type, requested)
-  const standard = ['vless', 'vmess', 'trojan', 'http', 'naive'].includes(String(request.type)) &&
-    Number(requested.tls) === 1
-  if (!reality && !standard) return request
-  const key = reality ? 'reality_settings' : 'tls_settings'
-  const source = requested[key]
-  const actual = returned[key]
-  if (!isRecord(source) || !isRecord(actual)) return request
+  // Match only the exact defaults configured by the Server model, and only
+  // where a field was omitted by the panel. Explicit values must still match.
+  function reconcile(
+    source: RecordData, actual: RecordData, defaults: RecordData,
+    child?: [string, RecordData],
+  ): RecordData {
+    const result = { ...source }
+    for (const [field, value] of Object.entries(defaults))
+      if (!Object.hasOwn(source, field) && Object.hasOwn(actual, field) && actual[field] === value)
+        result[field] = value
+    if (child) {
+      const [key, childDefaults] = child
+      const before = source[key]
+      const after = actual[key]
+      if (isRecord(before) && isRecord(after))
+        result[key] = reconcile(before, after, childDefaults)
+    }
+    return result
+  }
+  const settings = { ...requested }
+  const type = String(request.type)
 
-  const defaults: RecordData = reality
-    ? { allow_insecure: false, server_port: null, short_id: null }
-    : { allow_insecure: false, server_name: null, ech: null }
-  const reconciled = { ...source }
-  for (const [field, value] of Object.entries(defaults))
-    if (!Object.hasOwn(source, field) && Object.hasOwn(actual, field) && actual[field] === value)
-      reconciled[field] = value
-  return { ...request, protocol_settings: { ...requested, [key]: reconciled } }
+  const reality = requested.reality_settings
+  if (usesReality(type, requested) && isRecord(reality) && isRecord(returned.reality_settings))
+    settings.reality_settings = reconcile(reality, returned.reality_settings, {
+      allow_insecure: false, server_port: null, short_id: null,
+    })
+
+  const tlsKey = echSettingsKey(type)
+  if (tlsKey) {
+    const tls = requested[tlsKey]
+    const actualTls = returned[tlsKey]
+    if (isRecord(tls) && isRecord(actualTls))
+      settings[tlsKey] = reconcile(tls, actualTls, { allow_insecure: false, server_name: null, ech: null }, [
+        'ech', { enabled: false, config: null, query_server_name: null, key: null, key_path: null, config_path: null },
+      ])
+  }
+
+  if (multiplexTypes.includes(type) && isRecord(requested.multiplex) && isRecord(returned.multiplex))
+    settings.multiplex = reconcile(requested.multiplex, returned.multiplex, {
+      enabled: false, protocol: 'yamux', max_connections: null, padding: false, brutal: null,
+    }, ['brutal', { enabled: false, up_mbps: null, down_mbps: null }])
+  return { ...request, protocol_settings: settings }
 }
 
 export function nodeRequestDefaults(payload: RecordData): RecordData {
@@ -336,7 +409,7 @@ export async function saveNode(api: XboardApi, original: RecordData, changes: Re
       if (!compare(payload).length) return
       const request = requestValue(payload) as RecordData
       if (!compare(request).length) return
-      const mismatch = compare(withTlsReadbackDefaults(nodeRequestDefaults(request), saved))
+      const mismatch = compare(withModelReadbackDefaults(nodeRequestDefaults(request), saved))
       if (mismatch.length) throw new ReadbackError(mismatch)
     },
   })

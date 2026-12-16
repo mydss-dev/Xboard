@@ -22,6 +22,7 @@ export function changeProtocolField(source: RecordData, field: FieldSpec, value:
       : value
   const next = changeProtocolPath(source, field.key, typed)
   if (field.key === 'network' && typed !== source.network) next.network_settings = null
+  if (field.key === 'plugin' && typed !== (source.plugin ?? '')) next.plugin_opts = null
   return next
 }
 export function changeProtocolPath(source: RecordData, path: string, value: unknown): RecordData {
