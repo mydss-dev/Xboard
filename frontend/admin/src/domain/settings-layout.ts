@@ -135,3 +135,54 @@ export function settingsSections(group: string, entries: [string, unknown][]) {
   if (remaining.size) sections.push({ title: '其他设置', fields: [...remaining] })
   return sections
 }
+
+const captchaProviders: Record<string, readonly string[]> = {
+  recaptcha: ['recaptcha_site_key', 'recaptcha_key'],
+  'recaptcha-v3': [
+    'recaptcha_v3_site_key',
+    'recaptcha_v3_secret_key',
+    'recaptcha_v3_score_threshold',
+  ],
+  turnstile: ['turnstile_site_key', 'turnstile_secret_key'],
+}
+const captchaFields = new Set(Object.values(captchaProviders).flat())
+
+export function settingVisible(
+  key: string,
+  values: Record<string, unknown>,
+  changes: Record<string, unknown>,
+) {
+  const effective = (field: string) =>
+    Object.hasOwn(changes, field) ? changes[field] : values[field]
+  const enabled = (field: string) => {
+    const value = effective(field)
+    return value === true || value === 1 || value === '1'
+  }
+  if (key === 'server_ws_url') return enabled('server_ws_enable')
+  if (
+    [
+      'commission_distribution_l1',
+      'commission_distribution_l2',
+      'commission_distribution_l3',
+    ].includes(key)
+  )
+    return enabled('commission_distribution_enable')
+  if (key === 'captcha_type') return enabled('captcha_enable')
+  if (captchaFields.has(key)) {
+    const provider = effective('captcha_type')
+    return (
+      enabled('captcha_enable') &&
+      typeof provider === 'string' &&
+      Object.hasOwn(captchaProviders, provider) &&
+      captchaProviders[provider].includes(key)
+    )
+  }
+  return true
+}
+
+export function settingsGroupChanges(
+  values: Record<string, unknown>,
+  changes: Record<string, unknown>,
+) {
+  return Object.fromEntries(Object.entries(changes).filter(([key]) => Object.hasOwn(values, key)))
+}

@@ -1,5 +1,5 @@
 import { confirmAction } from '@/components/confirm-action'
-import { settingsSections } from '@/domain/settings-layout'
+import { settingsSections, settingVisible, settingsGroupChanges } from '@/domain/settings-layout'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
 import { OperationFeedback } from '@/components/editor-dialog'
@@ -25,6 +25,13 @@ import { FormActions } from '@/components/form-actions'
 import { useQuery } from '@tanstack/react-query'
 
 const examples: Record<string, string> = {
+  logo: 'https://example.com/logo.svg',
+  tos_url: 'https://example.com/terms',
+  frontend_background_url: 'https://example.com/background.webp',
+  telegram_discuss_link: 'https://t.me/example',
+  windows_download_url: 'https://example.com/download/windows.exe',
+  macos_download_url: 'https://example.com/download/macos.dmg',
+  android_download_url: 'https://example.com/download/android.apk',
   app_url: 'https://example.com',
   subscribe_url: 'https://subscribe.example.com',
   email_host: 'smtp.example.com',
@@ -77,10 +84,13 @@ function SettingsForm({
   }, [operation.error, onErrorChange])
   const dirty = Object.keys(changes).length > 0
   const activeValues = groups.find(([group]) => group === activeGroup)?.[1] ?? {}
+  const groupChanges = settingsGroupChanges(activeValues, changes)
   const currentChanges = Object.fromEntries(
-    Object.entries(changes).filter(([key]) => Object.hasOwn(activeValues, key)),
+    Object.entries(groupChanges).filter(([key]) => settingVisible(key, activeValues, changes)),
   )
-  const currentDirty = Object.keys(currentChanges).length > 0
+  const savableCount = Object.keys(currentChanges).length
+  const hiddenCount = Object.keys(groupChanges).length - savableCount
+  const currentDirty = savableCount > 0
   const trialBlocked =
     Object.hasOwn(currentChanges, 'try_out_plan_id') && (trialPlans.isPending || !!trialPlans.error)
   const tabs = useRef<HTMLDivElement>(null)
@@ -120,7 +130,7 @@ function SettingsForm({
       },
     )
   }
-  function renderField(key: string, value: unknown) {
+  function renderField(key: string, value: unknown, addressPair: boolean) {
     const spec = configField(key, value),
       current = Object.hasOwn(changes, key) ? changes[key] : configValue(key, value)
     const trial = key === 'try_out_plan_id'
@@ -134,12 +144,16 @@ function SettingsForm({
       <div
         key={key}
         className={
-          spec.kind === 'textarea' ||
-          spec.kind === 'json' ||
-          (key.endsWith('_url') && !key.endsWith('_download_url')) ||
-          key === 'logo'
-            ? 'col-span-full'
-            : undefined
+          addressPair && key === 'force_https'
+            ? 'settings-address-switch'
+            : spec.kind === 'textarea' ||
+                spec.kind === 'json' ||
+                (key.endsWith('_url') &&
+                  !key.endsWith('_download_url') &&
+                  !(addressPair && key === 'app_url')) ||
+                key === 'logo'
+              ? 'col-span-full'
+              : undefined
         }
       >
         <Field
@@ -186,16 +200,26 @@ function SettingsForm({
     <form onSubmit={save}>
       <Tabs value={activeGroup} onValueChange={setActiveGroup}>
         <TabsList ref={tabs} className="settings-tabs" aria-label="设置分类">
-          {groups.map(([key]) => (
-            <TabsTrigger key={key} value={key}>
-              {names[key] ?? key}
-            </TabsTrigger>
-          ))}
+          {groups.map(([key, values]) => {
+            const hasDraft = Object.keys(settingsGroupChanges(values, changes)).length > 0
+            return (
+              <TabsTrigger key={key} value={key}>
+                {names[key] ?? key}
+                {hasDraft && (
+                  <>
+                    <span className="settings-draft-dot" aria-hidden="true" />
+                    <span className="sr-only">（有未保存更改）</span>
+                  </>
+                )}
+              </TabsTrigger>
+            )
+          })}
         </TabsList>
         {groups.map(([group, values]) => {
           const entries = Object.entries(values).filter(
             ([key]) =>
               configKnown(key) &&
+              settingVisible(key, values, changes) &&
               !['device_limit_mode', 'recaptcha_enable', 'frontend_admin_path'].includes(key),
           )
           const sections = settingsSections(group, entries)
@@ -206,6 +230,10 @@ function SettingsForm({
                   <ErrorBox error={trialPlans.error} retry={() => void trialPlans.refetch()} />
                 )}
                 {sections.map(({ title, fields }, index) => {
+                  const addressPair =
+                    group === 'site' &&
+                    fields.some(([key]) => key === 'app_url') &&
+                    fields.some(([key]) => key === 'force_https')
                   const action =
                     index === 0 &&
                     (group === 'email' ? (
@@ -237,8 +265,14 @@ function SettingsForm({
                         <h2 className="text-sm font-semibold">{title}</h2>
                         {action}
                       </div>
-                      <div className="settings-fields">
-                        {fields.map(([key, value]) => renderField(key, value))}
+                      <div
+                        className={
+                          addressPair
+                            ? 'settings-fields settings-fields-address'
+                            : 'settings-fields'
+                        }
+                      >
+                        {fields.map(([key, value]) => renderField(key, value, addressPair))}
                       </div>
                     </section>
                   )
@@ -252,9 +286,10 @@ function SettingsForm({
       <div className="sticky-save">
         <FormActions
           auxiliary={
-            currentDirty && (
+            (currentDirty || hiddenCount > 0) && (
               <span className="text-sm text-muted-foreground">
-                {Object.keys(currentChanges).length} 项未保存
+                {currentDirty && `${savableCount} 项未保存`}
+                {hiddenCount > 0 && `${currentDirty ? '，' : ''}${hiddenCount} 项已收起，不会提交`}
               </span>
             )
           }
@@ -262,11 +297,11 @@ function SettingsForm({
           <Button
             type="button"
             variant="outline"
-            disabled={!currentDirty || busy || operation.reviewRequired}
+            disabled={(!currentDirty && !hiddenCount) || busy || operation.reviewRequired}
             onClick={() => {
               setChanges((previous) =>
                 Object.fromEntries(
-                  Object.entries(previous).filter(([key]) => !Object.hasOwn(currentChanges, key)),
+                  Object.entries(previous).filter(([key]) => !Object.hasOwn(groupChanges, key)),
                 ),
               )
             }}

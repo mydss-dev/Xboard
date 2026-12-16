@@ -759,6 +759,7 @@ label.field,
   background: transparent;
 }
 .settings-tabs [role='tab'] {
+  position: relative;
   min-height: 44px;
   padding-inline: 14px;
   border: 0;
@@ -776,6 +777,15 @@ label.field,
 }
 .settings-tabs [role='tab']:focus-visible {
   outline-offset: -3px;
+}
+.settings-draft-dot {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 .settings-panel {
   padding: 24px 28px;
@@ -803,6 +813,12 @@ label.field,
 @container settings (min-width: 640px) {
   .settings-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .settings-fields-address {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .settings-address-switch {
+    padding-top: 26px;
   }
 }
 .sticky-save {

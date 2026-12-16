@@ -92,7 +92,12 @@ for (const [k, v] of Object.entries({
   macos_download_url: 'macOS 下载地址',
   android_download_url: 'Android 下载地址',
 }))
-  add(k, v, 'text', { hint: '留空取消自定义。' })
+  add(k, v, 'text')
+add('app_url', '站点地址', 'text', { hint: '留空取消自定义站点地址。' })
+add('server_ws_url', 'WebSocket 地址', 'text', { hint: '留空自动生成 WebSocket 地址。' })
+add('telegram_webhook_url', 'Telegram Webhook 基础地址', 'text', {
+  hint: '留空优先使用站点地址。',
+})
 const numeric: [string, string, number?, number?, boolean?][] = [
   ['invite_commission', '邀请佣金比例（%）', 0, 100, true],
   ['invite_gen_limit', '邀请码生成上限', 0, undefined, true],
@@ -191,8 +196,7 @@ add('commission_withdraw_method', '允许的提现方式', 'json', {
 for (const key of ['singbox', 'clash', 'clashmeta', 'stash', 'surge', 'surfboard'])
   add('subscribe_template_' + key, key + ' 订阅模板', 'textarea', {
     hint:
-      '变量不替换；保存时去除首尾空白。' +
-      (key === 'singbox' ? 'Sing-box 会格式化 JSON。' : ''),
+      '变量不替换；保存时去除首尾空白。' + (key === 'singbox' ? 'Sing-box 会格式化 JSON。' : ''),
   })
 const readonlyKeys = new Set(['frontend_admin_path', 'recaptcha_enable', 'frontend_theme'])
 add('recaptcha_enable', '旧版验证码开关（兼容回显）', 'boolean')

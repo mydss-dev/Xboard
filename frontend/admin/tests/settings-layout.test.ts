@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { settingsSections } from '@/domain/settings-layout'
+import { settingsSections, settingVisible, settingsGroupChanges } from '@/domain/settings-layout'
 
 describe('settings layout', () => {
   it('keeps switches next to related settings without changing values', () => {
@@ -35,5 +35,49 @@ describe('settings layout', () => {
       { title: '其他设置', fields: [['field', 'abc']] },
     ])
     expect(settingsSections('email', [])).toEqual([])
+  })
+})
+
+describe('settings visibility and drafts', () => {
+  it('shows only the selected captcha provider while enabled', () => {
+    const values = { captcha_enable: 0, captcha_type: 'recaptcha-v3' }
+    expect(settingVisible('captcha_enable', values, {})).toBe(true)
+    expect(settingVisible('captcha_type', values, {})).toBe(false)
+    expect(settingVisible('recaptcha_v3_secret_key', values, {})).toBe(false)
+    const enabled = { captcha_enable: true }
+    expect(settingVisible('captcha_type', values, enabled)).toBe(true)
+    expect(settingVisible('recaptcha_v3_secret_key', values, enabled)).toBe(true)
+    expect(settingVisible('turnstile_secret_key', values, enabled)).toBe(false)
+    const switched = { ...enabled, captcha_type: 'turnstile' }
+    expect(settingVisible('recaptcha_v3_score_threshold', values, switched)).toBe(false)
+    expect(settingVisible('turnstile_secret_key', values, switched)).toBe(true)
+    expect(
+      settingVisible('recaptcha_key', values, { ...enabled, captcha_type: 'constructor' }),
+    ).toBe(false)
+  })
+
+  it('retains hidden and unrelated drafts, and respects a false draft over an enabled setting', () => {
+    const values = { server_ws_enable: '1', server_ws_url: 'wss://existing.example.com' }
+    const changes = {
+      server_ws_enable: false,
+      server_ws_url: 'wss://draft.example.com',
+      invite_commission: 0,
+    }
+    expect(settingVisible('server_ws_url', values, {})).toBe(true)
+    expect(settingVisible('server_ws_url', values, changes)).toBe(false)
+    expect(settingVisible('server_ws_enable', values, changes)).toBe(true)
+    expect(settingsGroupChanges(values, changes)).toEqual({
+      server_ws_enable: false,
+      server_ws_url: 'wss://draft.example.com',
+    })
+    expect(settingsGroupChanges({ invite_commission: 10 }, changes)).toEqual({
+      invite_commission: 0,
+    })
+    expect(
+      settingVisible('commission_distribution_l3', { commission_distribution_enable: 1 }, {}),
+    ).toBe(true)
+    expect(
+      settingVisible('commission_distribution_l1', {}, { commission_distribution_enable: false }),
+    ).toBe(false)
   })
 })
