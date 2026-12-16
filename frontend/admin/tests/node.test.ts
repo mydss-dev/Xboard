@@ -98,3 +98,25 @@ describe('node preservation and verification', () => {
   it('compares object keys independently from insertion order', () =>
     expect(canonical({ b: 1, a: { z: 2, y: 3 } })).toBe(canonical({ a: { y: 3, z: 2 }, b: 1 })))
 })
+
+it('rejects new Reality login autofill before any node save request', async () => {
+  const protocol = node.protocol_settings as RecordData
+  const reality = protocol.reality_settings as RecordData
+  const f = vi.fn()
+  const api = new XboardApi({ apiOrigin: 'https://backend.example', securePath: 'fixture' }, '', f)
+  const changes = (key: string, value: string) => ({
+    protocol_settings: { ...protocol, reality_settings: { ...reality, [key]: value } },
+  })
+  await expect(saveNode(api, node, changes('public_key', 'autofill@example.test'))).rejects.toThrow(
+    'Reality 公钥格式不正确',
+  )
+  await expect(saveNode(api, node, changes('private_key', 'fixture-password'))).rejects.toThrow(
+    'Reality 私钥格式不正确',
+  )
+  expect(f).not.toHaveBeenCalled()
+  const placeholder = 'B'.repeat(42) + 'A'
+  expect(nodePayload(node, changes('public_key', placeholder)).protocol_settings).toMatchObject({
+    reality_settings: { private_key: reality.private_key, public_key: placeholder },
+  })
+  expect(nodePayload(node, { name: 'edited-other-field' }).protocol_settings).toEqual(protocol)
+})

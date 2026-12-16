@@ -288,6 +288,7 @@ export function NodeEditor({
             <ProtocolFields
               type={String(source.type)}
               settings={settings}
+              creating={creating}
               echAction={
                 <Button
                   type="button"

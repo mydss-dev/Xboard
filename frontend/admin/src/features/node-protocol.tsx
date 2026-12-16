@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { isRecord, type RecordData } from '@/api/client'
 import { Field } from '@/components/common'
+import { Button } from '@/components/ui/button'
 import { type FieldSpec } from '@/domain/forms'
 import { changeProtocolField } from '@/domain/protocol'
 import { protocolAdvancedSections } from '@/domain/node-advanced-fields'
@@ -9,14 +10,46 @@ function readPath(record: RecordData, path: string): unknown {
     .split('.')
     .reduce<unknown>((value, key) => (isRecord(value) ? value[key] : undefined), record)
 }
+function RealityPrivateKey({
+  spec,
+  value,
+  onChange,
+}: {
+  spec: FieldSpec
+  value: unknown
+  onChange: (value: unknown) => void
+}) {
+  const [editing, setEditing] = useState(false)
+  if (editing) return <Field spec={spec} value={value} onChange={onChange} />
+  const configured = typeof value === 'string' && value.length > 0
+  return (
+    <div className="field">
+      <span className="text-sm font-medium">{spec.label}</span>
+      <div className="flex min-h-9 items-center justify-between gap-2 rounded-md border px-3">
+        <span className="text-sm text-muted-foreground">{configured ? '已设置' : '未设置'}</span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label="编辑 Reality 私钥"
+          onClick={() => setEditing(true)}
+        >
+          编辑
+        </Button>
+      </div>
+    </div>
+  )
+}
 export function ProtocolFields({
   type,
   settings,
+  creating = false,
   onChange,
   echAction,
 }: {
   type: string
   settings: RecordData
+  creating?: boolean
   onChange: (settings: RecordData) => void
   echAction?: ReactNode
 }) {
@@ -51,9 +84,25 @@ export function ProtocolFields({
           min: 1,
           max: 65535,
         },
-        { key: 'reality_settings.public_key', label: 'Reality 公钥', placeholder: '粘贴 Reality 公钥' },
-        { key: 'reality_settings.private_key', label: 'Reality 私钥', placeholder: '粘贴 Reality 私钥', kind: 'password' },
-        { key: 'reality_settings.short_id', label: 'Short ID', placeholder: '例如：0123abcd' },
+        {
+          key: 'reality_settings.public_key',
+          label: 'Reality 公钥',
+          placeholder: creating ? '公钥和私钥均留空时自动生成' : '粘贴 Reality 公钥',
+          autoComplete: 'off',
+        },
+        {
+          key: 'reality_settings.private_key',
+          label: 'Reality 私钥',
+          placeholder: '粘贴 Reality 私钥',
+          kind: 'password',
+          autoComplete: 'new-password',
+        },
+        {
+          key: 'reality_settings.short_id',
+          label: 'Short ID',
+          placeholder: creating ? '自动生成密钥时一并生成' : '例如：0123abcd',
+          autoComplete: 'off',
+        },
       )
     else if (Number(settings.tls) === 1)
       fields.push(
@@ -154,19 +203,28 @@ export function ProtocolFields({
   return (
     <div className="space-y-5">
       <div className="form-grid">
-        {fields.map((spec) => (
-          <Field
-            key={spec.key}
-            spec={spec}
-            value={readPath(settings, spec.key)}
-            onChange={(value) => {
-              const next = changeProtocolField(settings, spec, value)
-              if (type === 'trojan' && spec.key === 'tls_settings.server_name')
-                next.server_name = value
-              onChange(next)
-            }}
-          />
-        ))}
+        {fields.map((spec) =>
+          spec.key === 'reality_settings.private_key' ? (
+            <RealityPrivateKey
+              key={spec.key}
+              spec={spec}
+              value={readPath(settings, spec.key)}
+              onChange={(value) => onChange(changeProtocolField(settings, spec, value))}
+            />
+          ) : (
+            <Field
+              key={spec.key}
+              spec={spec}
+              value={readPath(settings, spec.key)}
+              onChange={(value) => {
+                const next = changeProtocolField(settings, spec, value)
+                if (type === 'trojan' && spec.key === 'tls_settings.server_name')
+                  next.server_name = value
+                onChange(next)
+              }}
+            />
+          ),
+        )}
       </div>
       {protocolAdvancedSections(type).map(({ label, fields: [toggle, ...options] }) => {
         const active = enabled(toggle)

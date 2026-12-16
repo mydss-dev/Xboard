@@ -1,4 +1,4 @@
-import { type RecordData, XboardApi } from '@/api/client'
+import { isRecord, type RecordData, XboardApi } from '@/api/client'
 import { nodePayload, nodeKeys, nodeRequestDefaults } from '@/domain/node'
 import { canonical, pick, equivalent, ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
@@ -113,6 +113,32 @@ export async function createNode(api: XboardApi, input: RecordData) {
   const payload = nodePayload(input, {})
   delete payload.id
   if (!nodeTypes.includes(String(payload.type))) throw Error('不支持的节点协议')
+  const settings = payload.protocol_settings
+  if (
+    ['vless', 'trojan'].includes(String(payload.type)) &&
+    isRecord(settings) &&
+    Number(settings.tls) === 2
+  ) {
+    const reality = isRecord(settings.reality_settings) ? settings.reality_settings : {}
+    if (!reality.public_key && !reality.private_key) {
+      let key: JsonWebKey
+      try {
+        const pair = await crypto.subtle.generateKey('X25519', true, ['deriveBits'])
+        key = await crypto.subtle.exportKey('jwk', pair.privateKey)
+      } catch {
+        throw Error('当前浏览器无法生成 Reality 密钥，请更新浏览器或填写已有密钥对。')
+      }
+      if (!key.x || !key.d) throw Error('未能生成完整的 Reality 密钥对，请重试。')
+      const shortId = reality.short_id || Array.from(crypto.getRandomValues(new Uint8Array(8)),
+        (byte) => byte.toString(16).padStart(2, '0')).join('')
+      payload.protocol_settings = {
+        ...settings,
+        reality_settings: { ...reality, public_key: key.x, private_key: key.d, short_id: shortId },
+      }
+    } else if (!reality.public_key || !reality.private_key) {
+      throw Error('Reality 公钥和私钥请一并填写，或两项都留空自动生成。')
+    }
+  }
   const before = await api.list('server/manage/getNodes')
   return verifiedMutation({
     write: () => api.admin('server/manage/save', payload),

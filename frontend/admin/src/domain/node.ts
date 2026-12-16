@@ -67,6 +67,26 @@ export function nodePayload(original: RecordData, changes: RecordData): RecordDa
   if (!Number.isFinite(Number(result.rate)) || Number(result.rate) < 0)
     throw new Error('倍率必须是非负数')
   if (!isRecord(result.protocol_settings)) throw new Error('协议配置必须是 JSON 对象')
+  if (
+    ['vless', 'trojan'].includes(String(result.type)) &&
+    Number(result.protocol_settings.tls) === 2 &&
+    isRecord(result.protocol_settings.reality_settings)
+  ) {
+    const prior =
+      isRecord(original.protocol_settings) && isRecord(original.protocol_settings.reality_settings)
+        ? original.protocol_settings.reality_settings
+        : {}
+    for (const [key, label] of [
+      ['public_key', 'Reality 公钥'],
+      ['private_key', 'Reality 私钥'],
+    ]) {
+      const value = result.protocol_settings.reality_settings[key]
+      if (original.id != null && value === prior[key]) continue
+      if (value == null || value === '') continue
+      if (typeof value !== 'string' || !/^[A-Za-z0-9_-]{43}=?$/.test(value.trim()))
+        throw Error(label + '格式不正确，请核对粘贴的密钥。')
+    }
+  }
   // The model emits an empty Mieru default, while the request middleware turns
   // empty strings into null and its optional string rule rejects that null.
   // Omit only this empty optional default; do not discard arbitrary fields.

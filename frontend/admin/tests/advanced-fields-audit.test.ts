@@ -59,8 +59,8 @@ const protocolCases: Record<string, RecordData> = {
     reality_settings: {
       server_name: 'reality.fixture.test',
       server_port: 443,
-      public_key: 'fixture-public',
-      private_key: 'fixture-private',
+      public_key: 'A'.repeat(43),
+      private_key: 'B'.repeat(42) + 'A',
       short_id: 'aabb',
       allow_insecure: false,
     },
