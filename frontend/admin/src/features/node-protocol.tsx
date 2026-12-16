@@ -273,6 +273,7 @@ export function ProtocolFields({
   const renderAdvanced = (spec: FieldSpec) => (
     <Field
       key={spec.key}
+      keepRequiredMark
       spec={spec.key.endsWith('.ech.key')
         ? { ...spec, required: !String(readPath(settings, spec.key + '_path') ?? '').trim() }
         : spec}
@@ -309,7 +310,7 @@ export function ProtocolFields({
                 onChange={onFieldChange}
               />
             )
-          const field = <Field key={spec.key} spec={spec} value={value} onChange={onFieldChange} />
+          const field = <Field key={spec.key} keepRequiredMark spec={spec} value={value} onChange={onFieldChange} />
           return spec.key === 'tls_settings.allow_insecure' || spec.key === 'tls.allow_insecure' ? (
             <div key={spec.key} className="md:self-end">{field}</div>
           ) : field

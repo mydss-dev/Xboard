@@ -167,18 +167,14 @@ export function Nodes() {
     }
   }
   async function update(rows: RecordData[], changes: RecordData, label: string) {
-    if (rows.length === 1 && changes.enabled !== false) {
+    if (rows.length === 1) {
       operation.run(() => updateNodes(api, rows, changes), accept)
       return
     }
     if (
       await confirmAction({
         title: label + '？',
-        description: changes.enabled === false
-          ? `停用可能中断使用中的连接。
-${rows.map((n) => n.name).join('、')}`
-          : `将对 ${rows.length} 个节点执行“${label}”。
-${rows.map((n) => n.name).join('、')}`,
+        description: `将对 ${rows.length} 个节点执行“${label}”。\n${rows.map((n) => n.name).join('、')}`,
         confirmLabel: label,
         destructive: false,
       })
@@ -186,6 +182,15 @@ ${rows.map((n) => n.name).join('、')}`,
       operation.run(() => updateNodes(api, rows, changes), accept)
   }
   async function setNodeEnabled(row: RecordData, enabled: boolean) {
+    if (
+      !enabled &&
+      !(await confirmAction({
+        title: nodeCopy.pauseExecution + '？',
+        description: '停用「' + row.name + '」可能中断使用此节点的连接。',
+        confirmLabel: nodeCopy.pauseExecution,
+      }))
+    )
+      return
     await update([row], { enabled }, enabled ? nodeCopy.allowExecution : nodeCopy.pauseExecution)
   }
   async function remove(rows: RecordData[]) {

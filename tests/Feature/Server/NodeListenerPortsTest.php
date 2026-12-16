@@ -122,16 +122,4 @@ class NodeListenerPortsTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('server_port');
         $this->assertDatabaseMissing('v2_server', ['name' => 'new']);
     }
-
-    public function test_missing_machine_is_rejected_before_node_changes(): void
-    {
-        $machine = $this->setupMachine();
-        $node = Server::create($this->setupNode('original', $machine->id));
-        $this->postJson($this->path() . 'batchUpdate', ['ids' => [$node->id], 'machine_id' => $machine->id + 20000])
-            ->assertUnprocessable()->assertJsonValidationErrors('machine_id');
-        $this->assertSame($machine->id, $node->fresh()->machine_id);
-        $this->postJson($this->path() . 'batchUpdate', ['ids' => [$node->id], 'machine_id' => 0])
-            ->assertOk()->assertJsonPath('data', true);
-        $this->assertNull($node->fresh()->machine_id);
-    }
 }

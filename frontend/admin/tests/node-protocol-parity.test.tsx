@@ -90,3 +90,19 @@ it('requires active Hysteria obfs password and parses AnyTLS lines without alter
   expect(nodePayload({ ...valid('anytls'), id: 2, protocol_settings }, { name: 'renamed' }).protocol_settings)
     .toEqual(protocol_settings)
 })
+
+it('keeps required marks after a protocol field is filled without marking generated or inactive fields as required', () => {
+  const html = render('vless', {
+    tls: 2, network: 'tcp',
+    multiplex: { enabled: true, brutal: { enabled: true, up_mbps: 100, down_mbps: 100 } },
+  })
+  expect(html).toContain('传输协议<span aria-hidden="true"> *</span>')
+  expect(html).toContain('Brutal 上行（Mbps）<span aria-hidden="true"> *</span>')
+  expect(html).toContain('Brutal 下行（Mbps）<span aria-hidden="true"> *</span>')
+  expect(html).toContain('Reality 目标域名<span aria-hidden="true"> *</span>')
+  expect(html).not.toContain('目标端口<span aria-hidden="true"> *</span>')
+  expect(html).not.toContain('Reality 公钥<span aria-hidden="true"> *</span>')
+  expect(html).not.toContain('Reality 私钥<span aria-hidden="true"> *</span>')
+  expect(html).not.toContain('Flow<span aria-hidden="true"> *</span>')
+  expect(render('vless')).not.toContain('Brutal 上行（Mbps）')
+})

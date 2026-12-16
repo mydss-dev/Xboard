@@ -165,6 +165,7 @@ export function NodeEditor({
           ) : (
             <Field
               key={spec.key}
+              keepRequiredMark
               spec={{ ...spec, hideRaw: true }}
               value={draft[spec.key]}
               onChange={(value) => change(spec.key, value)}
@@ -260,6 +261,7 @@ export function NodeEditor({
                 spec={{
                   key: 'type',
                   label: '协议类型',
+                  required: true,
                   options: nodeTypes.map((n) => [n, n.toUpperCase()]),
                 }}
                 value={source.type}

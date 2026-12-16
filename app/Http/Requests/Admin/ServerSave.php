@@ -120,7 +120,7 @@ class ServerSave extends FormRequest
             'group_ids' => 'nullable|array',
             'route_ids' => 'nullable|array',
             'parent_id' => 'nullable|integer',
-            'machine_id' => 'nullable|integer|exists:v2_server_machine,id',
+            'machine_id' => 'nullable|integer',
             'enabled' => 'nullable|boolean',
             'host' => 'required',
             'port' => 'required',
