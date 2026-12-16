@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { type FieldSpec } from '@/domain/forms'
 import { changeProtocolField, vlessFlowOptions } from '@/domain/protocol'
+import { hasNoRealityKeys } from '@/domain/node'
 import { protocolAdvancedSections } from '@/domain/node-advanced-fields'
 function readPath(record: RecordData, path: string): unknown {
   return path
@@ -69,6 +70,8 @@ export function ProtocolFields({
   echAction?: ReactNode
 }) {
   const fields: FieldSpec[] = []
+  const generatePlaceholder =
+    allowKeyGeneration && hasNoRealityKeys(settings) ? '留空自动生成' : undefined
   const tlsActive = ['hysteria', 'tuic', 'anytls'].includes(type) || Number(settings.tls) === 1
   if (['vless', 'vmess', 'trojan', 'socks', 'http', 'naive'].includes(type)) {
     const modes: [string, string][] = [
@@ -102,18 +105,18 @@ export function ProtocolFields({
         {
           key: 'reality_settings.public_key',
           label: 'Reality 公钥',
-          placeholder: allowKeyGeneration ? '两把密钥都留空，保存时自动生成' : '与私钥配对填写',
+          placeholder: generatePlaceholder ?? '与私钥配对填写',
           autoComplete: 'off',
         },
         {
           key: 'reality_settings.private_key',
           label: 'Reality 私钥',
-          placeholder: allowKeyGeneration ? '手动设置时与公钥一起填写' : '与公钥配对填写',
+          placeholder: generatePlaceholder ?? '与公钥配对填写',
         },
         {
           key: 'reality_settings.short_id',
           label: 'Short ID',
-          placeholder: allowKeyGeneration ? '留空时随新密钥一起生成' : '选填，例如：0123abcd',
+          placeholder: generatePlaceholder ?? '选填',
           autoComplete: 'off',
         },
       )
