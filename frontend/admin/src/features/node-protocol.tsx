@@ -1,7 +1,9 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
 import { isRecord, type RecordData } from '@/api/client'
 import { Field } from '@/components/common'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { type FieldSpec } from '@/domain/forms'
 import { changeProtocolField } from '@/domain/protocol'
 import { protocolAdvancedSections } from '@/domain/node-advanced-fields'
@@ -19,22 +21,35 @@ function RealityPrivateKey({
   value: unknown
   onChange: (value: unknown) => void
 }) {
-  const [editing, setEditing] = useState(false)
-  if (editing) return <Field spec={spec} value={value} onChange={onChange} />
-  const configured = typeof value === 'string' && value.length > 0
+  const id = useId()
+  const [revealed, setRevealed] = useState(false)
+  // Use a masked text field where supported so password managers don't see a login form.
+  // Fall back to a native mask rather than displaying the key in clear text.
+  const maskedText = globalThis.CSS?.supports('-webkit-text-security', 'disc') === true
   return (
     <div className="field">
-      <span className="text-sm font-medium">{spec.label}</span>
-      <div className="flex min-h-9 items-center justify-between gap-2 rounded-md border px-3">
-        <span className="text-sm text-muted-foreground">{configured ? '已设置' : '未设置'}</span>
+      <label htmlFor={id}>{spec.label}</label>
+      <div className="relative">
+        <Input
+          id={id}
+          type={revealed || maskedText ? 'text' : 'password'}
+          autoComplete={maskedText ? 'off' : 'new-password'}
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder={spec.placeholder}
+          value={typeof value === 'string' ? value : ''}
+          onChange={(event) => onChange(event.target.value)}
+          className={!revealed && maskedText ? 'pr-11 [-webkit-text-security:disc]' : 'pr-11'}
+        />
         <Button
           type="button"
           variant="ghost"
-          size="sm"
-          aria-label="编辑 Reality 私钥"
-          onClick={() => setEditing(true)}
+          size="icon"
+          className="absolute right-0 top-0 h-full w-10"
+          aria-label={revealed ? '隐藏 Reality 私钥' : '显示 Reality 私钥'}
+          onClick={() => setRevealed((current) => !current)}
         >
-          编辑
+          {revealed ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
         </Button>
       </div>
     </div>
@@ -78,7 +93,7 @@ export function ProtocolFields({
         {
           key: 'reality_settings.server_port',
           label: '目标端口',
-          placeholder: '例如：443',
+          placeholder: '留空默认 443',
           kind: 'number',
           integer: true,
           min: 1,
@@ -87,20 +102,18 @@ export function ProtocolFields({
         {
           key: 'reality_settings.public_key',
           label: 'Reality 公钥',
-          placeholder: creating ? '公钥和私钥均留空时自动生成' : '粘贴 Reality 公钥',
+          placeholder: creating ? '两把密钥都留空，保存时自动生成' : '留空不会自动生成',
           autoComplete: 'off',
         },
         {
           key: 'reality_settings.private_key',
           label: 'Reality 私钥',
-          placeholder: '粘贴 Reality 私钥',
-          kind: 'password',
-          autoComplete: 'new-password',
+          placeholder: creating ? '手动设置时与公钥一起填写' : '留空不会自动生成',
         },
         {
           key: 'reality_settings.short_id',
           label: 'Short ID',
-          placeholder: creating ? '自动生成密钥时一并生成' : '例如：0123abcd',
+          placeholder: creating ? '留空时随新密钥一起生成' : '选填，例如：0123abcd',
           autoComplete: 'off',
         },
       )
@@ -120,7 +133,7 @@ export function ProtocolFields({
       fields.push({
         key: 'flow',
         label: 'Flow',
-        placeholder: '选填，例如：xtls-rprx-vision',
+        placeholder: '留空不启用 Vision',
       })
   }
   if (type === 'shadowsocks')
