@@ -9,7 +9,7 @@ import {
   nodeTypes,
 } from '../src/domain/node-operations'
 import { nodePayload } from '../src/domain/node'
-import { changeProtocolPath } from '../src/domain/protocol'
+import { changeProtocolPath, vlessFlowOptions } from '../src/domain/protocol'
 const json = (data: unknown) => new Response(JSON.stringify({ data }))
 const api = (f: typeof fetch) =>
   new XboardApi({ apiOrigin: 'https://backend.example', securePath: 'x' }, '', f)
@@ -153,4 +153,14 @@ it('does not make a request for a new Reality node with only one key', async () 
     protocol_settings: { tls: 2, network: 'tcp', reality_settings: { public_key: 'A'.repeat(43) } },
   })).rejects.toThrow('一并填写')
   expect(f).not.toHaveBeenCalled()
+})
+
+it('offers disabled and Vision for new nodes and retains an existing Flow exactly', () => {
+  expect(vlessFlowOptions(undefined)).toEqual([['', '不启用'], ['xtls-rprx-vision', 'Vision']])
+  expect(vlessFlowOptions(null)).toEqual(vlessFlowOptions(''))
+  expect(vlessFlowOptions('xtls-rprx-vision')).toHaveLength(2)
+  expect(vlessFlowOptions('none')[0]).toEqual(['none', '不启用'])
+  expect(vlessFlowOptions('xtls-rprx-direct')[2]).toEqual([
+    'xtls-rprx-direct', '当前设置：xtls-rprx-direct',
+  ])
 })

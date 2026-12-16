@@ -5,7 +5,7 @@ import { Field } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { type FieldSpec } from '@/domain/forms'
-import { changeProtocolField } from '@/domain/protocol'
+import { changeProtocolField, vlessFlowOptions } from '@/domain/protocol'
 import { protocolAdvancedSections } from '@/domain/node-advanced-fields'
 function readPath(record: RecordData, path: string): unknown {
   return path
@@ -133,7 +133,7 @@ export function ProtocolFields({
       fields.push({
         key: 'flow',
         label: 'Flow',
-        placeholder: '留空不启用 Vision',
+        options: vlessFlowOptions(settings.flow),
       })
   }
   if (type === 'shadowsocks')
