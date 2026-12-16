@@ -6,7 +6,7 @@ import { useSession } from '@/app/session'
 import { isRecord, type RecordData } from '@/api/client'
 import { type FieldSpec, fieldsToDraft, parseDraft } from '@/domain/forms'
 import { canonical } from '@/domain/records'
-import { saveNode, nodeFormView, nodeFormChanges } from '@/domain/node'
+import { saveNode, nodeFormView, nodeFormChanges, canGenerateRealityKeys, hasNoRealityKeys } from '@/domain/node'
 import { createNode, nodeTypes, protocolDefaults } from '@/domain/node-operations'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
@@ -202,6 +202,7 @@ export function NodeEditor({
     const parsed = JSON.parse(String(draft.protocol_settings))
     if (isRecord(parsed)) settings = parsed
   } catch {}
+  const canGenerateKeys = canGenerateRealityKeys(source.type, settings, source.protocol_settings)
   let groupIds: unknown[] = [],
     routeIds: unknown[] = []
   try {
@@ -236,7 +237,8 @@ export function NodeEditor({
         (source.name || String(source.type).toUpperCase())
       }
       description=""
-      dirty={dirty}
+      dirty={dirty || (activeTab === 'protocol' && canGenerateKeys)}
+      navigationDirty={dirty}
       busy={operation.busy}
       blocked={operation.reviewRequired}
       onClose={onClose}
@@ -288,7 +290,7 @@ export function NodeEditor({
             <ProtocolFields
               type={String(source.type)}
               settings={settings}
-              creating={creating}
+              allowKeyGeneration={hasNoRealityKeys(source.protocol_settings)}
               echAction={
                 <Button
                   type="button"

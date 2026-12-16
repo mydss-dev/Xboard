@@ -120,3 +120,43 @@ it('rejects new Reality login autofill before any node save request', async () =
   })
   expect(nodePayload(node, { name: 'edited-other-field' }).protocol_settings).toEqual(protocol)
 })
+
+it('generates a missing Reality pair when saving a keyless existing node and preserves a custom Short ID', async () => {
+  const original = {
+    ...node,
+    protocol_settings: { tls: 2, network: 'tcp', flow: '', reality_settings: { short_id: 'abcd', public_key: null, private_key: '' } },
+  }
+  let saved: RecordData = original
+  const f = vi.fn<typeof fetch>(async (_url, init) => {
+    if (init?.method === 'POST') {
+      saved = JSON.parse(String(init.body))
+      return Response.json({ data: true })
+    }
+    return response(saved)
+  })
+  const api = new XboardApi({ apiOrigin: 'https://backend.example', securePath: 'fixture' }, '', f)
+  const result = await saveNode(api, original, {})
+  expect(result.protocol_settings).toMatchObject({
+    flow: '',
+    reality_settings: { short_id: 'abcd', public_key: expect.stringMatching(/^[\w-]{43}$/), private_key: expect.stringMatching(/^[\w-]{43}$/) },
+  })
+  expect(original.protocol_settings.reality_settings).toEqual({ short_id: 'abcd', public_key: null, private_key: '' })
+  expect(f).toHaveBeenCalledTimes(3)
+})
+
+it('does not replace a saved Reality pair when both fields are cleared', async () => {
+  const original = {
+    ...node,
+    protocol_settings: {
+      tls: 2,
+      reality_settings: { public_key: 'A'.repeat(43), private_key: 'B'.repeat(42) + 'A', short_id: 'abcd' },
+    },
+  }
+  const f = vi.fn<typeof fetch>()
+  const api = new XboardApi({ apiOrigin: 'https://backend.example', securePath: 'fixture' }, '', f)
+  await expect(saveNode(api, original, { protocol_settings: {
+    ...original.protocol_settings, reality_settings: { public_key: '', private_key: '', short_id: 'abcd' },
+  }})).rejects.toThrow('不能清空已有的 Reality 密钥')
+  expect(f).not.toHaveBeenCalled()
+  expect(nodePayload(original, { name: 'renamed' }).protocol_settings).toEqual(original.protocol_settings)
+})

@@ -55,6 +55,69 @@ export function nodeFormChanges(original: RecordData, values: RecordData): Recor
   if (changes.code === '') changes.code = null
   return changes
 }
+function realityKeys(settings: unknown): RecordData {
+  return isRecord(settings) && isRecord(settings.reality_settings) ? settings.reality_settings : {}
+}
+function missingRealityKey(value: unknown) {
+  return value == null || value === ''
+}
+export function hasNoRealityKeys(settings: unknown) {
+  if (
+    !isRecord(settings) ||
+    (settings.reality_settings != null && !isRecord(settings.reality_settings))
+  )
+    return false
+  const keys = realityKeys(settings)
+  return missingRealityKey(keys.public_key) && missingRealityKey(keys.private_key)
+}
+function usesReality(type: unknown, settings: unknown) {
+  return (
+    ['vless', 'trojan'].includes(String(type)) && isRecord(settings) && Number(settings.tls) === 2
+  )
+}
+export function canGenerateRealityKeys(type: unknown, settings: unknown, priorSettings: unknown) {
+  return (
+    usesReality(type, settings) && hasNoRealityKeys(settings) && hasNoRealityKeys(priorSettings)
+  )
+}
+export async function prepareRealityKeys(payload: RecordData, original?: RecordData) {
+  const settings = payload.protocol_settings
+  if (!usesReality(payload.type, settings) || !isRecord(settings)) return payload
+  const keys = realityKeys(settings)
+  const prior = realityKeys(original?.protocol_settings)
+  if (canGenerateRealityKeys(payload.type, settings, original ? original.protocol_settings : {})) {
+    let key: JsonWebKey
+    try {
+      const pair = await crypto.subtle.generateKey('X25519', true, ['deriveBits'])
+      key = await crypto.subtle.exportKey('jwk', pair.privateKey)
+    } catch {
+      throw Error('当前浏览器无法生成 Reality 密钥，请更新浏览器或填写已有密钥对。')
+    }
+    if (!key.x || !key.d) throw Error('未能生成完整的 Reality 密钥对，请重试。')
+    const shortId =
+      keys.short_id ||
+      Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) =>
+        byte.toString(16).padStart(2, '0'),
+      ).join('')
+    return {
+      ...payload,
+      protocol_settings: {
+        ...settings,
+        reality_settings: { ...keys, public_key: key.x, private_key: key.d, short_id: shortId },
+      },
+    }
+  }
+  const changed = keys.public_key !== prior.public_key || keys.private_key !== prior.private_key
+  if (
+    (!original || changed) &&
+    (missingRealityKey(keys.public_key) || missingRealityKey(keys.private_key))
+  ) {
+    if (original && hasNoRealityKeys(settings))
+      throw Error('不能清空已有的 Reality 密钥，请保留原值或填写完整的新密钥对。')
+    throw Error('Reality 公钥和私钥请一并填写，或在没有旧密钥时两项都留空。')
+  }
+  return payload
+}
 export function nodePayload(original: RecordData, changes: RecordData): RecordData {
   const result = pick({ ...original, ...changes }, nodeKeys)
   for (const field of ['name', 'host', 'port', 'server_port', 'type'])
@@ -132,7 +195,7 @@ export function nodeRequestDefaults(payload: RecordData): RecordData {
   return result
 }
 export async function saveNode(api: XboardApi, original: RecordData, changes: RecordData) {
-  const payload = nodePayload(original, changes)
+  const payload = await prepareRealityKeys(nodePayload(original, changes), original)
   if (original.id == null) throw new Error('本阶段仅支持编辑已有节点')
   const latest = (await api.list('server/manage/getNodes')).find((n) => n.id === original.id)
   if (!latest) throw new Error('节点已不存在，请刷新列表')

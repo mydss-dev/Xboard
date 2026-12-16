@@ -58,13 +58,13 @@ function RealityPrivateKey({
 export function ProtocolFields({
   type,
   settings,
-  creating = false,
+  allowKeyGeneration = false,
   onChange,
   echAction,
 }: {
   type: string
   settings: RecordData
-  creating?: boolean
+  allowKeyGeneration?: boolean
   onChange: (settings: RecordData) => void
   echAction?: ReactNode
 }) {
@@ -102,18 +102,18 @@ export function ProtocolFields({
         {
           key: 'reality_settings.public_key',
           label: 'Reality 公钥',
-          placeholder: creating ? '两把密钥都留空，保存时自动生成' : '留空不会自动生成',
+          placeholder: allowKeyGeneration ? '两把密钥都留空，保存时自动生成' : '与私钥配对填写',
           autoComplete: 'off',
         },
         {
           key: 'reality_settings.private_key',
           label: 'Reality 私钥',
-          placeholder: creating ? '手动设置时与公钥一起填写' : '留空不会自动生成',
+          placeholder: allowKeyGeneration ? '手动设置时与公钥一起填写' : '与公钥配对填写',
         },
         {
           key: 'reality_settings.short_id',
           label: 'Short ID',
-          placeholder: creating ? '留空时随新密钥一起生成' : '选填，例如：0123abcd',
+          placeholder: allowKeyGeneration ? '留空时随新密钥一起生成' : '选填，例如：0123abcd',
           autoComplete: 'off',
         },
       )
