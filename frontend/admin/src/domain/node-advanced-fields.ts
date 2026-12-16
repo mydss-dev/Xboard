@@ -30,7 +30,7 @@ export interface ProtocolSection {
 }
 export function protocolAdvancedSections(type: string): ProtocolSection[] {
   const sections: ProtocolSection[] = []
-  if (['vless', 'vmess', 'trojan', 'mieru'].includes(type))
+  if (['vless', 'vmess', 'trojan'].includes(type))
     sections.push({
       label: '多路复用',
       fields: [
@@ -56,6 +56,8 @@ export function protocolAdvancedSections(type: string): ProtocolSection[] {
         {
           key: 'multiplex.brutal.up_mbps',
           label: 'Brutal 上行（Mbps）',
+          required: true,
+          min: 1,
           placeholder: '例如：100',
           kind: 'number',
           integer: true,
@@ -63,6 +65,8 @@ export function protocolAdvancedSections(type: string): ProtocolSection[] {
         {
           key: 'multiplex.brutal.down_mbps',
           label: 'Brutal 下行（Mbps）',
+          required: true,
+          min: 1,
           placeholder: '例如：100',
           kind: 'number',
           integer: true,
@@ -74,12 +78,16 @@ export function protocolAdvancedSections(type: string): ProtocolSection[] {
       label: 'uTLS',
       fields: [
         { key: 'utls.enabled', label: '开启 uTLS', kind: 'boolean' },
-        { key: 'utls.fingerprint', label: '指纹', placeholder: '选填，默认 chrome' },
+        {
+          key: 'utls.fingerprint', label: '指纹',
+          options: [['chrome', 'Chrome'], ['firefox', 'Firefox'], ['safari', 'Safari'],
+            ['ios', 'iOS'], ['edge', 'Edge'], ['random', 'Random']],
+        },
       ],
     })
   const tlsKey = ['hysteria', 'tuic', 'anytls'].includes(type)
     ? 'tls'
-    : ['vless', 'vmess', 'trojan', 'socks', 'http', 'naive'].includes(type)
+    : ['vless', 'vmess', 'trojan', 'http', 'naive'].includes(type)
       ? 'tls_settings'
       : null
   if (tlsKey)
@@ -97,8 +105,8 @@ export function protocolAdvancedSections(type: string): ProtocolSection[] {
       label: 'VLESS 加密',
       fields: [
         { key: 'encryption.enabled', label: '开启 VLESS 加密', kind: 'boolean' },
-        { key: 'encryption.encryption', label: '客户端加密参数', kind: 'textarea' },
-        { key: 'encryption.decryption', label: '服务端解密参数', kind: 'textarea' },
+        { key: 'encryption.encryption', label: '客户端加密参数', kind: 'textarea', required: true },
+        { key: 'encryption.decryption', label: '服务端解密参数', kind: 'textarea', required: true },
       ],
     })
   return sections
@@ -116,23 +124,29 @@ export function certificateFields(config: RecordData): FieldSpec[] {
         ['http', 'HTTP 验证'],
         ['dns', 'DNS 验证'],
         ['self', '自签证书'],
-        ['file', '证书内容'],
+        ['content', '证书内容'],
       ],
     },
   ]
-  if (['http', 'dns', 'self'].includes(mode)) fields.push({ key: 'domain', label: '证书域名', placeholder: '例如：node.example.com' })
+  if (['http', 'dns', 'self', 'content'].includes(mode))
+    fields.push({ key: 'domain', label: '证书域名', required: mode === 'http' || mode === 'dns', placeholder: '例如：node.example.com' })
   if (['http', 'dns'].includes(mode)) fields.push({ key: 'email', label: '证书联系邮箱', placeholder: '例如：admin@example.com' })
   if (mode === 'http')
     fields.push({ key: 'http_port', label: 'HTTP 验证端口', placeholder: '选填，默认 80', kind: 'number', integer: true })
   if (mode === 'dns')
     fields.push(
-      { key: 'dns_provider', label: 'DNS 服务商', placeholder: '填写 DNS 服务商标识' },
+      { key: 'dns_provider', label: 'DNS 服务商', required: true, placeholder: '填写 DNS 服务商标识' },
       { key: 'dns_env', label: 'DNS 环境变量', kind: 'json', jsonShape: 'object' },
+    )
+  if (mode === 'content')
+    fields.push(
+      { key: 'cert_content', label: '证书内容', required: true, placeholder: '粘贴 PEM 格式证书', kind: 'textarea' },
+      { key: 'key_content', label: '证书私钥', required: true, placeholder: '粘贴 PEM 格式私钥', kind: 'textarea' },
     )
   if (mode === 'file')
     fields.push(
-      { key: 'cert_content', label: '证书内容', placeholder: '粘贴 PEM 格式证书', kind: 'textarea' },
-      { key: 'key_content', label: '证书私钥', placeholder: '粘贴 PEM 格式私钥', kind: 'textarea' },
+      { key: 'cert_file', label: '证书文件路径', required: true },
+      { key: 'key_file', label: '私钥文件路径', required: true },
     )
   return fields
 }

@@ -335,17 +335,19 @@ export function Field({
   spec,
   value,
   onChange,
+  keepRequiredMark = false,
 }: {
   spec: FieldSpec
   value: unknown
   onChange: (v: unknown) => void
+  keepRequiredMark?: boolean
 }) {
   const id = useId()
   const hint = id + '-hint'
   const errorId = id + '-error'
   const requiredNumber = spec.kind === 'number' && spec.required && !spec.options
   const empty = value == null || value === ''
-  const showRequiredMark = spec.required && (!requiredNumber || empty)
+  const showRequiredMark = spec.required && (keepRequiredMark || !requiredNumber || empty)
   const [numberEdited, setNumberEdited] = useState(false)
   const missingNumber = requiredNumber && empty && numberEdited && !spec.disabled
   const [showPassword, setShowPassword] = useState(false)

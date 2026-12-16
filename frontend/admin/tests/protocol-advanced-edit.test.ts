@@ -17,7 +17,7 @@ it.each(['utls.fingerprint', 'multiplex.protocol'])(
   '%s accepts the exact model default after clearing, without changing the request',
   async (path) => {
     const source: RecordData = {
-      ...newNode('vless'),
+      ...newNode('vless'), port: '443', server_port: '443',
       id: 1,
       name: 'node',
       host: 'fixture.test',
@@ -63,7 +63,7 @@ it('new nodes accept original protocol model defaults after empty values, while 
     },
   )
   const saved = await createNode(api, {
-    ...newNode('vless'),
+    ...newNode('vless'), port: '443', server_port: '443',
     name: 'created',
     host: 'fixture.test',
     protocol_settings: {
@@ -79,7 +79,7 @@ it('new nodes accept original protocol model defaults after empty values, while 
   })
   const f = transport(
     {
-      ...newNode(),
+      ...newNode(), port: '443', server_port: '443',
       id: 1,
       name: 'node',
       host: 'fixture.test',
@@ -139,14 +139,14 @@ it.each(cases)(
       utls: { enabled: false, fingerprint: 'chrome' },
       tls_settings: {
         server_name: 'unchanged.test',
-        ech: { enabled: false, config: null, key: null, query_server_name: null },
+        ech: { enabled: false, config: null, key: 'existing-fixture-key', query_server_name: null },
       },
-      encryption: { enabled: false, encryption: null, decryption: null },
+      encryption: { enabled: false, encryption: 'fixture-client', decryption: 'fixture-server' },
     }
     if (['hysteria', 'tuic', 'anytls'].includes(type))
       settings.tls = {
         server_name: 'unchanged.test',
-        ech: { enabled: false, config: null, key: null, query_server_name: null },
+        ech: { enabled: false, config: null, key: 'existing-fixture-key', query_server_name: null },
       }
     const value =
       field.kind === 'boolean'
@@ -158,7 +158,7 @@ it.each(cases)(
             : '  new  value  '
     const next = changeProtocolField(settings, field, value),
       original = {
-        ...newNode(type),
+        ...newNode(type), port: '443', server_port: '443',
         id: 1,
         name: 'node',
         host: 'fixture.test',
@@ -175,14 +175,15 @@ it.each(cases)(
   },
 )
 it('does not expose model-commented stream limits or unvalidated ECH paths as supported controls', () => {
-  expect(cases.length).toBe(73)
+  expect(cases.length).toBe(62)
+  expect(protocolAdvancedSections('socks')).toEqual([])
   expect(
     cases.map((c) => c.path).filter((p) => /min_streams|max_streams|key_path|config_path/.test(p)),
   ).toEqual([])
   expect(protocolAdvancedSections('shadowsocks')).toEqual([])
-  expect(protocolAdvancedSections('mieru').map((s) => s.label)).toEqual(['多路复用'])
+  expect(protocolAdvancedSections('mieru')).toEqual([])
 })
-const certCases = ['none', 'http', 'dns', 'self', 'file'].flatMap((mode) =>
+const certCases = ['none', 'http', 'dns', 'self', 'content', 'file'].flatMap((mode) =>
   certificateFields({ cert_mode: mode }).map((field) => ({ mode, field, path: field.key })),
 )
 it.each(certCases)(
@@ -197,6 +198,8 @@ it.each(certCases)(
       http_port: 80,
       cert_content: 'old cert',
       key_content: 'old key',
+      cert_file: '/tls/cert.pem',
+      key_file: '/tls/key.pem',
       extension: extra,
     }
     const value =
@@ -209,7 +212,7 @@ it.each(certCases)(
             : '  changed  content  '
     const updated = JSON.parse(certificateDraft(config, field, value)),
       source = {
-        ...newNode('vless'),
+        ...newNode('vless'), port: '443', server_port: '443',
         id: 1,
         name: 'node',
         host: 'fixture.test',
@@ -224,7 +227,7 @@ it.each(certCases)(
   },
 )
 it('retains legacy certificate mode keys and does not rewrite unknown extension values', () => {
-  const config = { mode: 'file', cert_content: 'before', extension: extra }
+  const config = { mode: 'content', cert_content: 'before', extension: extra }
   const fields = certificateFields(config)
   expect(fields[0].key).toBe('mode')
   expect(
@@ -247,7 +250,7 @@ it.each(['multiplex', 'utls', 'tls_settings', 'encryption', 'cert_config'])(
   'requires review if the backend drops a changed %s configuration',
   async (key) => {
     const source: RecordData = {
-      ...newNode('vless'),
+      ...newNode('vless'), port: '443', server_port: '443',
       id: 1,
       name: 'node',
       host: 'fixture.test',
