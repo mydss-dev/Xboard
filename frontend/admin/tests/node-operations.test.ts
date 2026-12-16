@@ -156,7 +156,7 @@ it('does not make a request for a new Reality node with only one key', async () 
 })
 
 it('offers disabled and Vision for new nodes and retains an existing Flow exactly', () => {
-  expect(vlessFlowOptions(undefined)).toEqual([['', '不启用'], ['xtls-rprx-vision', 'Vision']])
+  expect(vlessFlowOptions(undefined)).toEqual([['', '不启用'], ['xtls-rprx-vision', 'xtls-rprx-vision']])
   expect(vlessFlowOptions(null)).toEqual(vlessFlowOptions(''))
   expect(vlessFlowOptions('xtls-rprx-vision')).toHaveLength(2)
   expect(vlessFlowOptions('none')[0]).toEqual(['none', '不启用'])

@@ -5,7 +5,7 @@ export function vlessFlowOptions(current: unknown): [string, string][] {
   const disabledValue = current === 'none' ? 'none' : ''
   const options: [string, string][] = [
     [disabledValue, '不启用'],
-    [vision, 'Vision'],
+    [vision, vision],
   ]
   if (typeof current === 'string' && current && current !== vision && current !== disabledValue)
     options.push([current, '当前设置：' + current])
