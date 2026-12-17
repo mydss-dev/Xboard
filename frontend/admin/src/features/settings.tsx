@@ -1,5 +1,5 @@
 import { confirmAction } from '@/components/confirm-action'
-import { settingsSections, settingVisible, settingsGroupChanges } from '@/domain/settings-layout'
+import { settingsSections, settingVisible, settingsGroupChanges, settingsPairedSwitches } from '@/domain/settings-layout'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
 import { OperationFeedback } from '@/components/editor-dialog'
@@ -130,7 +130,13 @@ function SettingsForm({
       },
     )
   }
-  function renderField(key: string, value: unknown, addressPair: boolean) {
+  function fieldFullWidth(key: string, kind: string | undefined, addressPair: boolean) {
+    return kind === 'textarea' ||
+      kind === 'json' ||
+      (key.endsWith('_url') && !key.endsWith('_download_url') && !(addressPair && key === 'app_url')) ||
+      key === 'logo'
+  }
+  function renderField(key: string, value: unknown, fullWidth: boolean, pairedSwitch: boolean) {
     const spec = configField(key, value),
       current = Object.hasOwn(changes, key) ? changes[key] : configValue(key, value)
     const trial = key === 'try_out_plan_id'
@@ -143,18 +149,7 @@ function SettingsForm({
     return (
       <div
         key={key}
-        className={
-          addressPair && key === 'force_https'
-            ? 'settings-address-switch'
-            : spec.kind === 'textarea' ||
-                spec.kind === 'json' ||
-                (key.endsWith('_url') &&
-                  !key.endsWith('_download_url') &&
-                  !(addressPair && key === 'app_url')) ||
-                key === 'logo'
-              ? 'col-span-full'
-              : undefined
-        }
+        className={fullWidth ? 'col-span-full' : pairedSwitch ? 'settings-paired-switch' : undefined}
       >
         <Field
           spec={{
@@ -234,6 +229,11 @@ function SettingsForm({
                     group === 'site' &&
                     fields.some(([key]) => key === 'app_url') &&
                     fields.some(([key]) => key === 'force_https')
+                  const grid = fields.map(([key, value]) => {
+                    const kind = configField(key, value).kind
+                    return { key, value, fullWidth: fieldFullWidth(key, kind, addressPair), toggle: kind === 'boolean' }
+                  })
+                  const pairedSwitches = settingsPairedSwitches(grid)
                   const action =
                     index === 0 &&
                     (group === 'email' ? (
@@ -272,7 +272,7 @@ function SettingsForm({
                             : 'settings-fields'
                         }
                       >
-                        {fields.map(([key, value]) => renderField(key, value, addressPair))}
+                        {grid.map(({ key, value, fullWidth }) => renderField(key, value, fullWidth, pairedSwitches.has(key)))}
                       </div>
                     </section>
                   )
