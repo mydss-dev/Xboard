@@ -15,11 +15,12 @@ use Illuminate\Support\Facades\DB;
 class MachineController extends Controller
 {
     /**
-     * 获取机器列表（附带关联节点数）
+     * 获取机器列表（附带关联节点摘要）
      */
     public function fetch(Request $request)
     {
-        $machines = ServerMachine::withCount('servers')
+        $machines = ServerMachine::with(['servers' => fn ($query) => $query
+            ->select('id', 'machine_id', 'name')->orderBy('sort')->orderBy('id')])
             ->orderBy('id')
             ->get()
             ->map(function (ServerMachine $machine) {
@@ -30,7 +31,11 @@ class MachineController extends Controller
                     'is_active' => $machine->is_active,
                     'last_seen_at' => $machine->last_seen_at,
                     'load_status' => $machine->load_status,
-                    'servers_count' => $machine->servers_count,
+                    'servers_count' => $machine->servers->count(),
+                    'linked_nodes' => $machine->servers->map(fn (Server $server) => [
+                        'id' => $server->id,
+                        'name' => $server->name,
+                    ])->values()->all(),
                     'version' => $machine->agent_version,
                     'upgrade_capable' => (bool) $machine->upgrade_capable,
                     'upgrade' => MachineUpgrade::forList($machine),

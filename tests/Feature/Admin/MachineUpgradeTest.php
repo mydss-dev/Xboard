@@ -119,6 +119,34 @@ class MachineUpgradeTest extends TestCase
         $this->getJson($this->admin . '/fetch')->assertJsonPath('data.0.upgrade.state', 'failed');
     }
 
+    public function test_machine_list_returns_only_linked_node_names_and_ids_in_display_order(): void
+    {
+        $machine = $this->machine();
+        $empty = $this->machine();
+        $single = $this->machine();
+        $node = [
+            'type' => 'vless', 'rate' => 1, 'host' => 'fixture.test',
+            'port' => '443', 'server_port' => 443,
+        ];
+        DB::table('v2_server')->insert([
+            $node + ['id' => 11, 'machine_id' => $machine->id, 'name' => 'Backup', 'sort' => 20],
+            $node + ['id' => 12, 'machine_id' => $machine->id, 'name' => 'Primary', 'sort' => 10],
+            $node + ['id' => 13, 'machine_id' => $single->id, 'name' => 'Single', 'sort' => 10],
+            $node + ['id' => 14, 'machine_id' => null, 'name' => 'Unassigned', 'sort' => 0],
+        ]);
+        Sanctum::actingAs(User::findOrFail(1));
+        $this->getJson($this->admin . '/fetch')->assertOk()
+            ->assertJsonPath('data.0.id', $machine->id)
+            ->assertJsonPath('data.0.servers_count', 2)
+            ->assertJsonPath('data.0.linked_nodes', [['id' => 12, 'name' => 'Primary'], ['id' => 11, 'name' => 'Backup']])
+            ->assertJsonPath('data.1.id', $empty->id)
+            ->assertJsonPath('data.1.servers_count', 0)
+            ->assertJsonPath('data.1.linked_nodes', [])
+            ->assertJsonPath('data.2.id', $single->id)
+            ->assertJsonPath('data.2.servers_count', 1)
+            ->assertJsonPath('data.2.linked_nodes', [['id' => 13, 'name' => 'Single']]);
+    }
+
     private function latest(bool $complete = true): void
     {
         $assets = [];

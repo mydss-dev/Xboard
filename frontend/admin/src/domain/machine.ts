@@ -63,8 +63,8 @@ export function machineCanUpgrade(
   return latest === null || compareMachineVersions(version, latest) === -1
 }
 
-export async function latestMachineRelease(api: XboardApi): Promise<string> {
-  const data = await api.admin(prefix + 'latest-release')
+export async function latestMachineRelease(api: XboardApi, signal?: AbortSignal): Promise<string> {
+  const data = await api.admin(prefix + 'latest-release', undefined, { signal })
   if (!isRecord(data) || typeof data.version !== 'string' || !stableRelease.test(data.version))
     throw Error('未取得有效的最新正式版')
   return data.version

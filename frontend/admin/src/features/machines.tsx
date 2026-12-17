@@ -8,7 +8,7 @@ import { confirmAction } from '@/components/confirm-action'
 import { navigationLabel } from '@/app/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, Plus, RefreshCw, RotateCcw } from 'lucide-react'
+import { Copy, Plus, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
 import { isRecord, records, type RecordData } from '@/api/client'
@@ -51,6 +51,7 @@ import {
 } from '@/components/common'
 import { IdChoices } from '@/components/id-choices'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
 import {
@@ -746,10 +747,59 @@ function MachineCredentialsDialog({
     </EditorDialog>
   )
 }
+function LinkedNodes({ row }: { row: RecordData }) {
+  if (row.linked_nodes === undefined) {
+    return <span className="text-muted-foreground">{text(row.servers_count)}</span>
+  }
+  if (!Array.isArray(row.linked_nodes) || !row.linked_nodes.every(isRecord)) {
+    return <span className="text-muted-foreground">无法读取</span>
+  }
+  const nodes = row.linked_nodes
+  if (!nodes.length) return <span className="text-muted-foreground">—</span>
+  const first = text(nodes[0].name)
+  if (nodes.length === 1) {
+    return (
+      <Badge variant="secondary" className="max-w-44 rounded-full" title={first}>
+        <span className="min-w-0 truncate">{first}</span>
+      </Badge>
+    )
+  }
+  return (
+    <Popover.Root>
+      <Badge asChild variant="secondary" className="max-w-44 rounded-full hover:bg-accent">
+        <Popover.Trigger
+          type="button"
+          aria-label={text(row.name) + '的关联节点，共 ' + nodes.length + ' 个'}
+          className="min-h-(--control-height) cursor-pointer"
+        >
+          <span className="min-w-0 truncate">{first}</span>
+          <span className="shrink-0 tabular-nums">+{nodes.length - 1}</span>
+        </Popover.Trigger>
+      </Badge>
+      <Popover.Portal>
+        <Popover.Content
+          aria-label={text(row.name) + '的关联节点'}
+          align="start"
+          sideOffset={6}
+          collisionPadding={12}
+          className="z-[80] max-h-[min(16rem,var(--radix-popover-content-available-height))] w-60 max-w-[calc(100vw-24px)] overflow-y-auto rounded-md border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md"
+        >
+          <ul className="space-y-1">
+            {nodes.map((node) => (
+              <li key={text(node.id)} className="break-words">
+                {text(node.name)}
+              </li>
+            ))}
+          </ul>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  )
+}
+
 const upgradeLabels = {
   pending: '等待升级',
   running: '升级中',
-  succeeded: '升级成功',
   failed: '升级失败',
 } as const
 
@@ -757,46 +807,49 @@ function MachineVersion({
   row,
   online,
   latest,
+  disabled,
+  onUpgrade,
 }: {
   row: RecordData
   online: boolean | null
   latest: string | null
+  disabled: boolean
+  onUpgrade: () => void
 }) {
   const version = machineVersion(row.version),
     upgrade = machineUpgrade(row)
-  const checked = latest ? compareMachineVersions(version, latest) : null
-  const progress =
-    upgrade &&
-    (upgrade.state === 'pending' || upgrade.state === 'running' || upgrade.state === 'failed')
+  const state = upgrade?.state
+  const busy = state === 'pending' || state === 'running'
+  const failed = state === 'failed'
+  const canUpgrade = latest !== null && machineCanUpgrade(row, online, latest)
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+    <div className="flex min-h-(--control-height) min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
       <span className={version ? 'break-all font-mono text-xs' : 'text-muted-foreground'}>
         {version ?? '未上报'}
       </span>
-      {progress ? (
+      {busy || failed ? (
         <span
-          className={
-            upgrade.state === 'failed'
-              ? 'text-xs text-destructive'
-              : 'text-xs text-muted-foreground'
-          }
-          title={upgrade.version}
+          className={failed ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}
+          title={upgrade?.version}
         >
-          {upgradeLabels[upgrade.state]}
+          {upgradeLabels[state]}
         </span>
-      ) : machineCanUpgrade(row, online, latest) && latest ? (
-        <span className="text-xs font-medium text-primary" title={'最新正式版 ' + latest}>
-          可升级
-        </span>
-      ) : checked === 0 ? (
-        <span className="text-xs text-muted-foreground">
-          {upgrade?.state === 'succeeded' ? '升级成功 · 已是最新版' : '已是最新版'}
-        </span>
-      ) : upgrade?.state === 'succeeded' ? (
-        <span className="text-xs text-muted-foreground" title={upgrade.version}>
-          {upgradeLabels.succeeded}
-        </span>
+      ) : compareMachineVersions(version, latest) === 0 ? (
+        <span className="text-xs text-muted-foreground">已是最新版</span>
       ) : null}
+      {canUpgrade && (
+        <Button
+          type="button"
+          variant="ghost"
+          className="px-2 text-xs text-primary"
+          aria-label={'升级 ' + text(row.name)}
+          title={'升级到 ' + latest}
+          disabled={disabled}
+          onClick={onUpgrade}
+        >
+          升级
+        </Button>
+      )}
     </div>
   )
 }
@@ -811,10 +864,16 @@ export function Machines() {
     [creating, setCreating] = useState(false),
     [detail, setDetail] = useState<RecordData | null>(null),
     [credentials, setCredentials] = useState<RecordData | null>(null),
-    [opening, setOpening] = useState(false),
-    [latest, setLatest] = useState<string | null>(null),
-    [checking, setChecking] = useState(false)
+    [opening, setOpening] = useState(false)
   useUnsaved(false, operation.busy)
+  const release = useQuery({
+    queryKey: ['resource', 'machine-latest-release'],
+    queryFn: ({ signal }) => latestMachineRelease(api, signal),
+    staleTime: 60_000,
+    refetchOnMount: 'always',
+    retry: 1,
+  })
+  const latest = release.isError ? null : (release.data ?? null)
   const [serverNow, setServerNow] = useState(Number.NaN)
   const q = useQuery({
       queryKey: ['resource', 'machines'],
@@ -842,20 +901,6 @@ export function Machines() {
     cache.setQueryData<RecordData[]>(['resource', 'machines'], (old) => upsertRecord(old, saved))
   const onlineStatus = (row: RecordData) =>
     q.isRefetchError ? null : machineHeartbeatOnline(row.last_seen_at, serverNow)
-
-  async function checkUpdates() {
-    setChecking(true)
-    try {
-      const version = await latestMachineRelease(api)
-      setLatest(version)
-      toast.success('最新正式版：' + version)
-    } catch (error) {
-      setLatest(null)
-      toast.error(error instanceof Error ? error.message : '检查更新失败')
-    } finally {
-      setChecking(false)
-    }
-  }
 
   async function upgrade(row: RecordData) {
     if (!latest || !machineCanUpgrade(row, onlineStatus(row), latest)) return
@@ -989,15 +1034,6 @@ export function Machines() {
               }}
             />
             <Button
-              type="button"
-              variant="outline"
-              disabled={checking || operation.busy}
-              onClick={() => void checkUpdates()}
-            >
-              <RefreshCw size={16} aria-hidden="true" className={checking ? 'animate-spin' : ''} />
-              {checking ? '检查中…' : '检查更新'}
-            </Button>
-            <Button
               disabled={opening || operation.busy || operation.reviewRequired}
               onClick={() => setCreating(true)}
             >
@@ -1032,9 +1068,9 @@ export function Machines() {
               'status',
               'text',
               'text',
-              'metric',
               'text',
               'metric',
+              'text',
               'text',
               'text',
               'actions',
@@ -1048,13 +1084,23 @@ export function Machines() {
                   '主机',
                   '运行版本',
                   '关联节点',
-                  '最近心跳',
                   '负载摘要',
+                  '最近心跳',
                   '上报时间',
                   '备注',
                   '操作',
                 ].map((t) => (
-                  <TableHead key={t}>{t}</TableHead>
+                  <TableHead key={t}>
+                    {t}
+                    {t === '运行版本' && release.isError && (
+                      <span
+                        className="ml-2 text-xs font-normal text-muted-foreground"
+                        role="status"
+                      >
+                        检查失败
+                      </span>
+                    )}
+                  </TableHead>
                 ))}
               </TableRow>
             </TableHeader>
@@ -1086,15 +1132,23 @@ export function Machines() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <MachineVersion row={r} online={onlineStatus(r)} latest={latest} />
+                    <MachineVersion
+                      row={r}
+                      online={onlineStatus(r)}
+                      latest={latest}
+                      disabled={opening || operation.busy || operation.reviewRequired}
+                      onUpgrade={() => void upgrade(r)}
+                    />
                   </TableCell>
-                  <TableCell>{text(r.servers_count)}</TableCell>
-                  <TableCell>{date(r.last_seen_at)}</TableCell>
+                  <TableCell>
+                    <LinkedNodes row={r} />
+                  </TableCell>
                   <TableCell>
                     {isRecord(r.load_status) && r.load_status.cpu != null
                       ? 'CPU ' + cpuPercent(r.load_status.cpu)
                       : '尚无上报'}
                   </TableCell>
+                  <TableCell>{date(r.last_seen_at)}</TableCell>
                   <TableCell>
                     {isRecord(r.load_status) ? date(r.load_status.updated_at) : '—'}
                   </TableCell>
@@ -1110,18 +1164,6 @@ export function Machines() {
                           disabled: opening || operation.busy || operation.reviewRequired,
                         },
                         { label: '令牌与安装', run: () => setCredentials(r) },
-                        ...(r.upgrade_capable === true
-                          ? [
-                              {
-                                label: '升级到最新版',
-                                run: () => upgrade(r),
-                                disabled:
-                                  checking ||
-                                  !latest ||
-                                  !machineCanUpgrade(r, onlineStatus(r), latest),
-                              },
-                            ]
-                          : []),
                         { label: '删除主机', run: () => drop(r) },
                       ]}
                     />
