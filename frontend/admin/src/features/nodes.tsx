@@ -250,7 +250,7 @@ export function Nodes() {
           </>
         }
       />
-      <EditorReadFeedback pending={editor.pending} failure={editor.failure} retry={editor.retry} />
+      <EditorReadFeedback failure={editor.failure} retry={editor.retry} />
       <div className="node-summary">
         {[
           [Server, '全部节点', nodes.length],
