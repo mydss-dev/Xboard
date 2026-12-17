@@ -6,7 +6,7 @@ import { isRecord, type RecordData } from '@/api/client'
 import { type FieldSpec, fieldsToDraft, parseDraft } from '@/domain/forms'
 import { canonical } from '@/domain/records'
 import { saveNode, nodeFormView, nodeFormChanges, canGenerateRealityKeys, canGenerateRealityShortId, hasNoRealityKeys } from '@/domain/node'
-import { createNode, nodeTypes, protocolDefaults } from '@/domain/node-operations'
+import { createNode, nodeProtocolLabel, nodeTypes, protocolDefaults } from '@/domain/node-operations'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
 import { Field, ErrorBox } from '@/components/common'
@@ -17,6 +17,54 @@ import { ProtocolFields } from '@/features/node-protocol'
 import { NodeCertificateFields } from '@/features/node-certificate'
 import { EchGenerator } from '@/features/ech-generator'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+
+const protocolColors: Record<string, string> = {
+  shadowsocks: '#489851',
+  vless: 'var(--foreground)',
+  vmess: '#cb3180',
+  trojan: '#ebb749',
+  hysteria: '#5684e6',
+  tuic: '#00c853',
+  anytls: '#7e57c2',
+  socks: '#2196f3',
+  http: '#ff5722',
+  naive: '#9c27b0',
+  mieru: '#4caf50',
+}
+function NodeProtocolSelect({ value, onChange }: { value: string; onChange: (type: string) => void }) {
+  const id = useId(), color = protocolColors[value]
+  return (
+    <div className="field">
+      <label htmlFor={id}>协议类型 <span aria-hidden="true">*</span></label>
+      <Select required value={value} onValueChange={onChange}>
+        <SelectTrigger id={id} className="w-full">
+          <SelectValue placeholder="请选择">
+            <Badge
+              variant="outline"
+              style={{
+                backgroundColor: `color-mix(in oklab, ${color} 15%, transparent)`,
+                borderColor: `color-mix(in oklab, ${color} 44%, transparent)`,
+              }}
+            >
+              {nodeProtocolLabel(value)}
+            </Badge>
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent className="z-[60]">
+          {nodeTypes.map((type) => (
+            <SelectItem key={type} value={type} className="max-md:min-h-11">
+              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: protocolColors[type] }} />
+              {nodeProtocolLabel(type)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  )
+}
+
 const basics: FieldSpec[] = [
   { key: 'name', label: '节点名称', placeholder: '例如：日本 01', required: true },
   { key: 'code', label: '自定义节点 ID', placeholder: '选填' },
@@ -234,7 +282,7 @@ export function NodeEditor({
       title={
         (creating ? '新增节点' : '编辑节点') +
         ' · ' +
-        (source.name || String(source.type).toUpperCase())
+        (source.name || nodeProtocolLabel(String(source.type)))
       }
       description=""
       dirty={dirty || (activeTab === 'protocol' && canGenerateKeys)}
@@ -256,19 +304,13 @@ export function NodeEditor({
         <TabsContent value="basic">
           {creating && (
             <div className="mb-5">
-              <Field
-                spec={{
-                  key: 'type',
-                  label: '协议类型',
-                  required: true,
-                  options: nodeTypes.map((n) => [n, n.toUpperCase()]),
-                }}
-                value={source.type}
+              <NodeProtocolSelect
+                value={String(source.type)}
                 onChange={(value) => {
                   protocolDrafts.current[String(source.type)] = String(draft.protocol_settings)
                   const settings =
-                    protocolDrafts.current[String(value)] ??
-                    JSON.stringify(protocolDefaults(String(value)), null, 2)
+                    protocolDrafts.current[value] ??
+                    JSON.stringify(protocolDefaults(value), null, 2)
                   const next = {
                     ...source,
                     type: value,

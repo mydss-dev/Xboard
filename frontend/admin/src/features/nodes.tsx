@@ -16,6 +16,7 @@ import {
   deleteNodes,
   resetNodeTraffic,
   sortNodes,
+  nodeProtocolLabel,
 } from '@/domain/node-operations'
 import { upsertRecord } from '@/domain/records'
 import { date, text, traffic } from '@/domain/format'
@@ -287,7 +288,7 @@ export function Nodes() {
               options={[
                 ['all', '全部协议'],
                 ...[...new Set(nodes.map((n) => String(n.type)))].map(
-                  (t) => [t, t.toUpperCase()] as [string, string],
+                  (t) => [t, nodeProtocolLabel(t)] as [string, string],
                 ),
               ]}
             />
@@ -445,7 +446,7 @@ export function Nodes() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline">{text(n.type).toUpperCase()}</Badge>
+                    <Badge variant="outline">{nodeProtocolLabel(text(n.type))}</Badge>
                   </TableCell>
                   <TableCell>
                     <span className="font-mono text-xs">{text(n.host)}</span>
