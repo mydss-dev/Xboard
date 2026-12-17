@@ -65,9 +65,8 @@ function NodeProtocolSelect({ value, onChange }: { value: string; onChange: (typ
   )
 }
 
-const nodeName: FieldSpec = { key: 'name', label: '节点名称', placeholder: '例如：日本 01', required: true }
-const customNodeId: FieldSpec = { key: 'code', label: '自定义节点 ID', placeholder: '选填' }
-const nodeConnection: FieldSpec[] = [
+const basics: FieldSpec[] = [
+  { key: 'name', label: '节点名称', placeholder: '例如：日本 01', required: true },
   { key: 'host', label: '连接地址', placeholder: '例如：node.example.com', required: true },
   { key: 'port', label: '连接端口', placeholder: '例如：10016', required: true },
   { key: 'server_port', label: '服务端口', placeholder: '例如：10016', required: true },
@@ -81,17 +80,15 @@ const nodeConnection: FieldSpec[] = [
     placeholder: '选填',
     help: '用于接收其他节点转发的公网 TCP 端口。留空时，本节点不可作为转发出口。填写后，请确认其他节点能连通该端口。',
   },
+  {
+    key: 'rate',
+    label: '流量倍率',
+    placeholder: '例如：1.0',
+    kind: 'number',
+    required: true,
+    min: 0,
+  },
 ]
-const nodeRate: FieldSpec = {
-  key: 'rate',
-  label: '流量倍率',
-  placeholder: '例如：1.0',
-  kind: 'number',
-  required: true,
-  min: 0,
-}
-const basics = [nodeName, customNodeId, ...nodeConnection, nodeRate]
-const creationBasics = [nodeName, ...nodeConnection, customNodeId, nodeRate]
 const protocol: FieldSpec = {
   key: 'protocol_settings',
   label: '其他协议设置',
@@ -311,7 +308,7 @@ export function NodeEditor({
         <TabsContent value="basic">
           {creating
             ? render(
-                creationBasics,
+                basics,
                 <NodeProtocolSelect value={String(source.type)} onChange={changeProtocol} />,
               )
             : render(basics)}
