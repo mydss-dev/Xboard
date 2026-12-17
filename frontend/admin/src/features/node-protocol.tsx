@@ -136,6 +136,7 @@ export function ProtocolFields({
   const generatePlaceholder =
     allowKeyGeneration && hasNoRealityKeys(settings) ? '留空自动生成' : undefined
   const tlsMode = Number(settings.tls)
+  const realityActive = tlsMode === 2 && ['vless', 'trojan'].includes(type)
   const tlsActive = ['hysteria', 'tuic', 'anytls'].includes(type) || tlsMode === 1
   const hasTransport = ['vless', 'vmess', 'trojan'].includes(type)
   if (['vless', 'vmess', 'trojan', 'http', 'naive'].includes(type)) {
@@ -158,7 +159,7 @@ export function ProtocolFields({
         options: networks.map((n) => [n, n.toUpperCase()]),
       })
     }
-    if (tlsMode === 2 && ['vless', 'trojan'].includes(type))
+    if (realityActive)
       fields.push(
         { key: 'reality_settings.server_name', label: 'Reality 目标域名', required: true, placeholder: '例如：www.example.com' },
         {
@@ -187,7 +188,6 @@ export function ProtocolFields({
           placeholder: allowShortIdGeneration ? '留空自动生成' : '例如：a1b2c3d4',
           autoComplete: 'off',
         },
-        { key: 'reality_settings.allow_insecure', label: '允许不安全', kind: 'boolean' },
       )
     else if (tlsMode === 1)
       fields.push(
@@ -271,7 +271,7 @@ export function ProtocolFields({
       ],
     }, { key: 'traffic_pattern', label: 'Traffic Pattern', placeholder: '选填' })
   const advancedSections = protocolAdvancedSections(type)
-  const utls = tlsActive || tlsMode === 2
+  const utls = tlsActive || realityActive
     ? advancedSections.find(({ fields: [toggle] }) => toggle.key === 'utls.enabled')
     : undefined
   const renderAdvanced = (spec: FieldSpec) => (
@@ -289,6 +289,12 @@ export function ProtocolFields({
     const flag = readPath(settings, spec.key)
     return flag === true || flag === 1 || flag === '1'
   }
+  const utlsControls = utls && (
+    <div className="min-w-0 space-y-3">
+      {renderAdvanced(utls.fields[0])}
+      {enabled(utls.fields[0]) && utls.fields.slice(1).map(renderAdvanced)}
+    </div>
+  )
   return (
     <div className="space-y-5">
       <div className="form-grid">
@@ -315,24 +321,17 @@ export function ProtocolFields({
               />
             )
           const field = <Field key={spec.key} keepRequiredMark spec={spec} value={value} onChange={onFieldChange} />
-          return ['reality_settings.allow_insecure', 'tls_settings.allow_insecure', 'tls.allow_insecure'].includes(spec.key) ? (
-            <div
-              key={spec.key}
-              className={spec.key === 'reality_settings.allow_insecure'
-                ? 'reality-switch-cell md:self-end'
-                : 'md:self-end'}
-            >
-              {field}
-            </div>
+          return spec.key === 'tls_settings.allow_insecure' || spec.key === 'tls.allow_insecure' ? (
+            <div key={spec.key} className="md:self-end">{field}</div>
           ) : field
         })}
       </div>
-      {utls && (
-        <div className="space-y-3">
-          {renderAdvanced(utls.fields[0])}
-          {enabled(utls.fields[0]) && utls.fields.slice(1).map(renderAdvanced)}
+      {realityActive ? (
+        <div className="form-grid">
+          {renderAdvanced({ key: 'reality_settings.allow_insecure', label: '允许不安全', kind: 'boolean' })}
+          {utlsControls}
         </div>
-      )}
+      ) : utlsControls}
       {hasTransport && <NetworkFields settings={settings} onChange={onChange} />}
       {type === 'tuic' && <TuicAlpn value={settings.alpn} onChange={(alpn) => onChange({ ...settings, alpn })} />}
       {type === 'anytls' && (
