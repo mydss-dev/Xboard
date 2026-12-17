@@ -33,6 +33,21 @@ it.each(['vless', 'vmess', 'trojan'])('restores transport selection and one tran
   expect(html.includes('value="kcp"')).toBe(type === 'vless')
 })
 
+it.each([
+  [undefined, '未配置'],
+  [null, '未配置'],
+  [{}, '未配置'],
+  ['  {  }  ', '未配置'],
+  ['{', '未配置'],
+  [{ header: { type: 'none' } }, '已配置'],
+  ['{"header":{"type":"none"}}', '已配置'],
+])('shows the transport configuration status for %j', (network_settings, status) => {
+  const html = render('vless', { network: 'tcp', network_settings })
+  const summary = html.match(/<summary[^>]*>传输配置[\s\S]*?<\/summary>/)?.[0]
+  expect(summary).toContain('group-open:hidden')
+  expect(summary).toContain(status + '</span>')
+})
+
 it('blocks invalid transport JSON before any request and saves valid JSON as an object', async () => {
   const f = vi.fn<typeof fetch>()
   const node = (raw: string) => ({
@@ -64,6 +79,7 @@ it('shows the active uTLS dropdown and agreed Reality controls, not TLS controls
   expect(emptyKeys).toContain('Reality 私钥')
   expect(emptyKeys).toContain('aria-label="Short ID"')
   expect(emptyKeys).toContain('placeholder="留空自动生成"')
+  expect(emptyKeys?.split('</summary>')[0]).toContain('未配置')
   expect(emptyKeys?.split('</summary>')[0]).not.toContain('留空自动生成')
   expect(reality).toContain('证书校验')
   expect(emptyKeys).not.toContain('允许不安全')
