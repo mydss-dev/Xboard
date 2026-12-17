@@ -27,6 +27,7 @@ class CouponReservationTest extends TestCase
             'session.driver' => 'array',
             'cache.default' => 'array',
         ]);
+        DB::purge('sqlite');
         foreach ([
             '2023_03_19_000000_create_v2_tables.php',
             '2025_01_18_140511_create_plugins_table.php',
@@ -55,6 +56,18 @@ class CouponReservationTest extends TestCase
         ]);
         Sanctum::actingAs(User::findOrFail(1));
         $this->admin = '/api/v2/' . admin_setting('secure_path', admin_setting('frontend_admin_path', hash('crc32b', config('app.key'))));
+    }
+
+    public function test_checkout_rounds_catalog_prices_to_the_correct_cent(): void
+    {
+        DB::table('v2_plan')->where('id', 1)->update(['prices' => '{"monthly":19.99}']);
+        $response = $this->postJson('/api/v1/user/order/save', [
+            'plan_id' => 1, 'period' => 'month_price',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('v2_order', [
+            'trade_no' => $response->json('data'), 'total_amount' => 1999,
+        ]);
     }
 
     private function makeCoupon(?int $remaining): Coupon

@@ -160,7 +160,7 @@ it('validates monetary cents, byte rewards, plan rewards, random weights and the
   expect(() => giftTemplatePayload(template, { rewards: { balance: 1.23 } })).toThrow('整数')
   expect(() =>
     giftTemplatePayload({ ...template, id: undefined }, { type: 2, rewards: { balance: 0 } }),
-  ).toThrow('plan_id')
+  ).toThrow('请选择奖励套餐')
   expect(() =>
     giftTemplatePayload(
       { ...template, id: undefined },

@@ -22,6 +22,12 @@ it('inserts Markdown at the selection and keeps surrounding HTML or template mar
   expect(markdownHtml('[x](javascript:alert(1))')).not.toContain('href="javascript:')
 })
 it('saves a gateway replacement to the same channel with the new configuration and verifies it', async () => {
+  const config = {
+    btcpay_url: 'https://pay.invalid/',
+    btcpay_storeId: 'new',
+    btcpay_api_key: 'fixture-api',
+    btcpay_webhook_key: 'fixture-webhook',
+  }
   const before = {
       id: 1,
       uuid: 'fixed-id',
@@ -32,7 +38,7 @@ it('saves a gateway replacement to the same channel with the new configuration a
       handling_fee_fixed: 0,
       handling_fee_percent: 0,
     },
-    after = { ...before, payment: 'BTCPay', config: { store: 'new' } }
+    after = { ...before, payment: 'BTCPay', config: config }
   const json = (data: unknown) => new Response(JSON.stringify({ data }))
   const f = vi
     .fn()
@@ -45,7 +51,7 @@ it('saves a gateway replacement to the same channel with the new configuration a
   expect(JSON.parse(f.mock.calls[1][1].body)).toMatchObject({
     id: 1,
     payment: 'BTCPay',
-    config: { store: 'new' },
+    config: config,
   })
   expect(JSON.parse(f.mock.calls[1][1].body)).not.toHaveProperty('enable')
 })

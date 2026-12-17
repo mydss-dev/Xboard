@@ -2,6 +2,7 @@ import { isRecord, type RecordData, XboardApi } from '@/api/client'
 import { canonical, equivalent, pick, ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
 import { toCents } from '@/domain/user'
+import { requestValue } from '@/domain/request-text'
 export const planKeys = [
   'name',
   'content',
@@ -138,7 +139,11 @@ function verifyPlan(expected: RecordData, saved: RecordData) {
         }
       : {}),
   })
-  const diff = equivalent(normalize(expected), normalize(saved))
+  const diff = equivalent(normalize(expected), normalize(saved)).filter(
+    (key) =>
+      !['name', 'content', 'tags'].includes(key) ||
+      canonical(requestValue(expected[key])) !== canonical(saved[key]),
+  )
   if (diff.length) throw new ReadbackError(diff)
 }
 export async function savePlan(api: XboardApi, original: RecordData, changes: RecordData) {

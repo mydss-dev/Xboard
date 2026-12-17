@@ -55,12 +55,16 @@ it('preserves invitation without resending unseen limits, flags, or counters', (
     '邀请关系',
   )
 })
-it('converts quotas to exact bytes and preserves empty invitation as null', () => {
+it('rounds fractional GiB to the nearest safe byte and preserves an empty invitation', () => {
   expect(userPayload({ ...original, invite_user_id: null }, { transfer_gib: 1.5 })).toMatchObject({
     transfer_enable: 1610612736,
     invite_user_email: null,
   })
-  expect(() => userPayload(original, { transfer_gib: 1 / 3 })).toThrow('整数字节')
+  expect(userPayload(original, { transfer_gib: 1.1 })).toMatchObject({
+    transfer_enable: 1181116006,
+  })
+  expect(() => userPayload(original, { transfer_gib: -1e-12 })).toThrow('非负')
+  expect(() => userPayload(original, { transfer_gib: Number.MAX_SAFE_INTEGER })).toThrow('范围')
 })
 it('normalizes email identity and rejects lossy money values', () => {
   expect(canonicalEmail(' CHILD@EXAMPLE.TEST ')).toBe('child@example.test')
@@ -116,7 +120,9 @@ it('rejects a self inviter before any network mutation', async () => {
   expect(fetcher).not.toHaveBeenCalled()
 })
 it.each([
-  { plan_id: null, expired_at: 1900000000, savedPlan: 2, savedExpiry: 1796400000, valid: true },
+  { plan_id: null, expired_at: 1900000000, savedPlan: 2, savedExpiry: 1796400000, valid: false },
+  { plan_id: null, expired_at: 1900000000, savedPlan: 2, savedExpiry: 1900000000, valid: true },
+  { plan_id: null, expired_at: null, savedPlan: 2, savedExpiry: 1796400000, valid: true },
   { plan_id: 2, expired_at: null, savedPlan: 2, savedExpiry: null, valid: true },
   { plan_id: 2, expired_at: null, savedPlan: 2, savedExpiry: 1796400000, valid: false },
   { plan_id: null, expired_at: 1900000000, savedPlan: null, savedExpiry: 1796400000, valid: false },
@@ -137,4 +143,24 @@ it.each([
   if (c.valid)
     expect(await result).toMatchObject({ plan_id: c.savedPlan, expired_at: c.savedExpiry })
   else await expect(result).rejects.toThrow()
+})
+
+it.each([true, false])('requires a detached plan to revoke its entitlements (%s)', async (revoked) => {
+  const attached = { ...original, plan_id: 4, group_id: 2, speed_limit: 200, device_limit: 3 }
+  const actual = {
+    ...attached,
+    plan_id: null,
+    ...(revoked ? { group_id: null, transfer_enable: 0, speed_limit: null, device_limit: null } : {}),
+  }
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(json(attached))
+    .mockResolvedValueOnce(json(true))
+    .mockResolvedValueOnce(json(actual))
+  const api = new XboardApi({ apiOrigin: 'https://backend.example', securePath: 'x' }, '', fetcher)
+  const result = saveUser(api, attached, { plan_id: null })
+  if (revoked) {
+    expect(await result).toMatchObject(actual)
+    expect(JSON.parse(fetcher.mock.calls[1][1].body)).toMatchObject({ plan_id: null })
+  } else await expect(result).rejects.toThrow('group_id')
 })

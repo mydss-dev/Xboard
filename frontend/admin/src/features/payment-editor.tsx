@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { useSession } from '@/app/session'
 import { type RecordData, type XboardApi } from '@/api/client'
 import {
+  isRequiredGatewayField,
   paymentDetail,
   paymentMethods,
   paymentForm,
@@ -60,6 +61,7 @@ function gatewayDisplay(method: string, spec: DynamicSpec): DynamicSpec {
   if (!spec.supported) return spec
   const field: DynamicSpec = {
     ...spec,
+    required: spec.required || isRequiredGatewayField(method, spec.key),
     autoComplete: spec.sensitive ? 'new-password' : 'off',
   }
   if (method.toLowerCase() === 'epay' && Object.hasOwn(epayExamples, spec.key))

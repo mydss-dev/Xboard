@@ -109,6 +109,7 @@ class PaymentService
         foreach ($form as $key => $field) {
             $result[$key] = [
                 'type' => $field['type'],
+                'required' => ($field['required'] ?? false) === true,
                 'label' => $field['label'] ?? '',
                 'placeholder' => $field['placeholder'] ?? '',
                 'description' => $field['description'] ?? '',

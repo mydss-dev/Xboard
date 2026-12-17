@@ -24,9 +24,10 @@ export function RouteMatchEditor({
     <div className="col-span-full min-w-0 rounded-md border p-4">
       {rows ? (
         <label className="field">
-          匹配规则（每行一条）
+          匹配规则（每行一条） <span aria-hidden="true">*</span>
           <textarea
             aria-label="匹配规则（每行一条）"
+            aria-required="true"
             className="text-area min-h-64 font-mono text-sm"
             value={text}
             onChange={(event) => {

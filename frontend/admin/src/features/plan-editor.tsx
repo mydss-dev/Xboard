@@ -128,6 +128,7 @@ export function PlanEditor({
           <Field
             key={spec.key}
             spec={spec}
+            keepRequiredMark={spec.key === 'transfer_enable'}
             value={draft[spec.key]}
             onChange={(value) => {
               setDraft({ ...draft, [spec.key]: value })

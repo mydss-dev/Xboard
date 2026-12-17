@@ -36,6 +36,7 @@ class AdminAuditFixesTest extends TestCase
             'cache.default' => 'array',
             'app.timezone' => 'Asia/Shanghai',
         ]);
+        DB::purge('sqlite');
         foreach ([
             '2023_03_19_000000_create_v2_tables.php',
             '2025_01_18_140511_create_plugins_table.php',
@@ -265,6 +266,31 @@ class AdminAuditFixesTest extends TestCase
             $this->assertTrue($manager->$action('fixture'));
             $this->assertDatabaseHas('v2_plugins', ['code' => 'fixture', 'is_enabled' => $after]);
         }
+    }
+
+    public function test_plan_gift_templates_require_an_existing_reward_plan_before_writing(): void
+    {
+        (require database_path('migrations/2025_07_01_122908_create_gift_card_tables.php'))->up();
+        DB::table('v2_plan')->insert([
+            'id' => 1, 'name' => 'fixture plan', 'transfer_enable' => 10, 'group_id' => 1,
+            'created_at' => 100, 'updated_at' => 100,
+        ]);
+        $create = $this->admin . '/gift-card/create-template';
+        $update = $this->admin . '/gift-card/update-template';
+        $base = ['name' => 'fixture card', 'type' => 2];
+        $this->postJson($create, $base + ['rewards' => ['balance' => 100]])
+            ->assertUnprocessable()->assertJsonValidationErrors('rewards.plan_id');
+        $this->postJson($create, $base + ['rewards' => ['plan_id' => 99]])
+            ->assertUnprocessable()->assertJsonValidationErrors('rewards.plan_id');
+        $this->assertDatabaseCount('v2_gift_card_template', 0);
+        $id = $this->postJson($create, $base + ['rewards' => ['plan_id' => 1]])
+            ->assertOk()->assertJsonPath('data.rewards.plan_id', 1)->json('data.id');
+        $this->postJson($update, ['id' => $id, 'rewards' => ['balance' => 100]])
+            ->assertUnprocessable()->assertJsonValidationErrors('rewards.plan_id');
+        $this->postJson($update, ['id' => $id, 'name' => 'renamed'])
+            ->assertOk()->assertJsonPath('data.rewards.plan_id', 1);
+        $this->postJson($create, ['name' => 'general card', 'type' => 1, 'rewards' => ['balance' => 100]])
+            ->assertOk();
     }
 
     public function test_gift_filters_respect_expiry_and_use_count_before_pagination(): void

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { nodeFormChanges, nodeFormView, nodePayload } from '../src/domain/node'
 import { newNode } from '../src/domain/node-operations'
-import { eligibleRouteExits, identityExitOptions, routeActions, routePayload } from '../src/domain/route-match'
+import { editableRouteActions, eligibleRouteExits, identityExitOptions, routeActions, routePayload } from '../src/domain/route-match'
 it('edits GiB without rescaling untouched byte values and sends only real node fields', () => {
   const node = {
     ...newNode(), port: '443', server_port: '443',
@@ -113,4 +113,14 @@ it('excludes explicitly disabled relay exits even before readiness refreshes', (
     { id: 32, name: 'Disabled unconfigured', enabled: 0, relay_port: null },
     { id: 33, name: 'Missing port', enabled: true, relay_port: null },
   ])).toEqual([['24', 'JP (#24)'], ['33', 'Missing port (#33) · 未设置转发端口', true]])
+})
+
+it('retains the selected tag action only when editing an existing tag route', () => {
+  const old = { id: 1, action: 'proxy' }
+  const payload = { action: 'proxy', action_value: 'outbound-tag', match: ['example.test'] }
+  expect(editableRouteActions({}).map(([action]) => action)).not.toContain('proxy')
+  expect(editableRouteActions(old).map(([action]) => action)).toContain('proxy')
+  expect(routePayload(payload, old)).toMatchObject({ action: 'proxy', action_value: 'outbound-tag' })
+  expect(() => routePayload({ ...payload, action_value: ' ' }, old)).toThrow('请填写出站标签')
+  expect(() => routePayload(payload, { id: 2, action: 'direct' })).toThrow('路由动作')
 })

@@ -245,12 +245,14 @@ export function NativeSelect({
   onChange,
   options,
   disabled,
+  required,
 }: {
   label: string
   value: string
   onChange: (v: string) => void
   options: [string, string, boolean?][]
   disabled?: boolean
+  required?: boolean
 }) {
   const id = useId()
   return (
@@ -260,6 +262,7 @@ export function NativeSelect({
         id={id}
         aria-label={label}
         className="native-select"
+        aria-required={required}
         disabled={disabled}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -498,6 +501,12 @@ export function Field({
                     : Number(e.target.value)
                   : e.target.value,
               )
+            }}
+            onInvalid={(event) => {
+              if (!keepRequiredMark || !requiredNumber || !event.currentTarget.validity.valueMissing) return
+              event.preventDefault()
+              setNumberEdited(true)
+              event.currentTarget.focus()
             }}
             aria-invalid={missingNumber || undefined}
             aria-describedby={

@@ -180,7 +180,7 @@ class UserService
         if (isset($data['plan_id'])) {
             $this->setPlanForUser($user, $data['plan_id'], $data['expired_at'] ?? null);
         } else {
-            $this->setTryOutPlan(user: $user);
+            $this->setTryOutPlan($user, $data['expired_at'] ?? null);
         }
 
         return $user;
@@ -220,8 +220,9 @@ class UserService
         $user->group_id = $plan->group_id;
         $user->transfer_enable = $plan->transfer_enable * 1073741824;
         $user->speed_limit = $plan->speed_limit;
+        $user->device_limit = $plan->device_limit;
 
-        if ($expiredAt) {
+        if ($expiredAt !== null) {
             $user->expired_at = $expiredAt;
         }
     }
@@ -268,7 +269,7 @@ class UserService
     /**
      * 设置试用计划
      */
-    private function setTryOutPlan(User $user): void
+    private function setTryOutPlan(User $user, ?int $expiredAt = null): void
     {
         if (!(int) admin_setting('try_out_plan_id', 0))
             return;
@@ -280,7 +281,8 @@ class UserService
         $user->transfer_enable = $plan->transfer_enable * 1073741824;
         $user->plan_id = $plan->id;
         $user->group_id = $plan->group_id;
-        $user->expired_at = time() + (admin_setting('try_out_hour', 1) * 3600);
+        $user->expired_at = $expiredAt ?? (time() + (admin_setting('try_out_hour', 1) * 3600));
         $user->speed_limit = $plan->speed_limit;
+        $user->device_limit = $plan->device_limit;
     }
 }
