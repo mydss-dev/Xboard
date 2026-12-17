@@ -1,6 +1,7 @@
 import { isRecord, type RecordData, XboardApi } from '@/api/client'
 import { canonical, equivalent, pick, ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
+import { requestValue } from '@/domain/request-text'
 import { updateNodes } from '@/domain/node-operations'
 export const machineKeys = ['name', 'notes', 'is_active'] as const
 const prefix = 'server/machine/'
@@ -51,7 +52,9 @@ export async function saveMachine(api: XboardApi, original: RecordData, changes:
       return row
     },
     verify: (saved) => {
-      const diff = equivalent(payload, saved)
+      const diff = equivalent(payload, saved).filter(
+        (key) => !['name', 'notes'].includes(key) || requestValue(payload[key]) !== saved[key],
+      )
       if (diff.length) throw new ReadbackError(diff)
     },
   })

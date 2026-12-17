@@ -245,12 +245,14 @@ export function NativeSelect({
   onChange,
   options,
   disabled,
+  required,
 }: {
   label: string
   value: string
   onChange: (v: string) => void
   options: [string, string, boolean?][]
   disabled?: boolean
+  required?: boolean
 }) {
   const id = useId()
   return (
@@ -260,6 +262,7 @@ export function NativeSelect({
         id={id}
         aria-label={label}
         className="native-select"
+        aria-required={required}
         disabled={disabled}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -335,17 +338,19 @@ export function Field({
   spec,
   value,
   onChange,
+  keepRequiredMark = false,
 }: {
   spec: FieldSpec
   value: unknown
   onChange: (v: unknown) => void
+  keepRequiredMark?: boolean
 }) {
   const id = useId()
   const hint = id + '-hint'
   const errorId = id + '-error'
   const requiredNumber = spec.kind === 'number' && spec.required && !spec.options
   const empty = value == null || value === ''
-  const showRequiredMark = spec.required && (!requiredNumber || empty)
+  const showRequiredMark = spec.required && (keepRequiredMark || !requiredNumber || empty)
   const [numberEdited, setNumberEdited] = useState(false)
   const missingNumber = requiredNumber && empty && numberEdited && !spec.disabled
   const [showPassword, setShowPassword] = useState(false)
@@ -496,6 +501,12 @@ export function Field({
                     : Number(e.target.value)
                   : e.target.value,
               )
+            }}
+            onInvalid={(event) => {
+              if (!keepRequiredMark || !requiredNumber || !event.currentTarget.validity.valueMissing) return
+              event.preventDefault()
+              setNumberEdited(true)
+              event.currentTarget.focus()
             }}
             aria-invalid={missingNumber || undefined}
             aria-describedby={

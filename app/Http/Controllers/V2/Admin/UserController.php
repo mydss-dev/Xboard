@@ -285,6 +285,13 @@ class UserController extends Controller
                 return $this->fail([400202, '订阅计划不存在']);
             }
             $params['group_id'] = $plan->group_id;
+        } elseif (array_key_exists('plan_id', $params) && $user->plan_id !== null) {
+            // An explicit detach ends the old plan's entitlement. An omitted
+            // plan_id and edits to users already without a plan keep their settings.
+            $params['group_id'] = null;
+            $params['transfer_enable'] = 0;
+            $params['speed_limit'] = null;
+            $params['device_limit'] = null;
         }
         // 处理邀请用户
         if ($request->input('invite_user_email') && $inviteUser = User::byEmail($request->input('invite_user_email'))->first()) {

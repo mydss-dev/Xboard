@@ -16,6 +16,12 @@ import { requiresReview } from '../src/domain/mutation'
 const api = (f: typeof fetch) =>
     new XboardApi({ apiOrigin: 'https://backend.invalid', securePath: 'test' }, '', f),
   json = (data: unknown) => new Response(JSON.stringify({ data }))
+const btcpayConfig = {
+  btcpay_url: 'https://btcpay.invalid/',
+  btcpay_storeId: 'fixture-store',
+  btcpay_api_key: 'fixture-api',
+  btcpay_webhook_key: 'fixture-webhook',
+}
 const row = {
   id: 8,
   uuid: 'fixture-id',
@@ -29,6 +35,7 @@ const row = {
   handling_fee_percent: '1.25',
   config: {
     url: 'https://preview.invalid',
+    pid: '12345',
     key: 'fixture-only',
     extra: { zero: 0, off: false, unset: null },
   },
@@ -71,12 +78,12 @@ it('allows the original gateway switch and notification path, while rejecting un
     paymentPayload(
       row,
       { payment: 'BTCPay', notify_domain: 'https://preview.invalid/path' },
-      { store: 'new' },
+      btcpayConfig,
     ),
   ).toMatchObject({
     payment: 'BTCPay',
     notify_domain: 'https://preview.invalid/path',
-    config: { store: 'new' },
+    config: btcpayConfig,
   })
   for (const notify_domain of ['javascript:alert(1)', 'https://name:secret@preview.invalid'])
     expect(() => paymentPayload(row, { notify_domain }, row.config)).toThrow()
@@ -189,4 +196,69 @@ it('shows payment fees without mistaking malformed values for free payment', () 
   expect(paymentFeeLabel(125, '2.50')).toBe('1.25 元 + 2.5%')
   expect(paymentFeeLabel('unknown', 0)).toBe('手续费数据异常')
   expect(paymentFeeLabel(0, -1)).toBe('手续费数据异常')
+})
+
+it('rejects blank EPay fields before any save request; optional payment type can be unset', async () => {
+  const f = vi.fn()
+  for (const key of ['url', 'pid', 'key']) {
+    await expect(savePayment(api(f), row, {}, { ...row.config, [key]: '  ' })).rejects.toThrow(
+      '不能为空',
+    )
+  }
+  expect(f).not.toHaveBeenCalled()
+  expect(paymentPayload(row, {}, { ...row.config, type: '' }).config).toHaveProperty('type', '')
+})
+
+it('rejects BTCPay base URLs with no trailing slash or with URL suffix components', () => {
+  for (const btcpay_url of [
+    'https://btcpay.invalid/base',
+    'https://btcpay.invalid/base?query=/',
+    'https://btcpay.invalid/base#fragment/',
+  ]) {
+    expect(() =>
+      paymentPayload(row, { payment: 'BTCPay' }, { ...btcpayConfig, btcpay_url }),
+    ).toThrow('须以 / 结尾')
+  }
+  expect(
+    paymentPayload(
+      row,
+      { payment: 'BTCPay' },
+      {
+        ...btcpayConfig,
+        btcpay_url: 'https://btcpay.invalid/base/',
+      },
+    ),
+  ).toHaveProperty('config.btcpay_url', 'https://btcpay.invalid/base/')
+})
+
+it('accepts middleware trimming and null conversion without allowing actual config changes', async () => {
+  const submitted = {
+    ...row.config,
+    key: ' fixture-only ',
+    type: '   ',
+    extra: { note: ' text ' },
+  }
+  const persisted = {
+    ...row,
+    icon: 'https://preview.invalid/icon.svg',
+    config: { ...row.config, type: null, extra: { note: 'text' } },
+  }
+  const fixture = (result: typeof persisted) =>
+    vi
+      .fn()
+      .mockResolvedValueOnce(json([row]))
+      .mockResolvedValueOnce(json(true))
+      .mockResolvedValueOnce(json([result]))
+  const changes = { icon: ' https://preview.invalid/icon.svg ' }
+  const f = fixture(persisted)
+  await expect(savePayment(api(f), row, changes, submitted)).resolves.toEqual(persisted)
+  expect(JSON.parse(f.mock.calls[1][1].body).config).toEqual(submitted)
+  await expect(
+    savePayment(
+      api(fixture({ ...persisted, config: { ...persisted.config, key: 'different' } })),
+      row,
+      changes,
+      submitted,
+    ),
+  ).rejects.toThrow('回读存在差异：config')
 })

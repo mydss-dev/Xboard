@@ -42,7 +42,7 @@ it('omits only the empty optional Mieru pattern and verifies the model default o
     nodePayload(node, { protocol_settings: { transport: 'TCP', traffic_pattern: 'custom' } })
       .protocol_settings,
   ).toMatchObject({ traffic_pattern: 'custom' })
-  expect(nodePayload({ ...node, type: 'vless' }, {}).protocol_settings).toMatchObject({
+  expect(nodePayload({ ...node, type: 'vless', protocol_settings: { ...node.protocol_settings, tls: 0, network: 'tcp' } }, {}).protocol_settings).toMatchObject({
     traffic_pattern: '',
   })
 })

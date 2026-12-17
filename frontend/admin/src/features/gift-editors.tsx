@@ -110,7 +110,9 @@ export function GiftTemplateEditor({
     queryKey: ['gift-plan-choices'],
     queryFn: ({ signal }) => api.list('plan/fetch', signal),
   })
-  const configFields = giftConfigFields(plans.data ?? [], plans.isPending || !!plans.error)
+  const configFields = giftConfigFields(
+    plans.data ?? [], plans.isPending || !!plans.error, Number(draft.type),
+  )
   let giftRewards: unknown
   try {
     giftRewards = JSON.parse(String(draft.rewards))

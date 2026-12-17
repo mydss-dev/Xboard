@@ -4,6 +4,7 @@ import { type FieldSpec } from '@/domain/forms'
 export function giftConfigFields(
   plans: RecordData[],
   unavailable = false,
+  templateType?: number,
 ): Record<string, FieldSpec[]> {
   const options: [string, string][] = plans.map((p) => [String(p.id), String(p.name)])
   const rewards: FieldSpec[] = [
@@ -70,7 +71,11 @@ export function giftConfigFields(
   ]
   return {
     rewards: [
-      ...rewards,
+      ...rewards.map((field) =>
+        templateType === 2 && field.key === 'plan_id'
+          ? { ...field, required: true, options: [['', '请选择套餐'], ...options] as [string, string][] }
+          : field,
+      ),
       {
         key: 'random_rewards',
         label: '盲盒候选奖励',

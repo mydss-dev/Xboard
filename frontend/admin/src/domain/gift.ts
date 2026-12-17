@@ -248,6 +248,7 @@ export function newGiftTemplate(): RecordData {
 }
 function rewardCheck(raw: unknown, type: number) {
   const r = giftObject(raw, '奖励')
+  if (type === 2 && r.plan_id == null) throw Error('请选择奖励套餐')
   if (!Object.keys(r).length) throw Error('奖励配置不能为空')
   for (const k of [
     'balance',
@@ -269,7 +270,6 @@ function rewardCheck(raw: unknown, type: number) {
     throw Error('邀请比例为 0 至 1')
   if (r.plan_id != null && (!Number.isSafeInteger(r.plan_id) || Number(r.plan_id) < 1))
     throw Error('套餐奖励需要有效套餐 ID')
-  if (type === 2 && r.plan_id == null) throw Error('套餐礼品卡必须指定 plan_id')
   if (type === 3) {
     if (!Array.isArray(r.random_rewards) || !r.random_rewards.length)
       throw Error('盲盒必须配置 random_rewards')

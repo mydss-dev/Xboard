@@ -17,7 +17,7 @@ import { type ResourceSpec, resourceSpecs } from '@/features/resource-specs'
 import { canonical, upsertRecord } from '@/domain/records'
 import { text } from '@/domain/format'
 import { RouteMatchEditor } from '@/features/route-match'
-import { eligibleRouteExits, identityExitOptions, isRouteExitDisabled, routeActions, routePayload } from '@/domain/route-match'
+import { editableRouteActions, eligibleRouteExits, identityExitOptions, isRouteExitDisabled, routePayload } from '@/domain/route-match'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -61,9 +61,8 @@ function ResourceEditor({
   const identityExit = routes && draft.action === 'proxy_relay'
   const legacyExit = routes && draft.action === 'proxy_node'
   const managedExit = identityExit || legacyExit
-  const actionOptions = record.action === 'proxy_node'
-    ? routeActions
-    : routeActions.filter(([action]) => action !== 'proxy_node')
+  const tagForward = routes && draft.action === 'proxy'
+  const actionOptions = editableRouteActions(source)
   const unsupportedAction = routes && !actionOptions.some(([action]) => action === draft.action)
   const exitNodes = useQuery({
     queryKey: identityExit ? ['relay-exits'] : ['nodes'],
@@ -100,7 +99,7 @@ function ResourceEditor({
     await operation.run(
       async () => {
         let values = parseDraft(draft, fields)
-        if (spec.path === 'server/route/fetch') values = routePayload(values)
+        if (spec.path === 'server/route/fetch') values = routePayload(values, source)
         if (!spec.save) throw Error('缺少保存接口')
         return saveResource(
           api,
@@ -191,7 +190,7 @@ function ResourceEditor({
         <div className="grid min-w-0 gap-5">
           {routeNameField && renderField(routeNameField)}
           <RouteMatchEditor value={draft.match} onChange={(value) => changeField('match', value)} />
-          <div className={`grid min-w-0 items-start gap-x-4 gap-y-3 ${managedExit || (draft.action === 'dns' && dnsField) ? 'sm:grid-cols-2' : ''}`}>
+          <div className={`grid min-w-0 items-start gap-x-4 gap-y-3 ${managedExit || ((draft.action === 'dns' || tagForward) && dnsField) ? 'sm:grid-cols-2' : ''}`}>
             <div className="field min-w-0 [&_select]:w-full [&_select]:min-w-0">
               <span>动作</span>
               <NativeSelect
@@ -210,7 +209,7 @@ function ResourceEditor({
             {managedExit && (
               <div className="field min-w-0 [&_select]:w-full [&_select]:min-w-0">
                 <span className="flex items-center gap-1">
-                  出口节点
+                  出口节点 <span aria-hidden="true">*</span>
                   {needsRelayPort && (
                     <ContextHelp label="未设置转发端口" icon={AlertCircle}>
                       未设置转发端口，需要去节点管理编辑对应节点填写转发端口。
@@ -219,6 +218,7 @@ function ResourceEditor({
                 </span>
                 <NativeSelect
                   label="出口节点"
+                  required
                   options={
                     exitPending
                       ? [['', '正在加载出口节点…']]
@@ -236,7 +236,11 @@ function ResourceEditor({
                 )}
               </div>
             )}
-            {draft.action === 'dns' && dnsField && renderField({ ...dnsField, required: true })}
+            {(draft.action === 'dns' || tagForward) && dnsField && renderField({
+              ...dnsField,
+              label: tagForward ? '出站标签' : dnsField.label,
+              required: true,
+            })}
             {legacyExit && exitUserField && (
               <div className="min-w-0 sm:col-span-2">
                 {renderField({ ...exitUserField, required: true })}

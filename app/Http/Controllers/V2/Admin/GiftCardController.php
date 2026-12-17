@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\GiftCardCode;
 use App\Models\GiftCardTemplate;
 use App\Models\GiftCardUsage;
+use App\Models\Plan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 
@@ -112,6 +114,8 @@ class GiftCardController extends Controller
             'background_image.url' => '背景图片必须是有效的URL',
         ]);
 
+        $this->validatePlanReward((int) $request->input('type'), $request->input('rewards'));
+
         try {
             $template = GiftCardTemplate::create([
                 'name' => $request->input('name'),
@@ -173,6 +177,13 @@ class GiftCardController extends Controller
             return $this->fail([404, '模板不存在']);
         }
 
+        if (array_key_exists('type', $validatedData) || array_key_exists('rewards', $validatedData)) {
+            $this->validatePlanReward(
+                (int) ($validatedData['type'] ?? $template->type),
+                $validatedData['rewards'] ?? $template->rewards,
+            );
+        }
+
         try {
             $updateData = collect($validatedData)->except('id')->all();
 
@@ -193,6 +204,19 @@ class GiftCardController extends Controller
             ]);
             return $this->fail([500, '更新失败']);
         }
+    }
+
+    private function validatePlanReward(int $type, ?array $rewards): void
+    {
+        if ($type !== GiftCardTemplate::TYPE_PLAN) {
+            return;
+        }
+
+        Validator::make(
+            ['rewards' => $rewards],
+            ['rewards.plan_id' => ['required', 'integer', 'min:1', Rule::exists(Plan::class, 'id')]],
+            ['rewards.plan_id.required' => '请选择奖励套餐', 'rewards.plan_id.exists' => '所选奖励套餐不存在'],
+        )->validate();
     }
 
     /**

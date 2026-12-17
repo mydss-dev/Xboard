@@ -67,14 +67,17 @@ class ManagedRouteExitTest extends TestCase
         ]))->assertUnprocessable()->assertJsonValidationErrors('exit_user_id');
     }
 
-    public function test_machine_command_points_to_a_pinned_owned_release(): void
+    public function test_machine_command_resolves_and_installs_the_same_owned_release(): void
     {
         $this->withoutMiddleware();
         $command = $this->postJson($this->adminPath() . '/server/machine/save', [
             'name' => 'test',
         ])->assertSuccessful()->json('data.install_command');
-        $this->assertStringContainsString('https://github.com/mydss-dev/Xboard-Node/releases/download/v1.13-mydss.1/install.sh', $command);
-        $this->assertStringContainsString("--version 'v1.13-mydss.1' --mode machine", $command);
+        $this->assertStringContainsString("release_base='https://github.com/mydss-dev/Xboard-Node/releases'", $command);
+        $this->assertStringContainsString('"$release_base/latest"', $command);
+        $this->assertStringContainsString('"$release_base/tag/"*) version=${release_url#"$release_base/tag/"}', $command);
+        $this->assertStringContainsString('"$release_base/download/$version/install.sh"', $command);
+        $this->assertStringContainsString('--version "$version" --mode machine', $command);
         $this->assertStringNotContainsString('cedar2025', $command);
     }
 

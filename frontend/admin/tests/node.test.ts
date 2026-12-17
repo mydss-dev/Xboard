@@ -124,7 +124,7 @@ it('rejects new Reality login autofill before any node save request', async () =
 it('generates a missing Reality pair when saving a keyless existing node and preserves a custom Short ID', async () => {
   const original = {
     ...node,
-    protocol_settings: { tls: 2, network: 'tcp', flow: '', reality_settings: { short_id: 'abcd', public_key: null, private_key: '' } },
+    protocol_settings: { tls: 2, network: 'tcp', flow: '', reality_settings: { server_name: 'target.fixture.invalid', short_id: 'abcd', public_key: null, private_key: '' } },
   }
   let saved: RecordData = original
   const f = vi.fn<typeof fetch>(async (_url, init) => {
@@ -140,7 +140,7 @@ it('generates a missing Reality pair when saving a keyless existing node and pre
     flow: '',
     reality_settings: { short_id: 'abcd', public_key: expect.stringMatching(/^[\w-]{43}$/), private_key: expect.stringMatching(/^[\w-]{43}$/) },
   })
-  expect(original.protocol_settings.reality_settings).toEqual({ short_id: 'abcd', public_key: null, private_key: '' })
+  expect(original.protocol_settings.reality_settings).toEqual({ server_name: 'target.fixture.invalid', short_id: 'abcd', public_key: null, private_key: '' })
   expect(f).toHaveBeenCalledTimes(3)
 })
 
@@ -149,6 +149,7 @@ it('does not replace a saved Reality pair when both fields are cleared', async (
     ...node,
     protocol_settings: {
       tls: 2,
+      network: 'tcp',
       reality_settings: { public_key: 'A'.repeat(43), private_key: 'B'.repeat(42) + 'A', short_id: 'abcd' },
     },
   }

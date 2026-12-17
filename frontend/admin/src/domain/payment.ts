@@ -4,6 +4,7 @@ import { verifiedMutation } from '@/domain/mutation'
 import { configObject } from '@/domain/dynamic'
 import { toCents } from '@/domain/user'
 import { money } from '@/domain/format'
+import { requestValue } from '@/domain/request-text'
 export const paymentKeys = [
   'name',
   'payment',
@@ -80,12 +81,44 @@ export async function paymentForm(
     ),
   )
 }
+const builtInRequired: Record<string, Record<string, string>> = {
+  EPay: { url: '易支付网关地址', pid: '易支付商户 ID', key: '易支付通信密钥' },
+  BTCPay: {
+    btcpay_url: 'BTCPay 服务地址',
+    btcpay_storeId: 'BTCPay 商店 ID',
+    btcpay_api_key: 'BTCPay API 密钥',
+    btcpay_webhook_key: 'BTCPay Webhook 通知密钥',
+  },
+}
+export function isRequiredGatewayField(method: string, key: string) {
+  return Object.hasOwn(builtInRequired, method) && Object.hasOwn(builtInRequired[method], key)
+}
+function validateGatewayConfig(method: string, submitted: RecordData) {
+  if (!Object.hasOwn(builtInRequired, method)) return
+  // Validate the version Laravel will persist (blank strings become null).
+  const config = requestValue(submitted) as RecordData
+  for (const [field, label] of Object.entries(builtInRequired[method]))
+    if (typeof config[field] !== 'string' || !config[field]) throw Error(label + '不能为空')
+
+  const isBTCPay = method === 'BTCPay'
+  const raw = String(config[isBTCPay ? 'btcpay_url' : 'url'])
+  let url: URL
+  try {
+    url = new URL(raw)
+    if (!/^https?:\/\//i.test(raw)) throw Error()
+  } catch {
+    throw Error((isBTCPay ? 'BTCPay 服务地址' : '易支付网关地址') + '需要完整 HTTP/HTTPS 地址')
+  }
+  if (isBTCPay && (!raw.endsWith('/') || url.username || url.password || url.search || url.hash))
+    throw Error('BTCPay 服务地址须以 / 结尾，且不能包含账号、查询参数或片段')
+}
 export function paymentPayload(original: RecordData, changes: RecordData, config: RecordData) {
   const payload = pick({ ...original, ...changes }, paymentKeys)
   payload.config = configObject(config)
   if (typeof payload.name !== 'string' || !payload.name.trim()) throw Error('显示名称不能为空')
   payload.name = payload.name.trim()
   if (typeof payload.payment !== 'string' || !payload.payment) throw Error('请选择支付网关')
+  validateGatewayConfig(payload.payment, payload.config as RecordData)
   if (!Object.keys(payload.config as RecordData).length) throw Error('网关配置不能为空')
   if (Object.hasOwn(changes, 'fixed_yuan'))
     payload.handling_fee_fixed =
@@ -124,7 +157,7 @@ function normalize(row: RecordData) {
   return r
 }
 function verify(expected: RecordData, row: RecordData) {
-  const diff = equivalent(normalize(expected), normalize(row))
+  const diff = equivalent(normalize(requestValue(expected) as RecordData), normalize(row))
   if (diff.length) throw new ReadbackError(diff)
 }
 export async function savePayment(
@@ -158,8 +191,8 @@ export async function savePayment(
             : rows.filter(
                 (r) =>
                   !before.some((p) => p.id === r.id) &&
-                  r.name === payload.name &&
-                  r.payment === payload.payment,
+                  r.name === requestValue(payload.name) &&
+                  r.payment === requestValue(payload.payment),
               )
       if (matches.length !== 1) throw new ReadbackError(['无法唯一确认支付渠道'])
       return { ...matches[0], config: configObject(matches[0].config) }

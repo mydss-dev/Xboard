@@ -1,4 +1,5 @@
 import type { RecordData } from '@/api/client'
+import { requestText } from '@/domain/request-text'
 export const routeActions: [string, string][] = [
   ['block', '禁止访问'],
   ['direct', '直连'],
@@ -6,13 +7,21 @@ export const routeActions: [string, string][] = [
   ['proxy_relay', '转发到节点'],
   ['proxy_node', '转发到节点（专用账号）'],
 ]
-export function routePayload(values: RecordData): RecordData {
-  const match = routeMatches(values.match).filter((line) => line.trim() !== '')
+export function editableRouteActions(original: RecordData): [string, string][] {
+  const actions = routeActions.filter(([key]) => key !== 'proxy_node' || original.action === key)
+  return original.id != null && original.action === 'proxy'
+    ? [...actions, ['proxy', '指定出站（原有标签）']]
+    : actions
+}
+export function routePayload(values: RecordData, original?: RecordData): RecordData {
+  const match = routeMatches(values.match).filter((line) => requestText(line) !== '')
   if (!match.length) throw Error('匹配规则需要至少一条非空字符串')
-  if (!routeActions.some(([key]) => key === values.action)) throw Error('请选择有效的路由动作')
-  const needsValue = values.action === 'dns'
-  if (needsValue && (typeof values.action_value !== 'string' || !values.action_value.trim()))
-    throw Error('请填写 DNS 服务器')
+  const tagForward = values.action === 'proxy' && original?.id != null && original.action === 'proxy'
+  if (!tagForward && !routeActions.some(([key]) => key === values.action))
+    throw Error('请选择有效的路由动作')
+  const needsValue = tagForward || values.action === 'dns'
+  if (needsValue && (typeof values.action_value !== 'string' || !requestText(values.action_value)))
+    throw Error(tagForward ? '请填写出站标签' : '请填写 DNS 服务器')
   const legacy = values.action === 'proxy_node'
   const managed = legacy || values.action === 'proxy_relay'
   if (managed && !validRouteId(values.exit_node_id)) throw Error('请选择出口节点')

@@ -186,6 +186,8 @@ export function UserEditor({
                 : []),
             ]
             spec.disabled = planUnavailable
+            if (planChanged && view.plan_id != null && (draft.plan_id == null || draft.plan_id === ''))
+              spec.hint = '保存后会撤回原套餐的节点权限和流量额度。'
           }
           if (field.key === 'invite_user_email') {
             if (originalDraft.invite_user_email && !String(draft.invite_user_email ?? '').trim()) {
@@ -360,13 +362,13 @@ export function UserCreateDialog({
           : []),
       ],
       disabled: plans.isPending || plans.isError || plans.isFetching,
-      hint: '未选套餐时，按系统试用设置分配套餐与到期时间。',
+      hint: '未选套餐时，按系统试用设置分配。',
     },
     {
       key: 'expired_at',
       label: '到期时间',
       kind: 'datetime',
-      hint: '选择套餐后，留空为长期有效。',
+      hint: '留空时，所选套餐长期有效；自动分配试用时使用系统试用期。',
     },
   ]
   return (

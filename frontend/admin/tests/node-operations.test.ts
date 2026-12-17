@@ -22,15 +22,17 @@ it('starts every supported protocol off the subscription list with the backend e
       show: false,
       machine_id: null,
       group_ids: [],
+      port: '',
+      server_port: '',
     })
     expect(() =>
-      nodePayload({ ...node, name: 'fixture', host: 'fixture.invalid' }, {}),
+      nodePayload({ ...node, name: 'fixture', host: 'fixture.invalid', port: '443', server_port: '443' }, {}),
     ).not.toThrow()
   }
 })
-it('copies via the original API and retains enabled state, machine and protocol settings', async () => {
+it('copies as disabled and retains machine and protocol settings', async () => {
   const source = {
-    ...newNode(),
+    ...newNode(), port: '443', server_port: '443',
     id: 7,
     name: 'live',
     show: true,
@@ -41,15 +43,16 @@ it('copies via the original API and retains enabled state, machine and protocol 
     d: 20,
     protocol_settings: { tls: 2, reality_settings: { private_key: 'fixture' } },
   }
-  const copied = { ...source, id: 8, show: false, code: null, u: 0, d: 0 },
+  const copied = { ...source, id: 8, show: false, enabled: false, code: null, u: 0, d: 0 },
     f = vi
       .fn()
       .mockResolvedValueOnce(json([source]))
       .mockResolvedValueOnce(json(true))
       .mockResolvedValueOnce(json([source, copied]))
   const rows = await duplicateNode(api(f), source)
+  expect(rows[0]).toEqual(source)
   expect(rows[1]).toMatchObject({
-    enabled: true,
+    enabled: false,
     machine_id: 3,
     name: 'live',
     show: false,
@@ -62,8 +65,20 @@ it('copies via the original API and retains enabled state, machine and protocol 
   expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({ id: 7 })
 })
 
+it('does not confirm success if an older backend kept the copied node running', async () => {
+  const source = { ...newNode(), id: 7, enabled: true, machine_id: 3, port: '10443', server_port: '10443' }
+  const activeCopy = { ...source, id: 8, show: false, code: null, u: 0, d: 0 }
+  const f = vi.fn().mockResolvedValueOnce(json([source])).mockResolvedValueOnce(json(true))
+    .mockResolvedValueOnce(json([source, activeCopy]))
+  await expect(duplicateNode(api(f), source)).rejects.toThrow('enabled')
+  expect(f.mock.calls).toHaveLength(3)
+})
+
 it('accepts backend protocol defaults on create without ignoring input loss', async () => {
-  const draft = { ...newNode(), name: 'fixture', host: 'fixture.invalid' }
+  const draft = {
+    ...newNode(), port: '443', server_port: '443', name: 'fixture', host: 'fixture.invalid',
+    protocol_settings: { tls: 0, network: 'tcp' },
+  }
   const f = vi
     .fn()
     .mockResolvedValueOnce(json([]))
@@ -80,8 +95,16 @@ it('accepts backend protocol defaults on create without ignoring input loss', as
     )
   expect((await createNode(api(f), draft)).id).toBe(11)
 })
+it('does not accept losing an explicitly submitted multiplex default', async () => {
+  const draft = { ...newNode(), port: '443', server_port: '443', name: 'fixture', host: 'fixture.invalid' }
+  const f = vi.fn()
+    .mockResolvedValueOnce(json([]))
+    .mockResolvedValueOnce(json(true))
+    .mockResolvedValueOnce(json([{ ...draft, id: 11, protocol_settings: { tls: 0, network: 'tcp' } }]))
+  await expect(createNode(api(f), draft)).rejects.toThrow('protocol_settings.multiplex')
+})
 it('updates only selected IDs and sends explicit false values', async () => {
-  const original = { ...newNode(), id: 11, show: true }
+  const original = { ...newNode(), port: '443', server_port: '443', id: 11, show: true }
   const f = vi
     .fn()
     .mockResolvedValueOnce(json([original]))
@@ -132,8 +155,8 @@ it('creates a new Reality node with a matching key pair and Short ID when both k
     return json(written ? [{ ...written, id: 61 }] : [])
   })
   const result = await createNode(api(f), {
-    ...newNode(), name: 'fixture', host: 'fixture.invalid',
-    protocol_settings: { tls: 2, network: 'tcp', flow: '', reality_settings: { public_key: '', private_key: '', short_id: '' } },
+    ...newNode(), port: '443', server_port: '443', name: 'fixture', host: 'fixture.invalid',
+    protocol_settings: { tls: 2, network: 'tcp', flow: '', reality_settings: { server_name: 'target.fixture.invalid', public_key: '', private_key: '', short_id: '' } },
   })
   const settings = result.protocol_settings as { flow: string; reality_settings: Record<string, string> }
   const keys = settings.reality_settings
@@ -149,8 +172,8 @@ it('creates a new Reality node with a matching key pair and Short ID when both k
 it('does not make a request for a new Reality node with only one key', async () => {
   const f = vi.fn<typeof fetch>()
   await expect(createNode(api(f), {
-    ...newNode('trojan'), name: 'fixture', host: 'fixture.invalid',
-    protocol_settings: { tls: 2, network: 'tcp', reality_settings: { public_key: 'A'.repeat(43) } },
+    ...newNode('trojan'), port: '443', server_port: '443', name: 'fixture', host: 'fixture.invalid',
+    protocol_settings: { tls: 2, network: 'tcp', reality_settings: { server_name: 'target.fixture.invalid', public_key: 'A'.repeat(43) } },
   })).rejects.toThrow('一并填写')
   expect(f).not.toHaveBeenCalled()
 })

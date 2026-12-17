@@ -66,7 +66,7 @@ class PaymentController extends Controller
         $params = $request->validate([
             'name' => 'required',
             'icon' => 'nullable',
-            'payment' => 'required',
+            'payment' => 'required|string',
             'config' => 'required',
             'notify_domain' => 'nullable|url',
             'handling_fee_fixed' => 'nullable|integer',
@@ -79,6 +79,44 @@ class PaymentController extends Controller
             'handling_fee_fixed.integer' => '固定手续费格式有误',
             'handling_fee_percent.between' => '百分比手续费范围须在0-100之间'
         ]);
+        // Only enforce these built-in contracts here. Other installed gateways
+        // continue to use their existing config shape.
+        $rules = match ($params['payment']) {
+            'EPay' => [
+                'config.url' => 'required|string|url:http,https',
+                'config.pid' => 'required|string',
+                'config.key' => 'required|string',
+            ],
+            'BTCPay' => [
+                'config.btcpay_url' => [
+                    'bail', 'required', 'string', 'url:http,https',
+                    static function ($attribute, $value, $fail) {
+                        $url = parse_url($value);
+                        if (!is_array($url) || !str_ends_with($value, '/')
+                            || isset($url['user']) || isset($url['pass'])
+                            || isset($url['query']) || isset($url['fragment'])) {
+                            $fail('BTCPay 服务地址须以 / 结尾，且不能包含账号、查询参数或片段');
+                        }
+                    },
+                ],
+                'config.btcpay_storeId' => 'required|string',
+                'config.btcpay_api_key' => 'required|string',
+                'config.btcpay_webhook_key' => 'required|string',
+            ],
+            default => [],
+        };
+        if ($rules) {
+            $request->validate($rules, [], [
+                'config.url' => '易支付网关地址',
+                'config.pid' => '易支付商户 ID',
+                'config.key' => '易支付通信密钥',
+                'config.btcpay_url' => 'BTCPay 服务地址',
+                'config.btcpay_storeId' => 'BTCPay 商店 ID',
+                'config.btcpay_api_key' => 'BTCPay API 密钥',
+                'config.btcpay_webhook_key' => 'BTCPay Webhook 通知密钥',
+            ]);
+        }
+
         if ($request->input('id')) {
             $payment = Payment::find($request->input('id'));
             if (!$payment)

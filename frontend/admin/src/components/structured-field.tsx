@@ -476,17 +476,18 @@ function ValueEditor({
     <div className={kind === 'boolean' ? 'field field-switch' : 'field'}>
       {spec?.help ? (
         <div className="flex min-w-0 items-center gap-1.5">
-          <label htmlFor={id} className="text-sm font-medium">{label}</label>
+          <label htmlFor={id} className="text-sm font-medium">{label}{spec?.required && <span aria-hidden="true"> *</span>}</label>
           <ContextHelp label={label + '说明'}>{spec.help}</ContextHelp>
         </div>
       ) : (
-        <label htmlFor={id}>{label}</label>
+        <label htmlFor={id}>{label}{spec?.required && <span aria-hidden="true"> *</span>}</label>
       )}
       {kind === 'select' ? (
         <select
           id={id}
           aria-label={label}
           className="native-select w-full"
+          aria-required={spec?.required}
           value={value == null ? '' : String(value)}
           onChange={(e) =>
             onChange(

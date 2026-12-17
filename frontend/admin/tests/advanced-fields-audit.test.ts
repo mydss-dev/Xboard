@@ -117,7 +117,7 @@ const protocolCases: Record<string, RecordData> = {
     extra,
   },
   anytls: { tls, alpn: 'h2', padding_scheme: ['stop=8', '0=30-30'], extra },
-  socks: { tls: 1, tls_settings: tls, extra },
+  socks: { tls: 0, tls_settings: tls, extra },
   http: { tls: 1, tls_settings: tls, extra },
   naive: { tls: 1, tls_settings: tls, extra },
   mieru: {
@@ -155,7 +155,7 @@ it.each(nodeTypes)(
   '%s: edits advanced settings with boundary normalization, original request and 0/false/null preserved',
   async (type) => {
     let row = {
-      ...newNode(type),
+      ...newNode(type), port: '443', server_port: '443',
       id: 1,
       name: 'original',
       host: 'fixture.test',
@@ -194,7 +194,7 @@ it.each(nodeTypes)(
       return json(rows)
     })
     const saved = await createNode(api, {
-      ...newNode(type),
+      ...newNode(type), port: '443', server_port: '443',
       name: '  created  ',
       host: 'fixture.test',
       protocol_settings: protocolCases[type],
@@ -208,7 +208,7 @@ it.each(nodeTypes)(
 )
 it('does not accept changed internal protocol text as middleware normalization', async () => {
   let row: RecordData = {
-    ...newNode('vless'),
+    ...newNode('vless'), port: '443', server_port: '443',
     id: 1,
     name: 'node',
     host: 'fixture.test',

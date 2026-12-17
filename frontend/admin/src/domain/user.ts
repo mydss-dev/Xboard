@@ -59,9 +59,11 @@ export function userPayload(original: RecordData, changes: RecordData): RecordDa
     ['download_gib', 'd'],
   ])
     if (Object.hasOwn(changes, field)) {
-      const rawBytes = Number(changes[field]) * 1073741824
-      const bytes = field === 'transfer_gib' ? rawBytes : Math.round(rawBytes)
-      if (!Number.isSafeInteger(bytes) || bytes < 0) throw Error('流量需对应非负整数字节')
+      const gib = changes[field]
+      if (typeof gib !== 'number' || !Number.isFinite(gib) || gib < 0)
+        throw Error('流量需要非负的有效数字')
+      const bytes = Math.round(gib * 1073741824)
+      if (!Number.isSafeInteger(bytes)) throw Error('流量超出可处理范围')
       payload[key] = bytes
     }
   for (const key of moneyKeys)
@@ -105,12 +107,24 @@ export async function findUser(api: XboardApi, email: string) {
 export async function saveUser(api: XboardApi, original: RecordData, changes: RecordData) {
   const payload = userPayload(original, changes),
     latest = await userDetail(api, original.id)
-  const checked = [...Object.keys(pick(payload, userKeys)), 'invite_user_id']
+  const detachingPlan = original.plan_id != null && payload.plan_id === null
+  const clearedEntitlement = {
+    group_id: null,
+    transfer_enable: 0,
+    speed_limit: null,
+    device_limit: null,
+  }
+  const checked = [
+    ...Object.keys(pick(payload, userKeys)),
+    'invite_user_id',
+    ...(detachingPlan ? Object.keys(clearedEntitlement) : []),
+  ]
   const before = pick(original, checked),
     fresh = pick(latest, checked)
   if (equivalent(before, fresh).length) throw Error('用户资料已被其他操作更新，请重新加载后编辑')
   const expected: RecordData = {
     ...pick(payload, userKeys),
+    ...(detachingPlan ? clearedEntitlement : {}),
     invite_user_id: original.invite_user_id,
   }
   if (!Object.hasOwn(changes, 'invite_user_email') && latest.invite_user_id != null) {
@@ -253,9 +267,7 @@ export async function generateUsers(api: XboardApi, input: RecordData) {
   })
 }
 function generatedExpiryMatches(payload: RecordData, saved: RecordData) {
-  // Without an explicit plan, UserService may assign the configured trial and
-  // replace expired_at. Read back that server default rather than report failure.
-  if (payload.plan_id == null && saved.plan_id != null) return true
+  // With no explicit plan or date, the server can assign a trial expiration.
   if (payload.plan_id == null && payload.expired_at == null) return true
   return (
     (saved.expired_at == null ? null : Number(saved.expired_at)) ===
