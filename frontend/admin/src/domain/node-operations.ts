@@ -3,19 +3,25 @@ import { nodePayload, nodeKeys, nodeRequestDefaults, nodeTransportReadbackShape,
 import { canonical, pick, equivalent, ReadbackError } from '@/domain/records'
 import { verifiedMutation } from '@/domain/mutation'
 import { requestValue } from '@/domain/request-text'
-export const nodeTypes = [
-  'shadowsocks',
-  'vless',
-  'vmess',
-  'trojan',
-  'hysteria',
-  'tuic',
-  'anytls',
-  'socks',
-  'http',
-  'naive',
-  'mieru',
-]
+const nodeProtocolLabels = {
+  shadowsocks: 'Shadowsocks',
+  vless: 'VLESS',
+  vmess: 'VMess',
+  trojan: 'Trojan',
+  hysteria: 'Hysteria',
+  tuic: 'TUIC',
+  anytls: 'AnyTLS',
+  socks: 'SOCKS',
+  http: 'HTTP',
+  naive: 'Naive',
+  mieru: 'Mieru',
+} as const
+export const nodeTypes = Object.keys(nodeProtocolLabels)
+export function nodeProtocolLabel(type: string): string {
+  return Object.hasOwn(nodeProtocolLabels, type)
+    ? nodeProtocolLabels[type as keyof typeof nodeProtocolLabels]
+    : type
+}
 export function protocolDefaults(type: string): RecordData {
   const multiplex = {
     enabled: false, protocol: 'smux', max_connections: 4, padding: false,

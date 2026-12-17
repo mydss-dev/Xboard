@@ -6,7 +6,7 @@ import { isRecord, type RecordData } from '@/api/client'
 import { type FieldSpec, fieldsToDraft, parseDraft } from '@/domain/forms'
 import { canonical } from '@/domain/records'
 import { saveNode, nodeFormView, nodeFormChanges, canGenerateRealityKeys, canGenerateRealityShortId, hasNoRealityKeys } from '@/domain/node'
-import { createNode, nodeTypes, protocolDefaults } from '@/domain/node-operations'
+import { createNode, nodeProtocolLabel, nodeTypes, protocolDefaults } from '@/domain/node-operations'
 import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
 import { Field, ErrorBox } from '@/components/common'
@@ -234,7 +234,7 @@ export function NodeEditor({
       title={
         (creating ? '新增节点' : '编辑节点') +
         ' · ' +
-        (source.name || String(source.type).toUpperCase())
+        (source.name || nodeProtocolLabel(String(source.type)))
       }
       description=""
       dirty={dirty || (activeTab === 'protocol' && canGenerateKeys)}
@@ -261,7 +261,7 @@ export function NodeEditor({
                   key: 'type',
                   label: '协议类型',
                   required: true,
-                  options: nodeTypes.map((n) => [n, n.toUpperCase()]),
+                  options: nodeTypes.map((n) => [n, nodeProtocolLabel(n)]),
                 }}
                 value={source.type}
                 onChange={(value) => {

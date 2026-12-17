@@ -7,12 +7,29 @@ import {
   updateNodes,
   sortNodes,
   nodeTypes,
+  nodeProtocolLabel,
 } from '../src/domain/node-operations'
 import { nodePayload } from '../src/domain/node'
 import { changeProtocolPath, vlessFlowOptions } from '../src/domain/protocol'
 const json = (data: unknown) => new Response(JSON.stringify({ data }))
 const api = (f: typeof fetch) =>
   new XboardApi({ apiOrigin: 'https://backend.example', securePath: 'x' }, '', f)
+it('preserves protocol ids while displaying their usual casing', () => {
+  expect(nodeTypes.map((type) => [type, nodeProtocolLabel(type)])).toEqual([
+    ['shadowsocks', 'Shadowsocks'],
+    ['vless', 'VLESS'],
+    ['vmess', 'VMess'],
+    ['trojan', 'Trojan'],
+    ['hysteria', 'Hysteria'],
+    ['tuic', 'TUIC'],
+    ['anytls', 'AnyTLS'],
+    ['socks', 'SOCKS'],
+    ['http', 'HTTP'],
+    ['naive', 'Naive'],
+    ['mieru', 'Mieru'],
+  ])
+  expect(nodeProtocolLabel('custom')).toBe('custom')
+})
 it('starts every supported protocol off the subscription list with the backend enabled default', () => {
   for (const type of nodeTypes) {
     const node = newNode(type)
