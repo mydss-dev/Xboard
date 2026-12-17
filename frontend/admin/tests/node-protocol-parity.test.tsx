@@ -57,10 +57,23 @@ it('shows the active uTLS dropdown and agreed Reality controls, not TLS controls
   expect(reality).toContain('<option value="chrome" selected="">Chrome</option>')
   expect(reality).toContain('xtls-rprx-vision')
   const position = (label: string) => reality.indexOf(`aria-label="${label}"`)
-  expect(position('Short ID')).toBeGreaterThan(-1)
-  expect(position('Short ID')).toBeLessThan(position('Flow'))
-  expect(position('Flow')).toBeLessThan(position('允许不安全'))
+  const keysDisclosure = (html: string) =>
+    html.match(/<details class="group rounded-lg border p-4"><summary[^>]*>Reality 密钥与 Short ID[\s\S]*?<\/details>/)?.[0]
+  const emptyKeys = keysDisclosure(reality)
+  expect(emptyKeys).toContain('Reality 公钥')
+  expect(emptyKeys).toContain('Reality 私钥')
+  expect(emptyKeys).toContain('aria-label="Short ID"')
+  expect(emptyKeys).toContain('留空自动生成')
+  expect(emptyKeys).not.toContain('允许不安全')
+  expect(emptyKeys).not.toContain('aria-label="Flow"')
+  expect(position('允许不安全')).toBeLessThan(position('Short ID'))
+  expect(position('Flow')).toBeLessThan(position('Short ID'))
   expect(position('允许不安全')).toBeLessThan(position('开启 uTLS'))
+  const configured = keysDisclosure(render('vless', { tls: 2, reality_settings: {
+    public_key: 'fixture-public', private_key: 'fixture-private', short_id: '0102',
+  } }))
+  expect(configured).toContain('已配置')
+  expect(configured?.split('</summary>')[0]).not.toContain('fixture-')
   expect(position('开启 uTLS')).toBeLessThan(position('指纹'))
   const utlsDisclosure = (html: string) =>
     html.match(/<details class="group rounded-lg border p-4"><summary[^>]*>uTLS[\s\S]*?<\/details>/)?.[0]
