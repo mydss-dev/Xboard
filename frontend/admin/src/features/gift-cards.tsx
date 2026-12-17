@@ -358,7 +358,6 @@ function GiftTable({
         )}
       </PageActions>
       <OperationFeedback operation={operation} />
-      {openingTemplate && <p className="mb-3 text-sm text-muted-foreground" role="status">正在读取模板…</p>}
       {templateReadError && (
         <div className="mb-3">
           <ErrorBox error={templateReadError.error} retry={() => void openTemplate(templateReadError.id)} />

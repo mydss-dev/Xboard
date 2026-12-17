@@ -118,7 +118,7 @@ export function Plans() {
                 refresh().catch((e) => toast.error(e.message))
               }}
             />
-      <EditorReadFeedback pending={editor.pending} failure={editor.failure} retry={editor.retry} />
+      <EditorReadFeedback failure={editor.failure} retry={editor.retry} />
             <Button
               type="button"
               variant="outline"

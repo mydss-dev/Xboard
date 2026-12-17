@@ -47,20 +47,12 @@ export function useEditorRead<T>(read: (id: unknown | null, signal: AbortSignal)
 }
 
 export function EditorReadFeedback({
-  pending,
   failure,
   retry,
 }: {
-  pending: boolean
   failure: { error: unknown } | null
   retry: () => void
 }) {
-  if (pending)
-    return (
-      <p className="mb-3 text-sm text-muted-foreground" role="status">
-        正在读取编辑资料…
-      </p>
-    )
   if (!failure) return null
   return (
     <div className="mb-3">

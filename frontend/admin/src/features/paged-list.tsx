@@ -220,11 +220,6 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                 }
               }}
             />
-            {users && openingUser && (
-              <span role="status" className="text-sm text-muted-foreground">
-                正在读取用户…
-              </span>
-            )}
             {users && (
               <Button type="button" variant="outline" onClick={() => setFiltering(true)}>
                 筛选{conditions.length ? `（${conditions.length}）` : ''}

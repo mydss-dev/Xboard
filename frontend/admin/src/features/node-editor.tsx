@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
@@ -65,9 +65,9 @@ function NodeProtocolSelect({ value, onChange }: { value: string; onChange: (typ
   )
 }
 
-const basics: FieldSpec[] = [
-  { key: 'name', label: '节点名称', placeholder: '例如：日本 01', required: true },
-  { key: 'code', label: '自定义节点 ID', placeholder: '选填' },
+const nodeName: FieldSpec = { key: 'name', label: '节点名称', placeholder: '例如：日本 01', required: true }
+const customNodeId: FieldSpec = { key: 'code', label: '自定义节点 ID', placeholder: '选填' }
+const nodeConnection: FieldSpec[] = [
   { key: 'host', label: '连接地址', placeholder: '例如：node.example.com', required: true },
   { key: 'port', label: '连接端口', placeholder: '例如：10016', required: true },
   { key: 'server_port', label: '服务端口', placeholder: '例如：10016', required: true },
@@ -81,15 +81,17 @@ const basics: FieldSpec[] = [
     placeholder: '选填',
     help: '用于接收其他节点转发的公网 TCP 端口。留空时，本节点不可作为转发出口。填写后，请确认其他节点能连通该端口。',
   },
-  {
-    key: 'rate',
-    label: '流量倍率',
-    placeholder: '例如：1.0',
-    kind: 'number',
-    required: true,
-    min: 0,
-  },
 ]
+const nodeRate: FieldSpec = {
+  key: 'rate',
+  label: '流量倍率',
+  placeholder: '例如：1.0',
+  kind: 'number',
+  required: true,
+  min: 0,
+}
+const basics = [nodeName, customNodeId, ...nodeConnection, nodeRate]
+const creationBasics = [nodeName, ...nodeConnection, customNodeId, nodeRate]
 const protocol: FieldSpec = {
   key: 'protocol_settings',
   label: '其他协议设置',
@@ -189,9 +191,17 @@ export function NodeEditor({
     setDraft({ ...draft, [key]: value })
     operation.clearVerified()
   }
-  function render(fields: FieldSpec[]) {
+  function changeProtocol(value: string) {
+    protocolDrafts.current[String(source.type)] = String(draft.protocol_settings)
+    const settings =
+      protocolDrafts.current[value] ?? JSON.stringify(protocolDefaults(value), null, 2)
+    setSource({ ...source, type: value })
+    setDraft({ ...draft, protocol_settings: settings })
+  }
+  function render(fields: FieldSpec[], first?: ReactNode) {
     return (
       <div className="form-grid">
+        {first}
         {fields.map((spec) =>
           spec.key === 'tags' ? (
             <div key={spec.key} className="field col-span-full">
@@ -299,29 +309,12 @@ export function NodeEditor({
           <TabsTrigger value="certificate">证书</TabsTrigger>
         </TabsList>
         <TabsContent value="basic">
-          {creating && (
-            <div className="form-grid mb-5">
-              <NodeProtocolSelect
-                value={String(source.type)}
-                onChange={(value) => {
-                  protocolDrafts.current[String(source.type)] = String(draft.protocol_settings)
-                  const settings =
-                    protocolDrafts.current[value] ??
-                    JSON.stringify(protocolDefaults(value), null, 2)
-                  const next = {
-                    ...source,
-                    type: value,
-                  }
-                  setSource(next)
-                  setDraft({
-                    ...draft,
-                    protocol_settings: settings,
-                  })
-                }}
-              />
-            </div>
-          )}
-          {render(basics)}
+          {creating
+            ? render(
+                creationBasics,
+                <NodeProtocolSelect value={String(source.type)} onChange={changeProtocol} />,
+              )
+            : render(basics)}
         </TabsContent>
         <TabsContent value="protocol">
           {settings ? (
