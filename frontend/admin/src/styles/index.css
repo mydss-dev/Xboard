@@ -4,6 +4,11 @@
 :root {
   color-scheme: light;
   --radius: 0.625rem;
+  /* Keep standard controls equal; compact table actions are a separate size. */
+  --control-height: 36px;
+  --control-touch-height: 44px;
+  --field-label-height: 20px;
+  --field-gap: 8px;
   --background: #fff;
   --foreground: #18181b;
   --card: #fff;
@@ -341,7 +346,7 @@
   font-size: 12px;
 }
 .native-select {
-  height: 36px;
+  height: var(--control-height);
   border: 1px solid var(--input);
   border-radius: 6px;
   padding: 0 32px 0 12px;
@@ -678,7 +683,7 @@ input[type='checkbox']:disabled {
 .field .color-picker {
   flex: 0 0 40px;
   width: 40px;
-  height: 36px;
+  height: var(--control-height);
   padding: 3px;
   cursor: pointer;
   background: var(--background);
@@ -692,16 +697,16 @@ input[type='checkbox']:disabled {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--field-gap);
   min-width: 0;
   font-size: 14px;
-  line-height: 20px;
+  line-height: var(--field-label-height);
 }
 label.field,
 .field > label {
   font-size: 14px;
   font-weight: 500;
-  line-height: 20px;
+  line-height: var(--field-label-height);
 }
 .field-switch {
   display: grid;
@@ -709,8 +714,8 @@ label.field,
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   align-content: center;
-  min-height: 44px;
-  padding: 8px 12px;
+  min-height: var(--control-height);
+  padding: 6px 12px;
   border: 1px solid var(--border);
   border-radius: 6px;
 }
@@ -818,7 +823,7 @@ label.field,
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
   .settings-address-switch {
-    padding-top: 26px;
+    padding-top: calc(var(--field-label-height) + var(--field-gap));
   }
 }
 .sticky-save {
@@ -1026,10 +1031,24 @@ label.field,
   .page-actions .native-select,
   .selection-toolbar :is(button, select),
   .toolbar :is(input:not([type='checkbox']), select, button),
-  .field :is(input:not([type='checkbox']), select),
   .pager :is(button, select),
   [data-slot='dialog-footer'] button:not([role='checkbox']) {
-    min-height: 44px;
+    min-height: var(--control-touch-height);
+  }
+  .field {
+    --control-height: var(--control-touch-height);
+  }
+  .field-switch > [data-slot='switch'] {
+    position: relative;
+  }
+  .field-switch > [data-slot='switch']::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: -6px;
+    width: var(--control-touch-height);
+    height: var(--control-touch-height);
+    transform: translateY(-50%);
   }
   [data-slot='tabs-list'] {
     min-height: 44px;
