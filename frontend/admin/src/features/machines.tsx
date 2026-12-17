@@ -1090,17 +1090,7 @@ export function Machines() {
                   '备注',
                   '操作',
                 ].map((t) => (
-                  <TableHead key={t}>
-                    {t}
-                    {t === '运行版本' && release.isError && (
-                      <span
-                        className="ml-2 text-xs font-normal text-muted-foreground"
-                        role="status"
-                      >
-                        检查失败
-                      </span>
-                    )}
-                  </TableHead>
+                  <TableHead key={t}>{t}</TableHead>
                 ))}
               </TableRow>
             </TableHeader>
