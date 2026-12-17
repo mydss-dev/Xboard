@@ -279,11 +279,7 @@ export function NodeEditor({
     <EditorDialog
       size="wide"
       className="editor-dialog-fit"
-      title={
-        (creating ? '新增节点' : '编辑节点') +
-        ' · ' +
-        (source.name || nodeProtocolLabel(String(source.type)))
-      }
+      title={creating ? '新增节点' : '编辑节点 · ' + (source.name || nodeProtocolLabel(String(source.type)))}
       description=""
       dirty={dirty || (activeTab === 'protocol' && canGenerateKeys)}
       navigationDirty={dirty}
@@ -303,7 +299,7 @@ export function NodeEditor({
         </TabsList>
         <TabsContent value="basic">
           {creating && (
-            <div className="mb-5">
+            <div className="form-grid mb-5">
               <NodeProtocolSelect
                 value={String(source.type)}
                 onChange={(value) => {
