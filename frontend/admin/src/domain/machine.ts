@@ -6,6 +6,80 @@ import { updateNodes } from '@/domain/node-operations'
 export const machineKeys = ['name', 'notes', 'is_active'] as const
 const prefix = 'server/machine/'
 export const machines = (api: XboardApi) => api.list(prefix + 'fetch')
+type UpgradeState = 'pending' | 'running' | 'succeeded' | 'failed'
+type MachineUpgrade = { id: string; version: string; state: UpgradeState }
+const stableRelease = /^v(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})$/
+
+export function machineVersion(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null
+}
+
+export function compareMachineVersions(current: unknown, latest: unknown): number | null {
+  const left = typeof current === 'string' ? stableRelease.exec(current) : null
+  const right = typeof latest === 'string' ? stableRelease.exec(latest) : null
+  if (!left || !right) return null
+  for (let index = 1; index <= 3; index++) {
+    const delta = Number(left[index]) - Number(right[index])
+    if (delta !== 0) return Math.sign(delta)
+  }
+  return 0
+}
+
+export function machineUpgrade(row: RecordData): MachineUpgrade | null {
+  const info = row.upgrade
+  if (
+    !isRecord(info) ||
+    typeof info.id !== 'string' ||
+    !info.id ||
+    typeof info.version !== 'string' ||
+    !stableRelease.test(info.version)
+  )
+    return null
+  const state = info.state
+  if (state !== 'pending' && state !== 'running' && state !== 'succeeded' && state !== 'failed')
+    return null
+  return { id: info.id, version: info.version, state }
+}
+
+export function machineUpgradeInProgress(row: RecordData): boolean {
+  const state = machineUpgrade(row)?.state
+  return state === 'pending' || state === 'running'
+}
+
+export function machineCanUpgrade(
+  row: RecordData,
+  online: boolean | null,
+  latest: string | null,
+): boolean {
+  if (
+    online !== true ||
+    row.is_active !== true ||
+    row.upgrade_capable !== true ||
+    machineUpgradeInProgress(row)
+  )
+    return false
+  const version = machineVersion(row.version)
+  if (!version || !stableRelease.test(version)) return false
+  return latest === null || compareMachineVersions(version, latest) === -1
+}
+
+export async function latestMachineRelease(api: XboardApi): Promise<string> {
+  const data = await api.admin(prefix + 'latest-release')
+  if (!isRecord(data) || typeof data.version !== 'string' || !stableRelease.test(data.version))
+    throw Error('未取得有效的最新正式版')
+  return data.version
+}
+
+export async function requestMachineUpgrade(api: XboardApi, id: unknown, version: string) {
+  if (
+    typeof id !== 'number' ||
+    !Number.isSafeInteger(id) ||
+    id <= 0 ||
+    !stableRelease.test(version)
+  )
+    throw Error('请选择有效的主机和正式版本')
+  return api.admin(prefix + 'upgrade', { id, version })
+}
 // Match the five-minute liveness window used by the server's node status.
 export function machineHeartbeatOnline(lastSeenAt: unknown, nowMs: number): boolean | null {
   if (lastSeenAt === null) return false

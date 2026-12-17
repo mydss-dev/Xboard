@@ -31,6 +31,8 @@ class ServerMachine extends Model
         'is_active' => 'boolean',
         'last_seen_at' => 'integer',
         'load_status' => 'array',
+        'upgrade_capable' => 'boolean',
+        'upgrade_status' => 'array',
         'created_at' => 'timestamp',
         'updated_at' => 'timestamp',
     ];

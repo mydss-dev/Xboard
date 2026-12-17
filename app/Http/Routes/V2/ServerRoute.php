@@ -36,6 +36,8 @@ class ServerRoute
         ], function ($route) {
             $route->post('nodes', [MachineController::class, 'nodes']);
             $route->post('status', [MachineController::class, 'status']);
+            $route->post('upgrade/claim', [MachineController::class, 'claimUpgrade']);
+            $route->post('upgrade/failed', [MachineController::class, 'failUpgrade']);
         });
     }
 }

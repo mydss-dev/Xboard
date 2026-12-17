@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Server;
 use App\Models\ServerMachine;
 use App\Models\ServerMachineLoadHistory;
+use App\Services\MachineUpgrade;
 use App\Services\NodeSyncService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,12 +31,30 @@ class MachineController extends Controller
                     'last_seen_at' => $machine->last_seen_at,
                     'load_status' => $machine->load_status,
                     'servers_count' => $machine->servers_count,
+                    'version' => $machine->agent_version,
+                    'upgrade_capable' => (bool) $machine->upgrade_capable,
+                    'upgrade' => MachineUpgrade::forList($machine),
                     'created_at' => $machine->created_at,
                     'updated_at' => $machine->updated_at,
                 ];
             });
 
         return $this->success($machines);
+    }
+
+    public function latestRelease()
+    {
+        return $this->success(['version' => MachineUpgrade::latest()]);
+    }
+
+    public function upgrade(Request $request)
+    {
+        $params = $request->validate([
+            'id' => 'required|integer|exists:v2_server_machine,id',
+            'version' => 'required|string|max:32',
+        ]);
+
+        return $this->success(MachineUpgrade::queue((int) $params['id'], $params['version']));
     }
 
     /**

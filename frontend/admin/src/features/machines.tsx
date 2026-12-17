@@ -8,7 +8,7 @@ import { confirmAction } from '@/components/confirm-action'
 import { navigationLabel } from '@/app/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, Plus, RotateCcw } from 'lucide-react'
+import { Copy, Plus, RefreshCw, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
 import { isRecord, records, type RecordData } from '@/api/client'
@@ -24,8 +24,16 @@ import {
   changeMachineNodes,
   removeMachine,
   machineToken,
+  machineVersion,
+  machineCanUpgrade,
+  machineUpgrade,
+  machineUpgradeInProgress,
+  compareMachineVersions,
+  latestMachineRelease,
+  requestMachineUpgrade,
 } from '@/domain/machine'
-import { canonical, upsertRecord } from '@/domain/records'
+import { canonical, ReadbackError, upsertRecord } from '@/domain/records'
+import { verifiedMutation } from '@/domain/mutation'
 import { fieldsToDraft, parseDraft, type FieldSpec } from '@/domain/forms'
 import { useOperation } from '@/hooks/use-operation'
 import { useUnsaved } from '@/hooks/use-unsaved'
@@ -738,6 +746,61 @@ function MachineCredentialsDialog({
     </EditorDialog>
   )
 }
+const upgradeLabels = {
+  pending: '等待升级',
+  running: '升级中',
+  succeeded: '升级成功',
+  failed: '升级失败',
+} as const
+
+function MachineVersion({
+  row,
+  online,
+  latest,
+}: {
+  row: RecordData
+  online: boolean | null
+  latest: string | null
+}) {
+  const version = machineVersion(row.version),
+    upgrade = machineUpgrade(row)
+  const checked = latest ? compareMachineVersions(version, latest) : null
+  const progress =
+    upgrade &&
+    (upgrade.state === 'pending' || upgrade.state === 'running' || upgrade.state === 'failed')
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+      <span className={version ? 'break-all font-mono text-xs' : 'text-muted-foreground'}>
+        {version ?? '未上报'}
+      </span>
+      {progress ? (
+        <span
+          className={
+            upgrade.state === 'failed'
+              ? 'text-xs text-destructive'
+              : 'text-xs text-muted-foreground'
+          }
+          title={upgrade.version}
+        >
+          {upgradeLabels[upgrade.state]}
+        </span>
+      ) : machineCanUpgrade(row, online, latest) && latest ? (
+        <span className="text-xs font-medium text-primary" title={'最新正式版 ' + latest}>
+          可升级
+        </span>
+      ) : checked === 0 ? (
+        <span className="text-xs text-muted-foreground">
+          {upgrade?.state === 'succeeded' ? '升级成功 · 已是最新版' : '已是最新版'}
+        </span>
+      ) : upgrade?.state === 'succeeded' ? (
+        <span className="text-xs text-muted-foreground" title={upgrade.version}>
+          {upgradeLabels.succeeded}
+        </span>
+      ) : null}
+    </div>
+  )
+}
+
 export function Machines() {
   const { api } = useSession(),
     cache = useQueryClient(),
@@ -748,7 +811,9 @@ export function Machines() {
     [creating, setCreating] = useState(false),
     [detail, setDetail] = useState<RecordData | null>(null),
     [credentials, setCredentials] = useState<RecordData | null>(null),
-    [opening, setOpening] = useState(false)
+    [opening, setOpening] = useState(false),
+    [latest, setLatest] = useState<string | null>(null),
+    [checking, setChecking] = useState(false)
   useUnsaved(false, operation.busy)
   const [serverNow, setServerNow] = useState(Number.NaN)
   const q = useQuery({
@@ -767,6 +832,7 @@ export function Machines() {
         return rows
       },
       refetchOnMount: 'always',
+      refetchInterval: (query) => (query.state.data?.some(machineUpgradeInProgress) ? 5000 : false),
     }),
     rows = (q.data ?? []).filter((r) =>
       `${r.name} ${r.id} ${r.notes ?? ''}`.toLowerCase().includes(search.toLowerCase()),
@@ -774,6 +840,63 @@ export function Machines() {
     current = Math.min(page, Math.max(1, Math.ceil(rows.length / size)))
   const accept = (saved: RecordData) =>
     cache.setQueryData<RecordData[]>(['resource', 'machines'], (old) => upsertRecord(old, saved))
+  const onlineStatus = (row: RecordData) =>
+    q.isRefetchError ? null : machineHeartbeatOnline(row.last_seen_at, serverNow)
+
+  async function checkUpdates() {
+    setChecking(true)
+    try {
+      const version = await latestMachineRelease(api)
+      setLatest(version)
+      toast.success('最新正式版：' + version)
+    } catch (error) {
+      setLatest(null)
+      toast.error(error instanceof Error ? error.message : '检查更新失败')
+    } finally {
+      setChecking(false)
+    }
+  }
+
+  async function upgrade(row: RecordData) {
+    if (!latest || !machineCanUpgrade(row, onlineStatus(row), latest)) return
+    const target = latest,
+      previous = machineUpgrade(row)?.id
+    if (
+      !(await confirmAction({
+        title: '升级到最新版？',
+        description:
+          '「' +
+          row.name +
+          '」：' +
+          machineVersion(row.version) +
+          ' → ' +
+          target +
+          '\n节点服务将短暂重启，现有连接可能中断。',
+        confirmLabel: '确认升级',
+      }))
+    )
+      return
+    await operation.run(
+      () =>
+        verifiedMutation({
+          write: () => requestMachineUpgrade(api, row.id, target),
+          read: async () =>
+            (await q.refetch({ throwOnError: true })).data?.find((item) => item.id === row.id),
+          verify: (fresh) => {
+            const job = fresh && machineUpgrade(fresh)
+            if (!job || job.id === previous || job.version !== target)
+              throw new ReadbackError(['未能核对主机的升级任务，请重新查询'])
+          },
+        }),
+      (fresh) => {
+        if (!fresh) return
+        const status = machineUpgrade(fresh)?.state
+        if (status === 'failed') toast.error('主机升级失败')
+        else toast.success(status === 'succeeded' ? '主机升级成功' : '已提交升级任务')
+      },
+    )
+  }
+
   async function open(row: RecordData) {
     setOpening(true)
     try {
@@ -866,6 +989,15 @@ export function Machines() {
               }}
             />
             <Button
+              type="button"
+              variant="outline"
+              disabled={checking || operation.busy}
+              onClick={() => void checkUpdates()}
+            >
+              <RefreshCw size={16} aria-hidden="true" className={checking ? 'animate-spin' : ''} />
+              {checking ? '检查中…' : '检查更新'}
+            </Button>
+            <Button
               disabled={opening || operation.busy || operation.reviewRequired}
               onClick={() => setCreating(true)}
             >
@@ -899,6 +1031,7 @@ export function Machines() {
               'text',
               'status',
               'text',
+              'text',
               'metric',
               'text',
               'metric',
@@ -913,6 +1046,7 @@ export function Machines() {
                   'ID',
                   '是否启用',
                   '主机',
+                  '运行版本',
                   '关联节点',
                   '最近心跳',
                   '负载摘要',
@@ -946,14 +1080,13 @@ export function Machines() {
                       <MachineOnlineStatus
                         name={r.name}
                         lastSeen={r.last_seen_at}
-                        online={
-                          q.isRefetchError
-                            ? null
-                            : machineHeartbeatOnline(r.last_seen_at, serverNow)
-                        }
+                        online={onlineStatus(r)}
                       />
                       <strong className="font-medium">{text(r.name)}</strong>
                     </div>
+                  </TableCell>
+                  <TableCell>
+                    <MachineVersion row={r} online={onlineStatus(r)} latest={latest} />
                   </TableCell>
                   <TableCell>{text(r.servers_count)}</TableCell>
                   <TableCell>{date(r.last_seen_at)}</TableCell>
@@ -977,6 +1110,18 @@ export function Machines() {
                           disabled: opening || operation.busy || operation.reviewRequired,
                         },
                         { label: '令牌与安装', run: () => setCredentials(r) },
+                        ...(r.upgrade_capable === true
+                          ? [
+                              {
+                                label: '升级到最新版',
+                                run: () => upgrade(r),
+                                disabled:
+                                  checking ||
+                                  !latest ||
+                                  !machineCanUpgrade(r, onlineStatus(r), latest),
+                              },
+                            ]
+                          : []),
                         { label: '删除主机', run: () => drop(r) },
                       ]}
                     />

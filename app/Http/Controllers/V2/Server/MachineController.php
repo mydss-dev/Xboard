@@ -5,6 +5,7 @@ namespace App\Http\Controllers\V2\Server;
 use App\Http\Controllers\Controller;
 use App\Models\ServerMachine;
 use App\Models\ServerMachineLoadHistory;
+use App\Services\MachineUpgrade;
 use App\Services\ServerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,6 +44,8 @@ class MachineController extends Controller
     public function status(Request $request): JsonResponse
     {
         $request->validate([
+            'version' => ['nullable', 'string', 'max:48', 'regex:/\A[A-Za-z0-9][A-Za-z0-9.+-]*\z/'],
+            'upgrade_capable' => 'sometimes|boolean',
             'cpu' => 'required|numeric|min:0|max:100',
             'mem.total' => 'required|integer|min:0',
             'mem.used' => 'required|integer|min:0',
@@ -84,10 +87,8 @@ class MachineController extends Controller
             ];
         }
 
-        $machine->forceFill([
-            'load_status' => $loadStatus,
-            'last_seen_at' => $recordedAt,
-        ])->save();
+        $upgrade = MachineUpgrade::report($machine, $loadStatus, $request->input('version'),
+            $request->boolean('upgrade_capable'), $recordedAt);
 
         $historyData = [
             'machine_id' => $machine->id,
@@ -114,7 +115,28 @@ class MachineController extends Controller
                 ->delete();
         }
 
-        return response()->json(['data' => true]);
+        $result = ['data' => true];
+        if ($upgrade !== null) {
+            $result['upgrade'] = $upgrade;
+        }
+
+        return response()->json($result);
+    }
+
+    public function claimUpgrade(Request $request): JsonResponse
+    {
+        $id = $request->validate(['upgrade_id' => 'required|uuid'])['upgrade_id'];
+        $machine = $this->authenticateMachine($request);
+
+        return response()->json(['data' => ['claimed' => MachineUpgrade::claim($machine, $id)]]);
+    }
+
+    public function failUpgrade(Request $request): JsonResponse
+    {
+        $id = $request->validate(['upgrade_id' => 'required|uuid'])['upgrade_id'];
+        $machine = $this->authenticateMachine($request);
+
+        return response()->json(['data' => ['updated' => MachineUpgrade::fail($machine, $id)]]);
     }
 
     private function authenticateMachine(Request $request): ServerMachine
@@ -128,7 +150,7 @@ class MachineController extends Controller
             ->where('token', $request->input('token'))
             ->first();
 
-        if (!$machine || !$machine->is_active) {
+        if (!$machine || !$machine->is_active || !hash_equals($machine->token, $request->input('token'))) {
             abort(403, 'Machine not found or disabled');
         }
 

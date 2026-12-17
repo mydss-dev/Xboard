@@ -10,6 +10,13 @@ import {
   changeMachineNodes,
   removeMachine,
   installationPanel,
+  machineVersion,
+  machineCanUpgrade,
+  machineUpgrade,
+  machineUpgradeInProgress,
+  compareMachineVersions,
+  latestMachineRelease,
+  requestMachineUpgrade,
 } from '../src/domain/machine'
 import { requiresReview } from '../src/domain/mutation'
 const json = (data: unknown) => new Response(JSON.stringify({ data }))
@@ -208,4 +215,59 @@ it('reports node loss during machine deletion instead of treating it as successf
     .mockResolvedValueOnce(json([]))
     .mockResolvedValueOnce(json([]))
   await expect(removeMachine(api(f), machine, [9])).rejects.toThrow('未解除关联')
+})
+
+it('does not guess an unreported running version or offer an offline or unsupported upgrade', () => {
+  const row = { ...machine, is_active: true, version: 'v1.13.2', upgrade_capable: true }
+  expect(machineVersion(null)).toBeNull()
+  expect(machineVersion('  ')).toBeNull()
+  expect(machineVersion('v1.13-mydss.5')).toBe('v1.13-mydss.5')
+  expect(machineCanUpgrade(row, true, 'v1.13.10')).toBe(true)
+  expect(machineCanUpgrade(row, true, 'v1.13.2')).toBe(false)
+  expect(machineCanUpgrade(row, true, 'v1.12.99')).toBe(false)
+  expect(machineCanUpgrade(row, null, 'v1.13.10')).toBe(false)
+  expect(machineCanUpgrade(row, false, 'v1.13.10')).toBe(false)
+  expect(machineCanUpgrade({ ...row, is_active: false }, true, 'v1.13.10')).toBe(false)
+  expect(machineCanUpgrade({ ...row, upgrade_capable: false }, true, 'v1.13.10')).toBe(false)
+  expect(machineCanUpgrade({ ...row, version: null }, true, 'v1.13.10')).toBe(false)
+  expect(compareMachineVersions('v1.13.2-beta', 'v1.13.10')).toBeNull()
+})
+
+it('uses only server-reported upgrade state and blocks another request while it is active', () => {
+  const row = { ...machine, is_active: true, version: 'v1.13.2', upgrade_capable: true }
+  const job = { id: 'new-id', version: 'v1.13.3', state: 'running' }
+  expect(machineUpgrade(row)).toBeNull()
+  expect(machineUpgrade({ ...row, upgrade: job })).toEqual(job)
+  expect(machineUpgrade({ ...row, upgrade: { ...job, state: 'unexpected' } })).toBeNull()
+  expect(machineUpgradeInProgress({ ...row, upgrade: job })).toBe(true)
+  expect(machineCanUpgrade({ ...row, upgrade: job }, true, 'v1.13.3')).toBe(false)
+  expect(machineCanUpgrade({ ...row, upgrade: { ...job, state: 'failed' } }, true, 'v1.13.3')).toBe(
+    true,
+  )
+})
+
+it('checks latest using GET only and sends an explicit upgrade for the selected machine and version', async () => {
+  const f = vi
+    .fn()
+    .mockResolvedValueOnce(json({ version: 'v1.13.3' }))
+    .mockResolvedValueOnce(json(true))
+  const version = await latestMachineRelease(api(f))
+  expect(f).toHaveBeenCalledOnce()
+  expect(f.mock.calls[0][0]).toBe(
+    'https://backend.invalid/api/v2/test/server/machine/latest-release',
+  )
+  expect(f.mock.calls[0][1].method).toBe('GET')
+  expect(f.mock.calls[0][1].body).toBeUndefined()
+  await requestMachineUpgrade(api(f), 3, version)
+  expect(f.mock.calls[1][0]).toBe('https://backend.invalid/api/v2/test/server/machine/upgrade')
+  expect(f.mock.calls[1][1].method).toBe('POST')
+  expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({ id: 3, version: 'v1.13.3' })
+})
+
+it('does not accept prereleases, arbitrary URLs, or a malformed latest release', async () => {
+  const f = vi.fn().mockResolvedValueOnce(json({ version: 'v1.13.3-rc.1' }))
+  await expect(latestMachineRelease(api(f))).rejects.toThrow('未取得有效的最新正式版')
+  await expect(requestMachineUpgrade(api(f), 3, 'https://fixture.invalid/')).rejects.toThrow()
+  await expect(requestMachineUpgrade(api(f), -1, 'v1.13.3')).rejects.toThrow()
+  expect(f).toHaveBeenCalledOnce()
 })

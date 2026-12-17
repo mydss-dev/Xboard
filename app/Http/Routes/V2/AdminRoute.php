@@ -122,6 +122,8 @@ class AdminRoute
                 $router->get('/installCommand', [MachineController::class, 'installCommand']);
                 $router->get('/nodes', [MachineController::class, 'nodes']);
                 $router->get('/history', [MachineController::class, 'history']);
+                $router->get('/latest-release', [MachineController::class, 'latestRelease']);
+                $router->post('/upgrade', [MachineController::class, 'upgrade']);
             });
 
             // Order
