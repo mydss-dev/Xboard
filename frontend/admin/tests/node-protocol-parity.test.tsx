@@ -62,6 +62,10 @@ it('shows the active uTLS dropdown and agreed Reality controls, not TLS controls
   expect(position('Flow')).toBeLessThan(position('允许不安全'))
   expect(position('允许不安全')).toBeLessThan(position('开启 uTLS'))
   expect(position('开启 uTLS')).toBeLessThan(position('指纹'))
+  const utlsCard = reality.match(/<section aria-label="uTLS"[^>]*>[\s\S]*?<\/section>/)?.[0]
+  expect(utlsCard).toContain('aria-label="开启 uTLS"')
+  expect(utlsCard).toContain('aria-label="指纹"')
+  expect(utlsCard).not.toContain('允许不安全')
   expect(reality.indexOf('aria-label="指纹"')).toBeLessThan(reality.indexOf('传输配置'))
   expect(reality).not.toContain('group rounded-lg border p-4"><summary class="cursor-pointer text-sm font-medium">uTLS')
   const disabled = render('vless', { tls: 2, network: 'tcp', utls: { enabled: false, fingerprint: 'firefox' } })

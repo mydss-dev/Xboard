@@ -5,6 +5,7 @@ import { Field } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Switch } from '@/components/ui/switch'
 import { type FieldSpec } from '@/domain/forms'
 import {
   anyTlsDefaultPadding, changeProtocolField, changeProtocolPath, transportTemplateOptions,
@@ -132,6 +133,7 @@ export function ProtocolFields({
   onChange: (settings: RecordData) => void
   echAction?: ReactNode
 }) {
+  const utlsId = useId()
   const fields: FieldSpec[] = []
   const generatePlaceholder =
     allowKeyGeneration && hasNoRealityKeys(settings) ? '留空自动生成' : undefined
@@ -289,12 +291,8 @@ export function ProtocolFields({
     const flag = readPath(settings, spec.key)
     return flag === true || flag === 1 || flag === '1'
   }
-  const utlsControls = utls && (
-    <div className="min-w-0 space-y-3">
-      {renderAdvanced(utls.fields[0])}
-      {enabled(utls.fields[0]) && utls.fields.slice(1).map(renderAdvanced)}
-    </div>
-  )
+  const utlsToggle = utls?.fields[0]
+  const utlsActive = utlsToggle ? enabled(utlsToggle) : false
   return (
     <div className="space-y-5">
       <div className="form-grid">
@@ -326,12 +324,24 @@ export function ProtocolFields({
           ) : field
         })}
       </div>
-      {realityActive ? (
-        <div className="form-grid">
-          {renderAdvanced({ key: 'reality_settings.allow_insecure', label: '允许不安全', kind: 'boolean' })}
-          {utlsControls}
-        </div>
-      ) : utlsControls}
+      {realityActive &&
+        renderAdvanced({ key: 'reality_settings.allow_insecure', label: '允许不安全', kind: 'boolean' })}
+      {utls && utlsToggle && (
+        <section aria-label={utls.label} className="min-w-0 rounded-lg border px-3 py-2">
+          <div className="flex min-h-7 items-center justify-between gap-3">
+            <label htmlFor={utlsId} className="text-sm font-medium">{utls.label}</label>
+            <Switch
+              id={utlsId}
+              aria-label={utlsToggle.label}
+              checked={utlsActive}
+              onCheckedChange={(value) => onChange(changeProtocolField(settings, utlsToggle, value))}
+            />
+          </div>
+          {utlsActive && (
+            <div className="mt-3 space-y-3 border-t pt-3">{utls.fields.slice(1).map(renderAdvanced)}</div>
+          )}
+        </section>
+      )}
       {hasTransport && <NetworkFields settings={settings} onChange={onChange} />}
       {type === 'tuic' && <TuicAlpn value={settings.alpn} onChange={(alpn) => onChange({ ...settings, alpn })} />}
       {type === 'anytls' && (
