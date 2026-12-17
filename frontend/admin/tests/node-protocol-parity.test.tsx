@@ -63,7 +63,9 @@ it('shows the active uTLS dropdown and agreed Reality controls, not TLS controls
   expect(emptyKeys).toContain('Reality 公钥')
   expect(emptyKeys).toContain('Reality 私钥')
   expect(emptyKeys).toContain('aria-label="Short ID"')
-  expect(emptyKeys).toContain('留空自动生成')
+  expect(emptyKeys).toContain('placeholder="留空自动生成"')
+  expect(emptyKeys?.split('</summary>')[0]).not.toContain('留空自动生成')
+  expect(reality).toContain('证书校验')
   expect(emptyKeys).not.toContain('允许不安全')
   expect(emptyKeys).not.toContain('aria-label="Flow"')
   expect(position('允许不安全')).toBeLessThan(position('Short ID'))
@@ -110,6 +112,18 @@ it('restores protocol-specific fields without new or unsavable controls', () => 
     .toEqual(['none', 'http', 'dns', 'self', 'content'])
   expect(certificateFields({ cert_mode: 'file' }).map((field) => field.key))
     .toEqual(['cert_mode', 'cert_file', 'key_file'])
+})
+
+it('offers Shadowsocks cipher presets first and preserves a stored custom cipher', () => {
+  const preset = render('shadowsocks')
+  expect(preset).not.toContain('<datalist')
+  expect(preset).toContain('<option value="aes-128-gcm" selected="">aes-128-gcm</option>')
+  expect(preset).toContain('自定义…')
+  expect(preset).not.toContain('aria-label="自定义加密方式"')
+  const custom = render('shadowsocks', { cipher: 'stored-custom-cipher' })
+  expect(custom).toContain('<option value="__custom__" selected="">自定义…</option>')
+  expect(custom).toContain('aria-label="自定义加密方式"')
+  expect(custom).toContain('value="stored-custom-cipher"')
 })
 
 it('requires active Hysteria obfs password and parses AnyTLS lines without altering a saved list', () => {

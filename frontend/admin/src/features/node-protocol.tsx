@@ -64,15 +64,41 @@ const ciphers = [
   'aes-128-gcm', 'aes-192-gcm', 'aes-256-gcm', 'chacha20-ietf-poly1305',
   '2022-blake3-aes-128-gcm', '2022-blake3-aes-256-gcm', '2022-blake3-chacha20-poly1305',
 ]
+const customCipher = '__custom__'
 function CipherField({ value, onChange }: { value: unknown; onChange: (value: string) => void }) {
   const id = useId()
+  const [customSelected, setCustomSelected] = useState(false)
+  const cipher = typeof value === 'string' ? value : ''
+  const custom = customSelected || (cipher !== '' && !ciphers.includes(cipher))
   return (
     <div className="field">
       <label htmlFor={id}>加密方式<span aria-hidden="true"> *</span></label>
-      <Input id={id} list={id + '-presets'} required value={typeof value === 'string' ? value : ''} onChange={(event) => onChange(event.target.value)} />
-      <datalist id={id + '-presets'}>
-        {ciphers.map((cipher) => <option key={cipher} value={cipher} />)}
-      </datalist>
+      <select
+        id={id}
+        className="native-select"
+        required
+        value={custom ? customCipher : cipher}
+        onChange={(event) => {
+          const next = event.target.value
+          setCustomSelected(next === customCipher)
+          onChange(next === customCipher ? '' : next)
+        }}
+      >
+        <option value="" disabled>请选择加密方式</option>
+        {ciphers.map((preset) => <option key={preset} value={preset}>{preset}</option>)}
+        <option value={customCipher}>自定义…</option>
+      </select>
+      {custom && (
+        <Input
+          aria-label="自定义加密方式"
+          placeholder="输入加密方式"
+          required
+          autoComplete="off"
+          spellCheck={false}
+          value={cipher}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
     </div>
   )
 }
@@ -159,9 +185,9 @@ export function ProtocolFields({
   const realityKeysPresent = realityCredentials.slice(0, 2).every(({ key }) => Boolean(readPath(settings, key)))
   const realityShortId = readPath(settings, 'reality_settings.short_id')
   const hasShortId = Array.isArray(realityShortId) ? realityShortId.length > 0 : Boolean(realityShortId)
-  const realityCredentialsStatus = generatePlaceholder ?? (!realityKeysPresent
+  const realityCredentialsStatus = generatePlaceholder ? undefined : !realityKeysPresent
     ? '待补全'
-    : hasShortId ? '已配置' : allowShortIdGeneration ? 'Short ID 留空自动生成' : '密钥已配置')
+    : hasShortId ? '已配置' : '密钥已配置'
   const tlsActive = ['hysteria', 'tuic', 'anytls'].includes(type) || tlsMode === 1
   const hasTransport = ['vless', 'vmess', 'trojan'].includes(type)
   if (['vless', 'vmess', 'trojan', 'http', 'naive'].includes(type)) {
@@ -317,7 +343,14 @@ export function ProtocolFields({
       />
     )
   const field = <Field key={spec.key} keepRequiredMark spec={spec} value={value} onChange={onFieldChange} />
-  return ['reality_settings.allow_insecure', 'tls_settings.allow_insecure', 'tls.allow_insecure'].includes(spec.key) ? (
+  if (spec.key === 'reality_settings.allow_insecure')
+    return (
+      <div key={spec.key} className="field">
+        <span className="font-medium">证书校验</span>
+        {field}
+      </div>
+    )
+  return ['tls_settings.allow_insecure', 'tls.allow_insecure'].includes(spec.key) ? (
     <div key={spec.key} className="md:self-end">{field}</div>
   ) : field
   }
@@ -331,9 +364,11 @@ export function ProtocolFields({
         <details className="group rounded-lg border p-4">
           <summary className="cursor-pointer text-sm font-medium">
             密钥配置
-            <span className="ml-2 text-xs font-normal text-muted-foreground group-open:hidden">
-              {realityCredentialsStatus}
-            </span>
+            {realityCredentialsStatus && (
+              <span className="ml-2 text-xs font-normal text-muted-foreground group-open:hidden">
+                {realityCredentialsStatus}
+              </span>
+            )}
           </summary>
           <div className="form-grid mt-4">{realityCredentials.map(renderProtocolField)}</div>
         </details>
