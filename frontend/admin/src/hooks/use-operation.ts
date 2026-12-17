@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { requiresReview } from '@/domain/mutation'
 import { useRefreshHold } from '@/hooks/use-refresh-hold'
-export function useOperation() {
+export function useOperation(prepare?: () => Promise<unknown>) {
   const running = useRef(false),
     blocked = useRef(false)
   const [busy, setBusy] = useState(false),
@@ -19,6 +19,8 @@ export function useOperation() {
     setError(null)
     setVerified(false)
     try {
+      // Lists can cancel a stale background read before the action checks fresh server state.
+      if (prepare) await prepare()
       const value = await action()
       await onSuccess?.(value)
       setVerified(true)

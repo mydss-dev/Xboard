@@ -98,7 +98,7 @@ function GiftTable({
 }) {
   const { api } = useSession(),
     cache = useQueryClient(),
-    operation = useOperation(),
+    operation = useOperation(() => cache.cancelQueries({ queryKey: ['gift'] })),
     [page, setPage] = useState(1),
     [size, setSize] = useState(20),
     [state, setState] = useState('all'),
@@ -514,7 +514,7 @@ function GiftTable({
             }
             selection={selection}
             noun={kind === 'templates' ? '模板' : '兑换码'}
-            disabled={blocked || q.isFetching}
+            disabled={blocked}
             columns={
               kind === 'templates'
                 ? [
@@ -622,7 +622,7 @@ function GiftTable({
                           aria-label={row.name + ' 是否启用'}
                           checked={giftFlag(row.status)}
                           disabled={
-                            blocked || q.isFetching || q.isRefetchError || row.status == null
+                            blocked || q.isRefetchError || row.status == null
                           }
                           onCheckedChange={() => void templateToggle(row)}
                         />
@@ -682,7 +682,7 @@ function GiftTable({
                               title={control.canToggle ? undefined : control.usage}
                               checked={control.enabled}
                               disabled={
-                                blocked || q.isFetching || q.isRefetchError || !control.canToggle
+                                blocked || q.isRefetchError || !control.canToggle
                               }
                               onCheckedChange={() => void codeToggle(row)}
                             />

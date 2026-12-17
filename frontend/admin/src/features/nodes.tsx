@@ -1,3 +1,4 @@
+import { useEditorRead, EditorReadFeedback } from '@/hooks/use-editor-read'
 import * as Popover from '@radix-ui/react-popover'
 import { nodeRuntime, nodeRuntimeStatus } from '@/domain/node-runtime'
 import { nodeCopy } from '@/domain/business-copy'
@@ -99,16 +100,23 @@ const nodeEnabled = (node: RecordData) => [true, 1, '1'].includes(node.enabled a
 export function Nodes() {
   const { api } = useSession(),
     cache = useQueryClient(),
-    operation = useOperation()
+    operation = useOperation(() => {
+      editor.close()
+      return cache.cancelQueries({ queryKey: ['nodes'], exact: true })
+    })
   useUnsaved(false, operation.busy)
   const [search, setSearch] = useState(''),
     [type, setType] = useState('all'),
     [status, setStatus] = useState('all'),
     [page, setPage] = useState(1),
     [size, setSize] = useState(20)
-  const [editing, setEditing] = useState<RecordData | null>(null),
-    [selected, setSelected] = useState<Set<string>>(new Set()),
-    [opening, setOpening] = useState(false)
+  const editor = useEditorRead(async (id, signal) => {
+    if (id == null) return newNode()
+    const fresh = (await api.list('server/manage/getNodes', signal)).find((row) => row.id === id)
+    if (!fresh) throw Error('节点已不存在')
+    return fresh
+  })
+  const [selected, setSelected] = useState<Set<string>>(new Set())
   const [sorting, setSorting] = useState(false)
   const [selectionAnchor, setSelectionAnchor] = useState<HTMLDivElement | null>(null)
   const [serverNow, setServerNow] = useState(Number.NaN)
@@ -127,7 +135,6 @@ export function Nodes() {
       setServerNow(now)
       return rows
     },
-    refetchInterval: operation.busy || opening || editing || sorting ? false : 15000,
   })
   const runtime = (node: RecordData) => nodeRuntime(node, serverNow, q.isRefetchError)
   const nodes = q.data ?? [],
@@ -140,7 +147,7 @@ export function Nodes() {
   const current = Math.min(page, Math.max(1, Math.ceil(filtered.length / size))),
     visible = filtered.slice((current - 1) * size, current * size),
     chosen = nodes.filter((n) => selected.has(String(n.id))),
-    busy = operation.busy || opening,
+    busy = operation.busy,
     blocked = busy || operation.reviewRequired
   function accept(rows: RecordData[]) {
     cache.setQueryData(['nodes'], rows)
@@ -151,20 +158,6 @@ export function Nodes() {
     if (!result.error) {
       operation.reset()
       setSelected(new Set())
-    }
-  }
-  async function open(row: RecordData) {
-    setOpening(true)
-    try {
-      const rows = await api.list('server/manage/getNodes'),
-        fresh = rows.find((n) => n.id === row.id)
-      if (!fresh) throw Error('节点已不存在')
-      cache.setQueryData(['nodes'], rows)
-      setEditing(fresh)
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : '读取节点失败')
-    } finally {
-      setOpening(false)
     }
   }
   async function update(rows: RecordData[], changes: RecordData, label: string) {
@@ -246,17 +239,18 @@ export function Nodes() {
                 status !== 'all' ||
                 nodes.length < 2
               }
-              onClick={() => setSorting(true)}
+              onClick={() => { editor.close(); setSorting(true) }}
             >
               调整顺序
             </Button>
-            <Button disabled={blocked} onClick={() => setEditing(newNode())}>
+            <Button disabled={blocked || editor.pending} onClick={() => void editor.open(null)}>
               <Plus size={16} />
               新增节点
             </Button>
           </>
         }
       />
+      <EditorReadFeedback pending={editor.pending} failure={editor.failure} retry={editor.retry} />
       <div className="node-summary">
         {[
           [Server, '全部节点', nodes.length],
@@ -324,7 +318,7 @@ export function Nodes() {
           anchor={selectionAnchor}
           count={chosen.length}
           noun="节点"
-          disabled={blocked || q.isFetching}
+          disabled={blocked}
           onClear={() => setSelected(new Set())}
           actions={[
             {
@@ -370,7 +364,7 @@ export function Nodes() {
                       visible.map((n) => String(n.id)),
                       selected,
                     )}
-                    disabled={blocked || q.isFetching}
+                    disabled={blocked}
                     onCheckedChange={(checked) =>
                       setSelected((old) =>
                         updateSelection(
@@ -413,7 +407,6 @@ export function Nodes() {
                       checked={selected.has(String(n.id))}
                       disabled={
                         blocked ||
-                        q.isFetching ||
                         (!selected.has(String(n.id)) && selected.size >= 500)
                       }
                       onCheckedChange={(checked) =>
@@ -428,7 +421,7 @@ export function Nodes() {
                     <Switch
                       aria-label={String(n.name) + ' ' + nodeCopy.visibility}
                       checked={n.show === true || n.show === 1 || n.show === '1'}
-                      disabled={blocked || q.isFetching}
+                      disabled={blocked}
                       onCheckedChange={(show) =>
                         operation.run(
                           () => updateNodes(api, [n], { show }),
@@ -460,7 +453,7 @@ export function Nodes() {
                       label={`节点 ${n.name} 更多操作`}
                       disabled={blocked}
                       actions={[
-                        { label: '编辑信息', run: () => open(n), disabled: blocked },
+                        { label: '编辑信息', run: () => editor.open(n.id), disabled: editor.pending },
                         ...[
                           {
                             label: '复制节点',
@@ -477,7 +470,7 @@ export function Nodes() {
                             label: nodeEnabled(n)
                               ? nodeCopy.pauseExecution
                               : nodeCopy.allowExecution,
-                            disabled: q.isFetching || q.isRefetchError || n.enabled == null,
+                            disabled: q.isRefetchError || n.enabled == null,
                             run: () => setNodeEnabled(n, !nodeEnabled(n)),
                           },
                           { label: '清零已用流量', run: () => reset([n]) },
@@ -514,18 +507,15 @@ export function Nodes() {
           onClose={() => setSorting(false)}
         />
       )}
-      {editing && (
+      {editor.record && (
         <NodeEditor
-          key={String(editing.id ?? 'new')}
-          node={editing}
+          key={String(editor.record.id ?? 'new')}
+          node={editor.record}
           nodes={nodes}
-          onClose={() => {
-            setEditing(null)
-            void q.refetch()
-          }}
+          onClose={editor.close}
           onSaved={(saved) => {
             cache.setQueryData<RecordData[]>(['nodes'], (old) => upsertRecord(old, saved))
-            q.refetch()
+            void q.refetch()
           }}
         />
       )}

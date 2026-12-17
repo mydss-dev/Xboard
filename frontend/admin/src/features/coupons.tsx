@@ -98,7 +98,7 @@ export function Coupons() {
 function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
   const { api } = useSession(),
     cache = useQueryClient(),
-    operation = useOperation(),
+    operation = useOperation(() => cache.cancelQueries({ queryKey: ['coupons'] })),
     [filters, setFilters] = useState<CouponFilters>({
       current: 1,
       pageSize: 20,
@@ -284,7 +284,7 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
           anchor={selectionAnchor}
           count={selectedIds.size}
           noun="优惠券"
-          disabled={blocked || exporting || q.isFetching}
+          disabled={blocked || exporting}
           onClear={() => setSelectedIds(new Set())}
           actions={[
             { label: exporting ? '正在导出…' : '导出优惠券', run: exportSelection },
@@ -337,7 +337,7 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                       q.data.data.map((row) => Number(row.id)),
                       selectedIds,
                     )}
-                    disabled={blocked || exporting || q.isFetching}
+                    disabled={blocked || exporting}
                     onCheckedChange={(checked) =>
                       setSelectedIds((old) =>
                         updateSelection(
@@ -377,7 +377,7 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                     <Checkbox
                       aria-label={`选择优惠券 ${r.id}`}
                       checked={selectedIds.has(Number(r.id))}
-                      disabled={blocked || exporting || q.isFetching}
+                      disabled={blocked || exporting}
                       onCheckedChange={(checked) =>
                         setSelectedIds((old) =>
                           updateSelection(old, [Number(r.id)], checked === true, 500),
@@ -390,7 +390,7 @@ function CouponList({ onUsage }: { onUsage: (id: string) => void }) {
                     <Switch
                       aria-label={r.name + ' 是否启用'}
                       checked={couponEnabled(r)}
-                      disabled={blocked || exporting || q.isFetching || q.isRefetchError}
+                      disabled={blocked || exporting || q.isRefetchError}
                       onCheckedChange={() => void toggle(r)}
                     />
                   </TableCell>
