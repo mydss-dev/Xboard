@@ -136,6 +136,23 @@ export function settingsSections(group: string, entries: [string, unknown][]) {
   return sections
 }
 
+// Match the two-column grid, including rows interrupted by a full-width field.
+export function settingsPairedSwitches(fields: { key: string; fullWidth: boolean; toggle: boolean }[]) {
+  const paired = new Set<string>()
+  let left: (typeof fields)[number] | undefined
+  for (const field of fields) {
+    if (field.fullWidth) {
+      left = undefined
+    } else if (!left) {
+      left = field
+    } else {
+      if (left.toggle !== field.toggle) paired.add(left.toggle ? left.key : field.key)
+      left = undefined
+    }
+  }
+  return paired
+}
+
 const captchaProviders: Record<string, readonly string[]> = {
   recaptcha: ['recaptcha_site_key', 'recaptcha_key'],
   'recaptcha-v3': [

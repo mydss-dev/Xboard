@@ -339,11 +339,13 @@ export function Field({
   value,
   onChange,
   keepRequiredMark = false,
+  switchHeading,
 }: {
   spec: FieldSpec
   value: unknown
   onChange: (v: unknown) => void
   keepRequiredMark?: boolean
+  switchHeading?: string
 }) {
   const id = useId()
   const hint = id + '-hint'
@@ -354,7 +356,7 @@ export function Field({
   const [numberEdited, setNumberEdited] = useState(false)
   const missingNumber = requiredNumber && empty && numberEdited && !spec.disabled
   const [showPassword, setShowPassword] = useState(false)
-  return (
+  const control = (
     <div
       className={
         spec.kind === 'boolean'
@@ -538,4 +540,10 @@ export function Field({
       {spec.hint && <p id={hint}>{spec.hint}</p>}
     </div>
   )
+  return spec.kind === 'boolean' && switchHeading ? (
+    <div className="field field-switch-group">
+      <span className="font-medium">{switchHeading}</span>
+      {control}
+    </div>
+  ) : control
 }

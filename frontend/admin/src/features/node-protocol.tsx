@@ -358,17 +358,19 @@ export function ProtocolFields({
         onChange={onFieldChange}
       />
     )
-  const field = <Field key={spec.key} keepRequiredMark spec={spec} value={value} onChange={onFieldChange} />
-  if (spec.key === 'reality_settings.allow_insecure')
-    return (
-      <div key={spec.key} className="field">
-        <span className="font-medium">证书校验</span>
-        <div>{field}</div>
-      </div>
-    )
-  return ['tls_settings.allow_insecure', 'tls.allow_insecure'].includes(spec.key) ? (
-    <div key={spec.key} className="md:self-end">{field}</div>
-  ) : field
+  const switchHeading = spec.key.endsWith('.allow_insecure')
+    ? '证书校验'
+    : spec.key === 'obfs.open' ? '混淆' : undefined
+  return (
+    <Field
+      key={spec.key}
+      keepRequiredMark
+      switchHeading={switchHeading}
+      spec={spec}
+      value={value}
+      onChange={onFieldChange}
+    />
+  )
   }
   return (
     <div className="space-y-5">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { settingsSections, settingVisible, settingsGroupChanges } from '@/domain/settings-layout'
+import { settingsSections, settingVisible, settingsGroupChanges, settingsPairedSwitches } from '@/domain/settings-layout'
 
 describe('settings layout', () => {
   it('keeps switches next to related settings without changing values', () => {
@@ -36,6 +36,16 @@ describe('settings layout', () => {
     ])
     expect(settingsSections('email', [])).toEqual([])
   })
+})
+
+it('aligns switches only when a labeled field shares their desktop row', () => {
+  const field = (key: string, toggle = false, fullWidth = false) => ({ key, toggle, fullWidth })
+  expect([...settingsPairedSwitches([
+    field('left-toggle', true), field('right-input'),
+    field('standalone-toggle', true), field('wide', false, true),
+    field('left-input'), field('right-toggle', true),
+    field('toggle-one', true), field('toggle-two', true),
+  ])]).toEqual(['left-toggle', 'right-toggle'])
 })
 
 describe('settings visibility and drafts', () => {

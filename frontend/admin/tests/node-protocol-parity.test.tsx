@@ -111,6 +111,16 @@ it('shows the active uTLS dropdown and agreed Reality controls, not TLS controls
   expect(render('trojan')).not.toContain('关闭 TLS')
 })
 
+it.each(['vless', 'vmess', 'trojan', 'http', 'naive', 'hysteria', 'tuic', 'anytls'])(
+  'puts %s certificate verification in the shared labeled switch layout',
+  (type) => {
+    const html = render(type, { ...protocolDefaults(type), tls: 1 })
+    expect(html).toContain('field field-switch-group')
+    expect(html).toContain('证书校验')
+    expect(html).toContain('aria-label="允许不安全 TLS"')
+  },
+)
+
 it('restores protocol-specific fields without new or unsavable controls', () => {
   expect(render('shadowsocks')).toContain('v2ray-plugin')
   expect(render('shadowsocks')).toContain('aes-192-gcm')

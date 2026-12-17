@@ -719,6 +719,9 @@ label.field,
   border: 1px solid var(--border);
   border-radius: 6px;
 }
+.field-switch-group > .field-switch {
+  align-self: stretch;
+}
 .field-switch > p {
   grid-column: 1 / -1;
 }
@@ -822,7 +825,7 @@ label.field,
   .settings-fields-address {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
-  .settings-address-switch {
+  .settings-paired-switch {
     padding-top: calc(var(--field-label-height) + var(--field-gap));
   }
 }
