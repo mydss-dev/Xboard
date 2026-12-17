@@ -228,7 +228,7 @@ export function ProtocolFields({
     }
     if (realityActive)
       fields.push(
-        { key: 'reality_settings.server_name', label: 'Reality 目标域名', required: true, placeholder: '例如：www.example.com' },
+        { key: 'reality_settings.server_name', label: '伪装域名', required: true, placeholder: '例如：www.example.com' },
         {
           key: 'reality_settings.server_port',
           label: '目标端口',
@@ -327,7 +327,7 @@ export function ProtocolFields({
     <Field
       key={spec.key}
       keepRequiredMark
-      switchHeading={spec.key === 'utls.enabled' ? 'uTLS' : undefined}
+      switchHeading={spec.key === 'utls.enabled' ? '握手设置' : undefined}
       spec={spec.key.endsWith('.ech.key')
         ? { ...spec, required: !String(readPath(settings, spec.key + '_path') ?? '').trim() }
         : spec}
