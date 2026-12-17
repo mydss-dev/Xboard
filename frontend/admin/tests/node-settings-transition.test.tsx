@@ -70,7 +70,8 @@ it('generates a blank Short ID on create with a manual pair and shows the same f
   const html = renderToStaticMarkup(<ProtocolFields type="vless" settings={protocol_settings}
     allowShortIdGeneration={canGenerateRealityShortId('vless', protocol_settings)} onChange={() => {}} />)
   expect(html).toContain('placeholder="留空自动生成"')
-  expect(html.match(/留空自动生成/g)).toHaveLength(1)
+  expect(html.match(/placeholder="留空自动生成"/g)).toHaveLength(1)
+  expect(html).toContain('Short ID 留空自动生成</span>')
   const saved = await createNode(f.api, { ...base, protocol_settings })
   expect(saved.protocol_settings).toMatchObject({
     reality_settings: { ...manual, short_id: expect.stringMatching(/^[a-f0-9]{16}$/) },

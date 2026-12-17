@@ -137,6 +137,31 @@ export function ProtocolFields({
     allowKeyGeneration && hasNoRealityKeys(settings) ? '留空自动生成' : undefined
   const tlsMode = Number(settings.tls)
   const realityActive = tlsMode === 2 && ['vless', 'trojan'].includes(type)
+  const realityCredentials: FieldSpec[] = [
+    {
+      key: 'reality_settings.public_key',
+      label: 'Reality 公钥',
+      placeholder: generatePlaceholder ?? '与私钥配对填写',
+      autoComplete: 'off',
+    },
+    {
+      key: 'reality_settings.private_key',
+      label: 'Reality 私钥',
+      placeholder: generatePlaceholder ?? '与公钥配对填写',
+    },
+    {
+      key: 'reality_settings.short_id',
+      label: 'Short ID',
+      placeholder: allowShortIdGeneration ? '留空自动生成' : '例如：a1b2c3d4',
+      autoComplete: 'off',
+    },
+  ]
+  const realityKeysPresent = realityCredentials.slice(0, 2).every(({ key }) => Boolean(readPath(settings, key)))
+  const realityShortId = readPath(settings, 'reality_settings.short_id')
+  const hasShortId = Array.isArray(realityShortId) ? realityShortId.length > 0 : Boolean(realityShortId)
+  const realityCredentialsStatus = generatePlaceholder ?? (!realityKeysPresent
+    ? '待补全'
+    : hasShortId ? '已配置' : allowShortIdGeneration ? 'Short ID 留空自动生成' : '密钥已配置')
   const tlsActive = ['hysteria', 'tuic', 'anytls'].includes(type) || tlsMode === 1
   const hasTransport = ['vless', 'vmess', 'trojan'].includes(type)
   if (['vless', 'vmess', 'trojan', 'http', 'naive'].includes(type)) {
@@ -171,23 +196,7 @@ export function ProtocolFields({
           min: 1,
           max: 65535,
         },
-        {
-          key: 'reality_settings.public_key',
-          label: 'Reality 公钥',
-          placeholder: generatePlaceholder ?? '与私钥配对填写',
-          autoComplete: 'off',
-        },
-        {
-          key: 'reality_settings.private_key',
-          label: 'Reality 私钥',
-          placeholder: generatePlaceholder ?? '与公钥配对填写',
-        },
-        {
-          key: 'reality_settings.short_id',
-          label: 'Short ID',
-          placeholder: allowShortIdGeneration ? '留空自动生成' : '例如：a1b2c3d4',
-          autoComplete: 'off',
-        },
+        { key: 'reality_settings.allow_insecure', label: '允许不安全', kind: 'boolean' },
       )
     else if (tlsMode === 1)
       fields.push(
@@ -286,41 +295,48 @@ export function ProtocolFields({
     const flag = readPath(settings, spec.key)
     return flag === true || flag === 1 || flag === '1'
   }
+  const renderProtocolField = (spec: FieldSpec) => {
+  const onFieldChange = (value: unknown) => {
+    const next = changeProtocolField(settings, spec, value)
+    if (type === 'trojan' && spec.key === 'tls_settings.server_name')
+      next.server_name = value
+    if (spec.key === 'obfs.open' && value === true && Number(settings.version) === 2 && !readPath(next, 'obfs.type'))
+      return onChange(changeProtocolPath(next, 'obfs.type', 'salamander'))
+    onChange(next)
+  }
+  const value = readPath(settings, spec.key) ?? ({
+    'plugin': '', 'obfs.type': 'salamander', 'udp_relay_mode': 'native',
+  } as RecordData)[spec.key]
+  if (spec.key === 'reality_settings.private_key')
+    return (
+      <RealityPrivateKey
+        key={spec.key}
+        spec={spec}
+        value={value}
+        onChange={onFieldChange}
+      />
+    )
+  const field = <Field key={spec.key} keepRequiredMark spec={spec} value={value} onChange={onFieldChange} />
+  return ['reality_settings.allow_insecure', 'tls_settings.allow_insecure', 'tls.allow_insecure'].includes(spec.key) ? (
+    <div key={spec.key} className="md:self-end">{field}</div>
+  ) : field
+  }
   return (
     <div className="space-y-5">
       <div className="form-grid">
         {type === 'shadowsocks' && <CipherField value={settings.cipher} onChange={(cipher) => onChange({ ...settings, cipher })} />}
-        {fields.map((spec) => {
-          const onFieldChange = (value: unknown) => {
-            const next = changeProtocolField(settings, spec, value)
-            if (type === 'trojan' && spec.key === 'tls_settings.server_name')
-              next.server_name = value
-            if (spec.key === 'obfs.open' && value === true && Number(settings.version) === 2 && !readPath(next, 'obfs.type'))
-              return onChange(changeProtocolPath(next, 'obfs.type', 'salamander'))
-            onChange(next)
-          }
-          const value = readPath(settings, spec.key) ?? ({
-            'plugin': '', 'obfs.type': 'salamander', 'udp_relay_mode': 'native',
-          } as RecordData)[spec.key]
-          if (spec.key === 'reality_settings.private_key')
-            return (
-              <RealityPrivateKey
-                key={spec.key}
-                spec={spec}
-                value={value}
-                onChange={onFieldChange}
-              />
-            )
-          const field = <Field key={spec.key} keepRequiredMark spec={spec} value={value} onChange={onFieldChange} />
-          return spec.key === 'tls_settings.allow_insecure' || spec.key === 'tls.allow_insecure' ? (
-            <div key={spec.key} className="md:self-end">{field}</div>
-          ) : field
-        })}
+        {fields.map(renderProtocolField)}
       </div>
       {realityActive && (
-        <div className="form-grid">
-          {renderAdvanced({ key: 'reality_settings.allow_insecure', label: '允许不安全', kind: 'boolean' })}
-        </div>
+        <details className="group rounded-lg border p-4">
+          <summary className="cursor-pointer text-sm font-medium">
+            Reality 密钥与 Short ID
+            <span className="ml-2 text-xs font-normal text-muted-foreground group-open:hidden">
+              {realityCredentialsStatus}
+            </span>
+          </summary>
+          <div className="form-grid mt-4">{realityCredentials.map(renderProtocolField)}</div>
+        </details>
       )}
       {hasTransport && <NetworkFields settings={settings} onChange={onChange} />}
       {type === 'tuic' && <TuicAlpn value={settings.alpn} onChange={(alpn) => onChange({ ...settings, alpn })} />}
