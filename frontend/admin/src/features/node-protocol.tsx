@@ -363,7 +363,7 @@ export function ProtocolFields({
     return (
       <div key={spec.key} className="field">
         <span className="font-medium">证书校验</span>
-        {field}
+        <div>{field}</div>
       </div>
     )
   return ['tls_settings.allow_insecure', 'tls.allow_insecure'].includes(spec.key) ? (
