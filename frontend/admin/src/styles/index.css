@@ -714,6 +714,12 @@ label.field,
   border: 1px solid var(--border);
   border-radius: 6px;
 }
+@media (min-width: 768px) {
+  .reality-switch-cell .field-switch {
+    min-height: calc(var(--spacing) * 9);
+    padding-block: 0;
+  }
+}
 .field-switch > p {
   grid-column: 1 / -1;
 }
