@@ -248,7 +248,7 @@ export function ProtocolFields({
     if (type === 'vless')
       fields.push({
         key: 'flow',
-        label: 'Flow',
+        label: '流控',
         options: vlessFlowOptions(settings.flow),
       })
   }
