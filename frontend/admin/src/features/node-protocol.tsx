@@ -322,10 +322,12 @@ export function ProtocolFields({
       ],
     }, { key: 'traffic_pattern', label: 'Traffic Pattern', placeholder: '选填' })
   const advancedSections = protocolAdvancedSections(type)
+  const utlsSection = advancedSections.find(({ fields }) => fields[0].key === 'utls.enabled')
   const renderAdvanced = (spec: FieldSpec) => (
     <Field
       key={spec.key}
       keepRequiredMark
+      switchHeading={spec.key === 'utls.enabled' ? 'uTLS' : undefined}
       spec={spec.key.endsWith('.ech.key')
         ? { ...spec, required: !String(readPath(settings, spec.key + '_path') ?? '').trim() }
         : spec}
@@ -378,6 +380,12 @@ export function ProtocolFields({
         {type === 'shadowsocks' && <CipherField value={settings.cipher} onChange={(cipher) => onChange({ ...settings, cipher })} />}
         {fields.map(renderProtocolField)}
       </div>
+      {utlsSection && (tlsActive || realityActive) && (
+        <div className="form-grid">
+          {renderAdvanced(utlsSection.fields[0])}
+          {enabled(utlsSection.fields[0]) && utlsSection.fields.slice(1).map(renderAdvanced)}
+        </div>
+      )}
       {realityActive && (
         <details className="group rounded-lg border p-4">
           <summary className="cursor-pointer text-sm font-medium">
@@ -402,7 +410,7 @@ export function ProtocolFields({
         </div>
       )}
       {advancedSections.map(({ label, fields: [toggle, ...options] }) => {
-        if (toggle.key === 'utls.enabled' && !(tlsActive || realityActive)) return null
+        if (toggle.key === 'utls.enabled') return null
         if (toggle.key.endsWith('.ech.enabled') && !(type === 'trojan' || tlsActive)) return null
         const active = enabled(toggle)
         const multiplex = toggle.key === 'multiplex.enabled'
