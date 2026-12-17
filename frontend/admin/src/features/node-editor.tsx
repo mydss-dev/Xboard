@@ -1,4 +1,3 @@
-import { nodeCopy } from '@/domain/business-copy'
 import { useId, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -41,18 +40,6 @@ const basics: FieldSpec[] = [
     kind: 'number',
     required: true,
     min: 0,
-  },
-  {
-    key: 'show',
-    label: nodeCopy.visibility,
-    help: '控制用户节点列表和新获取的订阅是否展示此节点。关掉展示不会停用或删除节点。',
-    kind: 'boolean',
-  },
-  {
-    key: 'enabled',
-    label: nodeCopy.execution,
-    help: '控制关联主机是否加载此节点配置，与订阅展示分开设置。',
-    kind: 'boolean',
   },
 ]
 const protocol: FieldSpec = {
@@ -295,9 +282,7 @@ export function NodeEditor({
               />
             </div>
           )}
-          {render(
-            creating ? basics : basics.filter(({ key }) => key !== 'show' && key !== 'enabled'),
-          )}
+          {render(basics)}
         </TabsContent>
         <TabsContent value="protocol">
           {settings ? (
