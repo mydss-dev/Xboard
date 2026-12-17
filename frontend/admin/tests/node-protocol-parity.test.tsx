@@ -60,6 +60,7 @@ it('shows the active uTLS dropdown and agreed Reality controls, not TLS controls
   expect(position('Short ID')).toBeGreaterThan(-1)
   expect(position('Short ID')).toBeLessThan(position('Flow'))
   expect(position('Flow')).toBeLessThan(position('允许不安全'))
+  expect(reality).toMatch(/<div class="form-grid"><div class="field field-switch"><label[^>]*>允许不安全<\/label>/)
   expect(position('允许不安全')).toBeLessThan(position('开启 uTLS'))
   expect(position('开启 uTLS')).toBeLessThan(position('指纹'))
   const utlsDisclosure = (html: string) =>

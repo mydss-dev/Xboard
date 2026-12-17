@@ -317,8 +317,11 @@ export function ProtocolFields({
           ) : field
         })}
       </div>
-      {realityActive &&
-        renderAdvanced({ key: 'reality_settings.allow_insecure', label: '允许不安全', kind: 'boolean' })}
+      {realityActive && (
+        <div className="form-grid">
+          {renderAdvanced({ key: 'reality_settings.allow_insecure', label: '允许不安全', kind: 'boolean' })}
+        </div>
+      )}
       {hasTransport && <NetworkFields settings={settings} onChange={onChange} />}
       {type === 'tuic' && <TuicAlpn value={settings.alpn} onChange={(alpn) => onChange({ ...settings, alpn })} />}
       {type === 'anytls' && (
