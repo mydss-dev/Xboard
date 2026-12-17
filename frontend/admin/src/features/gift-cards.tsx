@@ -1,3 +1,4 @@
+import { useEditorLoadingNotice } from '@/hooks/use-editor-read'
 import { giftCopy } from '@/domain/business-copy'
 import { RowActions } from '@/components/row-actions'
 import { CodeValue } from '@/components/code-value'
@@ -120,6 +121,7 @@ function GiftTable({
       queryFn: ({ signal }) => giftList(api, kind, page, size, filters, signal),
     }),
     blocked = operation.busy || operation.reviewRequired
+  useEditorLoadingNotice(openingTemplate, '正在读取模板…')
   const templateChoices = useQuery({
     queryKey: ['gift', 'filter-template-choices'],
     queryFn: async () => (await giftAll(api, 'templates')).map(templateSummary),
@@ -358,7 +360,6 @@ function GiftTable({
         )}
       </PageActions>
       <OperationFeedback operation={operation} />
-      {openingTemplate && <p className="mb-3 text-sm text-muted-foreground" role="status">正在读取模板…</p>}
       {templateReadError && (
         <div className="mb-3">
           <ErrorBox error={templateReadError.error} retry={() => void openTemplate(templateReadError.id)} />

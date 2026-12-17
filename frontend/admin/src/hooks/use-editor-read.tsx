@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ErrorBox } from '@/components/common'
+import { toast } from 'sonner'
 
 export function useEditorRead<T>(read: (id: unknown | null, signal: AbortSignal) => Promise<T>) {
   const current = useRef<AbortController | null>(null)
@@ -46,6 +47,20 @@ export function useEditorRead<T>(read: (id: unknown | null, signal: AbortSignal)
   }
 }
 
+export function useEditorLoadingNotice(pending: boolean, message = '正在读取编辑资料…') {
+  useEffect(() => {
+    if (!pending) return
+    let notice: ReturnType<typeof toast.loading> | undefined
+    const timer = window.setTimeout(() => {
+      notice = toast.loading(message)
+    }, 450)
+    return () => {
+      window.clearTimeout(timer)
+      if (notice !== undefined) toast.dismiss(notice)
+    }
+  }, [message, pending])
+}
+
 export function EditorReadFeedback({
   pending,
   failure,
@@ -55,12 +70,7 @@ export function EditorReadFeedback({
   failure: { error: unknown } | null
   retry: () => void
 }) {
-  if (pending)
-    return (
-      <p className="mb-3 text-sm text-muted-foreground" role="status">
-        正在读取编辑资料…
-      </p>
-    )
+  useEditorLoadingNotice(pending)
   if (!failure) return null
   return (
     <div className="mb-3">

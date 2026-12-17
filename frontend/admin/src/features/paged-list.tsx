@@ -1,3 +1,4 @@
+import { useEditorLoadingNotice } from '@/hooks/use-editor-read'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { removeUser, userDetail, resetUserSecret } from '@/domain/user'
@@ -74,6 +75,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
   >(null)
   const pendingUserEdit = useRef<AbortController | null>(null)
   const [openingUser, setOpeningUser] = useState(false)
+  useEditorLoadingNotice(openingUser, '正在读取用户…')
   useEffect(() => () => pendingUserEdit.current?.abort(), [resource])
   const [creating, setCreating] = useState(false)
   const [selected, setSelected] = useState<Set<number>>(new Set())
@@ -220,11 +222,6 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                 }
               }}
             />
-            {users && openingUser && (
-              <span role="status" className="text-sm text-muted-foreground">
-                正在读取用户…
-              </span>
-            )}
             {users && (
               <Button type="button" variant="outline" onClick={() => setFiltering(true)}>
                 筛选{conditions.length ? `（${conditions.length}）` : ''}
