@@ -270,6 +270,10 @@ export function ProtocolFields({
         ['UDP', 'UDP'],
       ],
     }, { key: 'traffic_pattern', label: 'Traffic Pattern', placeholder: '选填' })
+  const advancedSections = protocolAdvancedSections(type)
+  const utls = tlsActive || tlsMode === 2
+    ? advancedSections.find(({ fields: [toggle] }) => toggle.key === 'utls.enabled')
+    : undefined
   const renderAdvanced = (spec: FieldSpec) => (
     <Field
       key={spec.key}
@@ -311,11 +315,24 @@ export function ProtocolFields({
               />
             )
           const field = <Field key={spec.key} keepRequiredMark spec={spec} value={value} onChange={onFieldChange} />
-          return spec.key === 'tls_settings.allow_insecure' || spec.key === 'tls.allow_insecure' ? (
-            <div key={spec.key} className="md:self-end">{field}</div>
+          return ['reality_settings.allow_insecure', 'tls_settings.allow_insecure', 'tls.allow_insecure'].includes(spec.key) ? (
+            <div
+              key={spec.key}
+              className={spec.key === 'reality_settings.allow_insecure'
+                ? 'reality-switch-cell md:self-end'
+                : 'md:self-end'}
+            >
+              {field}
+            </div>
           ) : field
         })}
       </div>
+      {utls && (
+        <div className="space-y-3">
+          {renderAdvanced(utls.fields[0])}
+          {enabled(utls.fields[0]) && utls.fields.slice(1).map(renderAdvanced)}
+        </div>
+      )}
       {hasTransport && <NetworkFields settings={settings} onChange={onChange} />}
       {type === 'tuic' && <TuicAlpn value={settings.alpn} onChange={(alpn) => onChange({ ...settings, alpn })} />}
       {type === 'anytls' && (
@@ -330,8 +347,8 @@ export function ProtocolFields({
           </Button>
         </div>
       )}
-      {protocolAdvancedSections(type).map(({ label, fields: [toggle, ...options] }) => {
-        if (toggle.key === 'utls.enabled' && !(type === 'trojan' || tlsActive || (type === 'vless' && tlsMode === 2))) return null
+      {advancedSections.map(({ label, fields: [toggle, ...options] }) => {
+        if (toggle.key === 'utls.enabled') return null
         if (toggle.key.endsWith('.ech.enabled') && !(type === 'trojan' || tlsActive)) return null
         const active = enabled(toggle)
         const multiplex = toggle.key === 'multiplex.enabled'

@@ -1,5 +1,5 @@
 import { nodeCopy } from '@/domain/business-copy'
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useSession } from '@/app/session'
@@ -12,6 +12,7 @@ import { useOperation } from '@/hooks/use-operation'
 import { EditorDialog, OperationFeedback } from '@/components/editor-dialog'
 import { Field, ErrorBox } from '@/components/common'
 import { IdChoices } from '@/components/id-choices'
+import { StructuredField } from '@/components/structured-field'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { ProtocolFields } from '@/features/node-protocol'
 import { NodeCertificateFields } from '@/features/node-certificate'
@@ -133,6 +134,7 @@ export function NodeEditor({
     [generatingEch, setGeneratingEch] = useState(false),
     [activeTab, setActiveTab] = useState('basic'),
     [draft, setDraft] = useState(() => fieldsToDraft(nodeFormView(node), all))
+  const tagsId = useId()
   const protocolDrafts = useRef<Record<string, string>>({})
   const groups = useQuery({
     queryKey: ['resource', 'groups'],
@@ -156,7 +158,17 @@ export function NodeEditor({
     return (
       <div className="form-grid">
         {fields.map((spec) =>
-          spec.key === 'cert_config' ? (
+          spec.key === 'tags' ? (
+            <div key={spec.key} className="field col-span-full">
+              <label htmlFor={tagsId}>{spec.label}</label>
+              <StructuredField
+                id={tagsId}
+                spec={{ ...spec, hideRaw: true }}
+                value={draft.tags}
+                onChange={(value) => change('tags', value)}
+              />
+            </div>
+          ) : spec.key === 'cert_config' ? (
             <NodeCertificateFields
               key={spec.key}
               value={draft.cert_config}
