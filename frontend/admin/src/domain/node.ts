@@ -192,6 +192,10 @@ export function nodePayload(original: RecordData, changes: RecordData): RecordDa
   if (result.rate == null || result.rate === '' || !Number.isFinite(Number(result.rate)) || Number(result.rate) < 0)
     throw new Error('倍率必须是非负数')
   if (!isRecord(result.protocol_settings)) throw new Error('协议配置必须是 JSON 对象')
+  if (!/^\d+$/.test(String(result.server_port).trim()) ||
+      !Number.isInteger(Number(result.server_port)) || Number(result.server_port) < 1 ||
+      Number(result.server_port) > 65535)
+    throw Error('服务端口必须是 1 到 65535 的整数')
   const settings = protocolSettingsForSave(String(result.type), result.protocol_settings)
   result.protocol_settings = settings
   const existing = original.id != null

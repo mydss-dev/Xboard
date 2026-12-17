@@ -4,6 +4,9 @@ import { nodePayload } from '../src/domain/node'
 import { changeProtocolField } from '../src/domain/protocol'
 
 const base = { ...newNode(), name: 'fixture', host: 'fixture.invalid', port: '443', server_port: '10443' }
+it.each(['70000','1-80','0','NaN','1.5'])('rejects invalid actual listen port %s', (server_port) => {
+  expect(() => nodePayload({ ...base, server_port }, {})).toThrow('服务端口')
+})
 it('permits a public Hysteria port range with a single local listen port', () => {
   const node = { ...base, type: 'hysteria', port: '443-450', protocol_settings: { version: 2 } }
   expect(nodePayload(node, {})).toMatchObject({ port: '443-450', server_port: '10443' })

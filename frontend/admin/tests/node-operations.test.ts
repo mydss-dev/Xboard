@@ -30,9 +30,9 @@ it('starts every supported protocol off the subscription list with the backend e
     ).not.toThrow()
   }
 })
-it('copies via the original API and retains enabled state, machine and protocol settings', async () => {
+it('copies as disabled and retains machine and protocol settings', async () => {
   const source = {
-    ...newNode(),
+    ...newNode(), port: '443', server_port: '443',
     id: 7,
     name: 'live',
     show: true,
@@ -43,15 +43,16 @@ it('copies via the original API and retains enabled state, machine and protocol 
     d: 20,
     protocol_settings: { tls: 2, reality_settings: { private_key: 'fixture' } },
   }
-  const copied = { ...source, id: 8, show: false, code: null, u: 0, d: 0 },
+  const copied = { ...source, id: 8, show: false, enabled: false, code: null, u: 0, d: 0 },
     f = vi
       .fn()
       .mockResolvedValueOnce(json([source]))
       .mockResolvedValueOnce(json(true))
       .mockResolvedValueOnce(json([source, copied]))
   const rows = await duplicateNode(api(f), source)
+  expect(rows[0]).toEqual(source)
   expect(rows[1]).toMatchObject({
-    enabled: true,
+    enabled: false,
     machine_id: 3,
     name: 'live',
     show: false,
@@ -62,6 +63,15 @@ it('copies via the original API and retains enabled state, machine and protocol 
   })
   expect(f.mock.calls[1][0]).toContain('/server/manage/copy')
   expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({ id: 7 })
+})
+
+it('does not confirm success if an older backend kept the copied node running', async () => {
+  const source = { ...newNode(), id: 7, enabled: true, machine_id: 3, port: '10443', server_port: '10443' }
+  const activeCopy = { ...source, id: 8, show: false, code: null, u: 0, d: 0 }
+  const f = vi.fn().mockResolvedValueOnce(json([source])).mockResolvedValueOnce(json(true))
+    .mockResolvedValueOnce(json([source, activeCopy]))
+  await expect(duplicateNode(api(f), source)).rejects.toThrow('enabled')
+  expect(f.mock.calls).toHaveLength(3)
 })
 
 it('accepts backend protocol defaults on create without ignoring input loss', async () => {

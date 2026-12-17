@@ -74,6 +74,7 @@ export async function duplicateNode(api: XboardApi, original: RecordData) {
       const expected: RecordData = {
         ...pick(source, nodeKeys),
         show: false,
+        enabled: false,
         code: null,
         u: 0,
         d: 0,

@@ -11,10 +11,12 @@ use App\Services\ServerService;
 use App\Services\RouteExit;
 use App\Services\IdentityRelayLinks;
 use App\Services\NodeSyncService;
+use App\Services\NodeListenerPorts;
 use App\Models\ServerRoute;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class ManageController extends Controller
 {
@@ -56,41 +58,42 @@ class ManageController extends Controller
     public function save(ServerSave $request)
     {
         $params = $request->validated();
-        if ($request->input('id')) {
-            $server = Server::find($request->input('id'));
-            if (!$server) {
-                return $this->fail([400202, '服务器不存在']);
-            }
-            RouteExit::validateNodeAssignment($server, $params['route_ids'] ?? $server->route_ids ?? []);
-            $proposed = clone $server;
-            $proposed->fill($params);
-            IdentityRelayLinks::validateConnectPort($proposed);
-            $relayChanged = $proposed->isDirty('relay_port');
-            if ($proposed->isDirty(['route_ids', 'machine_id', 'enabled'])) {
-                IdentityRelayLinks::validateAssignment($proposed, $proposed->route_ids ?? []);
-            }
-            try {
-                $server->update($params);
+        $id = $request->input('id');
+        try {
+            return DB::transaction(function () use ($params, $id) {
+                $server = $id ? Server::query()->lockForUpdate()->find($id) : new Server();
+                if (!$server) {
+                    return $this->fail([400202, '服务器不存在']);
+                }
+
+                if ($id) {
+                    RouteExit::validateNodeAssignment($server, $params['route_ids'] ?? $server->route_ids ?? []);
+                }
+                $server->fill($params);
+                IdentityRelayLinks::validateConnectPort($server);
+                if (!$id && $server->enabled === null) {
+                    $server->enabled = true; // Match the database default before checking listeners.
+                }
+                if (!$id || $server->isDirty(['route_ids', 'machine_id', 'enabled'])) {
+                    IdentityRelayLinks::validateAssignment($server, $server->route_ids ?? []);
+                }
+                NodeListenerPorts::validate([$server]);
+                $relayChanged = $id && $server->isDirty('relay_port');
+                $server->save();
                 if ($relayChanged) {
-                    foreach (IdentityRelayLinks::configuredSources((int) $server->id) as $source) {
-                        NodeSyncService::notifyConfigUpdated($source);
-                    }
+                    DB::afterCommit(function () use ($server) {
+                        foreach (IdentityRelayLinks::configuredSources((int) $server->id) as $source) {
+                            NodeSyncService::notifyConfigUpdated($source);
+                        }
+                    });
                 }
                 return $this->success(true);
-            } catch (\Exception $e) {
-                Log::error($e);
-                return $this->fail([500, '保存失败']);
-            }
-        }
-
-        IdentityRelayLinks::validateConnectPort(new Server($params));
-        IdentityRelayLinks::validateAssignment(new Server($params), $params['route_ids'] ?? []);
-        try {
-            Server::create($params);
-            return $this->success(true);
+            }, 3);
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error($e);
-            return $this->fail([500, '创建失败']);
+            return $this->fail([500, $id ? '保存失败' : '创建失败']);
         }
     }
 
@@ -103,26 +106,23 @@ class ManageController extends Controller
             'enabled' => 'nullable|boolean',
         ]);
 
-        $server = Server::find($request->id);
-        if (!$server) {
-            return $this->fail([400202, '服务器不存在']);
-        }
-
-        if (array_key_exists('show', $params)) {
-            $server->show = (int) $params['show'];
-        }
-        if (array_key_exists('machine_id', $params)) {
-            $server->machine_id = $params['machine_id'] ?: null;
-        }
-        if (array_key_exists('enabled', $params)) {
-            $server->enabled = (bool) $params['enabled'];
-        }
-
-        if (!$server->save()) {
-            return $this->fail([500, '保存失败']);
-        }
-
-        return $this->success(true);
+        return DB::transaction(function () use ($params) {
+            $server = Server::query()->lockForUpdate()->find($params['id']);
+            if (!$server) {
+                return $this->fail([400202, '服务器不存在']);
+            }
+            if (array_key_exists('show', $params)) {
+                $server->show = (int) $params['show'];
+            }
+            if (array_key_exists('machine_id', $params)) {
+                $server->machine_id = $params['machine_id'] ?: null;
+            }
+            if (array_key_exists('enabled', $params)) {
+                $server->enabled = (bool) $params['enabled'];
+            }
+            NodeListenerPorts::validate([$server]);
+            return $server->save() ? $this->success(true) : $this->fail([500, '保存失败']);
+        }, 3);
     }
 
     /**
@@ -167,14 +167,22 @@ class ManageController extends Controller
         }
 
         try {
-            if (ServerRoute::whereIn('exit_node_id', $ids)->exists()) {
-            RouteExit::reject('ids', '所选节点仍被用作路由出口，请先修改相关路由');
-        }
-        $deleted = Server::whereIn('id', $ids)->delete();
-            if ($deleted === false) {
-                return $this->fail([500, '批量删除失败']);
-            }
-            return $this->success(true);
+            return DB::transaction(function () use ($ids) {
+                if (ServerRoute::whereIn('exit_node_id', $ids)->exists()) {
+                    RouteExit::reject('ids', '所选节点仍被用作路由出口，请先修改相关路由');
+                }
+                $nodes = Server::query()->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get(['id', 'machine_id']);
+                if (Server::whereIn('id', $nodes->modelKeys())->delete() === false) {
+                    return $this->fail([500, '批量删除失败']);
+                }
+                $machineIds = $nodes->pluck('machine_id')->filter()->unique()->all();
+                DB::afterCommit(function () use ($machineIds) {
+                    foreach ($machineIds as $machineId) {
+                        NodeSyncService::notifyMachineNodesChanged((int) $machineId);
+                    }
+                });
+                return $this->success(true);
+            }, 3);
         } catch (\Exception $e) {
             Log::error($e);
             return $this->fail([500, '批量删除失败']);
@@ -275,14 +283,19 @@ class ManageController extends Controller
         }
 
         try {
-            $servers = Server::whereIn('id', $ids)->get();
-            DB::transaction(function () use ($servers, $update) {
-                /** @var Server $server */
+            DB::transaction(function () use ($ids, $update) {
+                $servers = Server::query()->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
                 foreach ($servers as $server) {
-                    $server->update($update);
+                    $server->fill($update);
                 }
-            });
+                NodeListenerPorts::validate($servers->all());
+                foreach ($servers as $server) {
+                    $server->save();
+                }
+            }, 3);
             return $this->success(true);
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error($e);
             return $this->fail([500, '批量更新失败']);
@@ -303,6 +316,7 @@ class ManageController extends Controller
 
         $copiedServer = $server->replicate();
         $copiedServer->show = 0;
+        $copiedServer->enabled = false;
         $copiedServer->code = null;
         $copiedServer->u = 0;
         $copiedServer->d = 0;
