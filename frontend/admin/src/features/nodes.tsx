@@ -1,6 +1,6 @@
 import { useEditorRead, EditorReadFeedback } from '@/hooks/use-editor-read'
 import * as Popover from '@radix-ui/react-popover'
-import { nodeRuntime, nodeRuntimeStatus } from '@/domain/node-runtime'
+import { isNodeDisabled, nodeRuntime, nodeRuntimeStatus } from '@/domain/node-runtime'
 import { nodeCopy } from '@/domain/business-copy'
 import { RowActions } from '@/components/row-actions'
 import { confirmAction } from '@/components/confirm-action'
@@ -95,8 +95,6 @@ function NodeStatusDot({
     </Popover.Root>
   )
 }
-const nodeEnabled = (node: RecordData) => [true, 1, '1'].includes(node.enabled as never)
-
 export function Nodes() {
   const { api } = useSession(),
     cache = useQueryClient(),
@@ -147,6 +145,7 @@ export function Nodes() {
   const current = Math.min(page, Math.max(1, Math.ceil(filtered.length / size))),
     visible = filtered.slice((current - 1) * size, current * size),
     chosen = nodes.filter((n) => selected.has(String(n.id))),
+    chosenDisabled = chosen.filter(isNodeDisabled),
     busy = operation.busy,
     blocked = busy || operation.reviewRequired
   function accept(rows: RecordData[]) {
@@ -174,18 +173,6 @@ export function Nodes() {
       })
     )
       operation.run(() => updateNodes(api, rows, changes), accept)
-  }
-  async function setNodeEnabled(row: RecordData, enabled: boolean) {
-    if (
-      !enabled &&
-      !(await confirmAction({
-        title: nodeCopy.pauseExecution + '？',
-        description: '停用「' + row.name + '」可能中断使用此节点的连接。',
-        confirmLabel: nodeCopy.pauseExecution,
-      }))
-    )
-      return
-    await update([row], { enabled }, enabled ? nodeCopy.allowExecution : nodeCopy.pauseExecution)
   }
   async function remove(rows: RecordData[]) {
     if (
@@ -321,14 +308,11 @@ export function Nodes() {
           disabled={blocked}
           onClear={() => setSelected(new Set())}
           actions={[
-            {
+            ...(chosenDisabled.length ? [{
               label: nodeCopy.allowExecution,
-              run: () => update(chosen, { enabled: true }, nodeCopy.allowExecution),
-            },
-            {
-              label: nodeCopy.pauseExecution,
-              run: () => update(chosen, { enabled: false }, nodeCopy.pauseExecution),
-            },
+              disabled: q.isRefetchError,
+              run: () => update(chosenDisabled, { enabled: true }, nodeCopy.allowExecution),
+            }] : []),
             { label: '清零已用流量', run: () => reset(chosen) },
             { label: '删除节点', run: () => remove(chosen) },
           ]}
@@ -466,13 +450,11 @@ export function Nodes() {
                                 },
                               ),
                           },
-                          {
-                            label: nodeEnabled(n)
-                              ? nodeCopy.pauseExecution
-                              : nodeCopy.allowExecution,
-                            disabled: q.isRefetchError || n.enabled == null,
-                            run: () => setNodeEnabled(n, !nodeEnabled(n)),
-                          },
+                          ...(isNodeDisabled(n) ? [{
+                            label: nodeCopy.allowExecution,
+                            disabled: q.isRefetchError,
+                            run: () => update([n], { enabled: true }, nodeCopy.allowExecution),
+                          }] : []),
                           { label: '清零已用流量', run: () => reset([n]) },
                           { label: '删除节点', run: () => remove([n]) },
                         ],

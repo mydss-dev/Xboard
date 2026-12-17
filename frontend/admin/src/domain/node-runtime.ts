@@ -16,12 +16,16 @@ function timestamp(value: unknown): number {
   return typeof value === 'string' ? Math.floor(Date.parse(value) / 1000) || 0 : 0
 }
 
+export function isNodeDisabled(node: RecordData) {
+  return node.enabled === false || node.enabled === 0 || node.enabled === '0'
+}
+
 export function nodeRuntime(
   node: RecordData,
   serverNow: number,
   stale = false,
 ): keyof typeof nodeRuntimeStatus {
-  if ([false, 0, '0'].includes(node.enabled as never)) return 'disabled'
+  if (isNodeDisabled(node)) return 'disabled'
   if (stale || ![true, 1, '1'].includes(node.enabled as never)) return 'unknown'
   if (![0, 1, 2, '0', '1', '2'].includes(node.available_status as never)) return 'unknown'
   const contact = Number(node.available_status)
