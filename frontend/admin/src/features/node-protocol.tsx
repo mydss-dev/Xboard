@@ -330,7 +330,7 @@ export function ProtocolFields({
       {realityActive && (
         <details className="group rounded-lg border p-4">
           <summary className="cursor-pointer text-sm font-medium">
-            Reality 密钥与 Short ID
+            Reality 密钥
             <span className="ml-2 text-xs font-normal text-muted-foreground group-open:hidden">
               {realityCredentialsStatus}
             </span>
