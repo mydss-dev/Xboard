@@ -83,9 +83,9 @@ it('shows the active uTLS dropdown and agreed Reality controls, not TLS controls
   expect(emptyKeys?.split('</summary>')[0]).not.toContain('留空自动生成')
   expect(reality).toContain('证书校验')
   expect(emptyKeys).not.toContain('允许不安全')
-  expect(emptyKeys).not.toContain('aria-label="Flow"')
+  expect(emptyKeys).not.toContain('aria-label="流控"')
   expect(position('允许不安全')).toBeLessThan(position('Short ID'))
-  expect(position('Flow')).toBeLessThan(position('Short ID'))
+  expect(position('流控')).toBeLessThan(position('Short ID'))
   expect(position('允许不安全')).toBeLessThan(position('开启 uTLS'))
   const configured = keysDisclosure(render('vless', { tls: 2, reality_settings: {
     public_key: 'fixture-public', private_key: 'fixture-private', short_id: '0102',
