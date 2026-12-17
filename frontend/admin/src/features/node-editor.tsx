@@ -279,6 +279,7 @@ export function NodeEditor({
     <EditorDialog
       size="wide"
       className="editor-dialog-fit"
+      animate={false}
       title={creating ? '新增节点' : '编辑节点 · ' + (source.name || nodeProtocolLabel(String(source.type)))}
       description=""
       dirty={dirty || (activeTab === 'protocol' && canGenerateKeys)}

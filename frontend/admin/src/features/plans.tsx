@@ -1,3 +1,4 @@
+import { useEditorRead, EditorReadFeedback } from '@/hooks/use-editor-read'
 import { planCopy } from '@/domain/business-copy'
 import { RowActions } from '@/components/row-actions'
 import { useState } from 'react'
@@ -42,12 +43,19 @@ const truth = (value: unknown) => value === true || value === 1 || value === '1'
 export function Plans() {
   const { api } = useSession(),
     cache = useQueryClient(),
-    operation = useOperation(),
+    operation = useOperation(() => {
+      editor.close()
+      return cache.cancelQueries({ queryKey: ['resource', 'plans'], exact: true })
+    }),
     [search, setSearch] = useState(''),
     [page, setPage] = useState(1),
     [size, setSize] = useState(20),
-    [editing, setEditing] = useState<RecordData | null>(null),
-    [opening, setOpening] = useState(false)
+    editor = useEditorRead(async (id, signal) => {
+      if (id == null) return newPlan()
+      const fresh = (await api.list('plan/fetch', signal)).find((plan) => plan.id === id)
+      if (!fresh) throw Error('套餐已不存在')
+      return fresh
+    })
   const q = useQuery({
       queryKey: ['resource', 'plans'],
       queryFn: ({ signal }) => api.list('plan/fetch', signal),
@@ -57,7 +65,7 @@ export function Plans() {
       (p) => !search || `${p.name} ${p.id}`.toLowerCase().includes(search.toLowerCase()),
     )
   const current = Math.min(page, Math.max(1, Math.ceil(rows.length / size))),
-    blocked = operation.busy || operation.reviewRequired || opening
+    blocked = operation.busy || operation.reviewRequired
   useUnsaved(false, operation.busy)
   const [sorting, setSorting] = useState(false)
   const [selectionAnchor, setSelectionAnchor] = useState<HTMLDivElement | null>(null)
@@ -65,7 +73,7 @@ export function Plans() {
     search,
     rows.slice((current - 1) * size, current * size),
     '套餐',
-    blocked || q.isFetching,
+    blocked,
   )
   function accept(saved: RecordData) {
     cache.setQueryData<RecordData[]>(['resource', 'plans'], (old) => upsertRecord(old, saved))
@@ -75,20 +83,6 @@ export function Plans() {
     if (result.error) throw result.error
     operation.reset()
     selection.clear()
-  }
-  async function open(row: RecordData) {
-    setOpening(true)
-    try {
-      const rows = await planList(api),
-        fresh = rows.find((p) => p.id === row.id)
-      if (!fresh) throw Error('套餐已不存在')
-      cache.setQueryData(['resource', 'plans'], rows)
-      setEditing(fresh)
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '读取失败')
-    } finally {
-      setOpening(false)
-    }
   }
   async function stateChange(row: RecordData, key: 'show' | 'sell' | 'renew', value: boolean) {
     await operation.run(() => updatePlanState(api, row, { [key]: value }), accept)
@@ -119,21 +113,22 @@ export function Plans() {
           <>
             <Refresh
               errors={[q.error]}
-              busy={q.isFetching || operation.busy || opening}
+              busy={q.isFetching || operation.busy}
               onClick={() => {
                 refresh().catch((e) => toast.error(e.message))
               }}
             />
+      <EditorReadFeedback pending={editor.pending} failure={editor.failure} retry={editor.retry} />
             <Button
               type="button"
               variant="outline"
               disabled={blocked || q.isFetching || !!search || plans.length < 2}
               title={search ? '清除搜索后，可调整完整套餐列表的顺序' : undefined}
-              onClick={() => setSorting(true)}
+              onClick={() => { editor.close(); setSorting(true) }}
             >
               调整顺序
             </Button>
-            <Button disabled={blocked} onClick={() => setEditing(newPlan())}>
+            <Button disabled={blocked || editor.pending} onClick={() => void editor.open(null)}>
               <Plus size={16} />
               新增套餐
             </Button>
@@ -160,7 +155,7 @@ export function Plans() {
           anchor={selectionAnchor}
           selection={selection}
           noun="套餐"
-          disabled={blocked || q.isFetching}
+          disabled={blocked}
           columns={[
             ['id', 'ID'],
             ['name', '套餐'],
@@ -247,7 +242,7 @@ export function Plans() {
                     <Switch
                       aria-label={row.name + ' ' + planCopy.visibility}
                       checked={truth(row.show)}
-                      disabled={blocked || q.isFetching || q.isRefetchError || row.show == null}
+                      disabled={blocked || q.isRefetchError || row.show == null}
                       onCheckedChange={(show) => void stateChange(row, 'show', show)}
                     />
                   </TableCell>
@@ -306,18 +301,18 @@ export function Plans() {
                       label={'套餐 ' + row.name + ' 更多操作'}
                       disabled={blocked}
                       actions={[
-                        { label: '编辑信息', run: () => open(row), disabled: blocked },
+                        { label: '编辑信息', run: () => editor.open(row.id), disabled: editor.pending },
                         ...[
                           {
                             label: truth(row.sell)
                               ? planCopy.pausePurchase
                               : planCopy.allowPurchase,
-                            disabled: q.isFetching || q.isRefetchError || row.sell == null,
+                            disabled: q.isRefetchError || row.sell == null,
                             run: () => stateChange(row, 'sell', !truth(row.sell)),
                           },
                           {
                             label: truth(row.renew) ? planCopy.pauseRenewal : planCopy.allowRenewal,
-                            disabled: q.isFetching || q.isRefetchError || row.renew == null,
+                            disabled: q.isRefetchError || row.renew == null,
                             run: () => stateChange(row, 'renew', !truth(row.renew)),
                           },
                           { label: '删除套餐', run: () => drop(row) },
@@ -343,10 +338,10 @@ export function Plans() {
           />
         )}
       </section>
-      {editing && (
+      {editor.record && (
         <PlanEditor
-          record={editing}
-          onClose={() => setEditing(null)}
+          record={editor.record}
+          onClose={editor.close}
           onSaved={accept}
           onReloadList={refresh}
         />

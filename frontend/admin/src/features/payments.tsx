@@ -51,7 +51,7 @@ import { ListSelectionActions } from '@/components/list-selection-actions'
 export function Payments() {
   const { api } = useSession(),
     cache = useQueryClient(),
-    operation = useOperation(),
+    operation = useOperation(() => cache.cancelQueries({ queryKey: ['payment-summaries'], exact: true })),
     [search, setSearch] = useState(''),
     [state, setState] = useState('all'),
     [page, setPage] = useState(1),
@@ -74,7 +74,7 @@ export function Payments() {
     JSON.stringify([search, state]),
     rows.slice((current - 1) * size, current * size),
     '支付渠道',
-    blocked || q.isFetching,
+    blocked,
   )
   const accept = (r: RecordData) => {
     cache.setQueryData<RecordData[]>(['payment-summaries'], (old) => upsertRecord(old, r))
@@ -182,7 +182,7 @@ export function Payments() {
           anchor={selectionAnchor}
           selection={selection}
           noun="支付渠道"
-          disabled={blocked || q.isFetching}
+          disabled={blocked}
           columns={[
             ['id', 'ID'],
             ['name', '名称'],
@@ -236,7 +236,7 @@ export function Payments() {
                     <Switch
                       aria-label={r.name + ' 收款状态'}
                       checked={flag(r.enable)}
-                      disabled={blocked || q.isFetching || q.isRefetchError}
+                      disabled={blocked || q.isRefetchError}
                       onCheckedChange={() => void toggle(r)}
                     />
                   </TableCell>

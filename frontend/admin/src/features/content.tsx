@@ -54,7 +54,7 @@ import {
 export function ContentPage({ kind }: { kind: ContentKind }) {
   const { api } = useSession(),
     cache = useQueryClient(),
-    operation = useOperation(),
+    operation = useOperation(() => cache.cancelQueries({ queryKey: ['content', kind], exact: true })),
     [search, setSearch] = useState(''),
     [state, setState] = useState('all'),
     [category, setCategory] = useState('all'),
@@ -88,7 +88,7 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
     JSON.stringify([kind, search, state, category]),
     rows.slice((current - 1) * size, current * size),
     kind === 'notice' ? '公告' : '文档',
-    blocked || q.isFetching,
+    blocked,
   )
   async function refresh() {
     const r = await q.refetch()
@@ -204,7 +204,7 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
           anchor={selectionAnchor}
           selection={selection}
           noun={kind === 'notice' ? '公告' : '文档'}
-          disabled={blocked || q.isFetching}
+          disabled={blocked}
           columns={[
             ['id', 'ID'],
             ['title', '标题'],
@@ -266,7 +266,7 @@ export function ContentPage({ kind }: { kind: ContentKind }) {
                     <Switch
                       aria-label={r.title + ' 发布状态'}
                       checked={shown(r.show)}
-                      disabled={blocked || q.isFetching || q.isRefetchError}
+                      disabled={blocked || q.isRefetchError}
                       onCheckedChange={() => void toggle(r)}
                     />
                   </TableCell>

@@ -447,7 +447,6 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                         rows.map((row) => Number(row.id)),
                         selected,
                       )}
-                      disabled={q.isFetching}
                       onCheckedChange={(checked) =>
                         setSelected((old) =>
                           updateSelection(
@@ -501,7 +500,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                         aria-label={'选择用户 ID ' + row.id}
                         checked={selected.has(Number(row.id))}
                         disabled={
-                          q.isFetching || (!selected.has(Number(row.id)) && selected.size >= 500)
+                          !selected.has(Number(row.id)) && selected.size >= 500
                         }
                         onCheckedChange={(checked) =>
                           setSelected((old) =>
@@ -566,7 +565,7 @@ export function PagedList({ resource }: { resource: 'user' | 'order' }) {
                   <TableCell className="row-actions-cell">
                     <RowActions
                       label={`查看${users ? '用户' : '订单'} ${users ? row.email : row.trade_no}`}
-                      disabled={q.isFetching || openingUser || operation.busy || operation.reviewRequired}
+                      disabled={openingUser || operation.busy || operation.reviewRequired}
                       actions={
                         users
                           ? [

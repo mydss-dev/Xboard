@@ -32,7 +32,13 @@ export function useEditorRead<T>(read: (id: unknown | null, signal: AbortSignal)
     record,
     pending,
     open,
-    close: () => setRecord(null),
+    close: () => {
+      current.current?.abort()
+      current.current = null
+      setPending(false)
+      setRecord(null)
+      setFailure(null)
+    },
     failure,
     retry: () => {
       if (failure) void open(failure.id)
