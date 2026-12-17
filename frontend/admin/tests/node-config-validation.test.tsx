@@ -14,7 +14,7 @@ const api = (f: typeof fetch) =>
 
 it('marks the reality target required, not an automatically generated key', () => {
   const html = renderToStaticMarkup(<ProtocolFields type="vless" settings={{ tls: 2, network: 'tcp' }} allowKeyGeneration onChange={() => {}} />)
-  expect(html).toMatch(/Reality 目标域名<span[^>]*> \*<\/span>/)
+  expect(html).toMatch(/伪装域名<span[^>]*> \*<\/span>/)
   expect(html).not.toMatch(/Reality 公钥<span[^>]*> \*<\/span>/)
   expect(html).toContain('留空自动生成')
 })
