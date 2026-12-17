@@ -1090,7 +1090,16 @@ export function Machines() {
                   '备注',
                   '操作',
                 ].map((t) => (
-                  <TableHead key={t}>{t}</TableHead>
+                  <TableHead key={t}>
+                    {t === '主机' ? (
+                      <span className="flex items-center gap-0.5">
+                        <span aria-hidden="true" className="w-6 shrink-0" />
+                        <span>{t}</span>
+                      </span>
+                    ) : (
+                      t
+                    )}
+                  </TableHead>
                 ))}
               </TableRow>
             </TableHeader>
