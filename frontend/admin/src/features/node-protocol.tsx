@@ -102,6 +102,22 @@ function CipherField({ value, onChange }: { value: unknown; onChange: (value: st
     </div>
   )
 }
+function ConfigurationStatus({ configured }: { configured: boolean }) {
+  return (
+    <span className="ml-2 text-xs font-normal text-muted-foreground group-open:hidden">
+      {configured ? '已配置' : '未配置'}
+    </span>
+  )
+}
+function hasTransportConfiguration(raw: unknown) {
+  try {
+    const parsed: unknown = typeof raw === 'string' && raw.trim() ? JSON.parse(raw) : raw
+    return isRecord(parsed) && Object.keys(parsed).length > 0
+  } catch {
+    // Invalid drafts are handled by the existing save validation.
+    return false
+  }
+}
 function NetworkFields({ settings, onChange }: { settings: RecordData; onChange: (settings: RecordData) => void }) {
   const network = String(settings.network ?? '')
   const templates = transportTemplateOptions(network)
@@ -109,8 +125,11 @@ function NetworkFields({ settings, onChange }: { settings: RecordData; onChange:
   const value = typeof raw === 'string' ? raw : isRecord(raw) ? JSON.stringify(raw, null, 2) : ''
   const update = (next: unknown) => onChange(changeProtocolPath(settings, 'network_settings', next))
   return (
-    <details className="rounded-lg border p-4">
-      <summary className="cursor-pointer text-sm font-medium">传输配置</summary>
+    <details className="group rounded-lg border p-4">
+      <summary className="cursor-pointer text-sm font-medium">
+        传输配置
+        <ConfigurationStatus configured={hasTransportConfiguration(raw)} />
+      </summary>
       <div className="mt-4 space-y-3">
         {templates.length > 0 && <div className="flex flex-wrap gap-2">
           {templates.map(([key, label]) => (
@@ -185,9 +204,6 @@ export function ProtocolFields({
   const realityKeysPresent = realityCredentials.slice(0, 2).every(({ key }) => Boolean(readPath(settings, key)))
   const realityShortId = readPath(settings, 'reality_settings.short_id')
   const hasShortId = Array.isArray(realityShortId) ? realityShortId.length > 0 : Boolean(realityShortId)
-  const realityCredentialsStatus = generatePlaceholder ? undefined : !realityKeysPresent
-    ? '待补全'
-    : hasShortId ? '已配置' : '密钥已配置'
   const tlsActive = ['hysteria', 'tuic', 'anytls'].includes(type) || tlsMode === 1
   const hasTransport = ['vless', 'vmess', 'trojan'].includes(type)
   if (['vless', 'vmess', 'trojan', 'http', 'naive'].includes(type)) {
@@ -364,11 +380,7 @@ export function ProtocolFields({
         <details className="group rounded-lg border p-4">
           <summary className="cursor-pointer text-sm font-medium">
             密钥配置
-            {realityCredentialsStatus && (
-              <span className="ml-2 text-xs font-normal text-muted-foreground group-open:hidden">
-                {realityCredentialsStatus}
-              </span>
-            )}
+            <ConfigurationStatus configured={realityKeysPresent && hasShortId} />
           </summary>
           <div className="form-grid mt-4">{realityCredentials.map(renderProtocolField)}</div>
         </details>
