@@ -10,14 +10,13 @@ export const planCopy = {
 } as const
 
 export const nodeCopy = {
-  visibility: '订阅展示',
+  visibility: '节点开关',
   addToSubscription: '开启订阅展示',
   removeFromSubscription: '关闭订阅展示',
   inSubscription: '已开启',
   outsideSubscription: '已关闭',
   execution: '启用节点',
   allowExecution: '启用节点',
-  pauseExecution: '停用节点',
 } as const
 
 export const paymentCopy = {

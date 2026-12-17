@@ -2,6 +2,7 @@ import * as Popover from '@radix-ui/react-popover'
 import { nodeCopy } from '@/domain/business-copy'
 import { NodeEditor } from '@/features/node-editor'
 import { newNode, updateNodes } from '@/domain/node-operations'
+import { isNodeDisabled } from '@/domain/node-runtime'
 import { RowActions } from '@/components/row-actions'
 import { confirmAction } from '@/components/confirm-action'
 import { navigationLabel } from '@/app/navigation'
@@ -468,17 +469,15 @@ function MachineDetail({
                             label={'节点 ' + n.name + ' 更多操作'}
                             actions={[
                               { label: '编辑信息', run: () => editNode(n), disabled: blocked },
-                              {
-                                label: n.enabled
-                                  ? nodeCopy.pauseExecution
-                                  : nodeCopy.allowExecution,
+                              ...(isNodeDisabled(n) ? [{
+                                label: nodeCopy.allowExecution,
                                 run: () =>
                                   operation.run(
-                                    () => updateNodes(api, [n], { enabled: !n.enabled }),
+                                    () => updateNodes(api, [n], { enabled: true }),
                                     afterNodes,
                                   ),
                                 disabled: blocked,
-                              },
+                              }] : []),
                               { label: '解除关联', run: () => detach(n), disabled: blocked },
                             ]}
                           />
