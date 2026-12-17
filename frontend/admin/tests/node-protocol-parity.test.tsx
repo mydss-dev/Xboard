@@ -58,7 +58,7 @@ it('shows the active uTLS dropdown and agreed Reality controls, not TLS controls
   expect(reality).toContain('xtls-rprx-vision')
   const position = (label: string) => reality.indexOf(`aria-label="${label}"`)
   const keysDisclosure = (html: string) =>
-    html.match(/<details class="group rounded-lg border p-4"><summary[^>]*>Reality 密钥与 Short ID[\s\S]*?<\/details>/)?.[0]
+    html.match(/<details class="group rounded-lg border p-4"><summary[^>]*>密钥配置[\s\S]*?<\/details>/)?.[0]
   const emptyKeys = keysDisclosure(reality)
   expect(emptyKeys).toContain('Reality 公钥')
   expect(emptyKeys).toContain('Reality 私钥')
