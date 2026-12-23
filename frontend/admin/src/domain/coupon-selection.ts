@@ -42,7 +42,7 @@ export async function selectedCoupons(
           pageSize: 100,
           filter: [{ id: 'id', value: chunk }],
         },
-        { envelope: true, mutating: false, signal },
+        { mutating: false, signal },
       ),
     )
     const found = result.data.map(couponRecord)

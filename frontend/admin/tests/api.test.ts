@@ -6,7 +6,7 @@ const json = (value: unknown, status = 200) =>
 describe('XBoard API contract', () => {
   it('keeps the Bearer token verbatim and posts pagination/filter/sort as JSON', async () => {
     const f = vi.fn(async () =>
-      json({ total: 3, current_page: 2, per_page: 1, last_page: 3, data: [{ id: 2 }] }),
+      json({ data: { total: 3, current_page: 2, per_page: 1, last_page: 3, data: [{ id: 2 }] } }),
     )
     const api = new XboardApi(config, 'Bearer secret', f)
     const body = {

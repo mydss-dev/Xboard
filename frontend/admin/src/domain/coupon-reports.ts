@@ -50,7 +50,7 @@ export async function resolveCouponOrderSearch(api: XboardApi, input: string) {
     await api.admin(
       'coupon/fetch',
       { current: 1, pageSize: 10, filter: [{ id: 'code', value: [code] }] },
-      { envelope: true, mutating: false },
+      { mutating: false },
     ),
   )
   if (result.total === 0 && result.data.length === 0) throw Error('没找到这个优惠码')
@@ -147,7 +147,7 @@ export async function couponLabels(api: XboardApi, ids: number[], signal?: Abort
       await api.admin(
         'coupon/fetch',
         { current: page, pageSize: 100, filter: [{ id: 'id', value: requested }] },
-        { envelope: true, mutating: false, signal },
+        { mutating: false, signal },
       ),
     )
     checkPage(result, page, 100)

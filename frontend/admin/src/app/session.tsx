@@ -118,6 +118,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         },
         acceptSecurePath: (path) => {
           const next = connection({ ...config, securePath: path })
+          const current = window.__XBOARD_SECURE_PATH__
+          if (current && current !== next.securePath) {
+            const { pathname, search, hash } = window.location
+            window.location.replace(
+              '/' + next.securePath + pathname.slice(current.length + 1) + search + hash,
+            )
+            return
+          }
           api.config = next
           setConfig(next)
         },

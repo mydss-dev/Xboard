@@ -145,10 +145,10 @@ export async function giftPage(
     qs = new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)]))
   if (q.keyword || (resource === 'usages' && (q.code || q.user_email)))
     return pagination(
-      await api.admin('gift-card/' + resource, q, { envelope: true, signal, mutating: false }),
+      await api.admin('gift-card/' + resource, q, { signal, mutating: false }),
     )
   return pagination(
-    await api.admin('gift-card/' + resource + '?' + qs, undefined, { envelope: true, signal }),
+    await api.admin('gift-card/' + resource + '?' + qs, undefined, { signal }),
   )
 }
 export async function giftList(

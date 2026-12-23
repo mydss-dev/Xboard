@@ -34,10 +34,10 @@ it('keeps orphaned reset events visible and translates missing-user history erro
     api(
       async () =>
         new Response(
-          JSON.stringify({
+          JSON.stringify({ data: {
             data: [{ ...log, user_email: 'N/A' }],
             pagination: { current_page: 1, last_page: 1, per_page: 10, total: 1 },
-          }),
+          } }),
         ),
     ),
     base,
@@ -209,11 +209,11 @@ it('retains node names and negative period comparisons while rejecting negative 
     ),
   ).rejects.toThrow()
 })
-it('uses page/pageSize for user traffic and strips credentials', async () => {
+it('uses current/pageSize for user traffic and strips credentials', async () => {
   const f = vi.fn(
       async () =>
         new Response(
-          JSON.stringify({
+          JSON.stringify({ data: {
             data: [
               {
                 id: 1,
@@ -227,12 +227,12 @@ it('uses page/pageSize for user traffic and strips credentials', async () => {
               },
             ],
             total: 12,
-          }),
+          } }),
         ),
     ),
     d = await userTraffic(api(f), '8', 2, 10),
     u = new URL((f.mock.calls[0] as unknown as [string])[0])
-  expect(Object.fromEntries(u.searchParams)).toEqual({ user_id: '8', page: '2', pageSize: '10' })
+  expect(Object.fromEntries(u.searchParams)).toEqual({ user_id: '8', current: '2', pageSize: '10' })
   expect(d.lastPage).toBe(2)
   expect(d.rows[0].rate).toBe(1.5)
   expect(JSON.stringify(d)).not.toContain('canary')
@@ -282,10 +282,10 @@ it('parses nested reset pagination and removes arbitrary metadata/user fields fr
     api(
       async () =>
         new Response(
-          JSON.stringify({
+          JSON.stringify({ data: {
             data: [log],
             pagination: { current_page: 1, last_page: 2, per_page: 10, total: 12 },
-          }),
+          } }),
         ),
     ),
     base,
@@ -299,7 +299,7 @@ it('parses nested reset pagination and removes arbitrary metadata/user fields fr
 it('rejects malformed reset page envelopes', async () => {
   await expect(
     resetLogs(
-      api(async () => new Response(JSON.stringify({ data: [], total: 0 }))),
+      api(async () => new Response(JSON.stringify({ data: { data: [], total: 0 } }))),
       base,
     ),
   ).rejects.toThrow()
@@ -308,10 +308,10 @@ it('rejects malformed reset page envelopes', async () => {
       api(
         async () =>
           new Response(
-            JSON.stringify({
+            JSON.stringify({ data: {
               data: [],
               pagination: { current_page: 1, last_page: 1, per_page: 10, total: -1 },
-            }),
+            } }),
           ),
       ),
       base,

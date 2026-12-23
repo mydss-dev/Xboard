@@ -30,7 +30,7 @@ function fixture() {
       const email = body.filter[0].value.slice(3),
         data = users.filter((r) => r.email === email)
       return new Response(
-        JSON.stringify({ data, total: data.length, current_page: 1, per_page: 10, last_page: 1 }),
+        JSON.stringify({ data: { data, total: data.length, current_page: 1, per_page: 10, last_page: 1 } }),
       )
     }
     if (url.pathname.endsWith('/update')) {

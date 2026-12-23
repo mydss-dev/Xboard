@@ -64,7 +64,7 @@ export function couponRecord(v: unknown): RecordData {
 }
 async function page(api: XboardApi, query: RecordData, signal?: AbortSignal): Promise<PageData> {
   const result = pagination(
-    await api.admin('coupon/fetch', query, { envelope: true, mutating: false, signal }),
+    await api.admin('coupon/fetch', query, { mutating: false, signal }),
   )
   return { ...result, data: result.data.map(couponRecord) }
 }

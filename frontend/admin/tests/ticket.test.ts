@@ -113,7 +113,7 @@ it('strips embedded account credentials and conversation data from cached summar
   expect((record.messages as any[])[0].message).toBe('<b>plain</b>\n原文')
 })
 it('parses the actual total/data pagination envelope without inventing a zero total', async () => {
-  const f = vi.fn().mockResolvedValue(new Response(JSON.stringify({ total: 1, data: [raw] })))
+  const f = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { total: 1, data: [raw] } })))
   expect(await ticketList(api(f), filters)).toEqual({
     data: [ticketSummary(raw)],
     total: 1,
@@ -157,13 +157,13 @@ it('resolves current actor by authenticated email because user info omits id', a
     .mockResolvedValueOnce(json({ email: 'admin@preview.invalid', uuid: 'same' }))
     .mockResolvedValueOnce(
       new Response(
-        JSON.stringify({
+        JSON.stringify({ data: {
           data: [{ id: 99, email: 'admin@preview.invalid', uuid: 'same', token: 'unused' }],
           total: 1,
           current_page: 1,
           per_page: 10,
           last_page: 1,
-        }),
+        } }),
       ),
     )
   expect(await ticketActor(api(f))).toBe(99)
@@ -175,7 +175,7 @@ it('resolves current actor by authenticated email because user info omits id', a
     .mockResolvedValueOnce(json({ email: 'admin@preview.invalid' }))
     .mockResolvedValueOnce(
       new Response(
-        JSON.stringify({ data: [], total: 0, current_page: 1, per_page: 10, last_page: 1 }),
+        JSON.stringify({ data: { data: [], total: 0, current_page: 1, per_page: 10, last_page: 1 } }),
       ),
     )
   await expect(ticketActor(api(g))).rejects.toThrow('唯一确认')

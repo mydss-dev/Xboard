@@ -184,7 +184,7 @@ export class XboardApi {
   }
   async paged(resource: 'user' | 'order', query: RecordData, signal?: AbortSignal) {
     return pagination(
-      await this.admin(`${resource}/fetch`, query, { envelope: true, signal, mutating: false }),
+      await this.admin(`${resource}/fetch`, query, { signal, mutating: false }),
     )
   }
   async authorize() {

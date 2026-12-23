@@ -17,13 +17,13 @@ import { removeGroup } from '../src/domain/group'
 const json = (data: unknown) => new Response(JSON.stringify({ data }))
 const page = (data: RecordData[], total = data.length, current_page = 1) =>
   new Response(
-    JSON.stringify({
+    JSON.stringify({ data: {
       data,
       total,
       current_page,
       per_page: 100,
       last_page: Math.max(1, Math.ceil(total / 100)),
-    }),
+    } }),
   )
 const api = (f: typeof fetch) =>
   new XboardApi({ apiOrigin: 'https://backend.invalid', securePath: 'test' }, '', f)

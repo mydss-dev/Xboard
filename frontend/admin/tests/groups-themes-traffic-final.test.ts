@@ -26,13 +26,13 @@ it.each([
       if (path.endsWith('plan/fetch')) return json(reference === 'plan' ? [{ group_id: 7 }] : [])
       if (path.endsWith('user/fetch'))
         return new Response(
-          JSON.stringify({
+          JSON.stringify({ data: {
             data: reference === 'user' ? [{ id: 1, group_id: 7 }] : [],
             total: reference === 'user' ? 1 : 0,
             current_page: 1,
             per_page: 1,
             last_page: 1,
-          }),
+          } }),
         )
       throw Error('Unexpected endpoint: ' + path)
     })
@@ -66,9 +66,9 @@ it('still rejects changed names and stale group snapshots', async () => {
 })
 const list = {
   active: 'Demo',
-  themes: {
-    Demo: {
-      name: '示例',
+  themes: [
+    {
+      name: 'Demo',
       version: '1',
       is_system: false,
       can_delete: false,
@@ -77,7 +77,7 @@ const list = {
         { field_name: 'body', field_type: 'textarea' },
       ],
     },
-  },
+  ],
 }
 const row = parseThemeList(list).rows[0]
 const source = {
@@ -154,10 +154,10 @@ it.each([' =1+1', '\uFEFF@SUM(1)', '\t+1', '\n-1', '\rtext'])(
     const f = vi.fn(
       async () =>
         new Response(
-          JSON.stringify({
+          JSON.stringify({ data: {
             data: [{ id: 1, user_id: 7, user_email: email }],
             pagination: { current_page: 1, last_page: 1, per_page: 10000, total: 1 },
-          }),
+          } }),
         ),
     )
     const result = await exportResetLogs(api(f), filters)

@@ -39,13 +39,13 @@ function fixture(count = 3) {
       if (mode === 'duplicate') selected = [rows[0], rows[0], ...rows.slice(2)]
       const page = body.current ?? 1,
         size = body.pageSize ?? 100
-      return Response.json({
+      return Response.json({ data: {
         data: selected.slice((page - 1) * size, page * size),
         total: selected.length,
         current_page: page,
         per_page: size,
         last_page: Math.max(1, Math.ceil(selected.length / size)),
-      })
+      } })
     },
   )
   return {

@@ -27,7 +27,7 @@ const log = {
 }
 const page = (data: unknown[], total: number) =>
   new Response(
-    JSON.stringify({ data, pagination: { current_page: 1, last_page: 1, per_page: 10000, total } }),
+    JSON.stringify({ data: { data, pagination: { current_page: 1, last_page: 1, per_page: 10000, total } } }),
   )
 it('sorts the full group collection before pagination without mutating it', () => {
   const rows = [

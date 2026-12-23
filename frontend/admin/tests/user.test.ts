@@ -29,7 +29,7 @@ const original: RecordData = {
 const json = (data: unknown) => new Response(JSON.stringify({ data }))
 const page = (rows: RecordData[]) =>
   new Response(
-    JSON.stringify({ total: rows.length, current_page: 1, per_page: 10, last_page: 1, data: rows }),
+    JSON.stringify({ data: { total: rows.length, current_page: 1, per_page: 10, last_page: 1, data: rows } }),
   )
 it('uses yuan in the detail form but sends yuan only once to UserController', () => {
   expect(userView(original)).toMatchObject({

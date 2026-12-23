@@ -40,13 +40,13 @@ const row = [
 ]
 const page = (total: number) =>
   new Response(
-    JSON.stringify({
+    JSON.stringify({ data: {
       data: total ? [{ id: 7 }] : [],
       total,
       current_page: 1,
       per_page: 1,
       last_page: Math.max(1, total),
-    }),
+    } }),
   )
 
 it('changes only the password, preserves invitation and does not claim plaintext readback', async () => {

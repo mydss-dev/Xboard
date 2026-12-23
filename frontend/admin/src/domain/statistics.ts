@@ -178,9 +178,9 @@ export async function userTraffic(
   positiveId(id)
   validatePage(page, size)
   const body = await api.admin(
-    'stat/getStatUser?' + queryString({ user_id: id, page, pageSize: size }),
+    'stat/getStatUser?' + queryString({ user_id: id, current: page, pageSize: size }),
     undefined,
-    { signal, envelope: true },
+    { signal },
   )
   if (!isRecord(body) || !Number.isSafeInteger(body.total) || Number(body.total) < 0)
     throw Error('用户流量分页格式不匹配')

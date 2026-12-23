@@ -114,7 +114,7 @@ it('rejects missing/ambiguous identity and duplicate rows rather than silently d
   expect(() => parseFailedJobs(window([record(), record()]))).toThrow('重复')
 })
 it('loads exactly one read-only 50-row window with current/page_size, never an action or serialized payload POST', async () => {
-  const f = vi.fn(async () => json(window([record()], 137))),
+  const f = vi.fn(async () => json({ data: window([record()], 137) })),
     r = await failedJobs(makeApi(f))
   expect(r.coverage).toBe('partial')
   expect(r.total).toBe(137)
@@ -212,7 +212,7 @@ it('stores sanitized results and errors in the query cache without retaining raw
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   await cache.fetchQuery({
     queryKey: ['success'],
-    queryFn: () => failedJobs(makeApi(async () => json(window([record()])))),
+    queryFn: () => failedJobs(makeApi(async () => json({ data: window([record()]) }))),
   })
   await cache
     .fetchQuery({

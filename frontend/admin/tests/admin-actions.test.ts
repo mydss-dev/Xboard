@@ -88,10 +88,10 @@ function fixture() {
     if (p === 'user/fetch' && body?.filter?.some((f: RecordData) => f.id === 'id')) {
       const ids = body.filter.find((f: RecordData) => f.id === 'id').value
       const data = ids.includes(1) ? [user] : []
-      return json({ data, total: data.length, current_page: 1, per_page: 500, last_page: 1 })
+      return json({ data: { data, total: data.length, current_page: 1, per_page: 500, last_page: 1 } })
     }
     if (p === 'user/fetch')
-      return json({
+      return json({ data: {
         data: Array.from({ length: count }, (_, i) => ({
           id: i + 1,
           email: 'user' + i + '@fixture.invalid',
@@ -101,7 +101,7 @@ function fixture() {
         current_page: 1,
         per_page: 20,
         last_page: 1,
-      })
+      } })
     if (p === 'user/sendMail' && body?.preview) {
       const rows =
         body.scope === 'selected'
@@ -126,7 +126,7 @@ function fixture() {
           mode === 'false'
             ? false
             : p === 'user/sendMail'
-              ? true
+              ? { sent: body.scope === 'selected' ? body.user_ids.length : count }
               : {
                   success: true,
                   webhook_url: 'https://fixture.invalid/?access_token=' + canary,

@@ -33,25 +33,25 @@ function fixture(input: RecordData[]) {
       const ids = body.filter?.find((f: RecordData) => f.id === 'id')?.value as number[] | undefined
       const found = ids ? rows.filter((r) => ids.includes(Number(r.id))) : rows
       return new Response(
-        JSON.stringify({
+        JSON.stringify({ data: {
           data: found,
           total: found.length,
           current_page: 1,
           per_page: body.pageSize,
           last_page: 1,
-        }),
+        } }),
       )
     }
     if (String(url).endsWith('/order/fetch')) {
       const id = Number(String(body.filter[0].value).replace('eq:', ''))
       return new Response(
-        JSON.stringify({
+        JSON.stringify({ data: {
           data: linked.has(id) ? [{ id: 1 }] : [],
           total: linked.has(id) ? 1 : 0,
           current_page: 1,
           per_page: 1,
           last_page: 1,
-        }),
+        } }),
       )
     }
     writes.push({ path, id: body.id })
@@ -122,13 +122,13 @@ it.each(['duplicate', 'wrong-id', 'wrong-total'])(
       '',
       async () =>
         new Response(
-          JSON.stringify({
+          JSON.stringify({ data: {
             data,
             total: mode === 'wrong-total' ? 3 : 2,
             current_page: 1,
             per_page: 100,
             last_page: 1,
-          }),
+          } }),
         ),
     )
     await expect(selectedCoupons(api, [1, 2])).rejects.toThrow('读取不完整')

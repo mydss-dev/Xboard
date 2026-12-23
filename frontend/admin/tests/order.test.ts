@@ -31,13 +31,13 @@ it('converts the yuan default to cents only when creating the order', async () =
     .mockResolvedValueOnce(json('new-trade'))
     .mockResolvedValueOnce(
       new Response(
-        JSON.stringify({
+        JSON.stringify({ data: {
           data: [{ id: 9, trade_no: 'new-trade' }],
           total: 1,
           current_page: 1,
           per_page: 10,
           last_page: 1,
-        }),
+        } }),
       ),
     )
     .mockResolvedValueOnce(
@@ -91,7 +91,7 @@ it('creates an unpaid order in cents and never calls paid automatically', async 
     .mockResolvedValueOnce(json(order.trade_no))
     .mockResolvedValueOnce(
       new Response(
-        JSON.stringify({ total: 1, current_page: 1, per_page: 10, last_page: 1, data: [order] }),
+        JSON.stringify({ data: { total: 1, current_page: 1, per_page: 10, last_page: 1, data: [order] } }),
       ),
     )
     .mockResolvedValueOnce(json(full))

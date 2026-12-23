@@ -333,7 +333,7 @@ export function TicketsPage() {
   return (
     <div className={'ios-page ticket-page '+(mobileDetailOpen?'ticket-conversation-open':'')}>
       <PageHeader title='工单支持' actions={!isMobile&&<Button onClick={()=>setCreateOpen(true)}><Plus className='size-4'/>新建工单</Button>}/>
-      
+
       <div className='space-y-4 px-4 lg:px-6'>
         <div className='ticket-list-toolbar flex items-center justify-between gap-3 text-sm text-muted-foreground'><span className='min-w-0 truncate'>{ticketsQuery.isPending?'加载中…':ticketsQuery.isError?'暂不可用':tickets.length+' 条工单 · '+pendingCount+' 条待回复'}</span>{isMobile?<Button className='shrink-0' onClick={()=>setCreateOpen(true)}><Plus className='size-4'/><span>新建工单</span></Button>:<Button variant='ghost' size='icon' aria-label='刷新工单' onClick={()=>void ticketsQuery.refetch()} disabled={ticketsQuery.isFetching}><RefreshCw className='size-4'/></Button>}</div>
         <div className='ticket-workspace'>

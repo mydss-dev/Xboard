@@ -7,7 +7,7 @@ import { updateCommission } from '../src/domain/order'
 import { bulkMailScope } from '../src/domain/admin-actions'
 const json = (data: unknown) => Response.json({ data }),
   paged = (data: RecordData[]) =>
-    Response.json({ data, total: data.length, current_page: 1, per_page: 100, last_page: 1 })
+    Response.json({ data: { data, total: data.length, current_page: 1, per_page: 100, last_page: 1 } })
 const api = (fetcher: typeof fetch) =>
   new XboardApi({ apiOrigin: 'https://fixture.invalid', securePath: 'fixture' }, '', fetcher)
 it('preserves advanced filter relations and converts entered GiB into backend bytes', () => {

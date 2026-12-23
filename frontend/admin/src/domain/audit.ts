@@ -164,7 +164,6 @@ export function auditQuery(filters: AuditFilters) {
 }
 export async function auditList(api: XboardApi, filters: AuditFilters, signal?: AbortSignal) {
   const body = await api.admin('system/getAuditLog?' + auditQuery(filters), undefined, {
-    envelope: true,
     signal,
   })
   if (

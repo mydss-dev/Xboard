@@ -39,13 +39,13 @@ const api = (f: typeof fetch) =>
   )
 const response = (rows: unknown[], total = rows.length, current = 1, size = 100) =>
   new Response(
-    JSON.stringify({
+    JSON.stringify({ data: {
       data: rows,
       total,
       current_page: current,
       per_page: size,
       last_page: Math.max(1, Math.ceil(total / size)),
-    }),
+    } }),
   )
 
 it('uses an exclusive next local midnight, exact IDs, real status arrays and deterministic ordering', () => {

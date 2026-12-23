@@ -49,13 +49,13 @@ it('rejects a created order returned with a different period instead of reportin
     .mockResolvedValueOnce(json('new-trade'))
     .mockResolvedValueOnce(
       new Response(
-        JSON.stringify({
+        JSON.stringify({ data: {
           data: [{ id: 1, trade_no: 'new-trade' }],
           total: 1,
           current_page: 1,
           per_page: 10,
           last_page: 1,
-        }),
+        } }),
       ),
     )
     .mockResolvedValueOnce(

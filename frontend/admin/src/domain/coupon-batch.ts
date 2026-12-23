@@ -83,7 +83,7 @@ export async function createCouponBatch(
           await api.admin(
             'coupon/fetch',
             { current: 1, pageSize: 100, filter: [{ id: 'code', value: chunk }] },
-            { envelope: true, mutating: false },
+            { mutating: false },
           ),
         ),
         rows = result.data.map(couponRecord)

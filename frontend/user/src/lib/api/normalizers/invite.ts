@@ -94,4 +94,3 @@ export function normalizeCommissionDetails(payload: {data?:unknown;total?:unknow
   const total=Math.max(items.length,Number(payload.total)||0)
   return {items,total,page,pages:Math.max(1,Math.ceil(total/size))}
 }
-

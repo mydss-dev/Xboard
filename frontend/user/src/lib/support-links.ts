@@ -6,4 +6,3 @@ export function getTelegramUrl(value: string) {
     return url.protocol === 'https:' && ['t.me','telegram.me'].includes(url.hostname.toLowerCase()) && url.pathname !== '/' && !placeholder && !url.username && !url.password ? url.href : null
   } catch { return null }
 }
-

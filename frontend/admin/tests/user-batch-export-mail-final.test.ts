@@ -6,13 +6,13 @@ const api = (fetcher: typeof fetch) =>
   new XboardApi({ apiOrigin: 'https://fixture.invalid', securePath: 'test' }, '', fetcher)
 const page = (data: unknown[], total = data.length, current = 1) =>
   new Response(
-    JSON.stringify({
+    JSON.stringify({ data: {
       data,
       total,
       current_page: current,
       per_page: 20,
       last_page: Math.max(1, Math.ceil(total / 20)),
-    }),
+    } }),
   )
 const csv = (emails: string[]) =>
   new Response(

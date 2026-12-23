@@ -15,7 +15,7 @@ import { displayedStructuredNumber, storedStructuredNumber } from '../src/domain
 const json = (data: unknown) => new Response(JSON.stringify({ data }))
 const giftPage = (row: RecordData) =>
   new Response(
-    JSON.stringify({ data: [row], total: 1, current_page: 1, per_page: 1000, last_page: 1 }),
+    JSON.stringify({ data: { data: [row], total: 1, current_page: 1, per_page: 1000, last_page: 1 } }),
   )
 const client = (f: typeof fetch) =>
   new XboardApi({ apiOrigin: 'https://fixture.invalid', securePath: 'test' }, '', f)

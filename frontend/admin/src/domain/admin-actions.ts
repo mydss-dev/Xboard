@@ -230,19 +230,17 @@ export async function queueBulkMail(
   if (expected.count < 1 || canonical(fresh) !== canonical(expected))
     throw Error('收件范围已变化，请核对最新人数后再次发送')
   try {
-    if (
-      (await api.admin('user/sendMail', {
-        ...scope,
-        recipient_signature: expected.signature,
-        subject,
-        content,
-      })) !== true
-    )
-      throw Error('ack')
+    const result = await api.admin('user/sendMail', {
+      ...scope,
+      recipient_signature: expected.signature,
+      subject,
+      content,
+    })
+    if (!isRecord(result) || result.sent !== expected.count) throw Error('ack')
   } catch (error) {
     if (error instanceof ApiError && error.status === 409)
       throw Error('收件范围已变化，请核对最新名单后再次发送')
-    actionFailure(error, '邮件任务可能已入队，请先检查队列与邮件日志，不要重复提交')
+    actionFailure(error, '邮件可能仅部分发送成功，请先检查邮件日志，不要重复提交')
   }
 }
 

@@ -100,29 +100,8 @@ export async function resetForgotPassword(values: ForgotPasswordInput) {
     return { message: '密码已重置（演示环境）' };
   }
 
-  const candidates = [
-    '/api/v1/passport/auth/forget',
-    '/api/v1/passport/auth/reset',
-    '/api/v1/passport/auth/forgetPassword',
-  ];
-
-  let lastError: unknown;
-  for (const endpoint of candidates) {
-    try {
-      const response = await apiClient.post<ApiEnvelope<null>>(endpoint, payload);
-      return response.data;
-    } catch (error) {
-      lastError = error;
-      const status = typeof error === 'object' && error !== null && 'response' in error
-        ? (error as { response?: { status?: number } }).response?.status
-        : undefined;
-      if (status && status !== 404) {
-        throw error;
-      }
-    }
-  }
-
-  throw lastError ?? new Error('重置密码接口不可用');
+  const response = await apiClient.post<ApiEnvelope<null>>('/api/v1/passport/auth/forget', payload);
+  return response.data;
 }
 
 export async function logout() {

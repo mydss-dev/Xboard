@@ -22,8 +22,7 @@ import { Button } from '@/components/ui/button'
 import { RowActions } from '@/components/row-actions'
 import { Badge } from '@/components/ui/badge'
 import { PluginDialog } from '@/features/plugin-editor'
-import { PluginUpload } from '@/features/plugin-upload'
-import { upgradePlugin, removePlugin } from '@/domain/plugin-lifecycle'
+import { upgradePlugin } from '@/domain/plugin-lifecycle'
 import { Link } from '@tanstack/react-router'
 import { extensionCatalog } from '@/domain/plugin-extensions'
 export function Plugins() {
@@ -33,8 +32,7 @@ export function Plugins() {
     [search, setSearch] = useState(''),
     [type, setType] = useState('all'),
     [status, setStatus] = useState('all'),
-    [editing, setEditing] = useState<RecordData | null>(null),
-    [uploading, setUploading] = useState(false)
+    [editing, setEditing] = useState<RecordData | null>(null)
   const catalog = useQuery({
     queryKey: ['plugin-extension-catalog'],
     queryFn: () => extensionCatalog(api),
@@ -62,23 +60,15 @@ export function Plugins() {
     void cache.invalidateQueries({ queryKey: ['plugin-extension-catalog'] })
     void cache.invalidateQueries({ queryKey: ['plugin-extension-records'] })
   }
-  async function lifecycle(plugin: RecordData, kind: 'upgrade' | 'delete') {
-    const message =
-      kind === 'upgrade'
-        ? `将「${plugin.name}」升级到 ${plugin.version} 并启用。升级可能修改插件数据，无法自动撤回。`
-        : `删除「${plugin.name}」？已安装的插件会同时卸载并移除插件数据和文件，此操作无法恢复。`
+  async function upgrade(plugin: RecordData) {
     if (
       await confirmAction({
-        title: kind === 'upgrade' ? '升级插件？' : '删除插件？',
-        description: message,
-        confirmLabel: kind === 'upgrade' ? '升级并启用' : '删除插件',
-        destructive: kind === 'delete',
+        title: '升级插件？',
+        description: `将「${plugin.name}」升级到 ${plugin.version} 并启用。升级可能修改插件数据，无法自动撤回。`,
+        confirmLabel: '升级并启用',
       })
     )
-      operation.run(
-        () => (kind === 'upgrade' ? upgradePlugin(api, plugin) : removePlugin(api, plugin)),
-        accepted,
-      )
+      operation.run(() => upgradePlugin(api, plugin), accepted)
   }
   async function action(plugin: RecordData, kind: 'enable' | 'disable' | 'install' | 'uninstall') {
     if (kind === 'enable' || kind === 'disable' || kind === 'install') {
@@ -109,15 +99,7 @@ export function Plugins() {
         title={navigationLabel('/plugins')}
         description=""
         actions={
-          <>
-            <Refresh errors={[q.error]} onClick={refresh} busy={q.isFetching || operation.busy} />
-            <Button
-              disabled={disabled || q.isPending || !!q.error}
-              onClick={() => setUploading(true)}
-            >
-              上传插件包
-            </Button>
-          </>
+          <Refresh errors={[q.error]} onClick={refresh} busy={q.isFetching || operation.busy} />
         }
       />
       <OperationFeedback operation={operation} />
@@ -212,7 +194,7 @@ export function Plugins() {
                           ]
                         : [{ label: '安装插件', run: () => action(plugin, 'install') }]),
                       ...(plugin.is_installed === true && plugin.need_upgrade === true
-                        ? [{ label: '升级并启用', run: () => lifecycle(plugin, 'upgrade') }]
+                        ? [{ label: '升级并启用', run: () => upgrade(plugin) }]
                         : []),
                       ...(plugin.is_installed
                         ? [
@@ -223,9 +205,6 @@ export function Plugins() {
                             },
                           ]
                         : []),
-                      ...(plugin.is_protected === false && plugin.can_be_deleted === true
-                        ? [{ label: '删除插件', run: () => lifecycle(plugin, 'delete') }]
-                        : []),
                     ]}
                   />
                 </div>
@@ -235,7 +214,6 @@ export function Plugins() {
         </div>
       )}
       {editing && <PluginDialog plugin={editing} onClose={() => setEditing(null)} />}
-      {uploading && <PluginUpload onClose={() => setUploading(false)} onSaved={accepted} />}
     </>
   )
 }

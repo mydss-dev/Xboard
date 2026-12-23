@@ -142,7 +142,7 @@ export function KnowledgePage() {
   if(mobile&&explicitId!=null)return <div className='ios-page knowledge-page knowledge-detail-page'><PageHeader title='帮助文档'/><div className='px-4'><article className='knowledge-reader ios-group' aria-label='文档正文'><header><h2 ref={headingRef} tabIndex={-1}>{detail.data?.title??'文档详情'}</h2></header><div className='knowledge-reading-body'>{articleBody}</div></article></div></div>
   return <div className='ios-page knowledge-page'>
     <PageHeader title='帮助文档'/>
-    
+
     <div className='knowledge-workspace px-4 lg:px-6'>
       <section className='knowledge-list-panel space-y-5'>
         <div className='relative'><Search className='absolute left-3 top-3.5 size-4 text-muted-foreground'/><Input className='pl-9' aria-label='搜索文档' value={search} onChange={event => setSearch(event.target.value)} placeholder='搜索文档或客户端'/></div>

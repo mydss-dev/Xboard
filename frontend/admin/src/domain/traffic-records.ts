@@ -86,7 +86,6 @@ function logSummary(r: Record<string, unknown>) {
 export async function resetLogs(api: XboardApi, f: ResetFilters, signal?: AbortSignal) {
   const body = await api.admin('traffic-reset/logs?' + resetQuery(f), undefined, {
     signal,
-    envelope: true,
   })
   return parseResetLogs(body)
 }
@@ -108,7 +107,7 @@ export async function exportResetLogs(api: XboardApi, filters: ResetFilters) {
   const query = new URLSearchParams(resetQuery({ ...filters, page: 1 }))
   query.set('per_page', '10000')
   const result = parseResetLogs(
-    await api.admin('traffic-reset/logs?' + query.toString(), undefined, { envelope: true }),
+    await api.admin('traffic-reset/logs?' + query.toString()),
   )
   if (result.total > 10000) throw Error('日志超过 10000 条，请缩小筛选范围后导出')
   if (!result.total) throw Error('没有可导出的日志')

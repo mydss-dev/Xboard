@@ -18,7 +18,7 @@ import { ReviewRequiredError } from '../src/domain/mutation'
 const json = (data: unknown) => new Response(JSON.stringify({ data })),
   config = { apiOrigin: 'https://fixture.invalid', securePath: 'fixture' }
 const page = (data: unknown[], total = data.length) =>
-  new Response(JSON.stringify({ data, total, current_page: 1, per_page: 500, last_page: 1 }))
+  new Response(JSON.stringify({ data: { data, total, current_page: 1, per_page: 500, last_page: 1 } }))
 const row = (email: string) => [
   email,
   '0.00',

@@ -108,7 +108,6 @@ export async function failedJobs(api: XboardApi, signal?: AbortSignal) {
   let body: unknown
   try {
     body = await api.admin('system/getHorizonFailedJobs?current=1&page_size=50', undefined, {
-      envelope: true,
       signal,
     })
   } catch (e) {

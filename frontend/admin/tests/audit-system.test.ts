@@ -80,7 +80,7 @@ it('redacts embedded JSON credentials and URL query secrets while retaining ordi
   expect(JSON.stringify(row.request)).not.toContain('"token":"canary"')
 })
 it('sanitizes raw audit rows before returning them to the query cache', async () => {
-  const fetcher = vi.fn(async () => new Response(JSON.stringify({ data: [raw], total: 41 })))
+  const fetcher = vi.fn(async () => new Response(JSON.stringify({ data: { data: [raw], total: 41 } })))
   const r = await auditList(makeApi(fetcher), filters)
   expect(r.total).toBe(41)
   expect(r.lastPage).toBe(5)
@@ -92,7 +92,7 @@ it('sanitizes raw audit rows before returning them to the query cache', async ()
   expect(r.data[0].ip).toBe('192.168.2.3')
 })
 it('uses backend GET filters and URL encoding with no write body', async () => {
-  const fetcher = vi.fn(async () => new Response(JSON.stringify({ data: [], total: 0 })))
+  const fetcher = vi.fn(async () => new Response(JSON.stringify({ data: { data: [], total: 0 } })))
   await auditList(makeApi(fetcher), filters)
   const [path, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit]
   const url = new URL(path)

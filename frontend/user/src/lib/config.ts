@@ -1,9 +1,9 @@
 import { clashClientDownloadUrl } from '@/lib/client-downloads'
 
 export const appConfig = {
-  appName: import.meta.env.VITE_APP_NAME || 'Site Name',
+  appName: import.meta.env.VITE_APP_NAME || 'Litchi',
   apiBaseUrl: import.meta.env.VITE_API_BASE_URL || '/',
-  enableMock: String(import.meta.env.VITE_ENABLE_MOCK ?? 'true') !== 'false',
+  enableMock: import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCK === 'true',
   support: {
     telegramContactLabel: import.meta.env.VITE_SUPPORT_TELEGRAM_CONTACT_LABEL || '',
     telegramContactUrl: import.meta.env.VITE_SUPPORT_TELEGRAM_CONTACT_URL || '',

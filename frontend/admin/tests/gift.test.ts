@@ -53,13 +53,13 @@ it.each([10000, 10001])('gift batch readback never silently truncates %s codes',
       requests++
       const current = Number(new URL(String(url)).searchParams.get('page'))
       return new Response(
-        JSON.stringify({
+        JSON.stringify({ data: {
           data: Array.from({ length: 500 }, (_, i) => ({ id: (current - 1) * 500 + i + 1 })),
           total,
           current_page: current,
           per_page: 500,
           last_page: Math.ceil(total / 500),
-        }),
+        } }),
       )
     },
   )
@@ -76,13 +76,13 @@ const api = (f: typeof fetch) =>
   json = (data: unknown) => new Response(JSON.stringify({ data })),
   page = (rows: unknown[], total = rows.length, current = 1, per = 1000) =>
     new Response(
-      JSON.stringify({
+      JSON.stringify({ data: {
         data: rows,
         total,
         current_page: current,
         per_page: per,
         last_page: Math.max(1, Math.ceil(total / per)),
-      }),
+      } }),
     )
 const template = {
     id: 8,

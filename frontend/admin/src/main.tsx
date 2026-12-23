@@ -19,6 +19,19 @@ import { ConfirmationHost } from '@/components/confirm-action'
 import { AutoRefreshHost } from '@/app/auto-refresh-host'
 import './styles/index.css'
 import { applyBrand } from '@/app/runtime-config'
+const securePath = window.__XBOARD_SECURE_PATH__
+const basepath = securePath ? '/' + securePath : '/'
+if (securePath) {
+  window.XBOARD_ADMIN_CONFIG = {
+    ...window.XBOARD_ADMIN_CONFIG,
+    apiOrigin: window.location.origin,
+    securePath,
+    favicon:
+      window.XBOARD_ADMIN_CONFIG?.favicon ||
+      window.XBOARD_ADMIN_CONFIG?.logo ||
+      basepath + '/favicon.svg',
+  }
+}
 applyBrand()
 const Dashboard = lazyRouteComponent(() => import('@/features/dashboard'), 'Dashboard')
 const Nodes = lazyRouteComponent(() => import('@/features/nodes'), 'Nodes')
@@ -89,7 +102,7 @@ const root = createRootRoute({
       <Button variant="outline" onClick={() => window.location.reload()}>
         重新加载
       </Button>
-      <a className="ml-4 text-sm underline" href="/">
+      <a className="ml-4 text-sm underline" href={basepath}>
         返回仪表盘
       </a>
     </div>
@@ -97,7 +110,7 @@ const root = createRootRoute({
   notFoundComponent: () => (
     <div className="p-10">
       <h1>页面不存在</h1>
-      <a href="/">返回仪表盘</a>
+      <a href={basepath}>返回仪表盘</a>
     </div>
   ),
 })
@@ -185,6 +198,7 @@ const routes = [
   createRoute({ getParentRoute: () => root, path: '/system', component: System }),
 ]
 const router = createRouter({
+  basepath,
   routeTree: root.addChildren(routes),
   defaultPreload: 'intent',
   defaultPendingComponent: Loading,

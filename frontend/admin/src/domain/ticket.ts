@@ -63,7 +63,6 @@ export async function ticketList(
   signal?: AbortSignal,
 ): Promise<PageData> {
   const result = await api.admin('ticket/fetch', ticketQuery(filters), {
-    envelope: true,
     mutating: false,
     signal,
   })

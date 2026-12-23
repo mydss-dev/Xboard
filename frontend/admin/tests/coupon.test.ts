@@ -33,13 +33,13 @@ const api = (f: typeof fetch) =>
   },
   page = (rows: unknown[], total = rows.length) =>
     new Response(
-      JSON.stringify({
+      JSON.stringify({ data: {
         data: rows,
         total,
         current_page: 1,
         per_page: 20,
         last_page: Math.max(1, Math.ceil(total / 20)),
-      }),
+      } }),
     ),
   json = (data: unknown) => new Response(JSON.stringify({ data }))
 it('matches original unrestricted initial use counters', () => {
